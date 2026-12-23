@@ -1,4 +1,4 @@
-import { buildPortConnectionMap } from '@elecanvs/ir'
+import { buildPortConnectionMap, resolveWireEndpoint } from '@elecanvs/ir'
 import type { Device, DevicePort, ElecanvsDocument, TerminalBridge, TerminalKind } from '@elecanvs/ir'
 import type {
   BlockedTerminalPort,
@@ -455,7 +455,6 @@ export function inspectTerminalStrip(doc: ElecanvsDocument, stripIdOrTag: string
   )
   if (!dev) return null
 
-  const devMap = new Map(doc.devices.map((d) => [d.id, d]))
   const connMap = buildPortConnectionMap(doc)
   const bridges = dev.bridges ?? []
   const bridgedPorts = new Set<string>()
@@ -494,13 +493,13 @@ export function inspectTerminalStrip(doc: ElecanvsDocument, stripIdOrTag: string
     for (const w of wires) {
       const peer =
         w.source.deviceId === dev.id && w.source.portId === port.id ? w.target : w.source
-      const peerDev = devMap.get(peer.deviceId)
+      const resolvedPeer = resolveWireEndpoint(doc, peer)
       const end: TerminalWireEnd = {
         wireId: w.id,
         wireLabel: w.label,
         netId: w.netId,
         peerDeviceId: peer.deviceId,
-        peerTag: peerDev?.tag ?? peer.deviceId,
+        peerTag: resolvedPeer?.tag ?? peer.deviceId,
         peerPortId: peer.portId,
         signalType: w.signalType,
         gauge: w.gauge,

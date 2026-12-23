@@ -13,7 +13,7 @@ import type {
 } from '@elecanvs/ir'
 import { buildDeviceSvgDataUrl, getSymbol } from '@elecanvs/symbols'
 import { buildTerminalStripSvgDataUrl, getTerminalStripSpec } from '@elecanvs/terminal-plugin'
-import type { Graph } from '@antv/x6'
+import { Model, type Graph } from '@antv/x6'
 
 export function roundVertices(points: Array<{ x: number; y: number }>): Point[] {
   return points.map((p) => ({ x: Math.round(p.x), y: Math.round(p.y) }))
@@ -369,7 +369,12 @@ export function renderDocumentToGraph(graph: Graph, doc: ElecanvsDocument): void
   const references = (doc.references ?? []).map(crossSheetReferenceToX6Node)
   const nodes = doc.devices.map(deviceToX6Node)
   const edges = doc.wires.map(wireToX6Edge)
-  graph.fromJSON({ cells: [...groups, ...buses, ...references, ...nodes, ...edges] as never })
+  const schedule = (graph.renderer as unknown as { schedule?: { queue?: { clearJobs(): void } } }).schedule
+  schedule?.queue?.clearJobs()
+  graph.removeCells(graph.getEdges())
+  graph.removeCells(graph.getNodes())
+  const nextCells = Model.fromJSON({ cells: [...groups, ...buses, ...references, ...nodes, ...edges] })
+  nextCells.forEach((cell) => graph.addCell(cell))
 }
 
 export function groupBoxToX6Node(group: GroupBox): Record<string, unknown> {
@@ -534,23 +539,34 @@ export function applyHighlights(graph: Graph, doc: ElecanvsDocument, hl: Overlay
 
   const diffAddDev = new Set(hl.diff?.addedDeviceIds ?? [])
   const diffModDev = new Set(hl.diff?.modifiedDeviceIds ?? [])
+  const diffAddGroup = new Set(hl.diff?.addedGroupIds ?? [])
+  const diffModGroup = new Set(hl.diff?.modifiedGroupIds ?? [])
+  const diffAddRef = new Set(hl.diff?.addedReferenceIds ?? [])
+  const diffModRef = new Set(hl.diff?.modifiedReferenceIds ?? [])
+  const diffAddBus = new Set(hl.diff?.addedPowerBusIds ?? [])
+  const diffModBus = new Set(hl.diff?.modifiedPowerBusIds ?? [])
   const diffAddWire = new Set(hl.diff?.addedWireIds ?? [])
   const diffModWire = new Set(hl.diff?.modifiedWireIds ?? [])
+  const diffAddNodeIds = new Set([...diffAddDev, ...diffAddGroup, ...diffAddRef, ...diffAddBus])
+  const diffModNodeIds = new Set([...diffModDev, ...diffModGroup, ...diffModRef, ...diffModBus])
 
-  for (const dev of doc.devices) {
-    const node = graph.getCellById(dev.id)
-    if (!node || !node.isNode()) continue
-    if (node.shape !== 'image') continue
-    const inTrace = hl.traceDeviceIds?.has(dev.id) ?? false
-    const isDiffAdd = diffAddDev.has(dev.id)
-    const isDiffMod = diffModDev.has(dev.id)
-    const isSelected = hl.selectedId === dev.id
-    const isCrossRef = !isSelected && (hl.crossRefIds?.has(dev.id) ?? false)
-    const isErr = errDev.has(dev.id)
-    const isWarn = warnDev.has(dev.id)
+  const applyNodeHighlight = (
+    id: string,
+    baseLabelColor: string,
+    options: { inTrace?: boolean; dimWhenTraced?: boolean } = {},
+  ) => {
+    const node = graph.getCellById(id)
+    if (!node || !node.isNode()) return
+    const isDiffAdd = diffAddNodeIds.has(id)
+    const isDiffMod = diffModNodeIds.has(id)
+    const isSelected = hl.selectedId === id
+    const isCrossRef = !isSelected && (hl.crossRefIds?.has(id) ?? false)
+    const isErr = errDev.has(id)
+    const isWarn = warnDev.has(id)
+    const inTrace = options.inTrace ?? false
 
     let opacity = 1
-    if (hasTrace && !inTrace) opacity = 0.25
+    if (options.dimWhenTraced && hasTrace && !inTrace) opacity = 0.25
 
     let filter = 'none'
     if (isDiffAdd) filter = 'drop-shadow(0 0 6px #16a34a)'
@@ -561,9 +577,26 @@ export function applyHighlights(graph: Graph, doc: ElecanvsDocument, hl: Overlay
     else if (isErr) filter = 'drop-shadow(0 0 5px #dc2626)'
     else if (isWarn) filter = 'drop-shadow(0 0 4px #d97706)'
 
-    node.attr('image/opacity', opacity)
-    node.attr('image/filter', filter)
-    node.attr('label/fill', isDiffAdd ? '#15803d' : isErr ? '#dc2626' : isSelected ? '#2563eb' : isCrossRef ? '#9333ea' : '#0f172a')
+    const visualSelector = node.shape === 'image' ? 'image' : 'body'
+    node.attr(`${visualSelector}/opacity`, opacity)
+    node.attr(`${visualSelector}/filter`, filter)
+    node.attr(
+      'label/fill',
+      isDiffAdd ? '#15803d' : isErr ? '#dc2626' : isSelected ? '#2563eb' : isCrossRef ? '#9333ea' : baseLabelColor,
+    )
+  }
+
+  for (const dev of doc.devices) {
+    const node = graph.getCellById(dev.id)
+    if (!node || !node.isNode()) continue
+    const inTrace = hl.traceDeviceIds?.has(dev.id) ?? false
+    const baseLabelColor =
+      dev.symbolId === 'group_box'
+        ? String(dev.meta?.color ?? '#1d4ed8')
+        : dev.symbolId === 'cross_sheet_reference'
+          ? String(dev.meta?.color ?? '#075985')
+          : '#0f172a'
+    applyNodeHighlight(dev.id, baseLabelColor, { inTrace, dimWhenTraced: true })
 
     if (dev.symbolId === 'terminal_block' || dev.symbolId === 'terminal_strip') {
       const isStripHl = dev.id === hlTermDevId && Boolean(hlTermPortIds && hlTermPortIds.size > 0)
@@ -610,6 +643,16 @@ export function applyHighlights(graph: Graph, doc: ElecanvsDocument, hl: Overlay
         }
       }
     }
+  }
+
+  for (const group of doc.groups ?? []) {
+    applyNodeHighlight(group.id, group.color ?? '#1d4ed8')
+  }
+  for (const reference of doc.references ?? []) {
+    applyNodeHighlight(reference.id, reference.color ?? '#075985')
+  }
+  for (const bus of doc.powerBuses ?? []) {
+    applyNodeHighlight(bus.id, '#92400e', { inTrace: hl.traceDeviceIds?.has(bus.id) ?? false })
   }
 
   for (const w of doc.wires) {

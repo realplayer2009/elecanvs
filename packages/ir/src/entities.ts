@@ -52,7 +52,7 @@ export function findDiagramEntity(doc: ElecanvsDocument, idOrTag: string): Diagr
 }
 
 export function resolveWireEndpoint(doc: ElecanvsDocument, endpoint: WireEndpoint): ResolvedWireEndpoint | undefined {
-  const entity = findDiagramEntity(doc, endpoint.deviceId)
+  const entity = listDiagramEntities(doc).find((item) => item.id === endpoint.deviceId)
   const port = entity?.ports.find((item) => item.id === endpoint.portId)
   if (!entity || !port) return undefined
   return { kind: entity.kind, id: entity.id, tag: entity.tag, name: entity.name, port, source: entity.source }
@@ -68,4 +68,3 @@ export function collectCellIds(doc: ElecanvsDocument): Set<string> {
     ...(doc.powerBuses ?? []).map((item) => item.id),
   ])
 }
-

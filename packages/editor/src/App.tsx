@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Graph, History, Selection, Snapline, Keyboard, Export, MiniMap, Shape } from '@antv/x6'
+import { Graph, Selection, Snapline, Keyboard, Export, MiniMap, Shape } from '@antv/x6'
 import {
   SAMPLE_10KV_SECONDARY,
   SAMPLE_CABINET_WIRING,
@@ -220,6 +220,9 @@ export default function App() {
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [portDraft, setPortDraft] = useState('')
   const [portMsg, setPortMsg] = useState('')
+  const [busConductorsDraft, setBusConductorsDraft] = useState('')
+  const [busPortDraft, setBusPortDraft] = useState('')
+  const [busPortMsg, setBusPortMsg] = useState('')
   const [activeTab, setActiveTab] = useState<TabKey>('erc')
   const [selectedStripTag, setSelectedStripTag] = useState<string>('1D')
   const [highlightedTerminalUnit, setHighlightedTerminalUnit] = useState<{
@@ -290,14 +293,18 @@ export default function App() {
   }, [activeStripDevice?.id])
 
   const commitDoc = useCallback((next: ElecanvsDocument, recordHistory = true) => {
+    const previous = baseDocRef.current
     setPreviewDoc(null)
     setPreviewDiff(null)
     if (recordHistory) {
-      setPast((p) => [...p.slice(-29), structuredClone(doc)])
+      setPast((p) => [...p.slice(-29), structuredClone(previous)])
       setFuture([])
     }
+    baseDocRef.current = next
+    docRef.current = next
+    previewDocRef.current = null
     setDoc(next)
-  }, [doc])
+  }, [])
 
   const commitWirePatchFromCanvas = useCallback(
     (wireId: string, changes: Partial<Omit<Wire, 'id'>>, message?: string) => {
@@ -313,23 +320,22 @@ export default function App() {
       const unchangedManual = Boolean(existing.manualRoute) === Boolean(nextWire.manualRoute)
       const unchangedLabelPos = labelPositionsEqual(existing.labelPosition, nextWire.labelPosition)
       if (unchangedVertices && unchangedManual && unchangedLabelPos) return
-      const prevSnapshot = structuredClone(currentDoc)
-      setPast((p) => [...p.slice(-29), prevSnapshot])
-      setFuture([])
-      setDoc((prev) => ({
-        ...prev,
-        wires: prev.wires.map((w) => (w.id === wireId ? { ...w, ...changes } : w)),
-      }))
+      commitDoc({
+        ...currentDoc,
+        wires: currentDoc.wires.map((w) => (w.id === wireId ? { ...w, ...changes } : w)),
+      })
       if (message) setStatusMsg(message)
     },
-    [],
+    [commitDoc],
   )
 
   // Initialize AntV X6 graph once
   useEffect(() => {
     if (!containerRef.current) return
+    containerRef.current.replaceChildren()
     const graph = new Graph({
       container: containerRef.current,
+      async: false,
       autoResize: true,
       background: { color: '#f8fafc' },
       grid: {
@@ -382,16 +388,17 @@ export default function App() {
 
     graph.use(new Snapline({ enabled: true, sharp: true }))
     graph.use(new Selection({ enabled: true, multiple: true, rubberband: true, showNodeSelectionBox: true }))
-    graph.use(new History({ enabled: true }))
     graph.use(new Keyboard({ enabled: true }))
     graph.use(new Export())
     if (minimapRef.current) {
+      minimapRef.current.replaceChildren()
       graph.use(
         new MiniMap({
           container: minimapRef.current,
           width: 176,
           height: 118,
           padding: 8,
+          graphOptions: { async: false },
         }),
       )
     }
@@ -656,34 +663,49 @@ export default function App() {
 
     graph.on('node:moved', ({ node }) => {
       if (isSyncingRef.current) return
+      const currentDoc = baseDocRef.current
+      const currentEntity =
+        currentDoc.devices.find((d) => d.id === node.id) ??
+        currentDoc.groups?.find((g) => g.id === node.id) ??
+        currentDoc.references?.find((r) => r.id === node.id) ??
+        currentDoc.powerBuses?.find((b) => b.id === node.id)
       const pos = node.getPosition()
       const rx = Math.round(pos.x / 10) * 10
       const ry = Math.round(pos.y / 10) * 10
+      if (!currentEntity || (currentEntity.x === rx && currentEntity.y === ry)) return
       commitDoc({
-        ...docRef.current,
-        devices: docRef.current.devices.map((d) => (d.id === node.id ? { ...d, x: rx, y: ry } : d)),
-        groups: docRef.current.groups?.map((g) => (g.id === node.id ? { ...g, x: rx, y: ry } : g)),
-        references: docRef.current.references?.map((r) => (r.id === node.id ? { ...r, x: rx, y: ry } : r)),
-        powerBuses: docRef.current.powerBuses?.map((b) => (b.id === node.id ? { ...b, x: rx, y: ry } : b)),
+        ...currentDoc,
+        devices: currentDoc.devices.map((d) => (d.id === node.id ? { ...d, x: rx, y: ry } : d)),
+        groups: currentDoc.groups?.map((g) => (g.id === node.id ? { ...g, x: rx, y: ry } : g)),
+        references: currentDoc.references?.map((r) => (r.id === node.id ? { ...r, x: rx, y: ry } : r)),
+        powerBuses: currentDoc.powerBuses?.map((b) => (b.id === node.id ? { ...b, x: rx, y: ry } : b)),
       })
     })
 
     graph.on('node:resized', ({ node }) => {
       if (isSyncingRef.current) return
+      const currentDoc = baseDocRef.current
+      const currentEntity =
+        currentDoc.devices.find((d) => d.id === node.id) ??
+        currentDoc.groups?.find((g) => g.id === node.id) ??
+        currentDoc.references?.find((r) => r.id === node.id) ??
+        currentDoc.powerBuses?.find((b) => b.id === node.id)
       const size = node.getSize()
       const width = Math.max(40, Math.round(size.width / 10) * 10)
       const height = Math.max(30, Math.round(size.height / 10) * 10)
+      if (!currentEntity || (currentEntity.width === width && currentEntity.height === height)) return
       commitDoc({
-        ...docRef.current,
-        devices: docRef.current.devices.map((d) => (d.id === node.id ? { ...d, width, height } : d)),
-        groups: docRef.current.groups?.map((g) => (g.id === node.id ? { ...g, width, height } : g)),
-        references: docRef.current.references?.map((r) => (r.id === node.id ? { ...r, width, height } : r)),
-        powerBuses: docRef.current.powerBuses?.map((b) => (b.id === node.id ? { ...b, width, height } : b)),
+        ...currentDoc,
+        devices: currentDoc.devices.map((d) => (d.id === node.id ? { ...d, width, height } : d)),
+        groups: currentDoc.groups?.map((g) => (g.id === node.id ? { ...g, width, height } : g)),
+        references: currentDoc.references?.map((r) => (r.id === node.id ? { ...r, width, height } : r)),
+        powerBuses: currentDoc.powerBuses?.map((b) => (b.id === node.id ? { ...b, width, height } : b)),
       })
     })
 
     graph.on('edge:connected', ({ edge, isNew }) => {
       if (!isNew || isSyncingRef.current) return
+      const currentDoc = baseDocRef.current
       const s = edge.getSourceCellId()
       const sp = edge.getSourcePortId()
       const t = edge.getTargetCellId()
@@ -692,42 +714,52 @@ export default function App() {
       const id = `w_${Date.now()}`
       const newWire: Wire = {
         id,
-        label: `L${docRef.current.wires.length + 1}`,
+        label: `L${currentDoc.wires.length + 1}`,
         source: { deviceId: s, portId: sp },
         target: { deviceId: t, portId: tp },
-        signalType: docRef.current.domain === 'robotics-harness' ? 'io_signal' : 'dc_control',
-        gauge: docRef.current.domain === 'robotics-harness' ? '0.5mm²' : '1.5mm²',
+        signalType: currentDoc.domain === 'robotics-harness' ? 'io_signal' : 'dc_control',
+        gauge: currentDoc.domain === 'robotics-harness' ? '0.5mm²' : '1.5mm²',
       }
-      setDoc((prev) => ({
-        ...prev,
-        wires: [...prev.wires, newWire],
-      }))
+      commitDoc({ ...currentDoc, wires: [...currentDoc.wires, newWire] })
       setSelectedId(id)
       setStatusMsg(`已新建导线 ${newWire.label}（${sp} → ${tp}）`)
     })
 
     graph.bindKey(['backspace', 'delete'], () => {
+      if (isSyncingRef.current) return
       const cells = graph.getSelectedCells()
       if (cells.length === 0) return
       const ids = new Set(cells.map((c) => c.id))
-      setDoc((prev) => ({
-        ...prev,
-        devices: prev.devices.filter((d) => !ids.has(d.id)),
-        groups: prev.groups?.filter((g) => !ids.has(g.id)),
-        references: prev.references?.filter((r) => !ids.has(r.id)),
-        powerBuses: prev.powerBuses?.filter((b) => !ids.has(b.id)),
-        wires: prev.wires.filter((w) => !ids.has(w.id) && !ids.has(w.source.deviceId) && !ids.has(w.target.deviceId)),
-      }))
+      const currentDoc = baseDocRef.current
+      const hasDeletableCell =
+        currentDoc.devices.some((device) => ids.has(device.id)) ||
+        currentDoc.groups?.some((group) => ids.has(group.id)) ||
+        currentDoc.references?.some((reference) => ids.has(reference.id)) ||
+        currentDoc.powerBuses?.some((bus) => ids.has(bus.id)) ||
+        currentDoc.wires.some(
+          (wire) => ids.has(wire.id) || ids.has(wire.source.deviceId) || ids.has(wire.target.deviceId),
+        )
+      if (!hasDeletableCell) return
+      commitDoc({
+        ...currentDoc,
+        devices: currentDoc.devices.filter((d) => !ids.has(d.id)),
+        groups: currentDoc.groups?.filter((g) => !ids.has(g.id)),
+        references: currentDoc.references?.filter((r) => !ids.has(r.id)),
+        powerBuses: currentDoc.powerBuses?.filter((b) => !ids.has(b.id)),
+        wires: currentDoc.wires.filter((w) => !ids.has(w.id) && !ids.has(w.source.deviceId) && !ids.has(w.target.deviceId)),
+      })
       setSelectedId(null)
     })
 
     graphRef.current = graph
     return () => {
       attachEdgeToolsRef.current = null
+      const schedule = (graph.renderer as unknown as { schedule?: { queue?: { clearJobs(): void } } }).schedule
+      schedule?.queue?.clearJobs()
       graph.dispose()
       graphRef.current = null
     }
-  }, [commitWirePatchFromCanvas])
+  }, [commitWirePatchFromCanvas, commitDoc, previewDoc])
 
   // Sync IR document -> X6 canvas
   useEffect(() => {
@@ -741,9 +773,12 @@ export default function App() {
         routeMode: w.manualRoute && w.vertices?.length ? 'orth' : routeMode,
       })),
     }
-    renderDocumentToGraph(graph, docWithMode)
-    isSyncingRef.current = false
-  }, [effectiveDoc, routeMode])
+    try {
+      renderDocumentToGraph(graph, docWithMode)
+    } finally {
+      isSyncingRef.current = false
+    }
+  }, [effectiveDoc, previewDoc, routeMode])
 
   // Keep segments + vertices tools attached to the currently selected wire (including after re-sync).
   useEffect(() => {
@@ -1080,6 +1115,18 @@ export default function App() {
   const selectedPowerBus: PowerBus | undefined = effectiveDoc.powerBuses?.find((b) => b.id === selectedId)
 
   useEffect(() => {
+    setBusPortMsg('')
+  }, [selectedPowerBus?.id])
+
+  useEffect(() => {
+    setBusConductorsDraft(selectedPowerBus?.conductors.join(', ') ?? '')
+  }, [selectedPowerBus?.id, selectedPowerBus?.conductors])
+
+  useEffect(() => {
+    setBusPortDraft(serializeDevicePortDefinitions(selectedPowerBus?.ports ?? []))
+  }, [selectedPowerBus?.id, selectedPowerBus?.ports])
+
+  useEffect(() => {
     if (!selectedDevice) {
       setPortDraft('')
       setPortMsg('')
@@ -1108,6 +1155,58 @@ export default function App() {
       setStatusMsg(`${selectedDevice.tag} 引脚配置已更新`)
     } catch (error) {
       setPortMsg(`引脚配置错误：${(error as Error).message}`)
+    }
+  }
+
+  const updatePowerBus = (changes: Partial<Omit<PowerBus, 'id'>>) => {
+    if (!selectedPowerBus) return
+    const currentDoc = baseDocRef.current
+    commitDoc({
+      ...currentDoc,
+      powerBuses: currentDoc.powerBuses?.map((bus) => (bus.id === selectedPowerBus.id ? { ...bus, ...changes } : bus)),
+    })
+  }
+
+  const applyBusConductors = () => {
+    if (!selectedPowerBus) return
+    const conductors = busConductorsDraft
+      .split(',')
+      .map((conductor) => conductor.trim())
+      .filter(Boolean)
+    if (conductors.length === 0) {
+      setStatusMsg('母线至少需要一根导体标识。')
+      setBusConductorsDraft(selectedPowerBus.conductors.join(', '))
+      return
+    }
+    if (conductors.join(',') === selectedPowerBus.conductors.join(',')) {
+      setBusConductorsDraft(selectedPowerBus.conductors.join(', '))
+      return
+    }
+    updatePowerBus({ conductors })
+    setStatusMsg(`${selectedPowerBus.tag} 导体标识已更新`)
+  }
+
+  const applyBusPortDefinitions = () => {
+    if (!selectedPowerBus) return
+    try {
+      const previousPorts = selectedPowerBus.ports ?? []
+      const ports = mergeDevicePortMetadata(previousPorts, parseDevicePortDefinitions(busPortDraft))
+      const portIds = new Set(ports.map((port) => port.id))
+      const removedCount = previousPorts.filter((port) => !portIds.has(port.id)).length
+      const currentDoc = baseDocRef.current
+      commitDoc({
+        ...currentDoc,
+        powerBuses: currentDoc.powerBuses?.map((bus) => (bus.id === selectedPowerBus.id ? { ...bus, ports } : bus)),
+        wires: currentDoc.wires.filter(
+          (wire) =>
+            !(wire.source.deviceId === selectedPowerBus.id && !portIds.has(wire.source.portId)) &&
+            !(wire.target.deviceId === selectedPowerBus.id && !portIds.has(wire.target.portId)),
+        ),
+      })
+      setBusPortMsg(`已应用 ${ports.length} 个母线端口${removedCount ? `，移除 ${removedCount} 个旧端口及其导线` : ''}。`)
+      setStatusMsg(`${selectedPowerBus.tag} 母线端口已更新`)
+    } catch (error) {
+      setBusPortMsg(`母线端口配置错误：${(error as Error).message}`)
     }
   }
 
@@ -1464,23 +1563,76 @@ export default function App() {
                 ) : selectedPowerBus ? (
                   <>
                     <div className="field">
+                      <label>位号 (Tag)</label>
+                      <input value={selectedPowerBus.tag} onChange={(e) => updatePowerBus({ tag: e.target.value })} />
+                    </div>
+                    <div className="field">
                       <label>母线名称</label>
                       <input
                         value={selectedPowerBus.name}
-                        onChange={(e) =>
-                          commitDoc({ ...doc, powerBuses: doc.powerBuses?.map((b) => (b.id === selectedPowerBus.id ? { ...b, name: e.target.value } : b)) })
-                        }
+                        onChange={(e) => updatePowerBus({ name: e.target.value })}
                       />
                     </div>
                     <div className="field">
                       <label>额定参数</label>
                       <input
                         value={selectedPowerBus.voltage ?? ''}
-                        onChange={(e) =>
-                          commitDoc({ ...doc, powerBuses: doc.powerBuses?.map((b) => (b.id === selectedPowerBus.id ? { ...b, voltage: e.target.value } : b)) })
-                        }
+                        onChange={(e) => updatePowerBus({ voltage: e.target.value })}
                       />
                     </div>
+                    <div className="field">
+                      <label>信号类型</label>
+                      <select value={selectedPowerBus.signalType} onChange={(e) => updatePowerBus({ signalType: e.target.value as SignalType })}>
+                        <option value="dc_control">dc_control (直流控制)</option>
+                        <option value="ac_power">ac_power (电机三相/交流)</option>
+                        <option value="ct_current">ct_current (CT 电流)</option>
+                        <option value="vt_voltage">vt_voltage (VT 电压)</option>
+                        <option value="power_24v">power_24v (24V/12V 电源)</option>
+                        <option value="power_gnd">power_gnd (GND)</option>
+                        <option value="can_bus">can_bus (CAN 总线)</option>
+                        <option value="ethercat">ethercat (EtherCAT)</option>
+                        <option value="rs485">rs485 (RS485)</option>
+                        <option value="pwm">pwm (PWM)</option>
+                        <option value="io_signal">io_signal (IO 信号)</option>
+                        <option value="safety">safety (急停安全)</option>
+                        <option value="shield">shield (屏蔽)</option>
+                        <option value="ground">ground (PE 接地)</option>
+                        <option value="generic">generic (通用)</option>
+                      </select>
+                    </div>
+                    <div className="field">
+                      <label>导体标识（逗号分隔）</label>
+                      <input
+                        value={busConductorsDraft}
+                        onChange={(e) => setBusConductorsDraft(e.target.value)}
+                        onBlur={applyBusConductors}
+                        placeholder="N, L1, L2, L3, PE"
+                      />
+                      <div className="hint-box" style={{ marginTop: 6 }}>
+                        用于母线标签；未配置显式端口时，自动布局会按顺序生成底部端口。
+                      </div>
+                    </div>
+                    <details className="field" open>
+                      <summary style={{ cursor: 'pointer', fontWeight: 600, marginBottom: 8 }}>母线端口配置</summary>
+                      <textarea
+                        rows={8}
+                        value={busPortDraft}
+                        onChange={(e) => setBusPortDraft(e.target.value)}
+                        spellCheck={false}
+                        style={{ fontFamily: 'monospace', fontSize: 11 }}
+                      />
+                      <div className="hint-box" style={{ marginTop: 6 }}>
+                        每行一个：id|名称|侧别|电气类型|可选|电压。侧别：top / bottom / left / right。
+                      </div>
+                      <button className="btn primary" style={{ marginTop: 6 }} onClick={applyBusPortDefinitions}>
+                        应用母线端口配置
+                      </button>
+                      {busPortMsg && (
+                        <div style={{ marginTop: 6, fontSize: 11, color: busPortMsg.startsWith('母线端口配置错误') ? '#dc2626' : '#15803d' }}>
+                          {busPortMsg}
+                        </div>
+                      )}
+                    </details>
                     <button className="btn danger" onClick={handleDeleteSelected}><Trash2 size={13} /> 删除母线</button>
                   </>
                 ) : selectedWire ? (

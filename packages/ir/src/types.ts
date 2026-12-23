@@ -308,17 +308,27 @@ export interface ErcIssue {
 }
 
 export interface TraceHop {
+  /** Legacy endpoint aliases; use kind to distinguish devices from power buses. */
   deviceId: string
   deviceTag: string
+  kind: 'device' | 'powerBus'
+  id: string
+  tag: string
   portId: string
   wireId?: string
   wireLabel?: string
 }
 
 export interface TraceResult {
+  startKind: 'device' | 'powerBus' | 'unknown'
+  startId: string
+  startTag: string
+  /** Legacy start alias; use startKind to distinguish devices from power buses. */
   startDeviceId: string
   startPortId?: string
   deviceIds: string[]
+  powerBusIds: string[]
+  endpointIds: string[]
   wireIds: string[]
   netIds: string[]
   hops: TraceHop[]
@@ -375,6 +385,15 @@ export interface DocumentSummary {
   groupCount: number
   referenceCount: number
   powerBusCount: number
+  powerBuses: Array<{
+    id: string
+    tag: string
+    name: string
+    signalType: SignalType
+    voltage?: string
+    portCount: number
+    connectedPortCount: number
+  }>
   devices: Array<{
     id: string
     tag: string

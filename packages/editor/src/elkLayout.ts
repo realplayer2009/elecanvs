@@ -1,5 +1,5 @@
 import ELK from 'elkjs/lib/elk.bundled.js'
-import { listDiagramEntities, type ElecanvsDocument } from '@elecanvs/ir'
+import { listDiagramEntities, type DevicePort, type ElecanvsDocument, type PowerBus } from '@elecanvs/ir'
 
 const elk = new ELK()
 
@@ -22,7 +22,7 @@ export async function runElkAutoLayout(doc: ElecanvsDocument): Promise<ElecanvsD
       id: entity.id,
       width: entity.source.width,
       height: entity.source.height,
-      ports: entity.ports.map((p) => ({
+      ports: (entity.kind === 'powerBus' ? powerBusLayoutPorts(entity.source as PowerBus) : entity.ports).map((p) => ({
         id: `${entity.id}::${p.id}`,
         width: 8,
         height: 8,
@@ -64,6 +64,43 @@ export async function runElkAutoLayout(doc: ElecanvsDocument): Promise<ElecanvsD
       labelPosition: undefined,
     })),
   }
+}
+
+function powerBusLayoutPorts(bus: PowerBus): DevicePort[] {
+  if (bus.ports && bus.ports.length > 0) return bus.ports
+  const conductors = bus.conductors.map((conductor) => conductor.trim()).filter(Boolean)
+  if (conductors.length === 0) return []
+
+  // Keep conventional ids such as N, N2, L1 while avoiding collisions with
+  // explicitly named conductors (for example ["N", "N", "N2"]).
+  const reservedIds = new Set(conductors)
+  const usedIds = new Set<string>()
+  return conductors.map((label, index) => {
+    let id = label
+    let suffix = 2
+    while (usedIds.has(id)) {
+      id = `${label}${suffix++}`
+      while (reservedIds.has(id)) id = `${label}${suffix++}`
+    }
+    usedIds.add(id)
+    return {
+      id,
+      label,
+      side: 'bottom',
+      offset: conductors.length === 1 ? 0.5 : Number((0.12 + (index / (conductors.length - 1)) * 0.76).toFixed(3)),
+      electricalType: inferPowerBusElectricalType(label, bus),
+    }
+  })
+}
+
+function inferPowerBusElectricalType(label: string, bus: PowerBus): DevicePort['electricalType'] {
+  const normalized = label.trim().toUpperCase()
+  if (normalized === 'PE' || normalized === 'GND' || normalized === 'GROUND') return 'ground'
+  if (normalized === 'N' || /^N\d+$/.test(normalized)) return 'ac_neutral'
+  if (/^L[1-3]$/.test(normalized)) return 'ac_phase'
+  if (normalized === '+24V' || normalized === '24V' || normalized === 'P24') return 'power_pos'
+  if (normalized === '0V' || normalized === 'M' || normalized === '-24V') return 'power_neg'
+  return bus.signalType === 'ac_power' ? 'ac_phase' : 'generic'
 }
 
 function sideToElk(side: 'top' | 'bottom' | 'left' | 'right'): string {

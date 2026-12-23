@@ -1,5 +1,5 @@
-import type { Device, DocumentSummary, ElecanvsDocument, TraceHop, TraceResult, Wire } from './types.js'
-import { findDiagramEntity, listDiagramEntities } from './entities.js'
+import type { DocumentSummary, ElecanvsDocument, TraceHop, TraceResult, Wire } from './types.js'
+import { findDiagramEntity, listDiagramEntities, resolveWireEndpoint, type DiagramEntity } from './entities.js'
 
 export function buildPortConnectionMap(doc: ElecanvsDocument): Map<string, Wire[]> {
   const map = new Map<string, Wire[]>()
@@ -29,6 +29,15 @@ export function summarizeDocument(doc: ElecanvsDocument): DocumentSummary {
     groupCount: doc.groups?.length ?? 0,
     referenceCount: doc.references?.length ?? 0,
     powerBusCount: doc.powerBuses?.length ?? 0,
+    powerBuses: (doc.powerBuses ?? []).map((bus) => ({
+      id: bus.id,
+      tag: bus.tag,
+      name: bus.name,
+      signalType: bus.signalType,
+      voltage: bus.voltage,
+      portCount: bus.ports?.length ?? 0,
+      connectedPortCount: (bus.ports ?? []).filter((port) => (connMap.get(`${bus.id}:${port.id}`)?.length ?? 0) > 0).length,
+    })),
     devices: doc.devices.map((d) => {
       const connectedPortCount = d.ports.filter((p) => (connMap.get(`${d.id}:${p.id}`)?.length ?? 0) > 0).length
       return {
@@ -48,8 +57,8 @@ export function summarizeDocument(doc: ElecanvsDocument): DocumentSummary {
       voltage: n.voltage,
     })),
     wireSample: doc.wires.slice(0, 30).map((w) => {
-      const src = findDiagramEntity(doc, w.source.deviceId)
-      const dst = findDiagramEntity(doc, w.target.deviceId)
+      const src = resolveWireEndpoint(doc, w.source)
+      const dst = resolveWireEndpoint(doc, w.target)
       return {
         id: w.id,
         label: w.label,
@@ -62,152 +71,189 @@ export function summarizeDocument(doc: ElecanvsDocument): DocumentSummary {
   }
 }
 
-export function explainDevice(doc: ElecanvsDocument, deviceId: string): string {
-  const device = doc.devices.find((d) => d.id === deviceId || d.tag === deviceId)
-  if (!device) return `未找到设备: ${deviceId}`
-  const deviceMap = new Map<string, Device>(doc.devices.map((d) => [d.id, d]))
+export function explainDevice(doc: ElecanvsDocument, idOrTag: string): string {
+  const entity = findDiagramEntity(doc, idOrTag)
+  if (!entity) return `未找到设备或母线: ${idOrTag}`
   const connMap = buildPortConnectionMap(doc)
-  const lines = [
-    `设备 ${device.tag}（${device.name}）`,
-    `符号: ${device.symbolId}${device.spec ? ` | 规格: ${device.spec}` : ''}${device.location ? ` | 位置: ${device.location}` : ''}`,
-    `引脚连接:`,
-  ]
-  for (const p of device.ports) {
-    const wires = connMap.get(`${device.id}:${p.id}`) ?? []
+  const lines: string[] = []
+  if (entity.kind === 'powerBus' && 'conductors' in entity.source) {
+    lines.push(`母线 ${entity.tag}（${entity.name}）`)
+    lines.push(`导体: ${entity.source.conductors.join(', ')}${entity.source.voltage ? ` | 电压: ${entity.source.voltage}` : ''}`)
+  } else if ('symbolId' in entity.source) {
+    lines.push(`设备 ${entity.tag}（${entity.name}）`)
+    lines.push(`符号: ${entity.source.symbolId}${entity.source.spec ? ` | 规格: ${entity.source.spec}` : ''}${entity.source.location ? ` | 位置: ${entity.source.location}` : ''}`)
+  } else {
+    lines.push(`设备 ${entity.tag}（${entity.name}）`)
+  }
+  lines.push('引脚连接:')
+
+  for (const port of entity.ports) {
+    const wires = connMap.get(`${entity.id}:${port.id}`) ?? []
     if (wires.length === 0) {
-      lines.push(`  - ${p.id} (${p.label}, ${p.electricalType}): [未连接]`)
+      lines.push(`  - ${port.id} (${port.label}, ${port.electricalType}): [未连接]`)
       continue
     }
-    const targets = wires.map((w) => {
+    const targets = wires.map((wire) => {
       const other =
-        w.source.deviceId === device.id && w.source.portId === p.id ? w.target : w.source
-      const otherDev = findDiagramEntity(doc, other.deviceId)
-      return `线[${w.label || w.id}] → ${otherDev?.tag ?? other.deviceId}.${other.portId}${w.gauge ? ` (${w.gauge})` : ''}`
+        wire.source.deviceId === entity.id && wire.source.portId === port.id ? wire.target : wire.source
+      const resolvedOther = resolveWireEndpoint(doc, other)
+      const otherTag = resolvedOther?.tag ?? findDiagramEntity(doc, other.deviceId)?.tag ?? other.deviceId
+      return `线[${wire.label || wire.id}] → ${otherTag}.${other.portId}${wire.gauge ? ` (${wire.gauge})` : ''}`
     })
-    lines.push(`  - ${p.id} (${p.label}, ${p.electricalType}): ${targets.join(' ; ')}`)
+    lines.push(`  - ${port.id} (${port.label}, ${port.electricalType}): ${targets.join(' ; ')}`)
   }
   return lines.join('\n')
 }
 
+function makeTraceHop(entity: DiagramEntity, portId: string, wire?: Wire): TraceHop {
+  const hop: TraceHop = {
+    kind: entity.kind,
+    id: entity.id,
+    tag: entity.tag,
+    portId,
+    deviceId: entity.id,
+    deviceTag: entity.tag,
+  }
+  if (wire) {
+    hop.wireId = wire.id
+    hop.wireLabel = wire.label
+  }
+  return hop
+}
+
+function isTraversalBoundary(entity: DiagramEntity): boolean {
+  return (
+    entity.kind === 'powerBus' ||
+    (entity.kind === 'device' &&
+      'symbolId' in entity.source &&
+      (entity.source.symbolId === 'dc_bus_pos' ||
+        entity.source.symbolId === 'dc_bus_neg' ||
+        entity.source.symbolId === 'power_bus' ||
+        entity.source.symbolId === 'ground_symbol'))
+  )
+}
+
 /**
- * Trace an electrical loop starting from a device (or a specific port).
- * Walks across wires AND through two-port/multi-port devices (stopping traversal
- * across bus rails if desired, while recording every visited node/wire/net).
+ * Trace an electrical loop starting from a device or power bus (or a specific port).
+ * Walks across wires and through devices, while recording every visited
+ * device, power bus, wire and net. Power buses are traversal boundaries unless
+ * the trace starts from the bus itself.
  */
 export function traceConnectedComponent(
   doc: ElecanvsDocument,
-  startDeviceId: string,
+  startIdOrTag: string,
   startPortId?: string,
   maxHops = 64,
 ): TraceResult {
   const entityMap = new Map(listDiagramEntities(doc).map((entity) => [entity.id, entity]))
-  const startEntity = findDiagramEntity(doc, startDeviceId)
+  const startEntity = findDiagramEntity(doc, startIdOrTag)
   if (!startEntity) {
     return {
-      startDeviceId,
+      startKind: 'unknown',
+      startId: startIdOrTag,
+      startTag: startIdOrTag,
+      startDeviceId: startIdOrTag,
       startPortId,
       deviceIds: [],
+      powerBusIds: [],
+      endpointIds: [],
       wireIds: [],
       netIds: [],
       hops: [],
-      summary: `未找到起始设备 ${startDeviceId}`,
+      summary: `未找到起始设备或母线 ${startIdOrTag}`,
     }
   }
 
-  const visitedDevices = new Set<string>([startEntity.id])
+  const visitedEndpoints = new Set<string>()
+  const visitedDevices = new Set<string>()
+  const visitedPowerBuses = new Set<string>()
+  const visit = (entity: DiagramEntity) => {
+    visitedEndpoints.add(entity.id)
+    if (entity.kind === 'device') visitedDevices.add(entity.id)
+    else visitedPowerBuses.add(entity.id)
+  }
+  visit(startEntity)
+
   const visitedWires = new Set<string>()
   const visitedNets = new Set<string>()
   const hops: TraceHop[] = []
-  const queue: Array<{ deviceId: string; portId?: string; depth: number }> = [
-    { deviceId: startEntity.id, portId: startPortId, depth: 0 },
+  const queue: Array<{ id: string; portId?: string; depth: number }> = [
+    { id: startEntity.id, portId: startPortId, depth: 0 },
   ]
 
-  // Build adjacency by deviceId
-  const wiresByDevice = new Map<string, Wire[]>()
-  for (const w of doc.wires) {
-    const a = wiresByDevice.get(w.source.deviceId)
-    if (a) a.push(w)
-    else wiresByDevice.set(w.source.deviceId, [w])
-    const b = wiresByDevice.get(w.target.deviceId)
-    if (b) b.push(w)
-    else wiresByDevice.set(w.target.deviceId, [w])
+  const wiresByEntity = new Map<string, Wire[]>()
+  for (const wire of doc.wires) {
+    const sourceWires = wiresByEntity.get(wire.source.deviceId)
+    if (sourceWires) sourceWires.push(wire)
+    else wiresByEntity.set(wire.source.deviceId, [wire])
+    const targetWires = wiresByEntity.get(wire.target.deviceId)
+    if (targetWires) targetWires.push(wire)
+    else wiresByEntity.set(wire.target.deviceId, [wire])
   }
 
-  hops.push({
-    deviceId: startEntity.id,
-    deviceTag: startEntity.tag,
-    portId: startPortId ?? '*',
-  })
+  hops.push(makeTraceHop(startEntity, startPortId ?? '*'))
 
   while (queue.length > 0 && hops.length < maxHops) {
     const curr = queue.shift()!
-    const incident = wiresByDevice.get(curr.deviceId) ?? []
-    for (const w of incident) {
+    const incident = wiresByEntity.get(curr.id) ?? []
+    for (const wire of incident) {
       if (curr.depth === 0 && curr.portId) {
         const matchesStart =
-          (w.source.deviceId === curr.deviceId && w.source.portId === curr.portId) ||
-          (w.target.deviceId === curr.deviceId && w.target.portId === curr.portId)
+          (wire.source.deviceId === curr.id && wire.source.portId === curr.portId) ||
+          (wire.target.deviceId === curr.id && wire.target.portId === curr.portId)
         if (!matchesStart) continue
       }
-      if (visitedWires.has(w.id)) continue
-      visitedWires.add(w.id)
-      if (w.netId) visitedNets.add(w.netId)
+      if (visitedWires.has(wire.id)) continue
+      visitedWires.add(wire.id)
+      if (wire.netId) visitedNets.add(wire.netId)
 
-      const other = w.source.deviceId === curr.deviceId ? w.target : w.source
+      const other = wire.source.deviceId === curr.id ? wire.target : wire.source
       const otherEntity = entityMap.get(other.deviceId)
-      hops.push({
-        deviceId: other.deviceId,
-        deviceTag: otherEntity?.tag ?? other.deviceId,
-        portId: other.portId,
-        wireId: w.id,
-        wireLabel: w.label,
-      })
+      if (!otherEntity) continue
+      hops.push(makeTraceHop(otherEntity, other.portId, wire))
 
-      if (!visitedDevices.has(other.deviceId)) {
-        visitedDevices.add(other.deviceId)
-        // Avoid exploding across main power buses or GND symbols unless started from them
-        const stopAtBus =
-          otherEntity?.kind === 'powerBus' ||
-          (otherEntity?.kind === 'device' &&
-            'symbolId' in otherEntity.source &&
-            (otherEntity.source.symbolId === 'dc_bus_pos' ||
-              otherEntity.source.symbolId === 'dc_bus_neg' ||
-              otherEntity.source.symbolId === 'power_bus' ||
-              otherEntity.source.symbolId === 'ground_symbol'))
-        if (!stopAtBus) {
-          queue.push({ deviceId: other.deviceId, depth: curr.depth + 1 })
+      if (!visitedEndpoints.has(otherEntity.id)) {
+        visit(otherEntity)
+        if (!isTraversalBoundary(otherEntity)) {
+          queue.push({ id: otherEntity.id, depth: curr.depth + 1 })
         }
       }
     }
   }
 
-  const tags = Array.from(visitedDevices).map((id) => entityMap.get(id)?.tag ?? id)
+  const tags = Array.from(visitedEndpoints).map((id) => entityMap.get(id)?.tag ?? id)
   return {
+    startKind: startEntity.kind,
+    startId: startEntity.id,
+    startTag: startEntity.tag,
     startDeviceId: startEntity.id,
     startPortId,
     deviceIds: Array.from(visitedDevices),
+    powerBusIds: Array.from(visitedPowerBuses),
+    endpointIds: Array.from(visitedEndpoints),
     wireIds: Array.from(visitedWires),
     netIds: Array.from(visitedNets),
     hops,
-    summary: `从 ${startEntity.tag}${startPortId ? `.${startPortId}` : ''} 出发，追踪到 ${visitedDevices.size} 个设备/母线（${tags.join(' → ')}）、${visitedWires.size} 根导线、${visitedNets.size} 个网络。`,
+    summary: `从 ${startEntity.tag}${startPortId ? `.${startPortId}` : ''} 出发，追踪到 ${visitedDevices.size} 个设备、${visitedPowerBuses.size} 根母线（${tags.join(' → ')}）、${visitedWires.size} 根导线、${visitedNets.size} 个网络。`,
   }
 }
 
-export function tracePath(doc: ElecanvsDocument, fromId: string, toId: string): TraceResult | null {
+export function tracePath(doc: ElecanvsDocument, fromIdOrTag: string, toIdOrTag: string): TraceResult | null {
   const entityMap = new Map(listDiagramEntities(doc).map((entity) => [entity.id, entity]))
-  const start = findDiagramEntity(doc, fromId)
-  const end = findDiagramEntity(doc, toId)
+  const start = findDiagramEntity(doc, fromIdOrTag)
+  const end = findDiagramEntity(doc, toIdOrTag)
   if (!start || !end) return null
 
   const adj = new Map<string, Array<{ nextId: string; wire: Wire; nextPort: string }>>()
-  for (const w of doc.wires) {
-    const push = (a: string, b: string, nextPort: string) => {
-      const list = adj.get(a)
-      if (list) list.push({ nextId: b, wire: w, nextPort })
-      else adj.set(a, [{ nextId: b, wire: w, nextPort }])
+  for (const wire of doc.wires) {
+    if (!entityMap.has(wire.source.deviceId) || !entityMap.has(wire.target.deviceId)) continue
+    const push = (from: string, to: string, nextPort: string) => {
+      const list = adj.get(from)
+      if (list) list.push({ nextId: to, wire, nextPort })
+      else adj.set(from, [{ nextId: to, wire, nextPort }])
     }
-    push(w.source.deviceId, w.target.deviceId, w.target.portId)
-    push(w.target.deviceId, w.source.deviceId, w.source.portId)
+    push(wire.source.deviceId, wire.target.deviceId, wire.target.portId)
+    push(wire.target.deviceId, wire.source.deviceId, wire.source.portId)
   }
 
   const visited = new Set<string>([start.id])
@@ -226,7 +272,7 @@ export function tracePath(doc: ElecanvsDocument, fromId: string, toId: string): 
   }
 
   if (!visited.has(end.id)) return null
-  const deviceIds: string[] = []
+  const endpointIds: string[] = []
   const wireIds: string[] = []
   const netIds = new Set<string>()
   const hops: TraceHop[] = []
@@ -234,27 +280,30 @@ export function tracePath(doc: ElecanvsDocument, fromId: string, toId: string): 
   let cursor = end.id
   while (cursor !== start.id) {
     const step = parent.get(cursor)!
-    deviceIds.unshift(cursor)
+    const entity = entityMap.get(cursor)!
+    endpointIds.unshift(cursor)
     wireIds.unshift(step.wire.id)
     if (step.wire.netId) netIds.add(step.wire.netId)
-    hops.unshift({
-      deviceId: cursor,
-      deviceTag: entityMap.get(cursor)?.tag ?? cursor,
-      portId: step.nextPort,
-      wireId: step.wire.id,
-      wireLabel: step.wire.label,
-    })
+    hops.unshift(makeTraceHop(entity, step.nextPort, step.wire))
     cursor = step.prevId
   }
-  deviceIds.unshift(start.id)
-  hops.unshift({ deviceId: start.id, deviceTag: start.tag, portId: '*' })
+  endpointIds.unshift(start.id)
+  hops.unshift(makeTraceHop(start, '*'))
+
+  const deviceIds = endpointIds.filter((id) => entityMap.get(id)?.kind === 'device')
+  const powerBusIds = endpointIds.filter((id) => entityMap.get(id)?.kind === 'powerBus')
 
   return {
+    startKind: start.kind,
+    startId: start.id,
+    startTag: start.tag,
     startDeviceId: start.id,
     deviceIds,
+    powerBusIds,
+    endpointIds,
     wireIds,
     netIds: Array.from(netIds),
     hops,
-    summary: `${start.tag} 到 ${end.tag} 最短路径：${hops.map((h) => (h.wireLabel ? `-[${h.wireLabel}]-> ${h.deviceTag}` : h.deviceTag)).join(' ')}`,
+    summary: `${start.tag} 到 ${end.tag} 最短路径：${hops.map((hop) => (hop.wireLabel ? `-[${hop.wireLabel}]-> ${hop.tag}` : hop.tag)).join(' ')}`,
   }
 }

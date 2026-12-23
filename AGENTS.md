@@ -16,7 +16,7 @@
 - `packages/importers`：WireViz YAML 导入、QElectroTech `.qet` XML 导入、AutoCAD DXF R12 ASCII 导出。
 - `packages/terminal-plugin`：独立端子排插件（`.` 同构引擎 + 参数化孔位/DIN 导轨 SVG/HTML/CSV/MD 渲染；`./dsh` 提供 9 个 `terminal_*` 工具，含第 2 轮新增 `terminal_configure`）。
 - `packages/dsh-plugin`：主 `dsh` 插件（12 个 `elecanvs_*` 工具 + `src/client.ts` 右侧栏 Tab 桥接）。
-- `packages/editor`：React 19 + AntV X6 v3 + `elkjs` 交互式画布编辑器（6 个右侧面板：属性 / 追踪 / ERC / 端子排 / AI 补丁 / 导入导出；支持导线线段/折点/标签独立移动与持久化、参数化端子排动态孔位 SVG、画布端子孔 ↔ 右侧端子排面板双向高亮、机器人 CAN 标签避让）。
+- `packages/editor`：React 19 + AntV X6 v3 + `elkjs` 交互式画布编辑器（6 个右侧面板：属性 / 追踪 / ERC / 端子排 / AI 补丁 / 导入导出；支持导线线段/折点/标签独立移动与持久化、参数化端子排动态孔位 SVG、画布端子孔 ↔ 右侧端子排面板双向高亮、机器人 CAN 标签避让、母线端点编辑与 Diff/撤销同步）。
 - `examples/`：可直接用于联调与测试的 10kV / 机器人示例文件。
 - `cordis.patch.yml`：挂载全部 21 个 `dsh` 工具（12 `elecanvs_*` + 9 `terminal_*`）的 overlay patch。
 
@@ -25,7 +25,7 @@
 ```bash
 pnpm install        # 安装依赖
 pnpm run build      # 构建全部 6 个包（含 Vite 前端）
-pnpm run test       # 运行 ir / importers / terminal-plugin / dsh-plugin 全部测试（28/28）
+pnpm run test       # 运行 ir / importers / terminal-plugin / dsh-plugin 全部测试（32/32）
 pnpm run dev        # 启动编辑器 (http://127.0.0.1:5178)
 ```
 

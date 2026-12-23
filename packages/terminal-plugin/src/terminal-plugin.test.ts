@@ -85,6 +85,53 @@ describe('@elecanvs/terminal-plugin', () => {
     expect(ctIssues.some((i) => i.code === 'TERM_CT_NOT_TEST_TYPE')).toBe(true)
   })
 
+  it('resolves power-bus peers in terminal views and rendered schedules', () => {
+    const patched = applyPatch(SAMPLE_10KV_SECONDARY, [
+      {
+        op: 'add_power_bus',
+        powerBus: {
+          id: 'bus_term_test',
+          tag: 'WB_TEST',
+          name: '测试母线',
+          conductors: ['L1'],
+          signalType: 'ac_power',
+          voltage: 'AC220V',
+          x: 40,
+          y: 620,
+          width: 220,
+          height: 60,
+          ports: [
+            { id: 'L1', label: 'L1', side: 'bottom', offset: 0.5, electricalType: 'ac_phase' },
+          ],
+        },
+      },
+      {
+        op: 'add_wire',
+        wire: {
+          id: 'w_bus_term_test',
+          label: 'WB201',
+          source: { deviceId: 'bus_term_test', portId: 'L1' },
+          target: { deviceId: 'dev_x1', portId: '1L' },
+          signalType: 'ac_power',
+          voltage: 'AC220V',
+          gauge: '1.5mm²',
+        },
+      },
+    ])
+
+    const view = inspectTerminalStrip(patched.document, '1D')!
+    const busWire = view.units[0].internalWires.find((wire) => wire.wireId === 'w_bus_term_test')
+    expect(busWire).toMatchObject({
+      wireLabel: 'WB201',
+      peerDeviceId: 'bus_term_test',
+      peerTag: 'WB_TEST',
+      peerPortId: 'L1',
+    })
+    expect(renderTerminalStripMarkdown(view)).toContain('WB_TEST.L1')
+    expect(renderTerminalStripCsv(view)).toContain('WB_TEST.L1')
+    expect(renderTerminalStripSvg(view)).toContain('WB_TEST.L1')
+  })
+
   it('renders SVG, HTML, Markdown, and CSV outputs', () => {
     const bridged = addTerminalBridge(SAMPLE_10KV_SECONDARY, '1D', '1L', '2L', 'shorting_bar')
     const view = inspectTerminalStrip(bridged, '1D')!
