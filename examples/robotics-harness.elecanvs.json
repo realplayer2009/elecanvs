@@ -1,0 +1,844 @@
+{
+  "schemaVersion": "0.1.0",
+  "id": "sample-robotics-harness",
+  "title": "移动机器人底盘内部线束示例（24V / 急停 / CAN 总线）",
+  "domain": "robotics-harness",
+  "standard": "IEC 60617",
+  "metadata": {
+    "author": "elecanvs",
+    "project": "AMR-300 底盘电控",
+    "revision": "v0.1",
+    "updatedAt": "2026-12-23T00:00:00.000Z",
+    "description": "包含 24V 锂电池与 BMS、急停安全按钮、DC-DC、主控工控机、左右轮伺服驱动器及电机、双绞屏蔽 CAN 总线（故意缺少 120Ω 终端电阻以便 ERC 检查）。"
+  },
+  "nets": [
+    {
+      "id": "net_24v",
+      "name": "24V_MAIN",
+      "signalType": "power_24v",
+      "voltage": "24VDC",
+      "color": "#dc2626"
+    },
+    {
+      "id": "net_24v_safe",
+      "name": "24V_ESTOP",
+      "signalType": "safety",
+      "voltage": "24VDC",
+      "color": "#f97316"
+    },
+    {
+      "id": "net_gnd",
+      "name": "GND_MAIN",
+      "signalType": "power_gnd",
+      "voltage": "0V",
+      "color": "#1e293b"
+    },
+    {
+      "id": "net_12v",
+      "name": "12V_LOGIC",
+      "signalType": "power_24v",
+      "voltage": "12VDC",
+      "color": "#ca8a04"
+    },
+    {
+      "id": "net_canh",
+      "name": "CAN_H",
+      "signalType": "can_bus",
+      "voltage": "CANopen",
+      "color": "#7c3aed"
+    },
+    {
+      "id": "net_canl",
+      "name": "CAN_L",
+      "signalType": "can_bus",
+      "voltage": "CANopen",
+      "color": "#0ea5e9"
+    }
+  ],
+  "devices": [
+    {
+      "id": "rb_bt1",
+      "tag": "BT1",
+      "symbolId": "battery_bms",
+      "name": "24V 锂电池组 + BMS",
+      "category": "机器人电源与安全",
+      "width": 128,
+      "height": 84,
+      "x": 80,
+      "y": 190,
+      "location": "CHASSIS-REAR",
+      "spec": "24V 40Ah LiFePO4",
+      "ports": [
+        {
+          "id": "B+",
+          "label": "B+",
+          "side": "right",
+          "offset": 0.28,
+          "electricalType": "power_pos",
+          "voltage": "24V",
+          "maxCurrentA": 60
+        },
+        {
+          "id": "B-",
+          "label": "B-",
+          "side": "right",
+          "offset": 0.72,
+          "electricalType": "power_neg",
+          "voltage": "0V",
+          "maxCurrentA": 60
+        }
+      ]
+    },
+    {
+      "id": "rb_sb1",
+      "tag": "SB1",
+      "symbolId": "estop_button",
+      "name": "急停开关（双常闭）",
+      "category": "机器人电源与安全",
+      "width": 96,
+      "height": 68,
+      "x": 280,
+      "y": 90,
+      "location": "CHASSIS-TOP",
+      "spec": "NC 10A 蘑菇头",
+      "ports": [
+        {
+          "id": "1",
+          "label": "11",
+          "side": "left",
+          "offset": 0.5,
+          "electricalType": "contact_nc"
+        },
+        {
+          "id": "2",
+          "label": "12",
+          "side": "right",
+          "offset": 0.5,
+          "electricalType": "contact_nc"
+        }
+      ]
+    },
+    {
+      "id": "rb_ps1",
+      "tag": "PS1",
+      "symbolId": "dcdc_converter",
+      "name": "DC-DC 降压模块",
+      "category": "机器人电源与安全",
+      "width": 120,
+      "height": 76,
+      "x": 270,
+      "y": 290,
+      "location": "ELEC-BOX",
+      "spec": "24V→12V 10A 隔离",
+      "ports": [
+        {
+          "id": "VIN+",
+          "label": "VIN+",
+          "side": "left",
+          "offset": 0.3,
+          "electricalType": "power_pos"
+        },
+        {
+          "id": "VIN-",
+          "label": "VIN-",
+          "side": "left",
+          "offset": 0.7,
+          "electricalType": "power_neg"
+        },
+        {
+          "id": "VOUT+",
+          "label": "+12V",
+          "side": "right",
+          "offset": 0.3,
+          "electricalType": "power_pos"
+        },
+        {
+          "id": "VOUT-",
+          "label": "GND",
+          "side": "right",
+          "offset": 0.7,
+          "electricalType": "power_neg"
+        }
+      ]
+    },
+    {
+      "id": "rb_u1",
+      "tag": "U1",
+      "symbolId": "controller_ipc",
+      "name": "主控工控机 (IPC)",
+      "category": "机器人控制与驱动",
+      "width": 146,
+      "height": 112,
+      "x": 490,
+      "y": 270,
+      "location": "ELEC-BOX",
+      "spec": "x86 + ROS2 + CANopen",
+      "ports": [
+        {
+          "id": "PWR+",
+          "label": "12V",
+          "side": "left",
+          "offset": 0.3,
+          "electricalType": "power_pos"
+        },
+        {
+          "id": "PWR-",
+          "label": "GND",
+          "side": "left",
+          "offset": 0.7,
+          "electricalType": "power_neg"
+        },
+        {
+          "id": "CAN_H",
+          "label": "CAN_H",
+          "side": "right",
+          "offset": 0.32,
+          "electricalType": "can_h"
+        },
+        {
+          "id": "CAN_L",
+          "label": "CAN_L",
+          "side": "right",
+          "offset": 0.62,
+          "electricalType": "can_l"
+        },
+        {
+          "id": "SHD",
+          "label": "SHD",
+          "side": "right",
+          "offset": 0.85,
+          "electricalType": "shield",
+          "optional": true
+        }
+      ]
+    },
+    {
+      "id": "rb_drv1",
+      "tag": "DRV1",
+      "symbolId": "servo_driver",
+      "name": "左轮伺服驱动器",
+      "category": "机器人控制与驱动",
+      "width": 132,
+      "height": 112,
+      "x": 730,
+      "y": 100,
+      "location": "DRIVE-L",
+      "spec": "24V 20A CANopen",
+      "ports": [
+        {
+          "id": "DC+",
+          "label": "DC+",
+          "side": "left",
+          "offset": 0.2,
+          "electricalType": "power_pos"
+        },
+        {
+          "id": "DC-",
+          "label": "DC-",
+          "side": "left",
+          "offset": 0.42,
+          "electricalType": "power_neg"
+        },
+        {
+          "id": "CAN_H",
+          "label": "CAN_H",
+          "side": "left",
+          "offset": 0.68,
+          "electricalType": "can_h"
+        },
+        {
+          "id": "CAN_L",
+          "label": "CAN_L",
+          "side": "left",
+          "offset": 0.86,
+          "electricalType": "can_l"
+        },
+        {
+          "id": "U",
+          "label": "U",
+          "side": "right",
+          "offset": 0.25,
+          "electricalType": "ac_phase"
+        },
+        {
+          "id": "V",
+          "label": "V",
+          "side": "right",
+          "offset": 0.5,
+          "electricalType": "ac_phase"
+        },
+        {
+          "id": "W",
+          "label": "W",
+          "side": "right",
+          "offset": 0.75,
+          "electricalType": "ac_phase"
+        }
+      ]
+    },
+    {
+      "id": "rb_drv2",
+      "tag": "DRV2",
+      "symbolId": "servo_driver",
+      "name": "右轮伺服驱动器",
+      "category": "机器人控制与驱动",
+      "width": 132,
+      "height": 112,
+      "x": 730,
+      "y": 330,
+      "location": "DRIVE-R",
+      "spec": "24V 20A CANopen",
+      "ports": [
+        {
+          "id": "DC+",
+          "label": "DC+",
+          "side": "left",
+          "offset": 0.2,
+          "electricalType": "power_pos"
+        },
+        {
+          "id": "DC-",
+          "label": "DC-",
+          "side": "left",
+          "offset": 0.42,
+          "electricalType": "power_neg"
+        },
+        {
+          "id": "CAN_H",
+          "label": "CAN_H",
+          "side": "left",
+          "offset": 0.68,
+          "electricalType": "can_h"
+        },
+        {
+          "id": "CAN_L",
+          "label": "CAN_L",
+          "side": "left",
+          "offset": 0.86,
+          "electricalType": "can_l"
+        },
+        {
+          "id": "U",
+          "label": "U",
+          "side": "right",
+          "offset": 0.25,
+          "electricalType": "ac_phase"
+        },
+        {
+          "id": "V",
+          "label": "V",
+          "side": "right",
+          "offset": 0.5,
+          "electricalType": "ac_phase"
+        },
+        {
+          "id": "W",
+          "label": "W",
+          "side": "right",
+          "offset": 0.75,
+          "electricalType": "ac_phase"
+        }
+      ]
+    },
+    {
+      "id": "rb_m1",
+      "tag": "M1",
+      "symbolId": "bldc_motor",
+      "name": "左轮无刷伺服电机",
+      "category": "机器人执行器",
+      "width": 96,
+      "height": 92,
+      "x": 960,
+      "y": 110,
+      "location": "WHEEL-L",
+      "spec": "400W 24V BLDC",
+      "ports": [
+        {
+          "id": "U",
+          "label": "U",
+          "side": "left",
+          "offset": 0.25,
+          "electricalType": "ac_phase"
+        },
+        {
+          "id": "V",
+          "label": "V",
+          "side": "left",
+          "offset": 0.5,
+          "electricalType": "ac_phase"
+        },
+        {
+          "id": "W",
+          "label": "W",
+          "side": "left",
+          "offset": 0.75,
+          "electricalType": "ac_phase"
+        }
+      ]
+    },
+    {
+      "id": "rb_m2",
+      "tag": "M2",
+      "symbolId": "bldc_motor",
+      "name": "右轮无刷伺服电机",
+      "category": "机器人执行器",
+      "width": 96,
+      "height": 92,
+      "x": 960,
+      "y": 340,
+      "location": "WHEEL-R",
+      "spec": "400W 24V BLDC",
+      "ports": [
+        {
+          "id": "U",
+          "label": "U",
+          "side": "left",
+          "offset": 0.25,
+          "electricalType": "ac_phase"
+        },
+        {
+          "id": "V",
+          "label": "V",
+          "side": "left",
+          "offset": 0.5,
+          "electricalType": "ac_phase"
+        },
+        {
+          "id": "W",
+          "label": "W",
+          "side": "left",
+          "offset": 0.75,
+          "electricalType": "ac_phase"
+        }
+      ]
+    }
+  ],
+  "wires": [
+    {
+      "id": "rw1",
+      "label": "P24-1",
+      "netId": "net_24v",
+      "source": {
+        "deviceId": "rb_bt1",
+        "portId": "B+"
+      },
+      "target": {
+        "deviceId": "rb_sb1",
+        "portId": "1"
+      },
+      "signalType": "power_24v",
+      "voltage": "24VDC",
+      "gauge": "4.0mm²",
+      "color": "RD",
+      "harnessId": "h_pwr"
+    },
+    {
+      "id": "rw2",
+      "label": "P24-S1",
+      "netId": "net_24v_safe",
+      "source": {
+        "deviceId": "rb_sb1",
+        "portId": "2"
+      },
+      "target": {
+        "deviceId": "rb_drv1",
+        "portId": "DC+"
+      },
+      "signalType": "safety",
+      "voltage": "24VDC",
+      "gauge": "2.5mm²",
+      "color": "OG",
+      "harnessId": "h_pwr",
+      "labelPosition": {
+        "distance": 0.42,
+        "offset": -14
+      }
+    },
+    {
+      "id": "rw3",
+      "label": "P24-S2",
+      "netId": "net_24v_safe",
+      "source": {
+        "deviceId": "rb_sb1",
+        "portId": "2"
+      },
+      "target": {
+        "deviceId": "rb_drv2",
+        "portId": "DC+"
+      },
+      "signalType": "safety",
+      "voltage": "24VDC",
+      "gauge": "2.5mm²",
+      "color": "OG",
+      "harnessId": "h_pwr",
+      "labelPosition": {
+        "distance": 0.4,
+        "offset": 14
+      }
+    },
+    {
+      "id": "rw4",
+      "label": "P24-2",
+      "netId": "net_24v",
+      "source": {
+        "deviceId": "rb_bt1",
+        "portId": "B+"
+      },
+      "target": {
+        "deviceId": "rb_ps1",
+        "portId": "VIN+"
+      },
+      "signalType": "power_24v",
+      "voltage": "24VDC",
+      "gauge": "1.5mm²",
+      "color": "RD",
+      "harnessId": "h_pwr",
+      "labelPosition": {
+        "distance": 0.37,
+        "offset": 8
+      }
+    },
+    {
+      "id": "rw5",
+      "label": "GND-1",
+      "netId": "net_gnd",
+      "source": {
+        "deviceId": "rb_bt1",
+        "portId": "B-"
+      },
+      "target": {
+        "deviceId": "rb_ps1",
+        "portId": "VIN-"
+      },
+      "signalType": "power_gnd",
+      "voltage": "0V",
+      "gauge": "1.5mm²",
+      "color": "BK",
+      "harnessId": "h_pwr"
+    },
+    {
+      "id": "rw6",
+      "label": "GND-2",
+      "netId": "net_gnd",
+      "source": {
+        "deviceId": "rb_bt1",
+        "portId": "B-"
+      },
+      "target": {
+        "deviceId": "rb_drv1",
+        "portId": "DC-"
+      },
+      "signalType": "power_gnd",
+      "voltage": "0V",
+      "gauge": "2.5mm²",
+      "color": "BK",
+      "harnessId": "h_pwr",
+      "labelPosition": {
+        "distance": 0.34,
+        "offset": -14
+      }
+    },
+    {
+      "id": "rw7",
+      "label": "GND-3",
+      "netId": "net_gnd",
+      "source": {
+        "deviceId": "rb_bt1",
+        "portId": "B-"
+      },
+      "target": {
+        "deviceId": "rb_drv2",
+        "portId": "DC-"
+      },
+      "signalType": "power_gnd",
+      "voltage": "0V",
+      "gauge": "2.5mm²",
+      "color": "BK",
+      "harnessId": "h_pwr",
+      "labelPosition": {
+        "distance": 0.38,
+        "offset": 14
+      }
+    },
+    {
+      "id": "rw8",
+      "label": "P12-1",
+      "netId": "net_12v",
+      "source": {
+        "deviceId": "rb_ps1",
+        "portId": "VOUT+"
+      },
+      "target": {
+        "deviceId": "rb_u1",
+        "portId": "PWR+"
+      },
+      "signalType": "power_24v",
+      "voltage": "12VDC",
+      "gauge": "1.0mm²",
+      "color": "YE"
+    },
+    {
+      "id": "rw9",
+      "label": "GND12",
+      "netId": "net_gnd",
+      "source": {
+        "deviceId": "rb_ps1",
+        "portId": "VOUT-"
+      },
+      "target": {
+        "deviceId": "rb_u1",
+        "portId": "PWR-"
+      },
+      "signalType": "power_gnd",
+      "voltage": "0V",
+      "gauge": "1.0mm²",
+      "color": "BK"
+    },
+    {
+      "id": "rw10",
+      "label": "CANH-1",
+      "netId": "net_canh",
+      "source": {
+        "deviceId": "rb_u1",
+        "portId": "CAN_H"
+      },
+      "target": {
+        "deviceId": "rb_drv1",
+        "portId": "CAN_H"
+      },
+      "signalType": "can_bus",
+      "gauge": "0.5mm²",
+      "color": "VT",
+      "shielded": true,
+      "twistedPair": true,
+      "harnessId": "h_can",
+      "labelPosition": {
+        "distance": 0.68,
+        "offset": -36
+      }
+    },
+    {
+      "id": "rw11",
+      "label": "CANL-1",
+      "netId": "net_canl",
+      "source": {
+        "deviceId": "rb_u1",
+        "portId": "CAN_L"
+      },
+      "target": {
+        "deviceId": "rb_drv1",
+        "portId": "CAN_L"
+      },
+      "signalType": "can_bus",
+      "gauge": "0.5mm²",
+      "color": "BU",
+      "shielded": true,
+      "twistedPair": true,
+      "harnessId": "h_can",
+      "labelPosition": {
+        "distance": 0.57,
+        "offset": -36
+      }
+    },
+    {
+      "id": "rw12",
+      "label": "CANH-2",
+      "netId": "net_canh",
+      "source": {
+        "deviceId": "rb_u1",
+        "portId": "CAN_H"
+      },
+      "target": {
+        "deviceId": "rb_drv2",
+        "portId": "CAN_H"
+      },
+      "signalType": "can_bus",
+      "gauge": "0.5mm²",
+      "color": "VT",
+      "shielded": true,
+      "twistedPair": true,
+      "harnessId": "h_can",
+      "labelPosition": {
+        "distance": 0.7,
+        "offset": 36
+      }
+    },
+    {
+      "id": "rw13",
+      "label": "CANL-2",
+      "netId": "net_canl",
+      "source": {
+        "deviceId": "rb_u1",
+        "portId": "CAN_L"
+      },
+      "target": {
+        "deviceId": "rb_drv2",
+        "portId": "CAN_L"
+      },
+      "signalType": "can_bus",
+      "gauge": "0.5mm²",
+      "color": "BU",
+      "shielded": true,
+      "twistedPair": true,
+      "harnessId": "h_can",
+      "labelPosition": {
+        "distance": 0.75,
+        "offset": 36
+      }
+    },
+    {
+      "id": "rw14",
+      "label": "M1-U",
+      "netId": "net_m1_u",
+      "source": {
+        "deviceId": "rb_drv1",
+        "portId": "U"
+      },
+      "target": {
+        "deviceId": "rb_m1",
+        "portId": "U"
+      },
+      "signalType": "ac_power",
+      "gauge": "2.5mm²",
+      "color": "BN",
+      "harnessId": "h_m1"
+    },
+    {
+      "id": "rw15",
+      "label": "M1-V",
+      "netId": "net_m1_v",
+      "source": {
+        "deviceId": "rb_drv1",
+        "portId": "V"
+      },
+      "target": {
+        "deviceId": "rb_m1",
+        "portId": "V"
+      },
+      "signalType": "ac_power",
+      "gauge": "2.5mm²",
+      "color": "BK",
+      "harnessId": "h_m1"
+    },
+    {
+      "id": "rw16",
+      "label": "M1-W",
+      "netId": "net_m1_w",
+      "source": {
+        "deviceId": "rb_drv1",
+        "portId": "W"
+      },
+      "target": {
+        "deviceId": "rb_m1",
+        "portId": "W"
+      },
+      "signalType": "ac_power",
+      "gauge": "2.5mm²",
+      "color": "GY",
+      "harnessId": "h_m1"
+    },
+    {
+      "id": "rw17",
+      "label": "M2-U",
+      "netId": "net_m2_u",
+      "source": {
+        "deviceId": "rb_drv2",
+        "portId": "U"
+      },
+      "target": {
+        "deviceId": "rb_m2",
+        "portId": "U"
+      },
+      "signalType": "ac_power",
+      "gauge": "2.5mm²",
+      "color": "BN",
+      "harnessId": "h_m2"
+    },
+    {
+      "id": "rw18",
+      "label": "M2-V",
+      "netId": "net_m2_v",
+      "source": {
+        "deviceId": "rb_drv2",
+        "portId": "V"
+      },
+      "target": {
+        "deviceId": "rb_m2",
+        "portId": "V"
+      },
+      "signalType": "ac_power",
+      "gauge": "2.5mm²",
+      "color": "BK",
+      "harnessId": "h_m2"
+    },
+    {
+      "id": "rw19",
+      "label": "M2-W",
+      "netId": "net_m2_w",
+      "source": {
+        "deviceId": "rb_drv2",
+        "portId": "W"
+      },
+      "target": {
+        "deviceId": "rb_m2",
+        "portId": "W"
+      },
+      "signalType": "ac_power",
+      "gauge": "2.5mm²",
+      "color": "GY",
+      "harnessId": "h_m2"
+    }
+  ],
+  "harnesses": [
+    {
+      "id": "h_pwr",
+      "tag": "W_PWR",
+      "cableType": "RVV 多股铜芯",
+      "lengthMm": 1200,
+      "wireIds": [
+        "rw1",
+        "rw2",
+        "rw3",
+        "rw4",
+        "rw5",
+        "rw6",
+        "rw7"
+      ]
+    },
+    {
+      "id": "h_can",
+      "tag": "W_CAN",
+      "cableType": "RVSP 双绞屏蔽",
+      "shielded": true,
+      "lengthMm": 850,
+      "wireIds": [
+        "rw10",
+        "rw11",
+        "rw12",
+        "rw13"
+      ]
+    },
+    {
+      "id": "h_m1",
+      "tag": "W_M1",
+      "cableType": "TRVV 拖链动力线",
+      "lengthMm": 600,
+      "wireIds": [
+        "rw14",
+        "rw15",
+        "rw16"
+      ]
+    },
+    {
+      "id": "h_m2",
+      "tag": "W_M2",
+      "cableType": "TRVV 拖链动力线",
+      "lengthMm": 600,
+      "wireIds": [
+        "rw17",
+        "rw18",
+        "rw19"
+      ]
+    }
+  ]
+}

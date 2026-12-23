@@ -1,0 +1,40 @@
+# AGENTS.md — elecanvs
+
+面向 **DeepSeek Harness (`dsh`)** 的开源 AI 电气接线图与端子排插件 monorepo（MIT）。
+
+## 核心原则
+
+- **纯开源**：仅使用 OSI 认证、无水印/无 License 锁的依赖（`AntV X6` MIT、`elkjs` EPL-2.0、`yaml` ISC、`React` MIT）。禁止引入 `tldraw`、闭源商业 SDK 或直接复制 GPL 代码。
+- **IR 为单一事实源**：画布与 AI 工具统一读写 `@elecanvs/ir` 的 `ElecanvsDocument` JSON；不要让 AI 直接操作像素坐标或原始 SVG。
+- **浏览器/Node 严格分离**：会被 `@elecanvs/editor`（Vite）引用的包不得从根入口导出 `node:fs` / `node:path`（例如 `@elecanvs/terminal-plugin` 拆分为 `.` 同构核心与 `./dsh` Node 插件入口）。
+- **兼容真实 `dsh` 契约**：所有 `dsh` 工具必须提供 `parameters`（数组带 `items`）、`output: { schema, render }`、无损 JSON 返回值，以及 Standard Schema v1 `Config`（强校验 `rootDir` 并防路径越界）。
+
+## 包结构
+
+- `packages/ir`：电气图 IR 类型、校验、回路追踪、ERC、Patch/Diff、BOM/接线表/端子排/WireViz YAML 导出、10kV & 机器人示例。
+- `packages/symbols`：59 个 IEC 60617 / GB/T 4728 及机器人 SVG 符号库（含 Port 锚点元数据），覆盖 10kV 二次、机器人线束与柜内端子接线。
+- `packages/importers`：WireViz YAML 导入、QElectroTech `.qet` XML 导入、AutoCAD DXF R12 ASCII 导出。
+- `packages/terminal-plugin`：独立端子排插件（`.` 同构引擎 + 参数化孔位/DIN 导轨 SVG/HTML/CSV/MD 渲染；`./dsh` 提供 9 个 `terminal_*` 工具，含第 2 轮新增 `terminal_configure`）。
+- `packages/dsh-plugin`：主 `dsh` 插件（12 个 `elecanvs_*` 工具 + `src/client.ts` 右侧栏 Tab 桥接）。
+- `packages/editor`：React 19 + AntV X6 v3 + `elkjs` 交互式画布编辑器（6 个右侧面板：属性 / 追踪 / ERC / 端子排 / AI 补丁 / 导入导出；支持导线线段/折点/标签独立移动与持久化、参数化端子排动态孔位 SVG、画布端子孔 ↔ 右侧端子排面板双向高亮、机器人 CAN 标签避让）。
+- `examples/`：可直接用于联调与测试的 10kV / 机器人示例文件。
+- `cordis.patch.yml`：挂载全部 21 个 `dsh` 工具（12 `elecanvs_*` + 9 `terminal_*`）的 overlay patch。
+
+## 常用命令
+
+```bash
+pnpm install        # 安装依赖
+pnpm run build      # 构建全部 6 个包（含 Vite 前端）
+pnpm run test       # 运行 ir / importers / terminal-plugin / dsh-plugin 全部测试（28/28）
+pnpm run dev        # 启动编辑器 (http://127.0.0.1:5178)
+```
+
+挂载到 `deepseek-harness`：
+
+```bash
+cd /Users/han24-m5air/gitw/deepseek-harness
+pnpm dsh --profile headless --patch /Users/han24-m5air/gitw/elecanvs/cordis.patch.yml --dump-config
+pnpm dsh --profile web --patch /Users/han24-m5air/gitw/elecanvs/cordis.patch.yml
+```
+
+详细上下文交接见 [docs/SESSION_HANDOFF.md](docs/SESSION_HANDOFF.md)。

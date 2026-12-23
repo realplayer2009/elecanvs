@@ -1,0 +1,6 @@
+端子排,位置,端子号,侧别,线号,对端设备,对端引脚,线径,线色
+1D,=K01+TERM,1L,left,A411,TA1,S1,2.5mm²,GN
+1D,=K01+TERM,2L,left,N411,TA1,S2,2.5mm²,BK
+1D,=K01+TERM,1R,right,A411-M,PA1,I1,2.5mm²,GN
+1D,=K01+TERM,2R,right,N411-M,PA1,I2,2.5mm²,BK
+1D,=K01+TERM,备用,bottom,,(备用/空),,,

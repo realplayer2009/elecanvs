@@ -1,0 +1,10 @@
+node_modules/
+dist/
+lib/
+*.log
+.DS_Store
+.vite/
+coverage/
+test-results/
+.env
+.env.*

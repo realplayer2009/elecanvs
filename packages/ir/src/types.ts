@@ -1,0 +1,389 @@
+export type DiagramDomain = 'power-secondary' | 'robotics-harness' | 'hybrid'
+
+export type DiagramStandard = 'GB/T 4728' | 'IEC 60617' | 'CUSTOM'
+
+export type PortSide = 'top' | 'bottom' | 'left' | 'right'
+
+export type ElectricalType =
+  | 'power_pos'
+  | 'power_neg'
+  | 'ac_phase'
+  | 'ac_neutral'
+  | 'ct_s1'
+  | 'ct_s2'
+  | 'vt_sec'
+  | 'coil'
+  | 'contact_no'
+  | 'contact_nc'
+  | 'signal_io'
+  | 'can_h'
+  | 'can_l'
+  | 'ethercat'
+  | 'rs485'
+  | 'shield'
+  | 'ground'
+  | 'terminal'
+  | 'generic'
+
+export type SignalType =
+  | 'dc_control'
+  | 'ac_power'
+  | 'ct_current'
+  | 'vt_voltage'
+  | 'power_24v'
+  | 'power_gnd'
+  | 'can_bus'
+  | 'ethercat'
+  | 'rs485'
+  | 'pwm'
+  | 'io_signal'
+  | 'safety'
+  | 'shield'
+  | 'ground'
+  | 'generic'
+
+export interface Point {
+  x: number
+  y: number
+}
+
+export type TerminalKind = 'feed_through' | 'test' | 'ground' | 'fuse' | 'disconnect' | 'double_level'
+
+export interface TerminalBridge {
+  fromPortId: string
+  toPortId: string
+  label?: string
+  kind?: 'jumper' | 'shorting_bar'
+}
+
+export interface DevicePort {
+  /** Unique port id within the device (e.g. "A1", "1", "CAN_H"). */
+  id: string
+  /** Display label shown near the pin. */
+  label: string
+  /** Anchor side on the device bounding box. */
+  side: PortSide
+  /** Normalized offset along that side in [0, 1]. Defaults to evenly distributed. */
+  offset: number
+  electricalType: ElectricalType
+  pinNumber?: string
+  voltage?: string
+  maxCurrentA?: number
+  /** Optional ports do not trigger dangling-pin warnings when unconnected. */
+  optional?: boolean
+  /** Terminal-strip-specific metadata (ignored for non-terminal devices). */
+  terminalKind?: TerminalKind
+  terminalSide?: 'internal' | 'external'
+}
+
+export interface Device {
+  id: string
+  /** Electrical devices participate in nets/ERC; annotation items only carry layout meaning. */
+  itemKind?: 'electrical' | 'annotation'
+  /** Engineering tag / 位号 (e.g. "QF1", "KM1", "TA1", "DRV1", "J1"). */
+  tag: string
+  /** References a symbol definition in @elecanvs/symbols. */
+  symbolId: string
+  name: string
+  category: string
+  width: number
+  height: number
+  x: number
+  y: number
+  rotation?: number
+  /** Optional cabinet/panel/zone location (e.g. "=10kV_K01+PANEL"). */
+  location?: string
+  /** Model / spec for BOM (e.g. "DC220V", "CANopen 24V 20A"). */
+  spec?: string
+  manufacturer?: string
+  ports: DevicePort[]
+  /** Optional cross-reference tag linking coils and contacts (e.g. "K1"). */
+  crossRefGroup?: string
+  /** Optional sheet/folio id for multi-page diagrams. */
+  sheetId?: string
+  /** Optional terminal strip jumper/shorting bridges (for `terminal_block` devices). */
+  bridges?: TerminalBridge[]
+  meta?: Record<string, string | number | boolean>
+}
+
+export interface GroupBox {
+  id: string
+  label: string
+  description?: string
+  sheetId?: string
+  x: number
+  y: number
+  width: number
+  height: number
+  color?: string
+  zIndex?: number
+}
+
+export interface CrossSheetReference {
+  id: string
+  /** Source sheet containing this off-sheet connector. */
+  sheetId?: string
+  /** Destination sheet id. */
+  targetSheetId: string
+  /** Signal/potential shown beside the connector, e.g. "A411", "至加热器". */
+  signal: string
+  /** Optional destination terminal/tag description. */
+  targetRef?: string
+  direction?: 'left' | 'right' | 'up' | 'down'
+  x: number
+  y: number
+  width: number
+  height: number
+  color?: string
+}
+
+export interface PowerBus {
+  id: string
+  tag: string
+  name: string
+  sheetId?: string
+  /** Comma-separated conductor designations in drawing order. */
+  conductors: string[]
+  signalType: SignalType
+  voltage?: string
+  x: number
+  y: number
+  width: number
+  height: number
+  color?: string
+  meta?: Record<string, string | number | boolean>
+  /** Optional tap points used for interactive wiring. */
+  ports?: DevicePort[]
+}
+
+export interface WireEndpoint {
+  /** Device id, or a PowerBus id for backward-compatible bus tap endpoints. */
+  deviceId: string
+  portId: string
+}
+
+export interface WireLabelPosition {
+  /** Relative distance along edge path (0..1) or absolute distance in px. */
+  distance: number
+  /** Perpendicular offset from the edge path in px, or explicit `{ x, y }` offset. */
+  offset?: number | Point
+  /** Optional label rotation angle in degrees. */
+  angle?: number
+  /** Optional positioning flags compatible with AntV X6 edge label positions. */
+  options?: {
+    absoluteDistance?: boolean
+    reverseDistance?: boolean
+    absoluteOffset?: boolean
+    keepGradient?: boolean
+    ensureLegibility?: boolean
+  }
+}
+
+export interface Wire {
+  id: string
+  /** Wire label / 线号 / 回路标号 (e.g. "101", "102", "A411", "CAN_H"). */
+  label: string
+  netId?: string
+  source: WireEndpoint
+  target: WireEndpoint
+  signalType: SignalType
+  voltage?: string
+  /** Wire cross-section or gauge (e.g. "1.5mm²", "2.5mm²", "20AWG"). */
+  gauge?: string
+  /** Wire insulation color (IEC abbr or CSS/hex name). */
+  color?: string
+  shielded?: boolean
+  twistedPair?: boolean
+  harnessId?: string
+  routeMode?: 'manhattan' | 'orth' | 'er'
+  /** True when the user has manually edited segments or vertices; keeps exact orthogonal path. */
+  manualRoute?: boolean
+  vertices?: Point[]
+  /** Persisted wire label position along/offset from the path (from dragging labels). */
+  labelPosition?: WireLabelPosition
+  notes?: string
+}
+
+export interface Net {
+  id: string
+  name: string
+  signalType: SignalType
+  voltage?: string
+  color?: string
+  description?: string
+}
+
+export interface Harness {
+  id: string
+  tag: string
+  cableType?: string
+  shielded?: boolean
+  lengthMm?: number
+  wireIds: string[]
+  notes?: string
+}
+
+export interface DocumentMetadata {
+  author?: string
+  project?: string
+  revision?: string
+  updatedAt?: string
+  description?: string
+}
+
+export interface Sheet {
+  id: string
+  name: string
+  folioNumber?: string
+  description?: string
+}
+
+export interface ElecanvsDocument {
+  schemaVersion: '0.1.0'
+  id: string
+  title: string
+  domain: DiagramDomain
+  standard: DiagramStandard
+  metadata: DocumentMetadata
+  /** Optional multi-sheet / multi-folio metadata (e.g. Sheet 1 控制回路, Sheet 2 CT回路). */
+  sheets?: Sheet[]
+  devices: Device[]
+  /** Non-electrical grouping rectangles; rendered behind devices and wires. */
+  groups?: GroupBox[]
+  /** Off-sheet/continuation connectors for multi-sheet wiring diagrams. */
+  references?: CrossSheetReference[]
+  /** Main power distribution rails with named conductors and tap points. */
+  powerBuses?: PowerBus[]
+  nets: Net[]
+  wires: Wire[]
+  harnesses: Harness[]
+}
+
+export interface TerminalRow {
+  terminalDeviceId: string
+  terminalTag: string
+  terminalLocation?: string
+  portId: string
+  portLabel: string
+  side: PortSide
+  connections: Array<{
+    wireId: string
+    wireLabel: string
+    peerTag: string
+    peerPortId: string
+    gauge?: string
+    color?: string
+  }>
+}
+
+export interface TerminalStrip {
+  deviceId: string
+  tag: string
+  name: string
+  spec?: string
+  location?: string
+  rows: TerminalRow[]
+}
+
+export type ErcSeverity = 'error' | 'warning' | 'info'
+
+export interface ErcIssue {
+  id: string
+  code:
+    | 'ERR_INVALID_ENDPOINT'
+    | 'ERR_DC_SHORT'
+    | 'WARN_CT_OPEN_CIRCUIT'
+    | 'WARN_CT_UNGROUNDED'
+    | 'WARN_DANGLING_PIN'
+    | 'WARN_DUPLICATE_WIRE_LABEL'
+    | 'WARN_CAN_NO_TERMINATION'
+    | 'WARN_MISSING_GAUGE'
+    | 'WARN_REFERENCE_TARGET_SHEET'
+    | 'INFO_UNASSIGNED_NET'
+  severity: ErcSeverity
+  message: string
+  suggestion: string
+  deviceIds: string[]
+  wireIds: string[]
+}
+
+export interface TraceHop {
+  deviceId: string
+  deviceTag: string
+  portId: string
+  wireId?: string
+  wireLabel?: string
+}
+
+export interface TraceResult {
+  startDeviceId: string
+  startPortId?: string
+  deviceIds: string[]
+  wireIds: string[]
+  netIds: string[]
+  hops: TraceHop[]
+  summary: string
+}
+
+export type PatchOperation =
+  | { op: 'add_device'; device: Device }
+  | { op: 'update_device'; id: string; changes: Partial<Omit<Device, 'id'>> }
+  | { op: 'remove_device'; id: string }
+  | { op: 'add_group'; group: GroupBox }
+  | { op: 'update_group'; id: string; changes: Partial<Omit<GroupBox, 'id'>> }
+  | { op: 'remove_group'; id: string }
+  | { op: 'add_reference'; reference: CrossSheetReference }
+  | { op: 'update_reference'; id: string; changes: Partial<Omit<CrossSheetReference, 'id'>> }
+  | { op: 'remove_reference'; id: string }
+  | { op: 'add_power_bus'; powerBus: PowerBus }
+  | { op: 'update_power_bus'; id: string; changes: Partial<Omit<PowerBus, 'id'>> }
+  | { op: 'remove_power_bus'; id: string }
+  | { op: 'add_wire'; wire: Wire }
+  | { op: 'update_wire'; id: string; changes: Partial<Omit<Wire, 'id'>> }
+  | { op: 'remove_wire'; id: string }
+  | { op: 'upsert_net'; net: Net }
+  | { op: 'rename_wire_label'; id: string; label: string }
+
+export interface DocumentDiff {
+  addedDeviceIds: string[]
+  modifiedDeviceIds: string[]
+  removedDeviceIds: string[]
+  addedWireIds: string[]
+  modifiedWireIds: string[]
+  removedWireIds: string[]
+  addedGroupIds: string[]
+  modifiedGroupIds: string[]
+  removedGroupIds: string[]
+  addedReferenceIds: string[]
+  modifiedReferenceIds: string[]
+  removedReferenceIds: string[]
+  addedPowerBusIds: string[]
+  modifiedPowerBusIds: string[]
+  removedPowerBusIds: string[]
+  summary: string
+}
+
+export interface DocumentSummary {
+  id: string
+  title: string
+  domain: DiagramDomain
+  standard: DiagramStandard
+  deviceCount: number
+  wireCount: number
+  netCount: number
+  harnessCount: number
+  groupCount: number
+  referenceCount: number
+  powerBusCount: number
+  devices: Array<{
+    id: string
+    tag: string
+    name: string
+    symbolId: string
+    location?: string
+    portCount: number
+    connectedPortCount: number
+  }>
+  nets: Array<{ id: string; name: string; signalType: SignalType; voltage?: string }>
+  wireSample: Array<{ id: string; label: string; from: string; to: string; signalType: SignalType; gauge?: string }>
+}

@@ -1,0 +1,452 @@
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { describe, expect, it } from 'vitest'
+import { SAMPLE_10KV_SECONDARY, applyPatch } from '@elecanvs/ir'
+import {
+  addTerminalBridge,
+  appendTerminals,
+  autoRenumberTerminals,
+  buildTerminalStripSvg,
+  buildTerminalStripSvgDataUrl,
+  checkTerminalStrips,
+  computeTerminalStripLayout,
+  configureTerminalStrip,
+  createTerminalStrip,
+  getTerminalStripSpec,
+  inspectTerminalStrip,
+  listTerminalStrips,
+  normalizeTerminalStripSpec,
+  removeTerminalBridge,
+  renderTerminalStripCsv,
+  renderTerminalStripHtml,
+  renderTerminalStripMarkdown,
+  renderTerminalStripSvg,
+} from './index.js'
+import { createTerminalTools } from './dsh.js'
+
+describe('@elecanvs/terminal-plugin', () => {
+  it('lists and inspects 10kV terminal strip 1D', () => {
+    const list = listTerminalStrips(SAMPLE_10KV_SECONDARY)
+    expect(list).toHaveLength(1)
+    expect(list[0].tag).toBe('1D')
+    expect(list[0].usedUnits).toBe(2)
+    expect(list[0].spareUnits).toBe(1)
+
+    const view = inspectTerminalStrip(SAMPLE_10KV_SECONDARY, '1D')!
+    expect(view.units[0].kind).toBe('test')
+    expect(view.units[0].internalWires[0].wireLabel).toBe('A411')
+    expect(view.units[0].externalWires[0].wireLabel).toBe('A411-M')
+  })
+
+  it('creates, appends, bridges, unbridges, and renumbers terminal strips', () => {
+    const created = createTerminalStrip(SAMPLE_10KV_SECONDARY, {
+      tag: '2D',
+      unitCount: 3,
+      kind: 'feed_through',
+    })
+    expect(listTerminalStrips(created.document)).toHaveLength(2)
+
+    const appended = appendTerminals(created.document, '2D', 2, 'ground')
+    expect(inspectTerminalStrip(appended, '2D')!.totalUnits).toBe(5)
+
+    const bridged = addTerminalBridge(appended, '2D', '1L', '2L', 'shorting_bar', 'CT短接')
+    expect(inspectTerminalStrip(bridged, '2D')!.bridgeCount).toBe(1)
+
+    const renumbered = autoRenumberTerminals(bridged, '2D')
+    expect(inspectTerminalStrip(renumbered, '2D')!.units[0].number).toBe('1')
+
+    const unbridged = removeTerminalBridge(renumbered, '2D', '1L', '2L')
+    expect(inspectTerminalStrip(unbridged, '2D')!.bridgeCount).toBe(0)
+  })
+
+  it('detects terminal-specific ERC rules', () => {
+    // Remove external wire w14 so unit 1 becomes single-sided
+    const singleSided = applyPatch(SAMPLE_10KV_SECONDARY, [{ op: 'remove_wire', id: 'w14' }]).document
+    const issues = checkTerminalStrips(singleSided, '1D')
+    expect(issues.some((i) => i.code === 'TERM_SINGLE_SIDED')).toBe(true)
+
+    // Create a plain feed-through strip with CT wire -> should warn TERM_CT_NOT_TEST_TYPE
+    const bad = createTerminalStrip(SAMPLE_10KV_SECONDARY, { tag: 'X9', unitCount: 1, kind: 'feed_through' })
+    const badWithCt = applyPatch(bad.document, [
+      {
+        op: 'add_wire',
+        wire: {
+          id: 'w_bad_ct',
+          label: 'B411',
+          source: { deviceId: 'dev_ta1', portId: 'S1' },
+          target: { deviceId: bad.stripDevice.id, portId: '1L' },
+          signalType: 'ct_current',
+          gauge: '2.5mm²',
+        },
+      },
+    ]).document
+    const ctIssues = checkTerminalStrips(badWithCt, 'X9')
+    expect(ctIssues.some((i) => i.code === 'TERM_CT_NOT_TEST_TYPE')).toBe(true)
+  })
+
+  it('renders SVG, HTML, Markdown, and CSV outputs', () => {
+    const bridged = addTerminalBridge(SAMPLE_10KV_SECONDARY, '1D', '1L', '2L', 'shorting_bar')
+    const view = inspectTerminalStrip(bridged, '1D')!
+    const svg = renderTerminalStripSvg(view)
+    expect(svg).toContain('<svg')
+    expect(svg).toContain('A411')
+    expect(svg).toContain('polyline')
+    expect(svg).toContain('class="term-unit-row"')
+    expect(svg).toContain(`data-strip-device-id="${view.deviceId}"`)
+    expect(svg).toContain('data-unit-number="1"')
+    expect(svg).toContain('data-port-ids="1L,1R"')
+    expect(svg).not.toContain('data-highlighted="true"')
+
+    const highlightedSvg = renderTerminalStripSvg(view, { highlightedUnitNumber: '1' })
+    const unit1Match = highlightedSvg.match(/<g class="term-unit-row"[^>]*data-unit-number="1"[^>]*>[\s\S]*?<\/g>/)
+    const unit2Match = highlightedSvg.match(/<g class="term-unit-row"[^>]*data-unit-number="2"[^>]*>[\s\S]*?<\/g>/)
+    expect(unit1Match).not.toBeNull()
+    expect(unit2Match).not.toBeNull()
+    expect(unit1Match![0]).toContain('data-highlighted="true"')
+    expect(unit1Match![0]).toContain('#e0f2fe')
+    expect(unit1Match![0]).toContain('stroke="#0284c7" stroke-width="2.2"')
+    expect(unit2Match![0]).not.toContain('data-highlighted="true"')
+    expect(unit2Match![0]).not.toContain('#e0f2fe')
+    // Bridges remain drawn after all unit rows so highlight fill never covers them
+    expect(highlightedSvg.indexOf('<polyline')).toBeGreaterThan(highlightedSvg.lastIndexOf('</g>'))
+
+    expect(renderTerminalStripHtml(view)).toContain('<!doctype html>')
+    expect(renderTerminalStripMarkdown(view)).toContain('| 端子号 |')
+    expect(renderTerminalStripCsv(view)).toContain('端子排,端子号')
+  })
+
+  it('executes dsh terminal tools with path guard', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'elecanvs-term-'))
+    try {
+      await writeFile(join(dir, '10kv.elecanvs.json'), JSON.stringify(SAMPLE_10KV_SECONDARY), 'utf8')
+      const tools = new Map(createTerminalTools({ rootDir: dir }).map((t) => [t.name, t]))
+      expect(tools.size).toBe(9)
+
+      for (const tool of tools.values()) {
+        expect(tool.parameters.type).toBe('object')
+        const properties = tool.parameters.properties as Record<string, Record<string, unknown>>
+        for (const property of Object.values(properties)) {
+          expect(property).not.toHaveProperty('required')
+        }
+      }
+      expect(tools.get('terminal_export')!.parameters.required).toEqual(['path', 'strip', 'format'])
+      expect(tools.get('terminal_configure')!.parameters.required).toEqual(['path', 'strip'])
+
+      const list = (await tools.get('terminal_list')!.execute({ path: '10kv.elecanvs.json' })) as { strips: unknown[] }
+      expect(list.strips).toHaveLength(1)
+
+      // Blocked shrink via dsh tool must NOT overwrite the file
+      const blocked = (await tools.get('terminal_configure')!.execute({
+        path: '10kv.elecanvs.json',
+        strip: '1D',
+        unitCount: 1,
+        write: true,
+      })) as {
+        ok: boolean
+        blocked: boolean
+        blockedPorts: Array<{ portId: string }>
+        written: boolean
+      }
+      expect(blocked.ok).toBe(false)
+      expect(blocked.blocked).toBe(true)
+      expect(blocked.written).toBe(false)
+      expect(blocked.blockedPorts.map((p) => p.portId)).toContain('2L')
+      const afterBlocked = JSON.parse(await readFile(join(dir, '10kv.elecanvs.json'), 'utf8'))
+      expect(inspectTerminalStrip(afterBlocked, '1D')!.totalUnits).toBe(3)
+
+      // Successful parameterized configure via dsh tool with write: true
+      const okRes = (await tools.get('terminal_configure')!.execute({
+        path: '10kv.elecanvs.json',
+        strip: '1D',
+        unitCount: 4,
+        inCount: 2,
+        outCount: 3,
+        orientation: 'horizontal',
+        numberStart: 10,
+        numberPrefix: 'XT',
+        numberStep: 2,
+        kind: 'test',
+        write: true,
+      })) as {
+        ok: boolean
+        written: boolean
+        spec: {
+          unitCount: number
+          inCount: number
+          outCount: number
+          orientation: string
+          numbering: { start: number; prefix: string; step: number }
+          kind: string
+        }
+        strip: { totalUnits: number; units: Array<{ number: string }> }
+      }
+      expect(okRes.ok).toBe(true)
+      expect(okRes.written).toBe(true)
+      expect(okRes.spec).toEqual({
+        unitCount: 4,
+        inCount: 2,
+        outCount: 3,
+        orientation: 'horizontal',
+        numbering: { start: 10, prefix: 'XT', step: 2 },
+        kind: 'test',
+      })
+      expect(okRes.strip.totalUnits).toBe(4)
+      expect(okRes.strip.units.map((u) => u.number)).toEqual(['XT10', 'XT12', 'XT14', 'XT16'])
+
+      const afterOk = JSON.parse(await readFile(join(dir, '10kv.elecanvs.json'), 'utf8'))
+      expect(inspectTerminalStrip(afterOk, '1D')!.totalUnits).toBe(4)
+
+      const exp = (await tools.get('terminal_export')!.execute({
+        path: '10kv.elecanvs.json',
+        strip: '1D',
+        format: 'svg',
+        outPath: '1D.svg',
+      })) as { written: boolean; content: string }
+      expect(exp.written).toBe(true)
+      expect(exp.content).toContain('<svg')
+
+      await expect(
+        tools.get('terminal_list')!.execute({ path: '../../etc/passwd' }),
+      ).rejects.toThrow(/路径越界/)
+    } finally {
+      await rm(dir, { recursive: true, force: true })
+    }
+  })
+
+  it('normalizes specs and respects boundaries', () => {
+    expect(normalizeTerminalStripSpec()).toEqual({
+      unitCount: 4,
+      inCount: 1,
+      outCount: 1,
+      orientation: 'vertical',
+      numbering: { start: 1, prefix: '', step: 1 },
+      kind: 'feed_through',
+    })
+
+    const minClamped = normalizeTerminalStripSpec({
+      unitCount: 0,
+      inCount: 0 as 1,
+      outCount: -2 as 1,
+      numbering: { start: -5, prefix: '  X ', step: 0 },
+      orientation: 'diagonal' as 'vertical',
+      kind: 'invalid' as 'feed_through',
+    })
+    expect(minClamped).toEqual({
+      unitCount: 1,
+      inCount: 1,
+      outCount: 1,
+      orientation: 'vertical',
+      numbering: { start: 0, prefix: 'X', step: 1 },
+      kind: 'feed_through',
+    })
+
+    const maxClamped = normalizeTerminalStripSpec({
+      unitCount: 500,
+      inCount: 9 as 4,
+      outCount: 12 as 4,
+      orientation: 'horizontal',
+      numbering: { start: 100, prefix: 'K', step: 5 },
+      kind: 'ground',
+    })
+    expect(maxClamped.unitCount).toBe(128)
+    expect(maxClamped.inCount).toBe(4)
+    expect(maxClamped.outCount).toBe(4)
+    expect(maxClamped.orientation).toBe('horizontal')
+    expect(maxClamped.kind).toBe('ground')
+
+    // 1 and 128 exact layout boundaries
+    const l1 = computeTerminalStripLayout(normalizeTerminalStripSpec({ unitCount: 1 }))
+    expect(l1.ports).toHaveLength(2)
+    const l128 = computeTerminalStripLayout(normalizeTerminalStripSpec({ unitCount: 128, inCount: 2, outCount: 3 }))
+    expect(l128.ports).toHaveLength(128 * 5)
+  })
+
+  it('infers legacy 1D spec as test vertical strip', () => {
+    const dev1d = SAMPLE_10KV_SECONDARY.devices.find((d) => d.tag === '1D')!
+    const spec = getTerminalStripSpec(dev1d)
+    expect(spec.kind).toBe('test')
+    expect(spec.orientation).toBe('vertical')
+    expect(spec.unitCount).toBe(3)
+    expect(spec.inCount).toBe(1)
+    expect(spec.outCount).toBe(1)
+    expect(spec.numbering).toEqual({ start: 1, prefix: '', step: 1 })
+  })
+
+  it('remaps wires and bridges losslessly on expand, multi-in/out, renumber, and orientation change', () => {
+    const withBridge = addTerminalBridge(SAMPLE_10KV_SECONDARY, '1D', '1L', '2L', 'shorting_bar', 'CT短接')
+    const res = configureTerminalStrip(withBridge, '1D', {
+      unitCount: 4,
+      inCount: 2,
+      outCount: 3,
+      orientation: 'horizontal',
+      numbering: { start: 11, prefix: 'XT', step: 2 },
+      kind: 'test',
+    })
+
+    expect(res.ok).toBe(true)
+    expect(res.stripDevice).toBeDefined()
+    expect(res.stripDevice!.ports).toHaveLength(4 * (2 + 3))
+    expect(res.stripDevice!.spec).toBe('UK-6N-TEST 2进3出')
+    expect(res.stripDevice!.meta).toMatchObject({
+      term_unitCount: 4,
+      term_inCount: 2,
+      term_outCount: 3,
+      term_orientation: 'horizontal',
+      term_numStart: 11,
+      term_numPrefix: 'XT',
+      term_numStep: 2,
+      term_kind: 'test',
+    })
+
+    // First unit's 1L -> XT11L1, 1R -> XT11R1; second unit's 2L -> XT13L1, 2R -> XT13R1
+    const view = inspectTerminalStrip(res.document, '1D')!
+    expect(view.units.map((u) => u.number)).toEqual(['XT11', 'XT13', 'XT15', 'XT17'])
+    expect(view.units[0].internalWires[0].wireLabel).toBe('A411')
+    expect(view.units[0].externalWires[0].wireLabel).toBe('A411-M')
+    expect(res.stripDevice!.bridges).toEqual([
+      { fromPortId: 'XT11L1', toPortId: 'XT13L1', kind: 'shorting_bar', label: 'CT短接' },
+    ])
+
+    // Verify all ports are top/bottom in horizontal orientation
+    expect(res.stripDevice!.ports.filter((p) => p.terminalSide === 'internal').every((p) => p.side === 'top')).toBe(true)
+    expect(res.stripDevice!.ports.filter((p) => p.terminalSide === 'external').every((p) => p.side === 'bottom')).toBe(true)
+
+    // Shrinking back to 2 units (unwired 3 & 4) succeeds
+    const shrunk = configureTerminalStrip(res.document, '1D', { unitCount: 2, inCount: 1, outCount: 1 })
+    expect(shrunk.ok).toBe(true)
+    expect(shrunk.stripDevice!.ports).toHaveLength(4)
+    expect(shrunk.stripDevice!.bridges).toEqual([
+      { fromPortId: 'XT11L', toPortId: 'XT13L', kind: 'shorting_bar', label: 'CT短接' },
+    ])
+
+    // Unknown strip returns ok: false
+    const missing = configureTerminalStrip(res.document, 'NO_SUCH_STRIP', { unitCount: 2 })
+    expect(missing.ok).toBe(false)
+    expect(missing.blockedPorts).toBeUndefined()
+  })
+
+  it('blocks shrink when reducing unitCount or inCount/outCount would drop wired ports', () => {
+    // 1. Reduce unitCount on 1D (unit 2 is wired)
+    const blockUnit = configureTerminalStrip(SAMPLE_10KV_SECONDARY, '1D', { unitCount: 1 })
+    expect(blockUnit.ok).toBe(false)
+    expect(blockUnit.document).toBe(SAMPLE_10KV_SECONDARY)
+    expect(blockUnit.blockedPorts).toBeDefined()
+    expect(blockUnit.blockedPorts!.length).toBeGreaterThanOrEqual(2)
+    expect(blockUnit.blockedPorts!.map((p) => p.portId).sort()).toEqual(['2L', '2R'])
+    expect(blockUnit.message).toContain('阻断缩容')
+
+    // 2. Multi-in/out: wire the 2nd internal hole and 3rd external hole, then shrink inCount/outCount
+    const created = createTerminalStrip(SAMPLE_10KV_SECONDARY, {
+      tag: 'X2',
+      unitCount: 2,
+      inCount: 2,
+      outCount: 3,
+      kind: 'ground',
+    })
+    const wired = applyPatch(created.document, [
+      {
+        op: 'add_wire',
+        wire: {
+          id: 'w_in2',
+          label: 'PE-IN2',
+          source: { deviceId: 'dev_ta1', portId: 'S2' },
+          target: { deviceId: created.stripDevice.id, portId: '1L2' },
+          signalType: 'ground',
+        },
+      },
+      {
+        op: 'add_wire',
+        wire: {
+          id: 'w_out3',
+          label: 'PE-OUT3',
+          source: { deviceId: created.stripDevice.id, portId: '1R3' },
+          target: { deviceId: 'dev_ta1', portId: 'S1' },
+          signalType: 'ground',
+        },
+      },
+    ]).document
+
+    const blockIn = configureTerminalStrip(wired, 'X2', { inCount: 1 })
+    expect(blockIn.ok).toBe(false)
+    expect(blockIn.blockedPorts).toHaveLength(1)
+    expect(blockIn.blockedPorts![0]).toMatchObject({
+      portId: '1L2',
+      unitNumber: '1',
+      side: 'internal',
+      wireIds: ['w_in2'],
+      wireLabels: ['PE-IN2'],
+    })
+
+    const blockOut = configureTerminalStrip(wired, 'X2', { outCount: 2 })
+    expect(blockOut.ok).toBe(false)
+    expect(blockOut.blockedPorts).toHaveLength(1)
+    expect(blockOut.blockedPorts![0]).toMatchObject({
+      portId: '1R3',
+      unitNumber: '1',
+      side: 'external',
+      wireIds: ['w_out3'],
+      wireLabels: ['PE-OUT3'],
+    })
+
+    // Original document untouched
+    expect(inspectTerminalStrip(wired, 'X2')!.units[0].internalPortIds).toEqual(['1L1', '1L2'])
+    expect(inspectTerminalStrip(wired, 'X2')!.units[0].externalPortIds).toEqual(['1R1', '1R2', '1R3'])
+  })
+
+  it('drops bridges referencing removed empty ports when shrinking', () => {
+    const created = createTerminalStrip(SAMPLE_10KV_SECONDARY, { tag: 'X3', unitCount: 3 })
+    const bridged = addTerminalBridge(created.document, 'X3', '1L', '3L', 'jumper')
+    const shrunk = configureTerminalStrip(bridged, 'X3', { unitCount: 2 })
+    expect(shrunk.ok).toBe(true)
+    expect(shrunk.stripDevice!.bridges).toEqual([])
+  })
+
+  it('generates canvas SVG and data URL aligned with ports, orientation, and kind palette', () => {
+    const cases: Array<{ kind: 'feed_through' | 'test' | 'ground'; color: string; orientation: 'vertical' | 'horizontal' }> = [
+      { kind: 'feed_through', color: '#475569', orientation: 'vertical' },
+      { kind: 'test', color: '#d97706', orientation: 'horizontal' },
+      { kind: 'ground', color: '#15803d', orientation: 'vertical' },
+    ]
+
+    for (const c of cases) {
+      const created = createTerminalStrip(SAMPLE_10KV_SECONDARY, {
+        tag: `T_${c.kind}`,
+        unitCount: 3,
+        inCount: 2,
+        outCount: 3,
+        orientation: c.orientation,
+        kind: c.kind,
+        numbering: { start: 5, prefix: 'XT', step: 2 },
+      })
+      const dev = created.stripDevice
+      const svg = buildTerminalStripSvg(dev)
+      expect(svg).toContain('<svg')
+      expect(svg).toContain(c.color)
+      expect(svg).toContain('3位 · 2进3出')
+      expect(svg).toContain(dev.tag)
+
+      const circles = svg.match(/<circle /g) ?? []
+      expect(circles).toHaveLength(dev.ports.length)
+
+      for (const p of dev.ports) {
+        expect(svg).toContain(`data-port-id="${p.id}"`)
+        if (c.orientation === 'vertical') {
+          const expectedY = Number((p.offset * dev.height).toFixed(2))
+          expect(svg).toContain(`cy="${expectedY}"`)
+        } else {
+          const expectedX = Number((p.offset * dev.width).toFixed(2))
+          expect(svg).toContain(`cx="${expectedX}"`)
+        }
+      }
+
+      if (c.orientation === 'horizontal') {
+        expect(svg).toContain('rotate(-90)')
+      }
+
+      const dataUrl = buildTerminalStripSvgDataUrl(dev)
+      expect(dataUrl.startsWith('data:image/svg+xml;charset=utf-8,')).toBe(true)
+      expect(decodeURIComponent(dataUrl.replace('data:image/svg+xml;charset=utf-8,', ''))).toBe(svg)
+    }
+  })
+})

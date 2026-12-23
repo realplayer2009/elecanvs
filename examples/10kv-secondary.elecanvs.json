@@ -1,0 +1,773 @@
+{
+  "schemaVersion": "0.1.0",
+  "id": "sample-10kv-secondary",
+  "title": "10kV 开关柜分合闸与 CT 二次回路示例",
+  "domain": "power-secondary",
+  "standard": "GB/T 4728",
+  "metadata": {
+    "author": "elecanvs",
+    "project": "10kV KYN28-12 进线柜",
+    "revision": "v0.1",
+    "updatedAt": "2026-12-23T00:00:00.000Z",
+    "description": "包含分合闸直流控制回路（+KM/-KM）、保护出口压板、信号指示及 CT 二次测量回路，含 1 处预置 CT 一点接地 ERC 告警用于演示。"
+  },
+  "nets": [
+    {
+      "id": "net_pkm",
+      "name": "+KM (DC220V+)",
+      "signalType": "dc_control",
+      "voltage": "DC220V",
+      "color": "#dc2626",
+      "description": "控制电源正母线"
+    },
+    {
+      "id": "net_nkm",
+      "name": "-KM (DC220V-)",
+      "signalType": "dc_control",
+      "voltage": "DC220V",
+      "color": "#2563eb",
+      "description": "控制电源负母线"
+    },
+    {
+      "id": "net_101",
+      "name": "101 (合闸前段)",
+      "signalType": "dc_control",
+      "voltage": "DC220V",
+      "color": "#ea580c"
+    },
+    {
+      "id": "net_102",
+      "name": "102 (分闸前段)",
+      "signalType": "dc_control",
+      "voltage": "DC220V",
+      "color": "#ca8a04"
+    },
+    {
+      "id": "net_103",
+      "name": "103 (跳闸出口)",
+      "signalType": "dc_control",
+      "voltage": "DC220V",
+      "color": "#dc2626"
+    },
+    {
+      "id": "net_a411",
+      "name": "A411 (CT A相S1)",
+      "signalType": "ct_current",
+      "voltage": "5A",
+      "color": "#059669"
+    },
+    {
+      "id": "net_n411",
+      "name": "N411 (CT 公共S2)",
+      "signalType": "ct_current",
+      "voltage": "5A",
+      "color": "#0f766e"
+    }
+  ],
+  "devices": [
+    {
+      "id": "dev_pkm",
+      "tag": "+KM",
+      "symbolId": "dc_bus_pos",
+      "name": "直流正母线",
+      "category": "10kV 电源与母线",
+      "width": 120,
+      "height": 44,
+      "x": 340,
+      "y": 40,
+      "spec": "DC220V+",
+      "ports": [
+        {
+          "id": "P1",
+          "label": "1",
+          "side": "bottom",
+          "offset": 0.25,
+          "electricalType": "power_pos",
+          "voltage": "DC220V"
+        },
+        {
+          "id": "P2",
+          "label": "2",
+          "side": "bottom",
+          "offset": 0.55,
+          "electricalType": "power_pos",
+          "voltage": "DC220V"
+        },
+        {
+          "id": "P3",
+          "label": "3",
+          "side": "bottom",
+          "offset": 0.85,
+          "electricalType": "power_pos",
+          "voltage": "DC220V"
+        }
+      ]
+    },
+    {
+      "id": "dev_nkm",
+      "tag": "-KM",
+      "symbolId": "dc_bus_neg",
+      "name": "直流负母线",
+      "category": "10kV 电源与母线",
+      "width": 120,
+      "height": 44,
+      "x": 340,
+      "y": 520,
+      "spec": "DC220V-",
+      "ports": [
+        {
+          "id": "N1",
+          "label": "1",
+          "side": "top",
+          "offset": 0.25,
+          "electricalType": "power_neg",
+          "voltage": "DC220V"
+        },
+        {
+          "id": "N2",
+          "label": "2",
+          "side": "top",
+          "offset": 0.55,
+          "electricalType": "power_neg",
+          "voltage": "DC220V"
+        },
+        {
+          "id": "N3",
+          "label": "3",
+          "side": "top",
+          "offset": 0.85,
+          "electricalType": "power_neg",
+          "voltage": "DC220V"
+        }
+      ]
+    },
+    {
+      "id": "dev_s1",
+      "tag": "S1",
+      "symbolId": "contact_no",
+      "name": "手车工作位置接点",
+      "category": "10kV 控制触点",
+      "width": 92,
+      "height": 64,
+      "x": 170,
+      "y": 140,
+      "location": "=K01+CAB",
+      "spec": "常开辅助触点",
+      "ports": [
+        {
+          "id": "13",
+          "label": "13",
+          "side": "top",
+          "offset": 0.5,
+          "electricalType": "contact_no"
+        },
+        {
+          "id": "14",
+          "label": "14",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "contact_no"
+        }
+      ]
+    },
+    {
+      "id": "dev_yc",
+      "tag": "YC",
+      "symbolId": "coil",
+      "name": "断路器合闸线圈",
+      "category": "10kV 执行机构",
+      "width": 96,
+      "height": 68,
+      "x": 170,
+      "y": 280,
+      "location": "=K01+BRK",
+      "spec": "DC220V 1.5A",
+      "crossRefGroup": "QF1",
+      "ports": [
+        {
+          "id": "A1",
+          "label": "A1",
+          "side": "top",
+          "offset": 0.5,
+          "electricalType": "coil",
+          "voltage": "DC220V"
+        },
+        {
+          "id": "A2",
+          "label": "A2",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "coil",
+          "voltage": "DC220V"
+        }
+      ]
+    },
+    {
+      "id": "dev_hg",
+      "tag": "HG",
+      "symbolId": "indicator_lamp",
+      "name": "绿灯（分闸位置）",
+      "category": "10kV 信号指示",
+      "width": 84,
+      "height": 68,
+      "x": 170,
+      "y": 410,
+      "location": "=K01+DOOR",
+      "spec": "LED DC220V 绿",
+      "ports": [
+        {
+          "id": "X1",
+          "label": "X1",
+          "side": "top",
+          "offset": 0.5,
+          "electricalType": "generic",
+          "voltage": "DC220V"
+        },
+        {
+          "id": "X2",
+          "label": "X2",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "generic",
+          "voltage": "DC220V"
+        }
+      ]
+    },
+    {
+      "id": "dev_lp1",
+      "tag": "LP1",
+      "symbolId": "link_plate",
+      "name": "保护跳闸压板",
+      "category": "10kV 控制触点",
+      "width": 92,
+      "height": 64,
+      "x": 354,
+      "y": 140,
+      "location": "=K01+DOOR",
+      "spec": "红色功能压板",
+      "ports": [
+        {
+          "id": "1",
+          "label": "1",
+          "side": "top",
+          "offset": 0.5,
+          "electricalType": "terminal"
+        },
+        {
+          "id": "2",
+          "label": "2",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "terminal"
+        }
+      ]
+    },
+    {
+      "id": "dev_k1",
+      "tag": "K1",
+      "symbolId": "contact_no",
+      "name": "保护出口继电器触点",
+      "category": "10kV 控制触点",
+      "width": 92,
+      "height": 64,
+      "x": 354,
+      "y": 250,
+      "location": "=K01+RELAY",
+      "spec": "NO 220VDC 5A",
+      "crossRefGroup": "K1",
+      "ports": [
+        {
+          "id": "11",
+          "label": "11",
+          "side": "top",
+          "offset": 0.5,
+          "electricalType": "contact_no"
+        },
+        {
+          "id": "14",
+          "label": "14",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "contact_no"
+        }
+      ]
+    },
+    {
+      "id": "dev_yt",
+      "tag": "YT",
+      "symbolId": "coil",
+      "name": "断路器分闸线圈",
+      "category": "10kV 执行机构",
+      "width": 96,
+      "height": 68,
+      "x": 352,
+      "y": 380,
+      "location": "=K01+BRK",
+      "spec": "DC220V 1.5A",
+      "crossRefGroup": "QF1",
+      "ports": [
+        {
+          "id": "A1",
+          "label": "A1",
+          "side": "top",
+          "offset": 0.5,
+          "electricalType": "coil",
+          "voltage": "DC220V"
+        },
+        {
+          "id": "A2",
+          "label": "A2",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "coil",
+          "voltage": "DC220V"
+        }
+      ]
+    },
+    {
+      "id": "dev_qf_nc",
+      "tag": "QF1-b",
+      "symbolId": "contact_nc",
+      "name": "断路器常闭辅助触点",
+      "category": "10kV 控制触点",
+      "width": 92,
+      "height": 64,
+      "x": 540,
+      "y": 160,
+      "location": "=K01+BRK",
+      "spec": "NC",
+      "crossRefGroup": "QF1",
+      "ports": [
+        {
+          "id": "21",
+          "label": "21",
+          "side": "top",
+          "offset": 0.5,
+          "electricalType": "contact_nc"
+        },
+        {
+          "id": "22",
+          "label": "22",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "contact_nc"
+        }
+      ]
+    },
+    {
+      "id": "dev_hr",
+      "tag": "HR",
+      "symbolId": "indicator_lamp",
+      "name": "红灯（合闸位置）",
+      "category": "10kV 信号指示",
+      "width": 84,
+      "height": 68,
+      "x": 544,
+      "y": 340,
+      "location": "=K01+DOOR",
+      "spec": "LED DC220V 红",
+      "ports": [
+        {
+          "id": "X1",
+          "label": "X1",
+          "side": "top",
+          "offset": 0.5,
+          "electricalType": "generic",
+          "voltage": "DC220V"
+        },
+        {
+          "id": "X2",
+          "label": "X2",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "generic",
+          "voltage": "DC220V"
+        }
+      ]
+    },
+    {
+      "id": "dev_ta1",
+      "tag": "TA1",
+      "symbolId": "ct_secondary",
+      "name": "A相电流互感器二次",
+      "category": "10kV 测量保护",
+      "width": 112,
+      "height": 76,
+      "x": 740,
+      "y": 140,
+      "location": "=K01+CT",
+      "spec": "LZZBJ9-10 400/5A 0.5/10P10",
+      "ports": [
+        {
+          "id": "S1",
+          "label": "S1",
+          "side": "right",
+          "offset": 0.3,
+          "electricalType": "ct_s1",
+          "voltage": "5A"
+        },
+        {
+          "id": "S2",
+          "label": "S2",
+          "side": "right",
+          "offset": 0.7,
+          "electricalType": "ct_s2",
+          "voltage": "5A"
+        }
+      ]
+    },
+    {
+      "id": "dev_x1",
+      "tag": "1D",
+      "symbolId": "terminal_block",
+      "name": "电流试验端子排",
+      "category": "端子与接地",
+      "width": 88,
+      "height": 92,
+      "x": 920,
+      "y": 132,
+      "location": "=K01+TERM",
+      "spec": "UK-6N-TEST",
+      "ports": [
+        {
+          "id": "1L",
+          "label": "1L",
+          "side": "left",
+          "offset": 0.3,
+          "electricalType": "terminal",
+          "terminalKind": "test",
+          "terminalSide": "internal",
+          "pinNumber": "1"
+        },
+        {
+          "id": "2L",
+          "label": "2L",
+          "side": "left",
+          "offset": 0.7,
+          "electricalType": "terminal",
+          "terminalKind": "test",
+          "terminalSide": "internal",
+          "pinNumber": "2"
+        },
+        {
+          "id": "1R",
+          "label": "1R",
+          "side": "right",
+          "offset": 0.3,
+          "electricalType": "terminal",
+          "terminalKind": "test",
+          "terminalSide": "external",
+          "pinNumber": "1"
+        },
+        {
+          "id": "2R",
+          "label": "2R",
+          "side": "right",
+          "offset": 0.7,
+          "electricalType": "terminal",
+          "terminalKind": "test",
+          "terminalSide": "external",
+          "pinNumber": "2"
+        },
+        {
+          "id": "3L",
+          "label": "备用",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "terminal",
+          "optional": true,
+          "terminalKind": "feed_through",
+          "terminalSide": "internal",
+          "pinNumber": "3"
+        }
+      ]
+    },
+    {
+      "id": "dev_pa1",
+      "tag": "PA1",
+      "symbolId": "ammeter",
+      "name": "A相电流表",
+      "category": "10kV 测量保护",
+      "width": 96,
+      "height": 76,
+      "x": 780,
+      "y": 340,
+      "location": "=K01+DOOR",
+      "spec": "6L2-A 400/5A",
+      "ports": [
+        {
+          "id": "I1",
+          "label": "I+",
+          "side": "top",
+          "offset": 0.35,
+          "electricalType": "generic"
+        },
+        {
+          "id": "I2",
+          "label": "I-",
+          "side": "top",
+          "offset": 0.65,
+          "electricalType": "generic"
+        }
+      ]
+    }
+  ],
+  "wires": [
+    {
+      "id": "w1",
+      "label": "101",
+      "netId": "net_pkm",
+      "source": {
+        "deviceId": "dev_pkm",
+        "portId": "P1"
+      },
+      "target": {
+        "deviceId": "dev_s1",
+        "portId": "13"
+      },
+      "signalType": "dc_control",
+      "voltage": "DC220V",
+      "gauge": "1.5mm²",
+      "color": "RD"
+    },
+    {
+      "id": "w2",
+      "label": "101A",
+      "netId": "net_101",
+      "source": {
+        "deviceId": "dev_s1",
+        "portId": "14"
+      },
+      "target": {
+        "deviceId": "dev_yc",
+        "portId": "A1"
+      },
+      "signalType": "dc_control",
+      "voltage": "DC220V",
+      "gauge": "1.5mm²",
+      "color": "OG"
+    },
+    {
+      "id": "w3",
+      "label": "101B",
+      "netId": "net_101",
+      "source": {
+        "deviceId": "dev_yc",
+        "portId": "A2"
+      },
+      "target": {
+        "deviceId": "dev_hg",
+        "portId": "X1"
+      },
+      "signalType": "dc_control",
+      "voltage": "DC220V",
+      "gauge": "1.5mm²",
+      "color": "OG"
+    },
+    {
+      "id": "w4",
+      "label": "102",
+      "netId": "net_nkm",
+      "source": {
+        "deviceId": "dev_hg",
+        "portId": "X2"
+      },
+      "target": {
+        "deviceId": "dev_nkm",
+        "portId": "N1"
+      },
+      "signalType": "dc_control",
+      "voltage": "DC220V",
+      "gauge": "1.5mm²",
+      "color": "BU"
+    },
+    {
+      "id": "w5",
+      "label": "101-T",
+      "netId": "net_pkm",
+      "source": {
+        "deviceId": "dev_pkm",
+        "portId": "P2"
+      },
+      "target": {
+        "deviceId": "dev_lp1",
+        "portId": "1"
+      },
+      "signalType": "dc_control",
+      "voltage": "DC220V",
+      "gauge": "1.5mm²",
+      "color": "RD"
+    },
+    {
+      "id": "w6",
+      "label": "103",
+      "netId": "net_103",
+      "source": {
+        "deviceId": "dev_lp1",
+        "portId": "2"
+      },
+      "target": {
+        "deviceId": "dev_k1",
+        "portId": "11"
+      },
+      "signalType": "dc_control",
+      "voltage": "DC220V",
+      "gauge": "1.5mm²",
+      "color": "RD"
+    },
+    {
+      "id": "w7",
+      "label": "103A",
+      "netId": "net_103",
+      "source": {
+        "deviceId": "dev_k1",
+        "portId": "14"
+      },
+      "target": {
+        "deviceId": "dev_yt",
+        "portId": "A1"
+      },
+      "signalType": "dc_control",
+      "voltage": "DC220V",
+      "gauge": "1.5mm²",
+      "color": "RD"
+    },
+    {
+      "id": "w8",
+      "label": "102-T",
+      "netId": "net_nkm",
+      "source": {
+        "deviceId": "dev_yt",
+        "portId": "A2"
+      },
+      "target": {
+        "deviceId": "dev_nkm",
+        "portId": "N2"
+      },
+      "signalType": "dc_control",
+      "voltage": "DC220V",
+      "gauge": "1.5mm²",
+      "color": "BU"
+    },
+    {
+      "id": "w9",
+      "label": "101-R",
+      "netId": "net_pkm",
+      "source": {
+        "deviceId": "dev_pkm",
+        "portId": "P3"
+      },
+      "target": {
+        "deviceId": "dev_qf_nc",
+        "portId": "21"
+      },
+      "signalType": "dc_control",
+      "voltage": "DC220V",
+      "gauge": "1.0mm²",
+      "color": "RD"
+    },
+    {
+      "id": "w10",
+      "label": "105",
+      "netId": "net_102",
+      "source": {
+        "deviceId": "dev_qf_nc",
+        "portId": "22"
+      },
+      "target": {
+        "deviceId": "dev_hr",
+        "portId": "X1"
+      },
+      "signalType": "dc_control",
+      "voltage": "DC220V",
+      "gauge": "1.0mm²",
+      "color": "YE"
+    },
+    {
+      "id": "w11",
+      "label": "102-R",
+      "netId": "net_nkm",
+      "source": {
+        "deviceId": "dev_hr",
+        "portId": "X2"
+      },
+      "target": {
+        "deviceId": "dev_nkm",
+        "portId": "N3"
+      },
+      "signalType": "dc_control",
+      "voltage": "DC220V",
+      "gauge": "1.0mm²",
+      "color": "BU"
+    },
+    {
+      "id": "w12",
+      "label": "A411",
+      "netId": "net_a411",
+      "source": {
+        "deviceId": "dev_ta1",
+        "portId": "S1"
+      },
+      "target": {
+        "deviceId": "dev_x1",
+        "portId": "1L"
+      },
+      "signalType": "ct_current",
+      "voltage": "5A",
+      "gauge": "2.5mm²",
+      "color": "GN"
+    },
+    {
+      "id": "w13",
+      "label": "N411",
+      "netId": "net_n411",
+      "source": {
+        "deviceId": "dev_ta1",
+        "portId": "S2"
+      },
+      "target": {
+        "deviceId": "dev_x1",
+        "portId": "2L"
+      },
+      "signalType": "ct_current",
+      "voltage": "5A",
+      "gauge": "2.5mm²",
+      "color": "BK"
+    },
+    {
+      "id": "w14",
+      "label": "A411-M",
+      "netId": "net_a411",
+      "source": {
+        "deviceId": "dev_x1",
+        "portId": "1R"
+      },
+      "target": {
+        "deviceId": "dev_pa1",
+        "portId": "I1"
+      },
+      "signalType": "ct_current",
+      "voltage": "5A",
+      "gauge": "2.5mm²",
+      "color": "GN"
+    },
+    {
+      "id": "w15",
+      "label": "N411-M",
+      "netId": "net_n411",
+      "source": {
+        "deviceId": "dev_x1",
+        "portId": "2R"
+      },
+      "target": {
+        "deviceId": "dev_pa1",
+        "portId": "I2"
+      },
+      "signalType": "ct_current",
+      "voltage": "5A",
+      "gauge": "2.5mm²",
+      "color": "BK"
+    }
+  ],
+  "harnesses": []
+}

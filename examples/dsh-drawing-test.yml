@@ -1,0 +1,43 @@
+metadata:
+  title: "DSH 调用绘图测试：24V 供电与急停"
+  revision: "v0.1"
+  notes: "用于验证模型会话调用 elecanvs 生成可编辑电气接线图。"
+
+connectors:
+  X1:
+    type: "24V 电源端子"
+    subtype: "3P 接线端子"
+    pinlabels: ["+24V", "0V", "PE"]
+  X2:
+    type: "急停按钮"
+    subtype: "NC 10A 蘑菇头"
+    pinlabels: ["11", "12"]
+  X3:
+    type: "伺服驱动器"
+    subtype: "24V 20A"
+    pinlabels: ["DC+", "DC-", "PE"]
+
+cables:
+  W24:
+    wirecount: 3
+    category: "RVV 多股铜芯"
+    gauge: "1.5mm²"
+    colors: ["红", "蓝", "黄绿"]
+    length: 1.0
+
+connections:
+  - - X1: [1]
+    - W24: [1]
+    - X3: [1]
+  - - X1: [2]
+    - W24: [2]
+    - X3: [2]
+  - - X1: [3]
+    - W24: [3]
+    - X3: [3]
+  - - X1: [1]
+    - W24: [1]
+    - X2: [1]
+  - - X2: [2]
+    - W24: [1]
+    - X3: [1]

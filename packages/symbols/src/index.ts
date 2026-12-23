@@ -1,0 +1,1639 @@
+import type { Device, DevicePort, DiagramDomain } from '@elecanvs/ir'
+
+export interface SymbolDefinition {
+  id: string
+  name: string
+  defaultTagPrefix: string
+  category: string
+  domain: DiagramDomain
+  standard: 'GB/T 4728' | 'IEC 60617' | 'CUSTOM'
+  width: number
+  height: number
+  accent: string
+  /** Inline SVG inner elements rendered inside viewBox="0 0 width height". */
+  svgBody: string
+  ports: DevicePort[]
+  defaultSpec?: string
+  itemKind?: 'electrical' | 'annotation'
+  standardReference?: string
+  usage?: string
+  keywords?: string[]
+}
+
+export const SYMBOL_LIBRARY: SymbolDefinition[] = [
+  // ---- 10kV Secondary / GB/T 4728 / IEC 60617 ----
+  {
+    id: 'dc_bus_pos',
+    name: '直流正母线',
+    defaultTagPrefix: '+KM',
+    category: '10kV 电源与母线',
+    domain: 'power-secondary',
+    standard: 'GB/T 4728',
+    width: 120,
+    height: 44,
+    accent: '#dc2626',
+    defaultSpec: 'DC220V+',
+    svgBody: `
+      <rect x="4" y="6" width="112" height="32" rx="6" fill="#fef2f2" stroke="#dc2626" stroke-width="2"/>
+      <line x1="12" y1="30" x2="108" y2="30" stroke="#dc2626" stroke-width="2.5"/>
+    `,
+    ports: [
+      { id: 'P1', label: '1', side: 'bottom', offset: 0.25, electricalType: 'power_pos', voltage: 'DC220V' },
+      { id: 'P2', label: '2', side: 'bottom', offset: 0.55, electricalType: 'power_pos', voltage: 'DC220V' },
+      { id: 'P3', label: '3', side: 'bottom', offset: 0.85, electricalType: 'power_pos', voltage: 'DC220V' },
+    ],
+  },
+  {
+    id: 'dc_bus_neg',
+    name: '直流负母线',
+    defaultTagPrefix: '-KM',
+    category: '10kV 电源与母线',
+    domain: 'power-secondary',
+    standard: 'GB/T 4728',
+    width: 120,
+    height: 44,
+    accent: '#2563eb',
+    defaultSpec: 'DC220V-',
+    svgBody: `
+      <rect x="4" y="6" width="112" height="32" rx="6" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+      <line x1="12" y1="14" x2="108" y2="14" stroke="#2563eb" stroke-width="2.5"/>
+    `,
+    ports: [
+      { id: 'N1', label: '1', side: 'top', offset: 0.25, electricalType: 'power_neg', voltage: 'DC220V' },
+      { id: 'N2', label: '2', side: 'top', offset: 0.55, electricalType: 'power_neg', voltage: 'DC220V' },
+      { id: 'N3', label: '3', side: 'top', offset: 0.85, electricalType: 'power_neg', voltage: 'DC220V' },
+    ],
+  },
+  {
+    id: 'coil',
+    name: '继电器/分合闸线圈',
+    defaultTagPrefix: 'K',
+    category: '10kV 执行机构',
+    domain: 'power-secondary',
+    standard: 'GB/T 4728',
+    width: 96,
+    height: 68,
+    accent: '#0f172a',
+    defaultSpec: 'DC220V',
+    svgBody: `
+      <rect x="4" y="4" width="88" height="60" rx="6" fill="#ffffff" stroke="#334155" stroke-width="1.5"/>
+      <line x1="48" y1="4" x2="48" y2="18" stroke="#0f172a" stroke-width="2"/>
+      <rect x="26" y="18" width="44" height="32" fill="#f8fafc" stroke="#0f172a" stroke-width="2"/>
+      <line x1="48" y1="50" x2="48" y2="64" stroke="#0f172a" stroke-width="2"/>
+    `,
+    ports: [
+      { id: 'A1', label: 'A1', side: 'top', offset: 0.5, electricalType: 'coil', voltage: 'DC220V' },
+      { id: 'A2', label: 'A2', side: 'bottom', offset: 0.5, electricalType: 'coil', voltage: 'DC220V' },
+    ],
+  },
+  {
+    id: 'contact_no',
+    name: '常开触点 (NO)',
+    defaultTagPrefix: 'S',
+    category: '10kV 控制触点',
+    domain: 'power-secondary',
+    standard: 'GB/T 4728',
+    width: 92,
+    height: 64,
+    accent: '#334155',
+    defaultSpec: 'NO',
+    svgBody: `
+      <rect x="4" y="4" width="84" height="56" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2"/>
+      <line x1="46" y1="4" x2="46" y2="20" stroke="#0f172a" stroke-width="2"/>
+      <line x1="46" y1="44" x2="46" y2="60" stroke="#0f172a" stroke-width="2"/>
+      <line x1="46" y1="44" x2="32" y2="22" stroke="#0f172a" stroke-width="2.2"/>
+      <circle cx="46" cy="20" r="2.2" fill="#0f172a"/>
+      <circle cx="46" cy="44" r="2.2" fill="#0f172a"/>
+    `,
+    ports: [
+      { id: '13', label: '13', side: 'top', offset: 0.5, electricalType: 'contact_no' },
+      { id: '14', label: '14', side: 'bottom', offset: 0.5, electricalType: 'contact_no' },
+    ],
+  },
+  {
+    id: 'contact_nc',
+    name: '常闭触点 (NC)',
+    defaultTagPrefix: 'QF-b',
+    category: '10kV 控制触点',
+    domain: 'power-secondary',
+    standard: 'GB/T 4728',
+    width: 92,
+    height: 64,
+    accent: '#334155',
+    defaultSpec: 'NC',
+    svgBody: `
+      <rect x="4" y="4" width="84" height="56" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2"/>
+      <line x1="46" y1="4" x2="46" y2="20" stroke="#0f172a" stroke-width="2"/>
+      <line x1="40" y1="20" x2="52" y2="20" stroke="#0f172a" stroke-width="2"/>
+      <line x1="46" y1="44" x2="46" y2="60" stroke="#0f172a" stroke-width="2"/>
+      <line x1="46" y1="44" x2="51" y2="20" stroke="#0f172a" stroke-width="2.2"/>
+    `,
+    ports: [
+      { id: '21', label: '21', side: 'top', offset: 0.5, electricalType: 'contact_nc' },
+      { id: '22', label: '22', side: 'bottom', offset: 0.5, electricalType: 'contact_nc' },
+    ],
+  },
+  {
+    id: 'link_plate',
+    name: '保护压板 (LP)',
+    defaultTagPrefix: 'LP',
+    category: '10kV 控制触点',
+    domain: 'power-secondary',
+    standard: 'GB/T 4728',
+    width: 92,
+    height: 64,
+    accent: '#b91c1c',
+    defaultSpec: '功能压板',
+    svgBody: `
+      <rect x="4" y="4" width="84" height="56" rx="6" fill="#fff7ed" stroke="#ea580c" stroke-width="1.5"/>
+      <line x1="46" y1="4" x2="46" y2="18" stroke="#9a3412" stroke-width="2"/>
+      <line x1="46" y1="46" x2="46" y2="60" stroke="#9a3412" stroke-width="2"/>
+      <rect x="40" y="18" width="12" height="28" rx="3" fill="#fed7aa" stroke="#ea580c" stroke-width="2"/>
+    `,
+    ports: [
+      { id: '1', label: '1', side: 'top', offset: 0.5, electricalType: 'terminal' },
+      { id: '2', label: '2', side: 'bottom', offset: 0.5, electricalType: 'terminal' },
+    ],
+  },
+  {
+    id: 'indicator_lamp',
+    name: '信号指示灯',
+    defaultTagPrefix: 'H',
+    category: '10kV 信号指示',
+    domain: 'power-secondary',
+    standard: 'IEC 60617',
+    width: 84,
+    height: 68,
+    accent: '#16a34a',
+    defaultSpec: 'LED DC220V',
+    svgBody: `
+      <rect x="4" y="4" width="76" height="60" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2"/>
+      <line x1="42" y1="4" x2="42" y2="16" stroke="#0f172a" stroke-width="2"/>
+      <line x1="42" y1="52" x2="42" y2="64" stroke="#0f172a" stroke-width="2"/>
+      <circle cx="42" cy="34" r="16" fill="#f0fdf4" stroke="#0f172a" stroke-width="2"/>
+      <line x1="31" y1="23" x2="53" y2="45" stroke="#0f172a" stroke-width="1.8"/>
+      <line x1="53" y1="23" x2="31" y2="45" stroke="#0f172a" stroke-width="1.8"/>
+    `,
+    ports: [
+      { id: 'X1', label: 'X1', side: 'top', offset: 0.5, electricalType: 'generic' },
+      { id: 'X2', label: 'X2', side: 'bottom', offset: 0.5, electricalType: 'generic' },
+    ],
+  },
+  {
+    id: 'ct_secondary',
+    name: '电流互感器 (CT)',
+    defaultTagPrefix: 'TA',
+    category: '10kV 测量保护',
+    domain: 'power-secondary',
+    standard: 'GB/T 4728',
+    width: 112,
+    height: 76,
+    accent: '#059669',
+    defaultSpec: '400/5A',
+    svgBody: `
+      <rect x="4" y="4" width="104" height="68" rx="6" fill="#ecfdf5" stroke="#059669" stroke-width="1.8"/>
+      <line x1="20" y1="38" x2="68" y2="38" stroke="#065f46" stroke-width="2.5"/>
+      <circle cx="44" cy="38" r="16" fill="none" stroke="#059669" stroke-width="2.2"/>
+      <line x1="60" y1="26" x2="108" y2="26" stroke="#059669" stroke-width="1.8"/>
+      <line x1="60" y1="50" x2="108" y2="50" stroke="#059669" stroke-width="1.8"/>
+    `,
+    ports: [
+      { id: 'S1', label: 'S1', side: 'right', offset: 0.3, electricalType: 'ct_s1', voltage: '5A' },
+      { id: 'S2', label: 'S2', side: 'right', offset: 0.7, electricalType: 'ct_s2', voltage: '5A' },
+    ],
+  },
+  {
+    id: 'ammeter',
+    name: '电流表 (PA)',
+    defaultTagPrefix: 'PA',
+    category: '10kV 测量保护',
+    domain: 'power-secondary',
+    standard: 'IEC 60617',
+    width: 96,
+    height: 76,
+    accent: '#0f766e',
+    defaultSpec: '6L2-A 400/5A',
+    svgBody: `
+      <rect x="4" y="4" width="88" height="68" rx="6" fill="#ffffff" stroke="#0f766e" stroke-width="1.8"/>
+      <circle cx="48" cy="40" r="22" fill="#f0fdfa" stroke="#0f766e" stroke-width="2"/>
+      <text x="48" y="47" text-anchor="middle" font-size="20" font-weight="700" fill="#0f766e">A</text>
+    `,
+    ports: [
+      { id: 'I1', label: 'I+', side: 'top', offset: 0.35, electricalType: 'generic' },
+      { id: 'I2', label: 'I-', side: 'top', offset: 0.65, electricalType: 'generic' },
+    ],
+  },
+  {
+    id: 'terminal_block',
+    name: '端子排 (X/1D)',
+    defaultTagPrefix: 'X',
+    category: '端子与接地',
+    domain: 'hybrid',
+    standard: 'IEC 60617',
+    width: 88,
+    height: 92,
+    accent: '#475569',
+    defaultSpec: 'UK-6N',
+    svgBody: `
+      <rect x="8" y="4" width="72" height="84" rx="4" fill="#f8fafc" stroke="#475569" stroke-width="1.8"/>
+      <line x1="8" y1="30" x2="80" y2="30" stroke="#94a3b8" stroke-width="1.2"/>
+      <line x1="8" y1="62" x2="80" y2="62" stroke="#94a3b8" stroke-width="1.2"/>
+      <circle cx="44" cy="18" r="5" fill="#fff" stroke="#475569" stroke-width="1.6"/>
+      <circle cx="44" cy="46" r="5" fill="#fff" stroke="#475569" stroke-width="1.6"/>
+      <circle cx="44" cy="74" r="5" fill="#fff" stroke="#475569" stroke-width="1.6"/>
+    `,
+    ports: [
+      { id: '1L', label: '1L', side: 'left', offset: 0.3, electricalType: 'terminal' },
+      { id: '2L', label: '2L', side: 'left', offset: 0.7, electricalType: 'terminal' },
+      { id: '1R', label: '1R', side: 'right', offset: 0.3, electricalType: 'terminal' },
+      { id: '2R', label: '2R', side: 'right', offset: 0.7, electricalType: 'terminal' },
+      { id: '3L', label: '备用', side: 'bottom', offset: 0.5, electricalType: 'terminal', optional: true },
+    ],
+  },
+  {
+    id: 'ground_symbol',
+    name: '保护接地 (PE)',
+    defaultTagPrefix: 'PE',
+    category: '端子与接地',
+    domain: 'hybrid',
+    standard: 'IEC 60617',
+    width: 64,
+    height: 54,
+    accent: '#15803d',
+    defaultSpec: 'PE',
+    svgBody: `
+      <rect x="4" y="4" width="56" height="46" rx="6" fill="#f0fdf4" stroke="#15803d" stroke-width="1.5"/>
+      <line x1="32" y1="6" x2="32" y2="26" stroke="#15803d" stroke-width="2.2"/>
+      <line x1="16" y1="26" x2="48" y2="26" stroke="#15803d" stroke-width="2.4"/>
+      <line x1="21" y1="33" x2="43" y2="33" stroke="#15803d" stroke-width="2.2"/>
+      <line x1="26" y1="40" x2="38" y2="40" stroke="#15803d" stroke-width="2"/>
+    `,
+    ports: [{ id: 'G', label: 'PE', side: 'top', offset: 0.5, electricalType: 'ground' }],
+  },
+
+  // ---- Robotics / Harness ----
+  {
+    id: 'battery_bms',
+    name: '锂电池组 + BMS',
+    defaultTagPrefix: 'BT',
+    category: '机器人电源与安全',
+    domain: 'robotics-harness',
+    standard: 'IEC 60617',
+    width: 128,
+    height: 84,
+    accent: '#dc2626',
+    defaultSpec: '24V 40Ah LiFePO4',
+    svgBody: `
+      <rect x="4" y="4" width="120" height="76" rx="8" fill="#fef2f2" stroke="#dc2626" stroke-width="2"/>
+      <line x1="36" y1="28" x2="36" y2="56" stroke="#dc2626" stroke-width="3"/>
+      <line x1="48" y1="35" x2="48" y2="49" stroke="#1e293b" stroke-width="3"/>
+      <text x="84" y="46" text-anchor="middle" font-size="13" font-weight="700" fill="#991b1b">BMS</text>
+    `,
+    ports: [
+      { id: 'B+', label: 'B+', side: 'right', offset: 0.28, electricalType: 'power_pos', voltage: '24V' },
+      { id: 'B-', label: 'B-', side: 'right', offset: 0.72, electricalType: 'power_neg', voltage: '0V' },
+    ],
+  },
+  {
+    id: 'estop_button',
+    name: '急停按钮 (E-Stop)',
+    defaultTagPrefix: 'SB',
+    category: '机器人电源与安全',
+    domain: 'robotics-harness',
+    standard: 'IEC 60617',
+    width: 96,
+    height: 68,
+    accent: '#ea580c',
+    defaultSpec: 'NC 10A 蘑菇头',
+    svgBody: `
+      <rect x="4" y="4" width="88" height="60" rx="8" fill="#fff7ed" stroke="#ea580c" stroke-width="2"/>
+      <path d="M32 30 A16 12 0 0 1 64 30 Z" fill="#dc2626"/>
+      <line x1="48" y1="30" x2="48" y2="44" stroke="#7c2d12" stroke-width="2"/>
+      <line x1="20" y1="44" x2="76" y2="44" stroke="#0f172a" stroke-width="2.2"/>
+    `,
+    ports: [
+      { id: '1', label: '11', side: 'left', offset: 0.5, electricalType: 'contact_nc' },
+      { id: '2', label: '12', side: 'right', offset: 0.5, electricalType: 'contact_nc' },
+    ],
+  },
+  {
+    id: 'dcdc_converter',
+    name: 'DC-DC 电源模块',
+    defaultTagPrefix: 'PS',
+    category: '机器人电源与安全',
+    domain: 'robotics-harness',
+    standard: 'IEC 60617',
+    width: 120,
+    height: 76,
+    accent: '#ca8a04',
+    defaultSpec: '24V→12V 10A',
+    svgBody: `
+      <rect x="4" y="4" width="112" height="68" rx="8" fill="#fefce8" stroke="#ca8a04" stroke-width="2"/>
+      <line x1="16" y1="62" x2="104" y2="14" stroke="#ca8a04" stroke-width="1.5" stroke-dasharray="4 3"/>
+      <text x="60" y="44" text-anchor="middle" font-size="13" font-weight="700" fill="#854d0e">DC/DC</text>
+    `,
+    ports: [
+      { id: 'VIN+', label: 'VIN+', side: 'left', offset: 0.3, electricalType: 'power_pos' },
+      { id: 'VIN-', label: 'VIN-', side: 'left', offset: 0.7, electricalType: 'power_neg' },
+      { id: 'VOUT+', label: '+12V', side: 'right', offset: 0.3, electricalType: 'power_pos' },
+      { id: 'VOUT-', label: 'GND', side: 'right', offset: 0.7, electricalType: 'power_neg' },
+    ],
+  },
+  {
+    id: 'controller_ipc',
+    name: '主控工控机 (IPC)',
+    defaultTagPrefix: 'U',
+    category: '机器人控制与驱动',
+    domain: 'robotics-harness',
+    standard: 'CUSTOM',
+    width: 146,
+    height: 112,
+    accent: '#2563eb',
+    defaultSpec: 'x86 + ROS2 + CANopen',
+    svgBody: `
+      <rect x="4" y="4" width="138" height="104" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+      <rect x="16" y="16" width="114" height="22" rx="4" fill="#dbeafe"/>
+      <text x="73" y="31" text-anchor="middle" font-size="11" font-weight="700" fill="#1e40af">IPC / CONTROLLER</text>
+    `,
+    ports: [
+      { id: 'PWR+', label: '12V', side: 'left', offset: 0.3, electricalType: 'power_pos' },
+      { id: 'PWR-', label: 'GND', side: 'left', offset: 0.7, electricalType: 'power_neg' },
+      { id: 'CAN_H', label: 'CAN_H', side: 'right', offset: 0.32, electricalType: 'can_h' },
+      { id: 'CAN_L', label: 'CAN_L', side: 'right', offset: 0.62, electricalType: 'can_l' },
+      { id: 'SHD', label: 'SHD', side: 'right', offset: 0.85, electricalType: 'shield', optional: true },
+    ],
+  },
+  {
+    id: 'servo_driver',
+    name: '伺服驱动器',
+    defaultTagPrefix: 'DRV',
+    category: '机器人控制与驱动',
+    domain: 'robotics-harness',
+    standard: 'CUSTOM',
+    width: 132,
+    height: 112,
+    accent: '#7c3aed',
+    defaultSpec: '24V 20A CANopen',
+    svgBody: `
+      <rect x="4" y="4" width="124" height="104" rx="8" fill="#f5f3ff" stroke="#7c3aed" stroke-width="2"/>
+      <rect x="14" y="14" width="104" height="20" rx="4" fill="#ede9fe"/>
+      <text x="66" y="28" text-anchor="middle" font-size="11" font-weight="700" fill="#5b21b6">SERVO DRV</text>
+    `,
+    ports: [
+      { id: 'DC+', label: 'DC+', side: 'left', offset: 0.2, electricalType: 'power_pos' },
+      { id: 'DC-', label: 'DC-', side: 'left', offset: 0.42, electricalType: 'power_neg' },
+      { id: 'CAN_H', label: 'CAN_H', side: 'left', offset: 0.68, electricalType: 'can_h' },
+      { id: 'CAN_L', label: 'CAN_L', side: 'left', offset: 0.86, electricalType: 'can_l' },
+      { id: 'U', label: 'U', side: 'right', offset: 0.25, electricalType: 'ac_phase' },
+      { id: 'V', label: 'V', side: 'right', offset: 0.5, electricalType: 'ac_phase' },
+      { id: 'W', label: 'W', side: 'right', offset: 0.75, electricalType: 'ac_phase' },
+    ],
+  },
+  {
+    id: 'bldc_motor',
+    name: '无刷伺服电机',
+    defaultTagPrefix: 'M',
+    category: '机器人执行器',
+    domain: 'robotics-harness',
+    standard: 'IEC 60617',
+    width: 96,
+    height: 92,
+    accent: '#0891b2',
+    defaultSpec: '400W 24V BLDC',
+    svgBody: `
+      <rect x="4" y="4" width="88" height="84" rx="8" fill="#ecfeff" stroke="#0891b2" stroke-width="1.8"/>
+      <circle cx="48" cy="46" r="26" fill="#ffffff" stroke="#0891b2" stroke-width="2.4"/>
+      <text x="48" y="53" text-anchor="middle" font-size="22" font-weight="700" fill="#0e7490">M</text>
+    `,
+    ports: [
+      { id: 'U', label: 'U', side: 'left', offset: 0.25, electricalType: 'ac_phase' },
+      { id: 'V', label: 'V', side: 'left', offset: 0.5, electricalType: 'ac_phase' },
+      { id: 'W', label: 'W', side: 'left', offset: 0.75, electricalType: 'ac_phase' },
+    ],
+  },
+  {
+    id: 'can_terminator',
+    name: 'CAN 120Ω 终端电阻',
+    defaultTagPrefix: 'RT',
+    category: '机器人控制与驱动',
+    domain: 'robotics-harness',
+    standard: 'IEC 60617',
+    width: 92,
+    height: 64,
+    accent: '#7c3aed',
+    defaultSpec: '120Ω 0.25W',
+    svgBody: `
+      <rect x="4" y="4" width="84" height="56" rx="6" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.8"/>
+      <rect x="26" y="20" width="40" height="24" fill="#ffffff" stroke="#6d28d9" stroke-width="2"/>
+      <text x="46" y="36" text-anchor="middle" font-size="11" font-weight="700" fill="#5b21b6">120Ω</text>
+    `,
+    ports: [
+      { id: 'H', label: 'H', side: 'left', offset: 0.35, electricalType: 'can_h' },
+      { id: 'L', label: 'L', side: 'left', offset: 0.65, electricalType: 'can_l' },
+    ],
+  },
+  // ---- Additional 10kV Secondary / GB/T 4728 Symbols ----
+  {
+    id: 'breaker_qf',
+    name: '断路器 (QF)',
+    defaultTagPrefix: 'QF',
+    category: '10kV 一次/开关',
+    domain: 'power-secondary',
+    standard: 'GB/T 4728',
+    width: 92,
+    height: 80,
+    accent: '#b91c1c',
+    defaultSpec: 'VS1-12/1250-31.5',
+    svgBody: `
+      <rect x="4" y="4" width="84" height="72" rx="6" fill="#ffffff" stroke="#b91c1c" stroke-width="1.8"/>
+      <line x1="46" y1="6" x2="46" y2="22" stroke="#0f172a" stroke-width="2.4"/>
+      <line x1="46" y1="56" x2="46" y2="74" stroke="#0f172a" stroke-width="2.4"/>
+      <line x1="46" y1="56" x2="30" y2="24" stroke="#b91c1c" stroke-width="2.6"/>
+      <line x1="40" y1="18" x2="52" y2="26" stroke="#b91c1c" stroke-width="2"/>
+      <line x1="52" y1="18" x2="40" y2="26" stroke="#b91c1c" stroke-width="2"/>
+    `,
+    ports: [
+      { id: '1', label: '1', side: 'top', offset: 0.5, electricalType: 'ac_phase', voltage: '10kV' },
+      { id: '2', label: '2', side: 'bottom', offset: 0.5, electricalType: 'ac_phase', voltage: '10kV' },
+      { id: 'AUX1', label: '13', side: 'right', offset: 0.35, electricalType: 'contact_no', optional: true },
+      { id: 'AUX2', label: '14', side: 'right', offset: 0.65, electricalType: 'contact_no', optional: true },
+    ],
+  },
+  {
+    id: 'disconnector_qs',
+    name: '隔离开关 (QS)',
+    defaultTagPrefix: 'QS',
+    category: '10kV 一次/开关',
+    domain: 'power-secondary',
+    standard: 'GB/T 4728',
+    width: 92,
+    height: 76,
+    accent: '#9a3412',
+    defaultSpec: 'GN19-12/1250',
+    svgBody: `
+      <rect x="4" y="4" width="84" height="68" rx="6" fill="#fffaf5" stroke="#9a3412" stroke-width="1.5"/>
+      <line x1="46" y1="6" x2="46" y2="22" stroke="#0f172a" stroke-width="2.2"/>
+      <line x1="40" y1="22" x2="52" y2="22" stroke="#0f172a" stroke-width="2.2"/>
+      <line x1="46" y1="54" x2="46" y2="70" stroke="#0f172a" stroke-width="2.2"/>
+      <line x1="46" y1="54" x2="32" y2="25" stroke="#9a3412" stroke-width="2.4"/>
+    `,
+    ports: [
+      { id: '1', label: '1', side: 'top', offset: 0.5, electricalType: 'ac_phase' },
+      { id: '2', label: '2', side: 'bottom', offset: 0.5, electricalType: 'ac_phase' },
+    ],
+  },
+  {
+    id: 'vt_secondary',
+    name: '电压互感器 (PT/VT)',
+    defaultTagPrefix: 'TV',
+    category: '10kV 测量保护',
+    domain: 'power-secondary',
+    standard: 'GB/T 4728',
+    width: 112,
+    height: 82,
+    accent: '#0284c7',
+    defaultSpec: 'JDZX10-10 10/0.1kV',
+    svgBody: `
+      <rect x="4" y="4" width="104" height="74" rx="6" fill="#f0f9ff" stroke="#0284c7" stroke-width="1.8"/>
+      <circle cx="42" cy="41" r="16" fill="none" stroke="#0284c7" stroke-width="2.2"/>
+      <circle cx="62" cy="41" r="16" fill="none" stroke="#0369a1" stroke-width="2.2"/>
+    `,
+    ports: [
+      { id: 'a', label: 'a', side: 'right', offset: 0.3, electricalType: 'vt_sec', voltage: '100V' },
+      { id: 'n', label: 'n', side: 'right', offset: 0.7, electricalType: 'vt_sec', voltage: '0V' },
+      { id: 'A', label: 'A', side: 'left', offset: 0.5, electricalType: 'ac_phase', voltage: '10kV', optional: true },
+    ],
+  },
+  {
+    id: 'protection_relay',
+    name: '微机保护装置',
+    defaultTagPrefix: 'PR',
+    category: '10kV 测量保护',
+    domain: 'power-secondary',
+    standard: 'CUSTOM',
+    width: 146,
+    height: 120,
+    accent: '#0f172a',
+    defaultSpec: 'PCS-9611 线路保护',
+    svgBody: `
+      <rect x="4" y="4" width="138" height="112" rx="8" fill="#f8fafc" stroke="#0f172a" stroke-width="2"/>
+      <rect x="16" y="14" width="114" height="24" rx="4" fill="#0f172a"/>
+      <text x="73" y="30" text-anchor="middle" font-size="11" font-weight="700" fill="#38bdf8">PROTECTION IED</text>
+      <text x="73" y="68" text-anchor="middle" font-size="10" fill="#475569">保护 / 测控 / 通讯</text>
+    `,
+    ports: [
+      { id: 'PWR+', label: '+KM', side: 'top', offset: 0.35, electricalType: 'power_pos', voltage: 'DC220V' },
+      { id: 'PWR-', label: '-KM', side: 'top', offset: 0.65, electricalType: 'power_neg', voltage: 'DC220V' },
+      { id: 'IA', label: 'IA', side: 'left', offset: 0.3, electricalType: 'ct_s1', optional: true },
+      { id: 'IN', label: 'IN', side: 'left', offset: 0.55, electricalType: 'ct_s2', optional: true },
+      { id: 'UA', label: 'UA', side: 'left', offset: 0.8, electricalType: 'vt_sec', optional: true },
+      { id: 'TRIP1', label: 'TJ1', side: 'right', offset: 0.3, electricalType: 'contact_no' },
+      { id: 'TRIP2', label: 'TJ2', side: 'right', offset: 0.55, electricalType: 'contact_no' },
+      { id: 'RS485', label: '485', side: 'right', offset: 0.8, electricalType: 'rs485', optional: true },
+    ],
+  },
+  {
+    id: 'fuse_fu',
+    name: '熔断器 (FU)',
+    defaultTagPrefix: 'FU',
+    category: '10kV 电源与母线',
+    domain: 'power-secondary',
+    standard: 'GB/T 4728',
+    width: 84,
+    height: 60,
+    accent: '#dc2626',
+    defaultSpec: 'RT18-32 4A',
+    svgBody: `
+      <rect x="4" y="4" width="76" height="52" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2"/>
+      <line x1="42" y1="4" x2="42" y2="56" stroke="#0f172a" stroke-width="1.8"/>
+      <rect x="33" y="16" width="18" height="28" fill="#fef2f2" stroke="#dc2626" stroke-width="2"/>
+    `,
+    ports: [
+      { id: '1', label: '1', side: 'top', offset: 0.5, electricalType: 'generic' },
+      { id: '2', label: '2', side: 'bottom', offset: 0.5, electricalType: 'generic' },
+    ],
+  },
+  {
+    id: 'selector_switch',
+    name: '转换开关 (SA)',
+    defaultTagPrefix: 'SA',
+    category: '10kV 控制触点',
+    domain: 'power-secondary',
+    standard: 'GB/T 4728',
+    width: 96,
+    height: 76,
+    accent: '#475569',
+    defaultSpec: 'LW5-16/YH3',
+    svgBody: `
+      <rect x="4" y="4" width="88" height="68" rx="6" fill="#f8fafc" stroke="#475569" stroke-width="1.6"/>
+      <circle cx="48" cy="38" r="18" fill="#ffffff" stroke="#334155" stroke-width="2"/>
+      <line x1="36" y1="50" x2="60" y2="26" stroke="#0f172a" stroke-width="2.6"/>
+      <text x="20" y="22" font-size="9" fill="#475569">就地</text>
+      <text x="64" y="22" font-size="9" fill="#475569">远方</text>
+    `,
+    ports: [
+      { id: 'COM', label: '1', side: 'top', offset: 0.5, electricalType: 'terminal' },
+      { id: 'LOC', label: '2', side: 'bottom', offset: 0.3, electricalType: 'contact_no' },
+      { id: 'REM', label: '4', side: 'bottom', offset: 0.7, electricalType: 'contact_no', optional: true },
+    ],
+  },
+  // ---- Additional Robotics / Harness Symbols ----
+  {
+    id: 'connector_6pin',
+    name: '6Pin 接插件/航插',
+    defaultTagPrefix: 'J',
+    category: '机器人接插件与线束',
+    domain: 'robotics-harness',
+    standard: 'CUSTOM',
+    width: 108,
+    height: 112,
+    accent: '#0f766e',
+    defaultSpec: 'M12 / GX16-6P',
+    svgBody: `
+      <rect x="8" y="4" width="92" height="104" rx="8" fill="#f0fdfa" stroke="#0f766e" stroke-width="2"/>
+      <text x="54" y="22" text-anchor="middle" font-size="10" font-weight="700" fill="#115e59">CONNECTOR</text>
+      <circle cx="40" cy="44" r="4" fill="#fff" stroke="#0f766e" stroke-width="1.5"/>
+      <circle cx="68" cy="44" r="4" fill="#fff" stroke="#0f766e" stroke-width="1.5"/>
+      <circle cx="40" cy="64" r="4" fill="#fff" stroke="#0f766e" stroke-width="1.5"/>
+      <circle cx="68" cy="64" r="4" fill="#fff" stroke="#0f766e" stroke-width="1.5"/>
+      <circle cx="40" cy="84" r="4" fill="#fff" stroke="#0f766e" stroke-width="1.5"/>
+      <circle cx="68" cy="84" r="4" fill="#fff" stroke="#0f766e" stroke-width="1.5"/>
+    `,
+    ports: [
+      { id: 'P1', label: '1', side: 'left', offset: 0.22, electricalType: 'terminal' },
+      { id: 'P2', label: '2', side: 'left', offset: 0.5, electricalType: 'terminal' },
+      { id: 'P3', label: '3', side: 'left', offset: 0.78, electricalType: 'terminal' },
+      { id: 'P4', label: '4', side: 'right', offset: 0.22, electricalType: 'terminal' },
+      { id: 'P5', label: '5', side: 'right', offset: 0.5, electricalType: 'terminal' },
+      { id: 'P6', label: '6', side: 'right', offset: 0.78, electricalType: 'terminal' },
+    ],
+  },
+  {
+    id: 'encoder_enc',
+    name: '光电/磁编码器',
+    defaultTagPrefix: 'ENC',
+    category: '机器人执行器',
+    domain: 'robotics-harness',
+    standard: 'CUSTOM',
+    width: 108,
+    height: 82,
+    accent: '#0284c7',
+    defaultSpec: '17-bit BiSS-C / ABZ',
+    svgBody: `
+      <rect x="4" y="4" width="100" height="74" rx="8" fill="#f0f9ff" stroke="#0284c7" stroke-width="1.8"/>
+      <circle cx="54" cy="41" r="22" fill="#ffffff" stroke="#0284c7" stroke-width="2" stroke-dasharray="5 3"/>
+      <text x="54" y="45" text-anchor="middle" font-size="11" font-weight="700" fill="#0369a1">ENC</text>
+    `,
+    ports: [
+      { id: 'VCC', label: '5V', side: 'left', offset: 0.25, electricalType: 'power_pos', voltage: '5V' },
+      { id: 'GND', label: 'GND', side: 'left', offset: 0.5, electricalType: 'power_neg', voltage: '0V' },
+      { id: 'DATA', label: 'SIG', side: 'left', offset: 0.75, electricalType: 'signal_io' },
+    ],
+  },
+  {
+    id: 'lidar_sensor',
+    name: '激光雷达 / 相机',
+    defaultTagPrefix: 'SEN',
+    category: '机器人执行器',
+    domain: 'robotics-harness',
+    standard: 'CUSTOM',
+    width: 118,
+    height: 82,
+    accent: '#0ea5e9',
+    defaultSpec: '24V + Ethernet',
+    svgBody: `
+      <rect x="4" y="4" width="110" height="74" rx="10" fill="#ecfeff" stroke="#0ea5e9" stroke-width="2"/>
+      <circle cx="42" cy="41" r="16" fill="#0f172a"/>
+      <circle cx="42" cy="41" r="6" fill="#38bdf8"/>
+      <text x="84" y="45" text-anchor="middle" font-size="11" font-weight="700" fill="#0369a1">LiDAR</text>
+    `,
+    ports: [
+      { id: 'PWR+', label: '24V', side: 'left', offset: 0.28, electricalType: 'power_pos', voltage: '24V' },
+      { id: 'PWR-', label: 'GND', side: 'left', offset: 0.55, electricalType: 'power_neg', voltage: '0V' },
+      { id: 'ETH', label: 'ETH', side: 'left', offset: 0.82, electricalType: 'ethercat' },
+    ],
+  },
+  {
+    id: 'can_hub',
+    name: 'CAN 分线盒 (HUB)',
+    defaultTagPrefix: 'HUB',
+    category: '机器人接插件与线束',
+    domain: 'robotics-harness',
+    standard: 'CUSTOM',
+    width: 120,
+    height: 92,
+    accent: '#7c3aed',
+    defaultSpec: '4路隔离 CAN HUB',
+    svgBody: `
+      <rect x="4" y="4" width="112" height="84" rx="8" fill="#faf5ff" stroke="#7c3aed" stroke-width="2"/>
+      <text x="60" y="34" text-anchor="middle" font-size="12" font-weight="700" fill="#6d28d9">CAN HUB</text>
+      <text x="60" y="54" text-anchor="middle" font-size="10" fill="#7c3aed">H / L 分支</text>
+    `,
+    ports: [
+      { id: 'IN_H', label: 'IH', side: 'left', offset: 0.35, electricalType: 'can_h' },
+      { id: 'IN_L', label: 'IL', side: 'left', offset: 0.65, electricalType: 'can_l' },
+      { id: 'O1_H', label: '1H', side: 'right', offset: 0.2, electricalType: 'can_h' },
+      { id: 'O1_L', label: '1L', side: 'right', offset: 0.4, electricalType: 'can_l' },
+      { id: 'O2_H', label: '2H', side: 'right', offset: 0.65, electricalType: 'can_h', optional: true },
+      { id: 'O2_L', label: '2L', side: 'right', offset: 0.85, electricalType: 'can_l', optional: true },
+    ],
+  },
+  {
+    id: 'pdu_box',
+    name: '电源分配盒 (PDU)',
+    defaultTagPrefix: 'PDU',
+    category: '机器人电源与安全',
+    domain: 'robotics-harness',
+    standard: 'CUSTOM',
+    width: 128,
+    height: 100,
+    accent: '#dc2626',
+    defaultSpec: '24V 60A 4路保险',
+    svgBody: `
+      <rect x="4" y="4" width="120" height="92" rx="8" fill="#fef2f2" stroke="#dc2626" stroke-width="2"/>
+      <rect x="16" y="14" width="96" height="22" rx="4" fill="#fee2e2"/>
+      <text x="64" y="29" text-anchor="middle" font-size="11" font-weight="700" fill="#991b1b">PDU 24V</text>
+      <text x="64" y="64" text-anchor="middle" font-size="10" fill="#b91c1c">分路配电 + 熔断</text>
+    `,
+    ports: [
+      { id: 'IN+', label: 'IN+', side: 'left', offset: 0.3, electricalType: 'power_pos', voltage: '24V' },
+      { id: 'IN-', label: 'IN-', side: 'left', offset: 0.7, electricalType: 'power_neg', voltage: '0V' },
+      { id: 'CH1+', label: 'C1+', side: 'right', offset: 0.2, electricalType: 'power_pos' },
+      { id: 'CH1-', label: 'C1-', side: 'right', offset: 0.4, electricalType: 'power_neg' },
+      { id: 'CH2+', label: 'C2+', side: 'right', offset: 0.65, electricalType: 'power_pos', optional: true },
+      { id: 'CH2-', label: 'C2-', side: 'right', offset: 0.85, electricalType: 'power_neg', optional: true },
+    ],
+  },
+
+  // ---- Cabinet annotation and wiring primitives ----
+  {
+    id: 'functional_module',
+    name: '通用功能模块/测控装置',
+    defaultTagPrefix: 'U',
+    category: '柜内通用图元',
+    domain: 'power-secondary',
+    standard: 'GB/T 4728',
+    standardReference: 'GB/T 4728 功能单元通用符号',
+    usage: '绘制测控、保护、I/O 等装置的外形与端口，端口可在编辑器中继续增删改。',
+    keywords: ['功能模块', '测控装置', 'IO', '通用模块'],
+    itemKind: 'electrical',
+    width: 220,
+    height: 160,
+    accent: '#2563eb',
+    defaultSpec: '通用功能模块',
+    svgBody: `
+      <rect x="4" y="4" width="212" height="152" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+      <rect x="16" y="16" width="188" height="28" rx="4" fill="#dbeafe"/>
+      <text x="110" y="35" text-anchor="middle" font-size="13" font-weight="700" fill="#1e40af">功能模块 / FUNCTION</text>
+      <text x="110" y="82" text-anchor="middle" font-size="12" fill="#475569">测量 · 控制 · 信号处理</text>
+      <line x1="40" y1="100" x2="180" y2="100" stroke="#93c5fd" stroke-width="1.5"/>
+      <text x="110" y="124" text-anchor="middle" font-size="11" fill="#64748b">可编辑端口</text>
+    `,
+    ports: [
+      { id: '1', label: '1', side: 'left', offset: 0.14, electricalType: 'power_pos' },
+      { id: '2', label: '2', side: 'left', offset: 0.25, electricalType: 'power_neg' },
+      { id: '3', label: '3', side: 'left', offset: 0.36, electricalType: 'signal_io' },
+      { id: '4', label: '4', side: 'left', offset: 0.47, electricalType: 'signal_io' },
+      { id: '5', label: '5', side: 'left', offset: 0.58, electricalType: 'terminal' },
+      { id: '6', label: '6', side: 'left', offset: 0.69, electricalType: 'generic' },
+      { id: '7', label: '7', side: 'left', offset: 0.80, electricalType: 'rs485' },
+      { id: '8', label: '8', side: 'left', offset: 0.91, electricalType: 'ground' },
+      { id: '9', label: '9', side: 'right', offset: 0.14, electricalType: 'contact_no' },
+      { id: '10', label: '10', side: 'right', offset: 0.25, electricalType: 'contact_nc' },
+      { id: '11', label: '11', side: 'right', offset: 0.36, electricalType: 'signal_io' },
+      { id: '12', label: '12', side: 'right', offset: 0.47, electricalType: 'signal_io' },
+      { id: '13', label: '13', side: 'right', offset: 0.58, electricalType: 'terminal' },
+      { id: '14', label: '14', side: 'right', offset: 0.69, electricalType: 'can_h' },
+      { id: '15', label: '15', side: 'right', offset: 0.80, electricalType: 'can_l' },
+      { id: '16', label: '16', side: 'right', offset: 0.91, electricalType: 'shield', optional: true },
+    ],
+  },
+  {
+    id: 'terminal_strip',
+    name: 'DIN 导轨端子排',
+    defaultTagPrefix: 'X',
+    category: '柜内通用图元',
+    domain: 'power-secondary',
+    standard: 'GB/T 4728',
+    standardReference: 'GB/T 4728 端子与连接符号',
+    usage: '绘制四位直通端子排，内侧连接柜内设备，外侧连接柜外电缆。',
+    keywords: ['端子排', 'DIN导轨', '直通端子', 'X端子'],
+    itemKind: 'electrical',
+    width: 140,
+    height: 180,
+    accent: '#475569',
+    defaultSpec: 'UK-2.5N 四位直通',
+    svgBody: `
+      <rect x="6" y="4" width="128" height="172" rx="5" fill="#f8fafc" stroke="#475569" stroke-width="1.8"/>
+      <rect x="12" y="10" width="116" height="18" rx="2" fill="#e2e8f0"/>
+      <text x="70" y="23" text-anchor="middle" font-size="10" font-weight="700" fill="#334155">DIN TERMINALS</text>
+      <line x1="12" y1="32" x2="128" y2="32" stroke="#94a3b8"/>
+      <line x1="12" y1="73" x2="128" y2="73" stroke="#94a3b8"/>
+      <line x1="12" y1="114" x2="128" y2="114" stroke="#94a3b8"/>
+      <line x1="12" y1="155" x2="128" y2="155" stroke="#94a3b8"/>
+      <g fill="#fff" stroke="#475569" stroke-width="1.5">
+        <circle cx="42" cy="52" r="7"/><circle cx="98" cy="52" r="7"/>
+        <circle cx="42" cy="93" r="7"/><circle cx="98" cy="93" r="7"/>
+        <circle cx="42" cy="134" r="7"/><circle cx="98" cy="134" r="7"/>
+        <circle cx="42" cy="165" r="7"/><circle cx="98" cy="165" r="7"/>
+      </g>
+      <g stroke="#475569" stroke-width="1.5">
+        <line x1="49" y1="52" x2="91" y2="52"/><line x1="49" y1="93" x2="91" y2="93"/>
+        <line x1="49" y1="134" x2="91" y2="134"/>
+        <line x1="49" y1="165" x2="91" y2="165"/>
+      </g>
+      <g font-size="10" fill="#334155" text-anchor="middle">
+        <text x="70" y="46">1</text><text x="70" y="87">2</text><text x="70" y="128">3</text><text x="70" y="169">4</text>
+      </g>
+    `,
+    ports: [
+      { id: '1L', label: '1', pinNumber: '1', side: 'left', offset: 52 / 180, electricalType: 'terminal', terminalKind: 'feed_through', terminalSide: 'internal' },
+      { id: '1R', label: '1', pinNumber: '1', side: 'right', offset: 52 / 180, electricalType: 'terminal', terminalKind: 'feed_through', terminalSide: 'external' },
+      { id: '2L', label: '2', pinNumber: '2', side: 'left', offset: 93 / 180, electricalType: 'terminal', terminalKind: 'feed_through', terminalSide: 'internal' },
+      { id: '2R', label: '2', pinNumber: '2', side: 'right', offset: 93 / 180, electricalType: 'terminal', terminalKind: 'feed_through', terminalSide: 'external' },
+      { id: '3L', label: '3', pinNumber: '3', side: 'left', offset: 134 / 180, electricalType: 'terminal', terminalKind: 'feed_through', terminalSide: 'internal' },
+      { id: '3R', label: '3', pinNumber: '3', side: 'right', offset: 134 / 180, electricalType: 'terminal', terminalKind: 'feed_through', terminalSide: 'external' },
+      { id: '4L', label: '4', pinNumber: '4', side: 'left', offset: 165 / 180, electricalType: 'terminal', terminalKind: 'feed_through', terminalSide: 'internal' },
+      { id: '4R', label: '4', pinNumber: '4', side: 'right', offset: 165 / 180, electricalType: 'terminal', terminalKind: 'feed_through', terminalSide: 'external' },
+    ],
+  },
+  {
+    id: 'group_box',
+    name: '功能分组框',
+    defaultTagPrefix: 'GROUP',
+    category: '柜内通用图元',
+    domain: 'power-secondary',
+    standard: 'CUSTOM',
+    usage: '用虚线框标识柜内功能分区，不参与电气网络与 ERC。',
+    keywords: ['分组', '功能框', '虚线框', '柜内分区'],
+    itemKind: 'annotation',
+    width: 320,
+    height: 180,
+    accent: '#64748b',
+    svgBody: `
+      <rect x="3" y="3" width="314" height="174" rx="5" fill="#f8fafc" fill-opacity="0.7" stroke="#64748b" stroke-width="1.8" stroke-dasharray="7 5"/>
+      <path d="M3 8a5 5 0 0 1 5-5h304a5 5 0 0 1 5 5v25H3Z" fill="#e2e8f0"/>
+      <line x1="3" y1="33" x2="317" y2="33" stroke="#94a3b8" stroke-width="1.2"/>
+      <text x="16" y="23" font-size="12" font-weight="700" fill="#475569">功能分组 / GROUP</text>
+    `,
+    ports: [],
+  },
+  {
+    id: 'cross_sheet_reference',
+    name: '跨图引用箭头',
+    defaultTagPrefix: 'REF',
+    category: '柜内通用图元',
+    domain: 'power-secondary',
+    standard: 'CUSTOM',
+    usage: '指示接线或逻辑连接到其他图纸，箭头内可填写目标图号。',
+    keywords: ['跨图', '引用', '图纸引用', '旗形'],
+    itemKind: 'annotation',
+    width: 150,
+    height: 54,
+    accent: '#0284c7',
+    svgBody: `
+      <path d="M5 7h112l26 20-26 20H5Z" fill="#f0f9ff" stroke="#0284c7" stroke-width="1.8"/>
+      <text x="20" y="33" font-size="13" font-weight="600" fill="#0369a1">至：</text>
+      <line x1="54" y1="38" x2="130" y2="38" stroke="#7dd3fc" stroke-width="1.2"/>
+    `,
+    ports: [],
+  },
+  {
+    id: 'power_bus',
+    name: '交流电源母线/干线',
+    defaultTagPrefix: 'WB',
+    category: '电源与配电',
+    domain: 'power-secondary',
+    standard: 'GB/T 4728',
+    standardReference: 'GB/T 4728 母线符号',
+    usage: '表示柜内交流电源分配干线，底部等距引出各相线与中性线。',
+    keywords: ['电源母线', '干线', 'L1', 'L2', 'L3', 'N'],
+    itemKind: 'electrical',
+    width: 260,
+    height: 60,
+    accent: '#b45309',
+    defaultSpec: 'AC220/380V',
+    svgBody: `
+      <rect x="3" y="3" width="254" height="54" rx="5" fill="#fffbeb" stroke="#b45309" stroke-width="1.6"/>
+      <line x1="12" y1="25" x2="248" y2="25" stroke="#92400e" stroke-width="6"/>
+      <g font-size="11" font-weight="600" fill="#78350f" text-anchor="middle">
+        <text x="22" y="47">N</text><text x="65" y="47">L1</text><text x="108" y="47">L2</text>
+        <text x="151" y="47">L3</text><text x="195" y="47">N</text><text x="238" y="47">PE</text>
+      </g>
+    `,
+    ports: [
+      { id: 'N', label: 'N', side: 'bottom', offset: 1 / 12, electricalType: 'ac_neutral', voltage: 'AC220V' },
+      { id: 'L1', label: 'L1', side: 'bottom', offset: 3 / 12, electricalType: 'ac_phase', voltage: 'AC220V' },
+      { id: 'L2', label: 'L2', side: 'bottom', offset: 5 / 12, electricalType: 'ac_phase', voltage: 'AC220V' },
+      { id: 'L3', label: 'L3', side: 'bottom', offset: 7 / 12, electricalType: 'ac_phase', voltage: 'AC220V' },
+      { id: 'N2', label: 'N', side: 'bottom', offset: 9 / 12, electricalType: 'ac_neutral', voltage: 'AC220V' },
+      { id: 'PE', label: 'PE', side: 'bottom', offset: 11 / 12, electricalType: 'ground', voltage: 'PE' },
+    ],
+  },
+
+  // ---- Common cabinet electrical symbols / GB/T 4728 ----
+  {
+    id: 'contactor_coil',
+    name: '接触器线圈 (KM)',
+    defaultTagPrefix: 'KM',
+    category: '控制与保护',
+    domain: 'power-secondary',
+    standard: 'GB/T 4728',
+    standardReference: 'GB/T 4728 电磁线圈符号',
+    usage: '表示交流接触器线圈，A1/A2 接控制电源。',
+    keywords: ['接触器', '线圈', 'KM', 'A1', 'A2'],
+    itemKind: 'electrical',
+    width: 84,
+    height: 68,
+    accent: '#0f172a',
+    defaultSpec: 'AC220V',
+    svgBody: `
+      <rect x="4" y="4" width="76" height="60" rx="5" fill="#fff" stroke="#94a3b8"/>
+      <rect x="24" y="17" width="36" height="34" fill="#f8fafc" stroke="#0f172a" stroke-width="2"/>
+      <line x1="42" y1="4" x2="42" y2="17" stroke="#0f172a" stroke-width="2"/>
+      <line x1="42" y1="51" x2="42" y2="64" stroke="#0f172a" stroke-width="2"/>
+      <text x="42" y="39" text-anchor="middle" font-size="12" font-weight="700" fill="#0f172a">KM</text>
+    `,
+    ports: [
+      { id: 'A1', label: 'A1', side: 'top', offset: 0.5, electricalType: 'coil', voltage: 'AC220V' },
+      { id: 'A2', label: 'A2', side: 'bottom', offset: 0.5, electricalType: 'coil', voltage: 'AC220V' },
+    ],
+  },
+  {
+    id: 'thermal_relay',
+    name: '热继电器 (FR)',
+    defaultTagPrefix: 'FR',
+    category: '控制与保护',
+    domain: 'power-secondary',
+    standard: 'GB/T 4728',
+    standardReference: 'GB/T 4728 热过载保护符号',
+    usage: '表示热继电器，主回路串接于接触器后，辅助触点用于过载信号。',
+    keywords: ['热继电器', '过载保护', 'FR'],
+    itemKind: 'electrical',
+    width: 100,
+    height: 92,
+    accent: '#dc2626',
+    defaultSpec: 'LR2D 过载保护',
+    svgBody: `
+      <rect x="4" y="4" width="92" height="84" rx="5" fill="#fef2f2" stroke="#dc2626" stroke-width="1.6"/>
+      <path d="M16 16v60M84 16v60" stroke="#0f172a" stroke-width="2"/>
+      <path d="M16 38h20l8-10 8 20 8-10h24" fill="none" stroke="#b91c1c" stroke-width="2"/>
+      <text x="50" y="80" text-anchor="middle" font-size="10" fill="#991b1b">FR</text>
+    `,
+    ports: [
+      { id: 'L1', label: '1/L1', side: 'left', offset: 0.3, electricalType: 'ac_phase' },
+      { id: 'L2', label: '3/L2', side: 'left', offset: 0.7, electricalType: 'ac_phase' },
+      { id: 'T1', label: '2/T1', side: 'right', offset: 0.3, electricalType: 'ac_phase' },
+      { id: 'T2', label: '4/T2', side: 'right', offset: 0.7, electricalType: 'ac_phase' },
+      { id: '95', label: '95', side: 'top', offset: 0.3, electricalType: 'contact_nc' },
+      { id: '96', label: '96', side: 'top', offset: 0.7, electricalType: 'contact_nc' },
+    ],
+  },
+  {
+    id: 'time_relay',
+    name: '时间继电器 (KT)',
+    defaultTagPrefix: 'KT',
+    category: '控制与保护',
+    domain: 'power-secondary',
+    standard: 'GB/T 4728',
+    standardReference: 'GB/T 4728 延时动作符号',
+    usage: '表示通电或断电延时继电器，用于控制回路时序联锁。',
+    keywords: ['时间继电器', '延时', 'KT', '定时'],
+    itemKind: 'electrical',
+    width: 96,
+    height: 76,
+    accent: '#7c3aed',
+    defaultSpec: 'ST3P 0-60s',
+    svgBody: `
+      <rect x="4" y="4" width="88" height="68" rx="5" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.6"/>
+      <rect x="24" y="17" width="48" height="42" fill="#fff" stroke="#5b21b6" stroke-width="1.8"/>
+      <path d="M34 44a14 14 0 1 1 28 0" fill="none" stroke="#7c3aed" stroke-width="1.8"/>
+      <line x1="48" y1="44" x2="48" y2="30" stroke="#5b21b6" stroke-width="2"/>
+      <text x="48" y="67" text-anchor="middle" font-size="10" fill="#5b21b6">KT</text>
+    `,
+    ports: [
+      { id: 'A1', label: 'A1', side: 'top', offset: 0.3, electricalType: 'coil' },
+      { id: 'A2', label: 'A2', side: 'top', offset: 0.7, electricalType: 'coil' },
+      { id: '15', label: '15', side: 'left', offset: 0.5, electricalType: 'contact_no', optional: true },
+      { id: '18', label: '18', side: 'right', offset: 0.5, electricalType: 'contact_no', optional: true },
+    ],
+  },
+  {
+    id: 'relay_coil',
+    name: '中间继电器线圈 (K)',
+    defaultTagPrefix: 'K',
+    category: '控制与保护',
+    domain: 'power-secondary',
+    standard: 'GB/T 4728',
+    standardReference: 'GB/T 4728 电磁线圈符号',
+    usage: '表示中间继电器线圈，用于控制信号隔离与逻辑扩展。',
+    keywords: ['中间继电器', '线圈', 'K', 'DC24V'],
+    itemKind: 'electrical',
+    width: 84,
+    height: 68,
+    accent: '#334155',
+    defaultSpec: 'DC24V',
+    svgBody: `
+      <rect x="4" y="4" width="76" height="60" rx="5" fill="#fff" stroke="#94a3b8"/>
+      <rect x="22" y="18" width="40" height="32" fill="#f1f5f9" stroke="#0f172a" stroke-width="2"/>
+      <line x1="42" y1="4" x2="42" y2="18" stroke="#0f172a" stroke-width="2"/>
+      <line x1="42" y1="50" x2="42" y2="64" stroke="#0f172a" stroke-width="2"/>
+      <text x="42" y="39" text-anchor="middle" font-size="14" font-weight="700" fill="#0f172a">K</text>
+    `,
+    ports: [
+      { id: 'A1', label: 'A1', side: 'top', offset: 0.5, electricalType: 'coil', voltage: 'DC24V' },
+      { id: 'A2', label: 'A2', side: 'bottom', offset: 0.5, electricalType: 'coil', voltage: 'DC24V' },
+    ],
+  },
+  {
+    id: 'pushbutton_no',
+    name: '常开按钮 (SB)',
+    defaultTagPrefix: 'SB',
+    category: '操作器件',
+    domain: 'power-secondary',
+    standard: 'GB/T 4728',
+    standardReference: 'GB/T 4728 常开按钮触点符号',
+    usage: '表示按下接通的常开按钮，常用于启动与点动控制。',
+    keywords: ['按钮', '常开', '启动', 'SB', 'NO'],
+    itemKind: 'electrical',
+    width: 88,
+    height: 76,
+    accent: '#15803d',
+    defaultSpec: 'NO 自复位',
+    svgBody: `
+      <rect x="4" y="4" width="80" height="68" rx="5" fill="#f0fdf4" stroke="#86efac"/>
+      <line x1="12" y1="48" x2="76" y2="48" stroke="#0f172a" stroke-width="2"/>
+      <circle cx="24" cy="48" r="3" fill="#fff" stroke="#0f172a" stroke-width="1.6"/>
+      <circle cx="64" cy="48" r="3" fill="#fff" stroke="#0f172a" stroke-width="1.6"/>
+      <line x1="24" y1="48" x2="52" y2="30" stroke="#0f172a" stroke-width="2"/>
+      <line x1="44" y1="30" x2="44" y2="20" stroke="#15803d" stroke-width="2"/>
+      <path d="M33 15h22" stroke="#15803d" stroke-width="4" stroke-linecap="round"/>
+      <text x="44" y="66" text-anchor="middle" font-size="10" fill="#166534">SB NO</text>
+    `,
+    ports: [
+      { id: '13', label: '13', side: 'left', offset: 48 / 76, electricalType: 'contact_no' },
+      { id: '14', label: '14', side: 'right', offset: 48 / 76, electricalType: 'contact_no' },
+    ],
+  },
+  {
+    id: 'pushbutton_nc',
+    name: '常闭按钮 (SB)',
+    defaultTagPrefix: 'SB',
+    category: '操作器件',
+    domain: 'power-secondary',
+    standard: 'GB/T 4728',
+    standardReference: 'GB/T 4728 常闭按钮触点符号',
+    usage: '表示按下断开的常闭按钮，常用于停止与安全联锁。',
+    keywords: ['按钮', '常闭', '停止', 'SB', 'NC'],
+    itemKind: 'electrical',
+    width: 88,
+    height: 76,
+    accent: '#dc2626',
+    defaultSpec: 'NC 自复位',
+    svgBody: `
+      <rect x="4" y="4" width="80" height="68" rx="5" fill="#fef2f2" stroke="#fecaca"/>
+      <line x1="12" y1="48" x2="76" y2="48" stroke="#0f172a" stroke-width="2"/>
+      <circle cx="24" cy="48" r="3" fill="#fff" stroke="#0f172a" stroke-width="1.6"/>
+      <circle cx="64" cy="48" r="3" fill="#fff" stroke="#0f172a" stroke-width="1.6"/>
+      <line x1="24" y1="48" x2="64" y2="48" stroke="#0f172a" stroke-width="2.2"/>
+      <line x1="44" y1="48" x2="44" y2="26" stroke="#dc2626" stroke-width="2"/>
+      <path d="M33 20h22" stroke="#dc2626" stroke-width="4" stroke-linecap="round"/>
+      <text x="44" y="66" text-anchor="middle" font-size="10" fill="#991b1b">SB NC</text>
+    `,
+    ports: [
+      { id: '11', label: '11', side: 'left', offset: 48 / 76, electricalType: 'contact_nc' },
+      { id: '12', label: '12', side: 'right', offset: 48 / 76, electricalType: 'contact_nc' },
+    ],
+  },
+  {
+    id: 'limit_switch',
+    name: '行程开关 (S)',
+    defaultTagPrefix: 'S',
+    category: '操作器件',
+    domain: 'power-secondary',
+    standard: 'GB/T 4728',
+    standardReference: 'GB/T 4728 行程开关触点符号',
+    usage: '由机械撞块触发的限位开关，用于位置检测与联锁。',
+    keywords: ['行程开关', '限位', '位置开关', 'S'],
+    itemKind: 'electrical',
+    width: 92,
+    height: 80,
+    accent: '#0891b2',
+    defaultSpec: 'LX19 滚轮式',
+    svgBody: `
+      <rect x="4" y="4" width="84" height="72" rx="5" fill="#ecfeff" stroke="#67e8f9"/>
+      <line x1="18" y1="50" x2="74" y2="50" stroke="#0f172a" stroke-width="2"/>
+      <circle cx="26" cy="50" r="3" fill="#fff" stroke="#0f172a" stroke-width="1.5"/>
+      <circle cx="66" cy="50" r="3" fill="#fff" stroke="#0f172a" stroke-width="1.5"/>
+      <line x1="26" y1="50" x2="56" y2="31" stroke="#0f172a" stroke-width="2"/>
+      <line x1="56" y1="31" x2="56" y2="20" stroke="#0891b2" stroke-width="2"/>
+      <circle cx="56" cy="15" r="6" fill="#cffafe" stroke="#0891b2" stroke-width="1.8"/>
+      <text x="46" y="68" text-anchor="middle" font-size="10" fill="#155e75">S LIMIT</text>
+    `,
+    ports: [
+      { id: '11', label: '11', side: 'left', offset: 50 / 80, electricalType: 'contact_nc' },
+      { id: '12', label: '12', side: 'right', offset: 50 / 80, electricalType: 'contact_nc' },
+    ],
+  },
+  {
+    id: 'indicator_lamp_hl',
+    name: '指示灯 (HL)',
+    defaultTagPrefix: 'HL',
+    category: '信号与报警',
+    domain: 'power-secondary',
+    standard: 'GB/T 4728',
+    standardReference: 'GB/T 4728 信号灯符号',
+    usage: '表示运行、停止、故障等状态指示灯。',
+    keywords: ['指示灯', '信号灯', 'HL', 'LED'],
+    itemKind: 'electrical',
+    width: 84,
+    height: 68,
+    accent: '#16a34a',
+    defaultSpec: 'LED AC220V',
+    svgBody: `
+      <rect x="4" y="4" width="76" height="60" rx="5" fill="#fff" stroke="#cbd5e1"/>
+      <line x1="42" y1="4" x2="42" y2="16" stroke="#0f172a" stroke-width="2"/>
+      <line x1="42" y1="52" x2="42" y2="64" stroke="#0f172a" stroke-width="2"/>
+      <circle cx="42" cy="34" r="16" fill="#f0fdf4" stroke="#0f172a" stroke-width="2"/>
+      <line x1="31" y1="23" x2="53" y2="45" stroke="#0f172a" stroke-width="1.8"/>
+      <line x1="53" y1="23" x2="31" y2="45" stroke="#0f172a" stroke-width="1.8"/>
+    `,
+    ports: [
+      { id: 'X1', label: 'X1', side: 'top', offset: 0.5, electricalType: 'generic' },
+      { id: 'X2', label: 'X2', side: 'bottom', offset: 0.5, electricalType: 'generic' },
+    ],
+  },
+  {
+    id: 'buzzer',
+    name: '蜂鸣器 (HA)',
+    defaultTagPrefix: 'HA',
+    category: '信号与报警',
+    domain: 'power-secondary',
+    standard: 'GB/T 4728',
+    standardReference: 'GB/T 4728 声响信号器符号',
+    usage: '表示报警蜂鸣器，由继电器或控制器输出驱动。',
+    keywords: ['蜂鸣器', '报警', '声响', 'HA', 'Buzzer'],
+    itemKind: 'electrical',
+    width: 88,
+    height: 72,
+    accent: '#ea580c',
+    defaultSpec: 'DC24V 85dB',
+    svgBody: `
+      <rect x="4" y="4" width="80" height="64" rx="5" fill="#fff7ed" stroke="#fdba74"/>
+      <line x1="44" y1="4" x2="44" y2="15" stroke="#0f172a" stroke-width="2"/>
+      <line x1="44" y1="57" x2="44" y2="68" stroke="#0f172a" stroke-width="2"/>
+      <path d="M24 25h14v22H24Z" fill="#ffedd5" stroke="#9a3412" stroke-width="1.8"/>
+      <path d="M43 20q10 8 0 16v8q16-8 0-16Z" fill="none" stroke="#ea580c" stroke-width="2"/>
+      <path d="M54 14q17 14 0 28" fill="none" stroke="#ea580c" stroke-width="1.8"/>
+    `,
+    ports: [
+      { id: '1', label: '+', side: 'top', offset: 0.5, electricalType: 'power_pos', voltage: 'DC24V' },
+      { id: '2', label: '-', side: 'bottom', offset: 0.5, electricalType: 'power_neg', voltage: 'DC24V' },
+    ],
+  },
+  {
+    id: 'motor',
+    name: '三相交流电动机 (M)',
+    defaultTagPrefix: 'M',
+    category: '动力设备',
+    domain: 'power-secondary',
+    standard: 'GB/T 4728',
+    standardReference: 'GB/T 4728 三相交流电动机符号',
+    usage: '表示三相异步电动机，U/V/W 接变频器或接触器主触点。',
+    keywords: ['电动机', '电机', '三相', 'M', '异步电机'],
+    itemKind: 'electrical',
+    width: 112,
+    height: 92,
+    accent: '#0891b2',
+    defaultSpec: 'AC380V 三相异步',
+    svgBody: `
+      <rect x="4" y="4" width="104" height="84" rx="6" fill="#ecfeff" stroke="#67e8f9"/>
+      <circle cx="56" cy="46" r="29" fill="#fff" stroke="#0e7490" stroke-width="2.2"/>
+      <text x="56" y="56" text-anchor="middle" font-size="26" font-weight="700" fill="#0e7490">M</text>
+      <text x="56" y="70" text-anchor="middle" font-size="10" fill="#155e75">3~</text>
+    `,
+    ports: [
+      { id: 'U', label: 'U', side: 'left', offset: 0.25, electricalType: 'ac_phase', voltage: 'AC380V' },
+      { id: 'V', label: 'V', side: 'left', offset: 0.5, electricalType: 'ac_phase', voltage: 'AC380V' },
+      { id: 'W', label: 'W', side: 'left', offset: 0.75, electricalType: 'ac_phase', voltage: 'AC380V' },
+      { id: 'PE', label: 'PE', side: 'right', offset: 0.7, electricalType: 'ground' },
+    ],
+  },
+  {
+    id: 'heater',
+    name: '电加热器 (EH)',
+    defaultTagPrefix: 'EH',
+    category: '动力设备',
+    domain: 'power-secondary',
+    standard: 'GB/T 4728',
+    standardReference: 'GB/T 4728 电阻加热符号',
+    usage: '表示电加热管或加热器，用于柜内驱潮与伴热。',
+    keywords: ['加热器', '电热管', '伴热', '驱潮', 'EH'],
+    itemKind: 'electrical',
+    width: 96,
+    height: 68,
+    accent: '#dc2626',
+    defaultSpec: 'AC220V 100W',
+    svgBody: `
+      <rect x="4" y="4" width="88" height="60" rx="5" fill="#fef2f2" stroke="#fecaca"/>
+      <rect x="24" y="22" width="48" height="24" fill="#fff" stroke="#b91c1c" stroke-width="2"/>
+      <path d="M31 46l6-24 7 24 7-24 7 24 7-24" fill="none" stroke="#dc2626" stroke-width="1.8"/>
+      <line x1="48" y1="4" x2="48" y2="22" stroke="#0f172a" stroke-width="2"/>
+      <line x1="48" y1="46" x2="48" y2="64" stroke="#0f172a" stroke-width="2"/>
+    `,
+    ports: [
+      { id: '1', label: '1', side: 'top', offset: 0.5, electricalType: 'ac_phase', voltage: 'AC220V' },
+      { id: '2', label: '2', side: 'bottom', offset: 0.5, electricalType: 'ac_neutral', voltage: 'AC220V' },
+    ],
+  },
+  {
+    id: 'solenoid_valve',
+    name: '电磁阀线圈 (YV)',
+    defaultTagPrefix: 'YV',
+    category: '动力设备',
+    domain: 'power-secondary',
+    standard: 'GB/T 4728',
+    standardReference: 'GB/T 4728 电磁执行器符号',
+    usage: '表示电磁阀线圈，用于气动或液压回路的开关控制。',
+    keywords: ['电磁阀', '线圈', 'YV', '气动', '液压'],
+    itemKind: 'electrical',
+    width: 88,
+    height: 76,
+    accent: '#0284c7',
+    defaultSpec: 'DC24V',
+    svgBody: `
+      <rect x="4" y="4" width="80" height="68" rx="5" fill="#f0f9ff" stroke="#7dd3fc"/>
+      <rect x="26" y="18" width="36" height="34" fill="#fff" stroke="#0369a1" stroke-width="2"/>
+      <line x1="44" y1="4" x2="44" y2="18" stroke="#0f172a" stroke-width="2"/>
+      <line x1="44" y1="52" x2="44" y2="72" stroke="#0f172a" stroke-width="2"/>
+      <line x1="34" y1="52" x2="44" y2="40" stroke="#0369a1" stroke-width="1.8"/>
+      <line x1="54" y1="52" x2="44" y2="40" stroke="#0369a1" stroke-width="1.8"/>
+    `,
+    ports: [
+      { id: '1', label: '+', side: 'top', offset: 0.5, electricalType: 'power_pos', voltage: 'DC24V' },
+      { id: '2', label: '-', side: 'bottom', offset: 0.5, electricalType: 'power_neg', voltage: 'DC24V' },
+    ],
+  },
+  {
+    id: 'power_supply',
+    name: 'AC/DC 开关电源 (PS)',
+    defaultTagPrefix: 'PS',
+    category: '电源与配电',
+    domain: 'power-secondary',
+    standard: 'GB/T 4728',
+    standardReference: 'GB/T 4728 电源变换单元符号',
+    usage: '表示交流转直流开关电源，为控制与测量回路供电。',
+    keywords: ['开关电源', 'ACDC', 'PS', '24V电源'],
+    itemKind: 'electrical',
+    width: 132,
+    height: 92,
+    accent: '#ca8a04',
+    defaultSpec: 'AC220V/DC24V 10A',
+    svgBody: `
+      <rect x="4" y="4" width="124" height="84" rx="6" fill="#fefce8" stroke="#facc15" stroke-width="1.6"/>
+      <line x1="16" y1="70" x2="116" y2="22" stroke="#ca8a04" stroke-width="1.5" stroke-dasharray="4 3"/>
+      <path d="M29 31q8-10 16 0t16 0" fill="none" stroke="#854d0e" stroke-width="1.8"/>
+      <line x1="73" y1="26" x2="73" y2="45" stroke="#854d0e" stroke-width="2"/>
+      <line x1="65" y1="37" x2="81" y2="37" stroke="#854d0e" stroke-width="2"/>
+      <text x="66" y="67" text-anchor="middle" font-size="12" font-weight="700" fill="#854d0e">AC / DC</text>
+    `,
+    ports: [
+      { id: 'L', label: 'L', side: 'left', offset: 0.3, electricalType: 'ac_phase', voltage: 'AC220V' },
+      { id: 'N', label: 'N', side: 'left', offset: 0.7, electricalType: 'ac_neutral', voltage: 'AC220V' },
+      { id: 'V+', label: '+24V', side: 'right', offset: 0.3, electricalType: 'power_pos', voltage: 'DC24V' },
+      { id: 'V-', label: '0V', side: 'right', offset: 0.7, electricalType: 'power_neg', voltage: 'DC24V' },
+      { id: 'PE', label: 'PE', side: 'bottom', offset: 0.5, electricalType: 'ground' },
+    ],
+  },
+  {
+    id: 'pt100_sensor',
+    name: 'PT100 温度传感器',
+    defaultTagPrefix: 'PT',
+    category: '传感与测量',
+    domain: 'hybrid',
+    standard: 'IEC 60617',
+    standardReference: 'IEC 60617 温度敏感电阻符号',
+    usage: '表示 PT100 铂热电阻，通过变送器接入温度测量回路。',
+    keywords: ['PT100', '温度传感器', '铂热电阻', '测温'],
+    itemKind: 'electrical',
+    width: 96,
+    height: 76,
+    accent: '#dc2626',
+    defaultSpec: 'Pt100 A级 -50~350℃',
+    svgBody: `
+      <rect x="4" y="4" width="88" height="68" rx="5" fill="#fff7ed" stroke="#fed7aa"/>
+      <rect x="28" y="24" width="40" height="22" fill="#fff" stroke="#b91c1c" stroke-width="2"/>
+      <text x="48" y="39" text-anchor="middle" font-size="11" font-weight="700" fill="#b91c1c">Pt100</text>
+      <line x1="48" y1="4" x2="48" y2="24" stroke="#0f172a" stroke-width="2"/>
+      <line x1="48" y1="46" x2="48" y2="72" stroke="#0f172a" stroke-width="2"/>
+      <path d="M69 12q8 8 0 16" fill="none" stroke="#ea580c" stroke-width="1.6"/>
+    `,
+    ports: [
+      { id: '1', label: '1', side: 'top', offset: 0.5, electricalType: 'generic' },
+      { id: '2', label: '2', side: 'bottom', offset: 0.5, electricalType: 'generic' },
+    ],
+  },
+  {
+    id: 'temp_humidity_sensor',
+    name: '温湿度变送器 (TH)',
+    defaultTagPrefix: 'TH',
+    category: '传感与测量',
+    domain: 'hybrid',
+    standard: 'IEC 60617',
+    standardReference: 'IEC 60617 传感器/变送器通用符号',
+    usage: '表示温湿度一体变送器，输出标准模拟量或通讯信号。',
+    keywords: ['温湿度', '变送器', 'TH', '传感器'],
+    itemKind: 'electrical',
+    width: 124,
+    height: 88,
+    accent: '#0d9488',
+    defaultSpec: '4-20mA -40~80℃',
+    svgBody: `
+      <rect x="4" y="4" width="116" height="80" rx="6" fill="#f0fdfa" stroke="#5eead4" stroke-width="1.6"/>
+      <path d="M22 34a10 10 0 0 1 20 0v12a10 10 0 0 1-20 0Z" fill="#fff" stroke="#0f766e" stroke-width="1.8"/>
+      <line x1="32" y1="56" x2="32" y2="62" stroke="#0f766e" stroke-width="2"/>
+      <path d="M58 22v18m-7-7 7 7 7-7" fill="none" stroke="#0d9488" stroke-width="1.8"/>
+      <text x="85" y="52" text-anchor="middle" font-size="12" font-weight="700" fill="#0f766e">TH</text>
+      <text x="85" y="67" text-anchor="middle" font-size="9" fill="#115e59">T / RH</text>
+    `,
+    ports: [
+      { id: 'V+', label: '+24V', side: 'left', offset: 0.3, electricalType: 'power_pos', voltage: 'DC24V' },
+      { id: 'V-', label: '0V', side: 'left', offset: 0.7, electricalType: 'power_neg', voltage: 'DC24V' },
+      { id: 'AO', label: '4-20mA', side: 'right', offset: 0.5, electricalType: 'signal_io' },
+    ],
+  },
+  {
+    id: 'relay_module',
+    name: '继电器模块 (RLY)',
+    defaultTagPrefix: 'RLY',
+    category: '控制与保护',
+    domain: 'power-secondary',
+    standard: 'GB/T 4728',
+    standardReference: 'GB/T 4728 继电器与触点组合符号',
+    usage: '表示带线圈和多组触点的继电器模块，用于信号隔离与扩展。',
+    keywords: ['继电器模块', 'RLY', '中间继电器', '触点组'],
+    itemKind: 'electrical',
+    width: 144,
+    height: 100,
+    accent: '#7c3aed',
+    defaultSpec: 'DC24V 2CO',
+    svgBody: `
+      <rect x="4" y="4" width="136" height="92" rx="6" fill="#f5f3ff" stroke="#a78bfa" stroke-width="1.6"/>
+      <rect x="16" y="20" width="40" height="52" fill="#fff" stroke="#5b21b6" stroke-width="1.8"/>
+      <text x="36" y="50" text-anchor="middle" font-size="12" font-weight="700" fill="#5b21b6">RLY</text>
+      <line x1="36" y1="4" x2="36" y2="20" stroke="#0f172a" stroke-width="2"/>
+      <line x1="36" y1="72" x2="36" y2="96" stroke="#0f172a" stroke-width="2"/>
+      <g fill="none" stroke="#0f172a" stroke-width="1.8">
+        <path d="M78 26h20m0 0 18-10M78 44h58M78 62h20m0 0 18-10"/>
+      </g>
+      <g fill="#fff" stroke="#0f172a"><circle cx="98" cy="26" r="2.5"/><circle cx="116" cy="62" r="2.5"/></g>
+    `,
+    ports: [
+      { id: 'A1', label: 'A1', side: 'top', offset: 36 / 144, electricalType: 'coil', voltage: 'DC24V' },
+      { id: 'A2', label: 'A2', side: 'bottom', offset: 36 / 144, electricalType: 'coil', voltage: 'DC24V' },
+      { id: '11', label: '11', side: 'left', offset: 26 / 100, electricalType: 'contact_no' },
+      { id: '12', label: '12', side: 'right', offset: 35 / 100, electricalType: 'contact_nc' },
+      { id: '14', label: '14', side: 'right', offset: 26 / 100, electricalType: 'contact_no' },
+      { id: '21', label: '21', side: 'left', offset: 62 / 100, electricalType: 'contact_nc' },
+      { id: '22', label: '22', side: 'right', offset: 62 / 100, electricalType: 'contact_nc' },
+      { id: '24', label: '24', side: 'right', offset: 71 / 100, electricalType: 'contact_no' },
+    ],
+  },
+  {
+    id: 'solid_state_relay',
+    name: '固态继电器 (SSR)',
+    defaultTagPrefix: 'SSR',
+    category: '控制与保护',
+    domain: 'power-secondary',
+    standard: 'IEC 60617',
+    standardReference: 'IEC 60617 无触点继电器符号',
+    usage: '表示直流控制、交流输出的固态继电器，适合频繁开关负载。',
+    keywords: ['固态继电器', 'SSR', '无触点', '调压'],
+    itemKind: 'electrical',
+    width: 132,
+    height: 88,
+    accent: '#0284c7',
+    defaultSpec: 'DC4-32V / AC24-480V 25A',
+    svgBody: `
+      <rect x="4" y="4" width="124" height="80" rx="6" fill="#f0f9ff" stroke="#7dd3fc" stroke-width="1.6"/>
+      <line x1="16" y1="70" x2="116" y2="18" stroke="#0284c7" stroke-width="1.5" stroke-dasharray="4 3"/>
+      <rect x="42" y="24" width="48" height="32" fill="#fff" stroke="#0369a1" stroke-width="1.8"/>
+      <text x="66" y="44" text-anchor="middle" font-size="12" font-weight="700" fill="#0369a1">SSR</text>
+      <path d="M50 68l6-12 6 12 6-12 6 12" fill="none" stroke="#0284c7" stroke-width="1.6"/>
+    `,
+    ports: [
+      { id: '3', label: '3 (+)', side: 'left', offset: 0.3, electricalType: 'power_pos', voltage: 'DC24V' },
+      { id: '4', label: '4 (-)', side: 'left', offset: 0.7, electricalType: 'power_neg', voltage: 'DC24V' },
+      { id: 'T1', label: 'T1', side: 'right', offset: 0.3, electricalType: 'ac_phase' },
+      { id: 'T2', label: 'T2', side: 'right', offset: 0.7, electricalType: 'ac_phase' },
+    ],
+  },
+  {
+    id: 'surge_protector',
+    name: '浪涌保护器 (SPD)',
+    defaultTagPrefix: 'SPD',
+    category: '电源与配电',
+    domain: 'power-secondary',
+    standard: 'GB/T 4728',
+    standardReference: 'GB/T 4728 过电压保护器件符号',
+    usage: '表示交流电源浪涌保护器，并联于母线保护下游设备。',
+    keywords: ['浪涌保护器', 'SPD', '防雷', '过电压'],
+    itemKind: 'electrical',
+    width: 100,
+    height: 96,
+    accent: '#ea580c',
+    defaultSpec: 'AC380V 3P+N',
+    svgBody: `
+      <rect x="4" y="4" width="92" height="88" rx="5" fill="#fff7ed" stroke="#fb923c" stroke-width="1.6"/>
+      <rect x="30" y="24" width="40" height="34" fill="#fff" stroke="#c2410c" stroke-width="2"/>
+      <path d="M50 28l-9 16h8l-3 12 13-19h-9Z" fill="#ea580c"/>
+      <line x1="50" y1="4" x2="50" y2="24" stroke="#0f172a" stroke-width="2"/>
+      <line x1="50" y1="58" x2="50" y2="92" stroke="#0f172a" stroke-width="2"/>
+      <text x="50" y="82" text-anchor="middle" font-size="10" font-weight="700" fill="#9a3412">SPD</text>
+    `,
+    ports: [
+      { id: 'L1', label: 'L1', side: 'top', offset: 0.2, electricalType: 'ac_phase' },
+      { id: 'L2', label: 'L2', side: 'top', offset: 0.4, electricalType: 'ac_phase' },
+      { id: 'L3', label: 'L3', side: 'top', offset: 0.6, electricalType: 'ac_phase' },
+      { id: 'N', label: 'N', side: 'top', offset: 0.8, electricalType: 'ac_neutral' },
+      { id: 'PE', label: 'PE', side: 'bottom', offset: 0.5, electricalType: 'ground' },
+    ],
+  },
+  {
+    id: 'voltmeter',
+    name: '直流电压表 (PV)',
+    defaultTagPrefix: 'PV',
+    category: '传感与测量',
+    domain: 'power-secondary',
+    standard: 'GB/T 4728',
+    standardReference: 'GB/T 4728 电压测量仪表符号',
+    usage: '表示直流电压表，并联于被测电源或信号两端。',
+    keywords: ['电压表', 'PV', '直流电压', '测量'],
+    itemKind: 'electrical',
+    width: 88,
+    height: 76,
+    accent: '#0f766e',
+    defaultSpec: 'DC500V',
+    svgBody: `
+      <rect x="4" y="4" width="80" height="68" rx="5" fill="#fff" stroke="#99f6e4"/>
+      <circle cx="44" cy="38" r="23" fill="#f0fdfa" stroke="#0f766e" stroke-width="2"/>
+      <text x="44" y="45" text-anchor="middle" font-size="20" font-weight="700" fill="#0f766e">V</text>
+    `,
+    ports: [
+      { id: 'COM', label: 'COM', side: 'left', offset: 0.5, electricalType: 'power_neg' },
+      { id: 'V', label: 'V', side: 'right', offset: 0.5, electricalType: 'power_pos' },
+    ],
+  },
+  {
+    id: 'energy_meter',
+    name: '电能表 (PJ)',
+    defaultTagPrefix: 'PJ',
+    category: '传感与测量',
+    domain: 'power-secondary',
+    standard: 'GB/T 4728',
+    standardReference: 'GB/T 4728 电能测量仪表符号',
+    usage: '表示交流有功电能表，用于回路电能计量。',
+    keywords: ['电能表', '电度表', 'PJ', 'kWh', '计量'],
+    itemKind: 'electrical',
+    width: 112,
+    height: 92,
+    accent: '#0f766e',
+    defaultSpec: 'AC380V 3相4线',
+    svgBody: `
+      <rect x="4" y="4" width="104" height="84" rx="6" fill="#f0fdfa" stroke="#5eead4" stroke-width="1.6"/>
+      <circle cx="56" cy="44" r="27" fill="#fff" stroke="#0f766e" stroke-width="2"/>
+      <text x="56" y="41" text-anchor="middle" font-size="14" font-weight="700" fill="#0f766e">kWh</text>
+      <text x="56" y="57" text-anchor="middle" font-size="11" fill="#115e59">PJ</text>
+    `,
+    ports: [
+      { id: 'L1', label: '1-L1', side: 'left', offset: 0.2, electricalType: 'ac_phase' },
+      { id: 'L3', label: '3-L3', side: 'left', offset: 0.5, electricalType: 'ac_phase' },
+      { id: 'N', label: '4-N', side: 'left', offset: 0.8, electricalType: 'ac_neutral' },
+      { id: 'OUT1', label: '2-T1', side: 'right', offset: 0.2, electricalType: 'ac_phase' },
+      { id: 'OUT3', label: '5-T3', side: 'right', offset: 0.5, electricalType: 'ac_phase' },
+      { id: 'OUTN', label: '6-TN', side: 'right', offset: 0.8, electricalType: 'ac_neutral' },
+    ],
+  },
+  {
+    id: 'inverter',
+    name: '变频器 (UF)',
+    defaultTagPrefix: 'UF',
+    category: '动力设备',
+    domain: 'power-secondary',
+    standard: 'GB/T 4728',
+    standardReference: 'GB/T 4728 变频调速装置符号',
+    usage: '表示交流变频器，三相电源输入，U/V/W 驱动电动机。',
+    keywords: ['变频器', 'UF', 'VFD', '调速', '驱动器'],
+    itemKind: 'electrical',
+    width: 156,
+    height: 116,
+    accent: '#2563eb',
+    defaultSpec: 'AC380V 7.5kW',
+    svgBody: `
+      <rect x="4" y="4" width="148" height="108" rx="7" fill="#eff6ff" stroke="#60a5fa" stroke-width="1.8"/>
+      <rect x="16" y="16" width="124" height="24" rx="4" fill="#dbeafe"/>
+      <text x="78" y="32" text-anchor="middle" font-size="12" font-weight="700" fill="#1e40af">UF / VFD</text>
+      <line x1="16" y1="72" x2="140" y2="72" stroke="#93c5fd" stroke-width="1.5"/>
+      <path d="M35 50q10-14 20 0t20 0 20 0 20 0" fill="none" stroke="#2563eb" stroke-width="2"/>
+      <text x="78" y="94" text-anchor="middle" font-size="11" fill="#1e40af">交流调速</text>
+    `,
+    ports: [
+      { id: 'L1', label: 'L1', side: 'left', offset: 0.2, electricalType: 'ac_phase', voltage: 'AC380V' },
+      { id: 'L2', label: 'L2', side: 'left', offset: 0.5, electricalType: 'ac_phase', voltage: 'AC380V' },
+      { id: 'L3', label: 'L3', side: 'left', offset: 0.8, electricalType: 'ac_phase', voltage: 'AC380V' },
+      { id: 'U', label: 'U', side: 'right', offset: 0.25, electricalType: 'ac_phase' },
+      { id: 'V', label: 'V', side: 'right', offset: 0.5, electricalType: 'ac_phase' },
+      { id: 'W', label: 'W', side: 'right', offset: 0.75, electricalType: 'ac_phase' },
+      { id: 'DI', label: 'DI', side: 'bottom', offset: 0.35, electricalType: 'signal_io', optional: true },
+      { id: 'COM', label: 'COM', side: 'bottom', offset: 0.65, electricalType: 'generic', optional: true },
+    ],
+  },
+  {
+    id: 'fan',
+    name: '风机 (FAN)',
+    defaultTagPrefix: 'FAN',
+    category: '辅助设备',
+    domain: 'power-secondary',
+    standard: 'GB/T 4728',
+    standardReference: 'GB/T 4728 风机/风扇符号',
+    usage: '表示柜内散热风机或通风风扇，单相电源驱动。',
+    keywords: ['风机', '风扇', '散热', 'FAN'],
+    itemKind: 'electrical',
+    width: 96,
+    height: 96,
+    accent: '#0891b2',
+    defaultSpec: 'AC220V 50Hz',
+    svgBody: `
+      <rect x="4" y="4" width="88" height="88" rx="6" fill="#ecfeff" stroke="#67e8f9"/>
+      <circle cx="48" cy="46" r="28" fill="#fff" stroke="#0e7490" stroke-width="2"/>
+      <path d="M48 46q-18-20 2-24 18 4 2 20M48 46q20-18 24 2-4 18-20 2M48 46q18 20-2 24-18-4-2-20M48 46q-20 18-24-2 4-18 20-2" fill="#cffafe" stroke="#0891b2" stroke-width="1.3"/>
+      <circle cx="48" cy="46" r="4" fill="#0e7490"/>
+    `,
+    ports: [
+      { id: 'L', label: 'L', side: 'left', offset: 0.35, electricalType: 'ac_phase', voltage: 'AC220V' },
+      { id: 'N', label: 'N', side: 'left', offset: 0.65, electricalType: 'ac_neutral', voltage: 'AC220V' },
+      { id: 'PE', label: 'PE', side: 'bottom', offset: 0.5, electricalType: 'ground' },
+    ],
+  },
+  {
+    id: 'electric_lock',
+    name: '电磁锁 (EL)',
+    defaultTagPrefix: 'EL',
+    category: '操作器件',
+    domain: 'power-secondary',
+    standard: 'GB/T 4728',
+    standardReference: 'GB/T 4728 电磁执行器符号',
+    usage: '表示带电开锁或断电闭锁电磁铁，用于柜门与操作联锁。',
+    keywords: ['电磁锁', 'EL', '门锁', '电磁铁', '联锁'],
+    itemKind: 'electrical',
+    width: 88,
+    height: 76,
+    accent: '#7c3aed',
+    defaultSpec: 'DC24V 开锁型',
+    svgBody: `
+      <rect x="4" y="4" width="80" height="68" rx="5" fill="#f5f3ff" stroke="#c4b5fd"/>
+      <path d="M26 22v-6a18 18 0 0 1 36 0v6" fill="none" stroke="#5b21b6" stroke-width="5"/>
+      <rect x="22" y="22" width="44" height="32" rx="4" fill="#fff" stroke="#5b21b6" stroke-width="2"/>
+      <circle cx="44" cy="38" r="4" fill="#7c3aed"/>
+      <line x1="44" y1="38" x2="44" y2="48" stroke="#7c3aed" stroke-width="2"/>
+      <text x="44" y="66" text-anchor="middle" font-size="10" fill="#5b21b6">EL</text>
+    `,
+    ports: [
+      { id: '1', label: '+', side: 'top', offset: 0.5, electricalType: 'power_pos', voltage: 'DC24V' },
+      { id: '2', label: '-', side: 'bottom', offset: 0.5, electricalType: 'power_neg', voltage: 'DC24V' },
+    ],
+  },
+  {
+    id: 'resistor',
+    name: '电阻器 (R)',
+    defaultTagPrefix: 'R',
+    category: '电气元件',
+    domain: 'power-secondary',
+    standard: 'GB/T 4728',
+    standardReference: 'GB/T 4728 电阻器符号',
+    usage: '表示通用电阻器，可用于限流、分压与终端匹配。',
+    keywords: ['电阻', 'R', '限流', '分压'],
+    itemKind: 'electrical',
+    width: 84,
+    height: 56,
+    accent: '#334155',
+    defaultSpec: '1kΩ 0.25W',
+    svgBody: `
+      <rect x="4" y="4" width="76" height="48" rx="5" fill="#fff" stroke="#cbd5e1"/>
+      <line x1="4" y1="28" x2="24" y2="28" stroke="#0f172a" stroke-width="2"/>
+      <rect x="24" y="19" width="36" height="18" fill="#f8fafc" stroke="#0f172a" stroke-width="2"/>
+      <line x1="60" y1="28" x2="80" y2="28" stroke="#0f172a" stroke-width="2"/>
+    `,
+    ports: [
+      { id: '1', label: '1', side: 'left', offset: 0.5, electricalType: 'generic' },
+      { id: '2', label: '2', side: 'right', offset: 0.5, electricalType: 'generic' },
+    ],
+  },
+  {
+    id: 'capacitor',
+    name: '电容器 (C)',
+    defaultTagPrefix: 'C',
+    category: '电气元件',
+    domain: 'power-secondary',
+    standard: 'GB/T 4728',
+    standardReference: 'GB/T 4728 电容器符号',
+    usage: '表示无极性电容器，可用于滤波、耦合与补偿。',
+    keywords: ['电容', 'C', '滤波', '补偿'],
+    itemKind: 'electrical',
+    width: 84,
+    height: 56,
+    accent: '#334155',
+    defaultSpec: '100nF 50V',
+    svgBody: `
+      <rect x="4" y="4" width="76" height="48" rx="5" fill="#fff" stroke="#cbd5e1"/>
+      <line x1="4" y1="28" x2="34" y2="28" stroke="#0f172a" stroke-width="2"/>
+      <line x1="50" y1="28" x2="80" y2="28" stroke="#0f172a" stroke-width="2"/>
+      <line x1="34" y1="14" x2="34" y2="42" stroke="#0f172a" stroke-width="3"/>
+      <line x1="50" y1="14" x2="50" y2="42" stroke="#0f172a" stroke-width="3"/>
+    `,
+    ports: [
+      { id: '1', label: '1', side: 'left', offset: 0.5, electricalType: 'generic' },
+      { id: '2', label: '2', side: 'right', offset: 0.5, electricalType: 'generic' },
+    ],
+  },
+]
+
+export const SYMBOL_MAP = new Map<string, SymbolDefinition>(SYMBOL_LIBRARY.map((s) => [s.id, s]))
+
+export function getSymbol(symbolId: string): SymbolDefinition | undefined {
+  return SYMBOL_MAP.get(symbolId)
+}
+
+export function buildDeviceSvgDataUrl(symbol: SymbolDefinition, tag: string, name?: string): string {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${symbol.width}" height="${symbol.height}" viewBox="0 0 ${symbol.width} ${symbol.height}">
+    ${symbol.svgBody}
+  </svg>`
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`
+}
+
+export function instantiateDeviceFromSymbol(
+  symbolId: string,
+  index: number,
+  x: number,
+  y: number,
+): Device {
+  const sym = SYMBOL_MAP.get(symbolId)
+  if (!sym) {
+    throw new Error(`Unknown symbol: ${symbolId}`)
+  }
+  const tag = `${sym.defaultTagPrefix}${index}`
+  return {
+    id: `dev_${symbolId}_${Date.now()}_${index}`,
+    tag,
+    symbolId: sym.id,
+    name: sym.name,
+    category: sym.category,
+    width: sym.width,
+    height: sym.height,
+    x,
+    y,
+    spec: sym.defaultSpec,
+    ports: sym.ports.map((p) => ({ ...p })),
+    ...(sym.itemKind ? { itemKind: sym.itemKind } : {}),
+  }
+}

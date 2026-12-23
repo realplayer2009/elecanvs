@@ -1,0 +1,259 @@
+{
+  "schemaVersion": "0.1.0",
+  "id": "wv_1797996965552",
+  "title": "DSH 调用绘图测试：24V 供电与急停",
+  "domain": "robotics-harness",
+  "standard": "IEC 60617",
+  "metadata": {
+    "author": "elecanvs WireViz importer",
+    "revision": "v0.1",
+    "updatedAt": "2026-12-23T03:36:05.564Z",
+    "description": "用于验证模型会话调用 elecanvs 生成可编辑电气接线图。"
+  },
+  "devices": [
+    {
+      "id": "dev_X1",
+      "tag": "X1",
+      "symbolId": "connector_6pin",
+      "name": "24V 电源端子",
+      "category": "机器人接插件与线束",
+      "spec": "3P 接线端子",
+      "width": 118,
+      "height": 96,
+      "x": 100,
+      "y": 80,
+      "ports": [
+        {
+          "id": "P1",
+          "label": "+24V",
+          "pinNumber": "1",
+          "side": "right",
+          "offset": 0.16,
+          "electricalType": "terminal",
+          "optional": true
+        },
+        {
+          "id": "P2",
+          "label": "0V",
+          "pinNumber": "2",
+          "side": "right",
+          "offset": 0.5,
+          "electricalType": "terminal",
+          "optional": true
+        },
+        {
+          "id": "P3",
+          "label": "PE",
+          "pinNumber": "3",
+          "side": "right",
+          "offset": 0.84,
+          "electricalType": "terminal",
+          "optional": true
+        }
+      ]
+    },
+    {
+      "id": "dev_X2",
+      "tag": "X2",
+      "symbolId": "connector_6pin",
+      "name": "急停按钮",
+      "category": "机器人接插件与线束",
+      "spec": "NC 10A 蘑菇头",
+      "width": 118,
+      "height": 76,
+      "x": 380,
+      "y": 80,
+      "ports": [
+        {
+          "id": "P1",
+          "label": "11",
+          "pinNumber": "1",
+          "side": "left",
+          "offset": 0.16,
+          "electricalType": "terminal",
+          "optional": true
+        },
+        {
+          "id": "P2",
+          "label": "12",
+          "pinNumber": "2",
+          "side": "left",
+          "offset": 0.84,
+          "electricalType": "terminal",
+          "optional": true
+        }
+      ]
+    },
+    {
+      "id": "dev_X3",
+      "tag": "X3",
+      "symbolId": "connector_6pin",
+      "name": "伺服驱动器",
+      "category": "机器人接插件与线束",
+      "spec": "24V 20A",
+      "width": 118,
+      "height": 96,
+      "x": 660,
+      "y": 80,
+      "ports": [
+        {
+          "id": "P1",
+          "label": "DC+",
+          "pinNumber": "1",
+          "side": "right",
+          "offset": 0.16,
+          "electricalType": "terminal",
+          "optional": true
+        },
+        {
+          "id": "P2",
+          "label": "DC-",
+          "pinNumber": "2",
+          "side": "right",
+          "offset": 0.5,
+          "electricalType": "terminal",
+          "optional": true
+        },
+        {
+          "id": "P3",
+          "label": "PE",
+          "pinNumber": "3",
+          "side": "right",
+          "offset": 0.84,
+          "electricalType": "terminal",
+          "optional": true
+        }
+      ]
+    }
+  ],
+  "nets": [
+    {
+      "id": "net__24V",
+      "name": "+24V",
+      "signalType": "power_24v"
+    },
+    {
+      "id": "net_0V",
+      "name": "0V",
+      "signalType": "power_gnd"
+    },
+    {
+      "id": "net_PE",
+      "name": "PE",
+      "signalType": "ground"
+    },
+    {
+      "id": "net_12",
+      "name": "12",
+      "signalType": "power_24v"
+    }
+  ],
+  "wires": [
+    {
+      "id": "w_1",
+      "label": "W24.1",
+      "netId": "net__24V",
+      "source": {
+        "deviceId": "dev_X1",
+        "portId": "P1"
+      },
+      "target": {
+        "deviceId": "dev_X3",
+        "portId": "P1"
+      },
+      "signalType": "power_24v",
+      "gauge": "1.5mm²",
+      "color": "红",
+      "shielded": false,
+      "harnessId": "h_W24"
+    },
+    {
+      "id": "w_2",
+      "label": "W24.2",
+      "netId": "net_0V",
+      "source": {
+        "deviceId": "dev_X1",
+        "portId": "P2"
+      },
+      "target": {
+        "deviceId": "dev_X3",
+        "portId": "P2"
+      },
+      "signalType": "power_gnd",
+      "gauge": "1.5mm²",
+      "color": "蓝",
+      "shielded": false,
+      "harnessId": "h_W24"
+    },
+    {
+      "id": "w_3",
+      "label": "W24.3",
+      "netId": "net_PE",
+      "source": {
+        "deviceId": "dev_X1",
+        "portId": "P3"
+      },
+      "target": {
+        "deviceId": "dev_X3",
+        "portId": "P3"
+      },
+      "signalType": "ground",
+      "gauge": "1.5mm²",
+      "color": "黄绿",
+      "shielded": false,
+      "harnessId": "h_W24"
+    },
+    {
+      "id": "w_4",
+      "label": "W24.1",
+      "netId": "net__24V",
+      "source": {
+        "deviceId": "dev_X1",
+        "portId": "P1"
+      },
+      "target": {
+        "deviceId": "dev_X2",
+        "portId": "P1"
+      },
+      "signalType": "power_24v",
+      "gauge": "1.5mm²",
+      "color": "红",
+      "shielded": false,
+      "harnessId": "h_W24"
+    },
+    {
+      "id": "w_5",
+      "label": "W24.1",
+      "netId": "net_12",
+      "source": {
+        "deviceId": "dev_X2",
+        "portId": "P2"
+      },
+      "target": {
+        "deviceId": "dev_X3",
+        "portId": "P1"
+      },
+      "signalType": "power_24v",
+      "gauge": "1.5mm²",
+      "color": "红",
+      "shielded": false,
+      "harnessId": "h_W24"
+    }
+  ],
+  "harnesses": [
+    {
+      "id": "h_W24",
+      "tag": "W24",
+      "cableType": "RVV 多股铜芯",
+      "shielded": false,
+      "lengthMm": 1000,
+      "wireIds": [
+        "w_1",
+        "w_2",
+        "w_3",
+        "w_4",
+        "w_5"
+      ]
+    }
+  ]
+}

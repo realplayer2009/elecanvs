@@ -1,0 +1,653 @@
+import type {
+  CrossSheetReference,
+  Device,
+  DocumentDiff,
+  ElecanvsDocument,
+  ErcIssue,
+  GroupBox,
+  Point,
+  PowerBus,
+  SignalType,
+  Wire,
+  WireLabelPosition,
+} from '@elecanvs/ir'
+import { buildDeviceSvgDataUrl, getSymbol } from '@elecanvs/symbols'
+import { buildTerminalStripSvgDataUrl, getTerminalStripSpec } from '@elecanvs/terminal-plugin'
+import type { Graph } from '@antv/x6'
+
+export function roundVertices(points: Array<{ x: number; y: number }>): Point[] {
+  return points.map((p) => ({ x: Math.round(p.x), y: Math.round(p.y) }))
+}
+
+export function pointsEqual(a?: Point[], b?: Point[]): boolean {
+  const arrA = a ?? []
+  const arrB = b ?? []
+  if (arrA.length !== arrB.length) return false
+  for (let i = 0; i < arrA.length; i++) {
+    if (arrA[i].x !== arrB[i].x || arrA[i].y !== arrB[i].y) return false
+  }
+  return true
+}
+
+export function getNonCollinearRoutePoints(points: Array<{ x: number; y: number }>): Point[] {
+  if (points.length <= 2) return roundVertices(points)
+  const result: Point[] = [{ x: Math.round(points[0].x), y: Math.round(points[0].y) }]
+  for (let i = 1; i < points.length - 1; i++) {
+    const prev = result[result.length - 1]
+    const curr = { x: Math.round(points[i].x), y: Math.round(points[i].y) }
+    const next = { x: Math.round(points[i + 1].x), y: Math.round(points[i + 1].y) }
+    const cross = (curr.x - prev.x) * (next.y - prev.y) - (curr.y - prev.y) * (next.x - prev.x)
+    if (cross !== 0) {
+      result.push(curr)
+    }
+  }
+  const last = points[points.length - 1]
+  result.push({ x: Math.round(last.x), y: Math.round(last.y) })
+  return result
+}
+
+export function normalizeWireLabelPosition(pos: unknown): WireLabelPosition | undefined {
+  if (typeof pos === 'number' && Number.isFinite(pos)) {
+    return { distance: Number(pos.toFixed(4)) }
+  }
+  if (!pos || typeof pos !== 'object') return undefined
+  const raw = pos as Record<string, unknown>
+  if (typeof raw.distance !== 'number' || !Number.isFinite(raw.distance)) return undefined
+  const out: WireLabelPosition = {
+    distance: Number(raw.distance.toFixed(4)),
+  }
+  if (typeof raw.offset === 'number' && Number.isFinite(raw.offset)) {
+    out.offset = Number(raw.offset.toFixed(1))
+  } else if (raw.offset && typeof raw.offset === 'object') {
+    const off = raw.offset as Record<string, unknown>
+    if (typeof off.x === 'number' && Number.isFinite(off.x) && typeof off.y === 'number' && Number.isFinite(off.y)) {
+      out.offset = { x: Number(off.x.toFixed(1)), y: Number(off.y.toFixed(1)) }
+    }
+  }
+  if (typeof raw.angle === 'number' && Number.isFinite(raw.angle)) {
+    out.angle = Number(raw.angle.toFixed(1))
+  }
+  if (raw.options && typeof raw.options === 'object') {
+    const opt = raw.options as Record<string, unknown>
+    const cleanOpt: NonNullable<WireLabelPosition['options']> = {}
+    for (const key of ['absoluteDistance', 'reverseDistance', 'absoluteOffset', 'keepGradient', 'ensureLegibility'] as const) {
+      if (typeof opt[key] === 'boolean') cleanOpt[key] = opt[key]
+    }
+    if (Object.keys(cleanOpt).length > 0) out.options = cleanOpt
+  }
+  return out
+}
+
+export function labelPositionsEqual(a?: WireLabelPosition, b?: WireLabelPosition): boolean {
+  if (!a && !b) return true
+  if (!a || !b) return false
+  return JSON.stringify(a) === JSON.stringify(b)
+}
+
+export const SIGNAL_COLORS: Record<SignalType, string> = {
+  dc_control: '#dc2626',
+  ac_power: '#0f172a',
+  ct_current: '#059669',
+  vt_voltage: '#0284c7',
+  power_24v: '#dc2626',
+  power_gnd: '#334155',
+  can_bus: '#7c3aed',
+  ethercat: '#0891b2',
+  rs485: '#d97706',
+  pwm: '#db2777',
+  io_signal: '#2563eb',
+  safety: '#ea580c',
+  shield: '#64748b',
+  ground: '#15803d',
+  generic: '#475569',
+}
+
+export function getWireColor(wire: Wire): string {
+  return SIGNAL_COLORS[wire.signalType] ?? '#334155'
+}
+
+export function deviceToX6Node(device: Device): Record<string, unknown> {
+  if (device.symbolId === 'group_box' || device.itemKind === 'annotation' && device.symbolId === 'group_box') {
+    return groupBoxToX6Node({
+      id: device.id,
+      label: device.meta?.label ? String(device.meta.label) : device.name,
+      description: device.meta?.description ? String(device.meta.description) : undefined,
+      x: device.x,
+      y: device.y,
+      width: device.width,
+      height: device.height,
+      color: device.meta?.color ? String(device.meta.color) : undefined,
+    })
+  }
+  if (device.symbolId === 'cross_sheet_reference') {
+    return crossSheetReferenceToX6Node({
+      id: device.id,
+      targetSheetId: device.meta?.targetSheetId ? String(device.meta.targetSheetId) : '',
+      signal: device.meta?.signal ? String(device.meta.signal) : device.name,
+      targetRef: device.meta?.targetRef ? String(device.meta.targetRef) : undefined,
+      direction: normalizeDirection(device.meta?.direction),
+      x: device.x,
+      y: device.y,
+      width: device.width,
+      height: device.height,
+      color: device.meta?.color ? String(device.meta.color) : undefined,
+    })
+  }
+  const isTerminalStrip = device.symbolId === 'terminal_block' || device.symbolId === 'terminal_strip'
+  const terminalSpec = isTerminalStrip ? getTerminalStripSpec(device) : undefined
+  const isHorizontalStrip = terminalSpec?.orientation === 'horizontal'
+  const sym = isTerminalStrip ? undefined : getSymbol(device.symbolId)
+  const imageHref = isTerminalStrip
+    ? buildTerminalStripSvgDataUrl(device)
+    : sym
+      ? buildDeviceSvgDataUrl(sym, device.tag, device.name)
+      : ''
+
+  const portGroups = isTerminalStrip
+    ? {
+        top: {
+          position: { name: 'absolute' },
+          attrs: {
+            circle: { r: 4, magnet: true, stroke: '#2563eb', strokeWidth: 1.5, fill: '#fff' },
+            text: { fontSize: isHorizontalStrip ? 7.5 : 8.5, fill: '#475569', textAnchor: 'middle' },
+          },
+          label: { position: { name: 'top', args: { x: 0, y: isHorizontalStrip ? -8 : -7 } } },
+        },
+        bottom: {
+          position: { name: 'absolute' },
+          attrs: {
+            circle: { r: 4, magnet: true, stroke: '#2563eb', strokeWidth: 1.5, fill: '#fff' },
+            text: { fontSize: isHorizontalStrip ? 7.5 : 8.5, fill: '#475569', textAnchor: 'middle' },
+          },
+          label: { position: { name: 'bottom', args: { x: 0, y: isHorizontalStrip ? 8 : 7 } } },
+        },
+        left: {
+          position: { name: 'absolute' },
+          attrs: {
+            circle: { r: 4, magnet: true, stroke: '#2563eb', strokeWidth: 1.5, fill: '#fff' },
+            text: { fontSize: 8.5, fill: '#334155', textAnchor: 'end' },
+          },
+          label: { position: { name: 'left', args: { x: -7, y: 0 } } },
+        },
+        right: {
+          position: { name: 'absolute' },
+          attrs: {
+            circle: { r: 4, magnet: true, stroke: '#2563eb', strokeWidth: 1.5, fill: '#fff' },
+            text: { fontSize: 8.5, fill: '#334155', textAnchor: 'start' },
+          },
+          label: { position: { name: 'right', args: { x: 7, y: 0 } } },
+        },
+      }
+    : {
+        top: {
+          position: { name: 'absolute' },
+          attrs: {
+            circle: { r: 4, magnet: true, stroke: '#2563eb', strokeWidth: 1.5, fill: '#fff' },
+            text: { fontSize: 9, fill: '#475569', textAnchor: 'start' },
+          },
+          label: { position: { name: 'right', args: { offset: 8 } } },
+        },
+        bottom: {
+          position: { name: 'absolute' },
+          attrs: {
+            circle: { r: 4, magnet: true, stroke: '#2563eb', strokeWidth: 1.5, fill: '#fff' },
+            text: { fontSize: 9, fill: '#475569', textAnchor: 'start' },
+          },
+          label: { position: { name: 'right', args: { offset: 8 } } },
+        },
+        left: {
+          position: { name: 'absolute' },
+          attrs: {
+            circle: { r: 4, magnet: true, stroke: '#2563eb', strokeWidth: 1.5, fill: '#fff' },
+            text: { fontSize: 8.5, fill: '#334155', textAnchor: 'start' },
+          },
+          label: { position: { name: 'insideLeft', args: { offset: 8 } } },
+        },
+        right: {
+          position: { name: 'absolute' },
+          attrs: {
+            circle: { r: 4, magnet: true, stroke: '#2563eb', strokeWidth: 1.5, fill: '#fff' },
+            text: { fontSize: 8.5, fill: '#334155', textAnchor: 'end' },
+          },
+          label: { position: { name: 'insideRight', args: { offset: 8 } } },
+        },
+      }
+
+  const items = device.ports.map((p) => {
+    const x =
+      p.side === 'left'
+        ? 0
+        : p.side === 'right'
+          ? device.width
+          : Math.round(device.width * p.offset)
+    const y =
+      p.side === 'top'
+        ? 0
+        : p.side === 'bottom'
+          ? device.height
+          : Math.round(device.height * p.offset)
+    const displayLabel = isHorizontalStrip
+      ? (p.label.match(/([LR]\d*)$/i)?.[1] ?? p.id.match(/([LR]\d*)$/i)?.[1] ?? p.label)
+      : p.label
+
+    return {
+      id: p.id,
+      group: p.side,
+      args: { x, y },
+      attrs: {
+        text: { text: displayLabel },
+        circle: {
+          title: `${p.id} (${p.electricalType})`,
+          stroke: p.optional ? '#94a3b8' : p.electricalType === 'power_pos' ? '#dc2626' : p.electricalType === 'power_neg' ? '#2563eb' : '#0f172a',
+        },
+      },
+    }
+  })
+
+  return {
+    id: device.id,
+    shape: 'image',
+    x: device.x,
+    y: device.y,
+    width: device.width,
+    height: device.height,
+    imageUrl: imageHref,
+    attrs: {
+      body: {
+        fill: 'transparent',
+      },
+      image: {
+        'xlink:href': imageHref,
+        width: device.width,
+        height: device.height,
+      },
+      label: {
+        text: isTerminalStrip ? '' : `${device.tag}`,
+        refX: '50%',
+        refY: -16,
+        textAnchor: 'middle',
+        fontSize: 11.5,
+        fontWeight: 700,
+        fill: '#0f172a',
+        fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
+      },
+    },
+    ports: {
+      groups: portGroups,
+      items,
+    },
+    data: {
+      kind: 'device',
+      tag: device.tag,
+      name: device.name,
+      symbolId: device.symbolId,
+    },
+  }
+}
+
+export function wireToX6Edge(wire: Wire): Record<string, unknown> {
+  const color = getWireColor(wire)
+  const hasManualVertices = Boolean(wire.vertices && wire.vertices.length > 0)
+  const useManualOrth = Boolean(wire.manualRoute && hasManualVertices)
+  const router = useManualOrth
+    ? {
+        name: 'orth',
+        args: {
+          padding: 16,
+        },
+      }
+    : {
+        name: wire.routeMode ?? 'manhattan',
+        args: {
+          padding: 16,
+          step: 10,
+        },
+      }
+  const labelPosition = wire.labelPosition ? structuredClone(wire.labelPosition) : 0.5
+  return {
+    id: wire.id,
+    shape: 'edge',
+    source: { cell: wire.source.deviceId, port: wire.source.portId },
+    target: { cell: wire.target.deviceId, port: wire.target.portId },
+    router,
+    connector: {
+      name: 'jumpover',
+      args: {
+        type: 'arc',
+        size: 5,
+        radius: 4,
+      },
+    },
+    vertices: wire.vertices ? wire.vertices.map((p) => ({ x: p.x, y: p.y })) : [],
+    attrs: {
+      line: {
+        stroke: color,
+        strokeWidth: wire.signalType === 'power_24v' || wire.signalType === 'power_gnd' ? 2.4 : 1.8,
+        strokeDasharray: wire.shielded ? '6 3' : undefined,
+        targetMarker: { name: 'block', width: 5, height: 4, fill: color },
+      },
+    },
+    labels: wire.label
+      ? [
+          {
+            position: labelPosition,
+            attrs: {
+              label: {
+                text: wire.label,
+                fontSize: 10,
+                fontWeight: 600,
+                fill: '#0f172a',
+                fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
+              },
+              body: {
+                fill: '#ffffff',
+                stroke: color,
+                strokeWidth: 0.8,
+                rx: 4,
+                ry: 4,
+                refWidth: 6,
+                refHeight: 2,
+                refX: -3,
+                refY: -1,
+              },
+            },
+          },
+        ]
+      : [],
+    data: {
+      kind: 'wire',
+      label: wire.label,
+      signalType: wire.signalType,
+      manualRoute: Boolean(wire.manualRoute),
+    },
+  }
+}
+
+export function renderDocumentToGraph(graph: Graph, doc: ElecanvsDocument): void {
+  const groups = (doc.groups ?? []).map(groupBoxToX6Node)
+  const buses = (doc.powerBuses ?? []).map(powerBusToX6Node)
+  const references = (doc.references ?? []).map(crossSheetReferenceToX6Node)
+  const nodes = doc.devices.map(deviceToX6Node)
+  const edges = doc.wires.map(wireToX6Edge)
+  graph.fromJSON({ cells: [...groups, ...buses, ...references, ...nodes, ...edges] as never })
+}
+
+export function groupBoxToX6Node(group: GroupBox): Record<string, unknown> {
+  return {
+    id: group.id,
+    shape: 'rect',
+    x: group.x,
+    y: group.y,
+    width: group.width,
+    height: group.height,
+    zIndex: 0,
+    attrs: {
+      body: {
+        fill: `${group.color ?? '#2563eb'}0d`,
+        stroke: group.color ?? '#2563eb',
+        strokeWidth: 1.4,
+        strokeDasharray: '7 5',
+        rx: 8,
+        ry: 8,
+      },
+      label: {
+        text: group.label,
+        fill: group.color ?? '#1d4ed8',
+        fontSize: 12,
+        fontWeight: 700,
+        refY: 12,
+      },
+    },
+    data: { kind: 'group', label: group.label },
+  }
+}
+
+export function crossSheetReferenceToX6Node(ref: CrossSheetReference): Record<string, unknown> {
+  const direction = ref.direction ?? 'right'
+  const w = ref.width
+  const h = ref.height
+  const points = referenceArrowPoints(direction, w, h)
+  const text = `${ref.signal}${ref.targetSheetId ? `\n至：${ref.targetSheetId}` : ''}${ref.targetRef ? ` · ${ref.targetRef}` : ''}`
+  return {
+    id: ref.id,
+    shape: 'path',
+    x: ref.x,
+    y: ref.y,
+    width: w,
+    height: h,
+    path: points,
+    attrs: {
+      body: {
+        fill: ref.color ? `${ref.color}14` : '#f0f9ff',
+        stroke: ref.color ?? '#0284c7',
+        strokeWidth: 1.6,
+      },
+      label: {
+        text,
+        fill: ref.color ?? '#075985',
+        fontSize: 10.5,
+        fontWeight: 600,
+        textAnchor: 'middle',
+      },
+    },
+    data: { kind: 'reference', signal: ref.signal, targetSheetId: ref.targetSheetId },
+  }
+}
+
+export function powerBusToX6Node(bus: PowerBus): Record<string, unknown> {
+  const portGroups = {
+    top: { position: { name: 'absolute' }, attrs: { circle: { r: 4, magnet: true, stroke: '#b45309', fill: '#fff' }, text: { fontSize: 9, fill: '#92400e' } } },
+    bottom: { position: { name: 'absolute' }, attrs: { circle: { r: 4, magnet: true, stroke: '#b45309', fill: '#fff' }, text: { fontSize: 9, fill: '#92400e' } } },
+    left: { position: { name: 'absolute' }, attrs: { circle: { r: 4, magnet: true, stroke: '#b45309', fill: '#fff' }, text: { fontSize: 9, fill: '#92400e' } } },
+    right: { position: { name: 'absolute' }, attrs: { circle: { r: 4, magnet: true, stroke: '#b45309', fill: '#fff' }, text: { fontSize: 9, fill: '#92400e' } } },
+  }
+  const items = (bus.ports ?? []).map((p) => ({
+    id: p.id,
+    group: p.side,
+    args: {
+      x: p.side === 'left' ? 0 : p.side === 'right' ? bus.width : Math.round(bus.width * p.offset),
+      y: p.side === 'top' ? 0 : p.side === 'bottom' ? bus.height : Math.round(bus.height * p.offset),
+    },
+    attrs: { text: { text: p.label } },
+  }))
+  return {
+    id: bus.id,
+    shape: 'rect',
+    x: bus.x,
+    y: bus.y,
+    width: bus.width,
+    height: bus.height,
+    zIndex: 1,
+    attrs: {
+      body: {
+        fill: '#fffbeb',
+        stroke: bus.color ?? '#b45309',
+        strokeWidth: 2,
+        rx: 6,
+        ry: 6,
+      },
+      label: {
+        text: `${bus.tag}  ${bus.name}\n${bus.conductors.join(' / ')}`,
+        fill: '#92400e',
+        fontSize: 11,
+        fontWeight: 700,
+      },
+    },
+    data: { kind: 'power-bus', tag: bus.tag, conductors: bus.conductors },
+    ports: { groups: portGroups, items },
+  }
+}
+
+function normalizeDirection(value: unknown): CrossSheetReference['direction'] {
+  return value === 'left' || value === 'right' || value === 'up' || value === 'down' ? value : 'right'
+}
+
+function referenceArrowPoints(direction: NonNullable<CrossSheetReference['direction']>, w: number, h: number): string {
+  const tip = Math.min(18, w * 0.18)
+  if (direction === 'left') return `M ${w} 0 L ${tip} 0 L 0 ${h / 2} L ${tip} ${h} L ${w} ${h} Z`
+  if (direction === 'up') return `M 0 ${h} L 0 ${tip} L ${w / 2} 0 L ${w} ${tip} L ${w} ${h} Z`
+  if (direction === 'down') return `M 0 0 L ${w / 2} ${h} L ${w} 0 L ${w} ${h - tip} L 0 ${h - tip} Z`
+  return `M 0 0 L ${w - tip} 0 L ${w} ${h / 2} L ${w - tip} ${h} L 0 ${h} Z`
+}
+
+export interface OverlayHighlights {
+  selectedId?: string | null
+  crossRefIds?: Set<string>
+  traceDeviceIds?: Set<string>
+  traceWireIds?: Set<string>
+  ercIssues?: ErcIssue[]
+  diff?: DocumentDiff | null
+  highlightedTerminalDeviceId?: string | null
+  highlightedTerminalPortIds?: Set<string>
+}
+
+export function applyHighlights(graph: Graph, doc: ElecanvsDocument, hl: OverlayHighlights): void {
+  const hasTrace = (hl.traceDeviceIds?.size ?? 0) > 0 || (hl.traceWireIds?.size ?? 0) > 0
+  const errDev = new Set<string>()
+  const warnDev = new Set<string>()
+  const errWire = new Set<string>()
+  const warnWire = new Set<string>()
+  const hlTermDevId = hl.highlightedTerminalDeviceId ?? null
+  const hlTermPortIds = hl.highlightedTerminalPortIds
+  const hlTermWireIds = new Set<string>()
+
+  if (hlTermDevId && hlTermPortIds && hlTermPortIds.size > 0) {
+    for (const w of doc.wires) {
+      if (
+        (w.source.deviceId === hlTermDevId && hlTermPortIds.has(w.source.portId)) ||
+        (w.target.deviceId === hlTermDevId && hlTermPortIds.has(w.target.portId))
+      ) {
+        hlTermWireIds.add(w.id)
+      }
+    }
+  }
+
+  for (const issue of hl.ercIssues ?? []) {
+    if (issue.severity === 'error') {
+      issue.deviceIds.forEach((id) => errDev.add(id))
+      issue.wireIds.forEach((id) => errWire.add(id))
+    } else if (issue.severity === 'warning') {
+      issue.deviceIds.forEach((id) => warnDev.add(id))
+      issue.wireIds.forEach((id) => warnWire.add(id))
+    }
+  }
+
+  const diffAddDev = new Set(hl.diff?.addedDeviceIds ?? [])
+  const diffModDev = new Set(hl.diff?.modifiedDeviceIds ?? [])
+  const diffAddWire = new Set(hl.diff?.addedWireIds ?? [])
+  const diffModWire = new Set(hl.diff?.modifiedWireIds ?? [])
+
+  for (const dev of doc.devices) {
+    const node = graph.getCellById(dev.id)
+    if (!node || !node.isNode()) continue
+    if (node.shape !== 'image') continue
+    const inTrace = hl.traceDeviceIds?.has(dev.id) ?? false
+    const isDiffAdd = diffAddDev.has(dev.id)
+    const isDiffMod = diffModDev.has(dev.id)
+    const isSelected = hl.selectedId === dev.id
+    const isCrossRef = !isSelected && (hl.crossRefIds?.has(dev.id) ?? false)
+    const isErr = errDev.has(dev.id)
+    const isWarn = warnDev.has(dev.id)
+
+    let opacity = 1
+    if (hasTrace && !inTrace) opacity = 0.25
+
+    let filter = 'none'
+    if (isDiffAdd) filter = 'drop-shadow(0 0 6px #16a34a)'
+    else if (isDiffMod) filter = 'drop-shadow(0 0 6px #f59e0b)'
+    else if (isSelected) filter = 'drop-shadow(0 0 5px #2563eb)'
+    else if (isCrossRef) filter = 'drop-shadow(0 0 6px #a855f7)'
+    else if (inTrace) filter = 'drop-shadow(0 0 6px #0ea5e9)'
+    else if (isErr) filter = 'drop-shadow(0 0 5px #dc2626)'
+    else if (isWarn) filter = 'drop-shadow(0 0 4px #d97706)'
+
+    node.attr('image/opacity', opacity)
+    node.attr('image/filter', filter)
+    node.attr('label/fill', isDiffAdd ? '#15803d' : isErr ? '#dc2626' : isSelected ? '#2563eb' : isCrossRef ? '#9333ea' : '#0f172a')
+
+    if (dev.symbolId === 'terminal_block' || dev.symbolId === 'terminal_strip') {
+      const isStripHl = dev.id === hlTermDevId && Boolean(hlTermPortIds && hlTermPortIds.size > 0)
+      for (const p of dev.ports) {
+        const isPortHl = isStripHl && (hlTermPortIds?.has(p.id) ?? false)
+        const defaultStroke = p.optional
+          ? '#94a3b8'
+          : p.electricalType === 'power_pos'
+            ? '#dc2626'
+            : p.electricalType === 'power_neg'
+              ? '#2563eb'
+              : '#0f172a'
+        const cur = node.getPortProp<Record<string, unknown> | undefined>(p.id, 'attrs/circle')
+        if (isPortHl) {
+          const alreadyHl =
+            cur?.r === 6 &&
+            cur?.fill === '#bae6fd' &&
+            cur?.stroke === '#0284c7' &&
+            cur?.strokeWidth === 2.6
+          if (!alreadyHl) {
+            node.setPortProp(p.id, 'attrs/circle', {
+              ...(cur ?? {}),
+              r: 6,
+              fill: '#bae6fd',
+              stroke: '#0284c7',
+              strokeWidth: 2.6,
+            })
+          }
+        } else {
+          const alreadyDefault =
+            (cur?.r === undefined || cur.r === 4) &&
+            (cur?.fill === undefined || cur.fill === '#fff') &&
+            (cur?.strokeWidth === undefined || cur.strokeWidth === 1.5) &&
+            cur?.stroke === defaultStroke
+          if (!alreadyDefault) {
+            node.setPortProp(p.id, 'attrs/circle', {
+              ...(cur ?? {}),
+              r: 4,
+              fill: '#fff',
+              strokeWidth: 1.5,
+              stroke: defaultStroke,
+            })
+          }
+        }
+      }
+    }
+  }
+
+  for (const w of doc.wires) {
+    const edge = graph.getCellById(w.id)
+    if (!edge || !edge.isEdge()) continue
+    const baseColor = getWireColor(w)
+    const inTrace = hl.traceWireIds?.has(w.id) ?? false
+    const isHlTermWire = hlTermWireIds.has(w.id)
+    const isDiffAdd = diffAddWire.has(w.id)
+    const isDiffMod = diffModWire.has(w.id)
+    const isSelected = hl.selectedId === w.id
+    const isErr = errWire.has(w.id)
+    const isWarn = warnWire.has(w.id)
+
+    let stroke = baseColor
+    let width = w.signalType === 'power_24v' || w.signalType === 'power_gnd' ? 2.4 : 1.8
+    let opacity = 1
+
+    if (hasTrace && !inTrace) {
+      opacity = 0.18
+    } else if (isDiffAdd) {
+      stroke = '#16a34a'
+      width = 3.2
+    } else if (isDiffMod) {
+      stroke = '#d97706'
+      width = 3
+    } else if (isErr) {
+      stroke = '#dc2626'
+      width = 3
+    } else if (isSelected || inTrace || isHlTermWire) {
+      stroke = '#0284c7'
+      width = 3.2
+    } else if (isWarn) {
+      width = 2.4
+    }
+
+    edge.attr('line/stroke', stroke)
+    edge.attr('line/strokeWidth', width)
+    edge.attr('line/opacity', opacity)
+  }
+}

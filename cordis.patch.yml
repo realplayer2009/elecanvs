@@ -1,0 +1,15 @@
+# Overlay patch for DeepSeek Harness (dsh).
+# Mounts @elecanvs/dsh-plugin into any dsh profile without modifying ~/.dsh defaults:
+#
+#   cd /Users/han24-m5air/gitw/deepseek-harness
+#   pnpm dsh --profile web --patch /Users/han24-m5air/gitw/elecanvs/cordis.patch.yml
+#
+- insert:
+    - id: elecanvs
+      name: /Users/han24-m5air/gitw/elecanvs/packages/dsh-plugin/dist/index.js
+      config:
+        rootDir: /Users/han24-m5air/gitw/elecanvs/examples
+    - id: elecanvs-terminal
+      name: /Users/han24-m5air/gitw/elecanvs/packages/terminal-plugin/dist/dsh.js
+      config:
+        rootDir: /Users/han24-m5air/gitw/elecanvs/examples
