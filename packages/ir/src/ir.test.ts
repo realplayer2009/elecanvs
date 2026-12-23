@@ -3,21 +3,30 @@ import {
   SAMPLE_CABINET_WIRING,
   SAMPLE_10KV_SECONDARY,
   SAMPLE_ROBOTICS_HARNESS,
+  addSheet,
   applyPatch,
+  countSheetItems,
   exportBomCsv,
   exportTerminalStripCsv,
   exportWireListCsv,
   exportWireVizYaml,
   explainDevice,
+  filterDocumentBySheet,
+  findIncomingReferences,
   generateTerminalStrips,
+  getDefaultSheetId,
+  getDocumentSheets,
   mergeDevicePortMetadata,
   parseDevicePortDefinitions,
+  removeSheet,
+  resolveItemSheetId,
   resolveWireEndpoint,
   runErc,
   serializeDevicePortDefinitions,
   summarizeDocument,
   traceConnectedComponent,
   tracePath,
+  updateSheet,
   validateDocument,
 } from './index.js'
 
@@ -249,6 +258,16 @@ describe('@elecanvs/ir', () => {
       id: 'wb_test',
       tag: 'WB2',
     })
+    tagCollisionDoc.wires.find((wire) => wire.id === 'w_bus_test')!.source.portId = 'N'
+    tagCollisionDoc.wires.find((wire) => wire.id === 'w_bus_test')!.target = { deviceId: 'x1', portId: '1L' }
+    expect(validateDocument(tagCollisionDoc).valid).toBe(true)
+    expect(exportWireListCsv(tagCollisionDoc)).toContain('WB2,N')
+    expect(exportWireListCsv(tagCollisionDoc)).not.toContain('wb_test,N')
+    expect(exportWireVizYaml(tagCollisionDoc)).toContain('WB2: [2]')
+    const collisionTerminal = generateTerminalStrips(tagCollisionDoc)
+      .find((strip) => strip.deviceId === 'x1')
+      ?.rows.find((row) => row.portId === '1L')
+    expect(collisionTerminal?.connections.find((connection) => connection.wireId === 'w_bus_test')?.peerTag).toBe('WB2')
     expect(runErc(patched.document).some((issue) => issue.code === 'ERR_INVALID_ENDPOINT')).toBe(false)
     expect(explainDevice(patched.document, 'WB2')).toContain('母线 WB2')
     expect(explainDevice(patched.document, 'WB2')).toContain('U1.1')
@@ -365,5 +384,199 @@ describe('@elecanvs/ir', () => {
       },
     ]
     expect(validateDocument(invalidBusDoc).valid).toBe(false)
+  })
+
+  it('provides default S1 sheet compatibility for legacy single-sheet documents', () => {
+    const legacyDoc = structuredClone(SAMPLE_ROBOTICS_HARNESS)
+    delete legacyDoc.sheets
+
+    const sheets = getDocumentSheets(legacyDoc)
+    expect(sheets).toEqual([{ id: 'S1', name: '主图纸', folioNumber: '01' }])
+    expect(getDefaultSheetId(legacyDoc)).toBe('S1')
+    expect(resolveItemSheetId(undefined, 'S1')).toBe('S1')
+    expect(resolveItemSheetId('   ', 'S1')).toBe('S1')
+    expect(resolveItemSheetId(' S2 ', 'S1')).toBe('S2')
+
+    const filtered = filterDocumentBySheet(legacyDoc, 'S1')
+    expect(filtered.devices).toHaveLength(legacyDoc.devices.length)
+    expect(filtered.wires).toHaveLength(legacyDoc.wires.length)
+    expect(countSheetItems(legacyDoc, 'S1').total).toBe(
+      legacyDoc.devices.length +
+        (legacyDoc.groups?.length ?? 0) +
+        (legacyDoc.references?.length ?? 0) +
+        (legacyDoc.powerBuses?.length ?? 0),
+    )
+
+    // Mutating returned sheets array should not mutate source doc
+    const multiDoc = structuredClone(SAMPLE_CABINET_WIRING)
+    const copy = getDocumentSheets(multiDoc)
+    copy[0].name = '被外部修改'
+    expect(multiDoc.sheets?.[0].name).not.toBe('被外部修改')
+  })
+
+  it('filters multi-sheet documents and excludes cross-sheet wires', () => {
+    const doc = structuredClone(SAMPLE_CABINET_WIRING)
+    const firstDev = doc.devices[0]
+    const secondDev = doc.devices[1]
+    const bus = {
+      id: 'wb_s2',
+      tag: 'WB2',
+      name: '二页母线',
+      sheetId: 'S2',
+      conductors: ['L1', 'N'],
+      signalType: 'ac_power' as const,
+      x: 100,
+      y: 100,
+      width: 200,
+      height: 50,
+      ports: [
+        { id: 'L1', label: 'L1', side: 'bottom' as const, offset: 0.3, electricalType: 'ac_phase' as const },
+        { id: 'N', label: 'N', side: 'bottom' as const, offset: 0.7, electricalType: 'ac_neutral' as const },
+      ],
+    }
+
+    doc.sheets = [
+      { id: 'S1', name: '主回路', folioNumber: '01' },
+      { id: 'S2', name: '辅助回路', folioNumber: '02' },
+    ]
+    // Keep firstDev on S1 (implicitly via undefined), move secondDev to S2
+    delete firstDev.sheetId
+    secondDev.sheetId = 'S2'
+    doc.groups = [
+      { id: 'g1', label: 'S1分组', x: 0, y: 0, width: 100, height: 100 },
+      { id: 'g2', label: 'S2分组', sheetId: 'S2', x: 0, y: 0, width: 100, height: 100 },
+    ]
+    doc.references = [
+      { id: 'r1', targetSheetId: 'S2', signal: 'A411', x: 0, y: 0, width: 80, height: 30 },
+      { id: 'r2', sheetId: 'S2', targetSheetId: 'S1', signal: 'N411', x: 0, y: 40, width: 80, height: 30 },
+    ]
+    doc.powerBuses = [bus]
+    doc.wires = [
+      {
+        id: 'w_s1_only',
+        label: '101',
+        source: { deviceId: firstDev.id, portId: firstDev.ports[0].id },
+        target: { deviceId: doc.devices[2].id, portId: doc.devices[2].ports[0].id },
+        signalType: 'ac_power',
+      },
+      {
+        id: 'w_cross',
+        label: '102',
+        source: { deviceId: firstDev.id, portId: firstDev.ports[0].id },
+        target: { deviceId: secondDev.id, portId: secondDev.ports[0].id },
+        signalType: 'ac_power',
+      },
+      {
+        id: 'w_s2_bus',
+        label: '103',
+        source: { deviceId: secondDev.id, portId: secondDev.ports[0].id },
+        target: { deviceId: bus.id, portId: 'L1' },
+        signalType: 'ac_power',
+      },
+    ]
+
+    const s1 = filterDocumentBySheet(doc, 'S1')
+    expect(s1.devices.some((d) => d.id === firstDev.id)).toBe(true)
+    expect(s1.devices.some((d) => d.id === secondDev.id)).toBe(false)
+    expect(s1.groups?.map((g) => g.id)).toEqual(['g1'])
+    expect(s1.references?.map((r) => r.id)).toEqual(['r1'])
+    expect(s1.powerBuses).toEqual([])
+    expect(s1.wires.map((w) => w.id)).toEqual(['w_s1_only'])
+    expect(s1.sheets).toEqual(doc.sheets)
+    expect(s1.nets).toEqual(doc.nets)
+    expect(s1.title).toBe(doc.title)
+
+    const s2 = filterDocumentBySheet(doc, 'S2')
+    expect(s2.devices.map((d) => d.id)).toEqual([secondDev.id])
+    expect(s2.groups?.map((g) => g.id)).toEqual(['g2'])
+    expect(s2.references?.map((r) => r.id)).toEqual(['r2'])
+    expect(s2.powerBuses?.map((b) => b.id)).toEqual(['wb_s2'])
+    expect(s2.wires.map((w) => w.id)).toEqual(['w_s2_bus'])
+
+    expect(countSheetItems(doc, 'S2')).toEqual({
+      devices: 1,
+      groups: 1,
+      references: 1,
+      powerBuses: 1,
+      total: 4,
+    })
+  })
+
+  it('finds incoming cross-sheet references with resolved sourceSheetId', () => {
+    const doc = structuredClone(SAMPLE_CABINET_WIRING)
+    doc.sheets = [
+      { id: 'S1', name: '控制', folioNumber: '01' },
+      { id: 'S2', name: '测量', folioNumber: '02' },
+      { id: 'S3', name: '信号', folioNumber: '03' },
+    ]
+    doc.references = [
+      { id: 'ref_from_default', targetSheetId: 'S2', signal: 'A411', x: 0, y: 0, width: 80, height: 30 },
+      { id: 'ref_from_s3', sheetId: 'S3', targetSheetId: 'S2', signal: 'B411', x: 0, y: 40, width: 80, height: 30 },
+      { id: 'ref_other', sheetId: 'S2', targetSheetId: 'S3', signal: 'C411', x: 0, y: 80, width: 80, height: 30 },
+    ]
+
+    const incoming = findIncomingReferences(doc, 'S2')
+    expect(incoming).toHaveLength(2)
+    expect(incoming[0]).toMatchObject({ id: 'ref_from_default', sourceSheetId: 'S1', signal: 'A411' })
+    expect(incoming[1]).toMatchObject({ id: 'ref_from_s3', sourceSheetId: 'S3', signal: 'B411' })
+  })
+
+  it('adds, updates, and removes sheets immutably with safety guards', () => {
+    const legacy = structuredClone(SAMPLE_ROBOTICS_HARNESS)
+    delete legacy.sheets
+
+    // Cannot remove the only remaining sheet
+    const blockedLast = removeSheet(legacy, 'S1')
+    expect(blockedLast.ok).toBe(false)
+    expect(blockedLast.message).toBe('至少需要保留 1 页图纸，无法删除最后一页。')
+    expect(blockedLast.document).toBe(legacy)
+
+    // addSheet initializes default S1 and allocates S2 with zero-padded folioNumber
+    const added2 = addSheet(legacy)
+    expect(legacy.sheets).toBeUndefined()
+    expect(added2.sheet).toEqual({ id: 'S2', name: '图纸 2', folioNumber: '02' })
+    expect(added2.document.sheets).toHaveLength(2)
+
+    // Skips conflicting S{n} ids
+    const withGap = structuredClone(added2.document)
+    withGap.sheets = [
+      { id: 'S1', name: '主图纸', folioNumber: '01' },
+      { id: 'S3', name: '已占3', folioNumber: '03' },
+    ]
+    const addedNext = addSheet(withGap, { name: '电源页', description: 'DC24V' })
+    expect(addedNext.sheet).toEqual({ id: 'S4', name: '电源页', folioNumber: '04', description: 'DC24V' })
+
+    // updateSheet updates fields and ignores empty name
+    const updated = updateSheet(addedNext.document, 'S4', {
+      name: '   ',
+      folioNumber: '09',
+      description: '更新说明',
+    })
+    expect(updated.sheets?.find((s) => s.id === 'S4')).toEqual({
+      id: 'S4',
+      name: '电源页',
+      folioNumber: '09',
+      description: '更新说明',
+    })
+    const renamed = updateSheet(updated, 'S4', { name: '新电源页' })
+    expect(renamed.sheets?.find((s) => s.id === 'S4')?.name).toBe('新电源页')
+    expect(addedNext.document.sheets?.find((s) => s.id === 'S4')?.name).toBe('电源页')
+
+    // Missing sheet blocked
+    const missing = removeSheet(renamed, 'S999')
+    expect(missing.ok).toBe(false)
+    expect(missing.message).toContain('S999')
+
+    // Non-empty sheet blocked
+    const nonEmpty = removeSheet(renamed, 'S1')
+    expect(nonEmpty.ok).toBe(false)
+    expect(nonEmpty.message).toContain('无法删除：该图纸页仍包含')
+    expect(nonEmpty.message).toContain('个图元')
+
+    // Empty sheet removed cleanly without mutating source
+    const removed = removeSheet(renamed, 'S4')
+    expect(removed.ok).toBe(true)
+    expect(removed.document.sheets?.some((s) => s.id === 'S4')).toBe(false)
+    expect(renamed.sheets?.some((s) => s.id === 'S4')).toBe(true)
   })
 })

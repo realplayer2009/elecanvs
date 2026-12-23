@@ -54,7 +54,7 @@
 ## 四、已验证结果
 
 - `pnpm run build`：全部 6 个包构建通过，0 TS 错误。
-- `pnpm run test`：**32/32 通过**（`ir` 13/13、`importers` 4/4、`terminal-plugin` 12/12、`dsh-plugin` 3/3 含 2 条 E2E 闭环）。
+- `pnpm run test`：**36/36 通过**（`ir` 17/17、`importers` 4/4、`terminal-plugin` 12/12、`dsh-plugin` 3/3 含 2 条 E2E 闭环）。
 - **第 1~3 轮交互与渲染增强已完成**：
   - 第 1 轮：导线线段 / 折点 / 标签独立拖拽移动与 IR 持久化（`scripts/verify-wire-drag.mjs`）。
   - 第 2 轮：简单参数化端子排与动态孔位 SVG，并新增 `terminal_configure` 工具（`scripts/verify-terminal-config.mjs`）。
@@ -65,12 +65,13 @@
 - **无头 Chrome CDP 核验**：10kV、10kV Diff 预览（ERC 1→0）、机器人示例、ELK 自动布局、端子排 Tab（添加短接片 1↔2）均 `0 console error / 0 page error`。
 - **柜内端子示例核验**：59 个符号卡、默认柜内示例、功能模块引脚增删改、分组框/跨图引用/母线添加与属性面板、10kV/机器人示例切换均通过，`0 page error`；截图见 `test-results/editor-cabinet.png`。
 - **母线修复浏览器回归**：10kV/机器人/柜内示例切换、AI Patch Diff 预览、确认应用、撤销均通过；主图与 MiniMap 单元格同步，无残留 `QTEST`，`0 console error / 0 page error`。
+- **多页图纸浏览器回归**：S1/S2 切换、跨图引用属性跳转与画布双击跳转、S2 添加图元/重命名、非空图纸删除保护、空 S3 添加与删除均通过；MiniMap 与图纸页栏无重叠，`0 console error / 0 page error`（`scripts/verify-sheets.mjs`）。
 
 ---
 
 ## 五、新工作区建议继续的下一步
 
-1. 完成第 4 轮 21 个工具（含 `terminal_configure`）的 `dsh` 实机复验后，在 `elecanvs` 目录执行 `git init` 建立独立版本管理基线。
+1. 完成第 4 轮 21 个工具（含 `terminal_configure`）的 `dsh` 实机复验；Git 基线已建立，等待配置可用远端后推送。
 2. 在 `pnpm dsh --profile web --patch /Users/han24-m5air/gitw/elecanvs/cordis.patch.yml` 中做一次**大模型真实对话调工具**联调（`--dump-config`、21 工具 Cordis/ToolRuntime 挂载执行、`postMessage` 桥接与 web 启动冒烟均已在第 4 轮实测通过）。
 3. 批量转换 `ml-rust/symblr`（CC0/Apache-2.0）与 `qelectrotech-elements`（保留 CC-BY 3.0 署名），补齐更多 GB/T 4728 符号。
-4. 增加多页图纸（Sheet/Folio）切换 UI、KiCad `.kicad_sch` 导入器与 `elecanvs_import_qet` 的 `.qet` 示例样本联调。
+4. 增加 KiCad `.kicad_sch` 导入器与 `elecanvs_import_qet` 的 `.qet` 示例样本联调。

@@ -1,6 +1,6 @@
 import type { ElecanvsDocument, TerminalStrip } from './types.js'
 import { buildPortConnectionMap } from './query.js'
-import { findDiagramEntity, resolveWireEndpoint } from './entities.js'
+import { resolveWireEndpoint } from './entities.js'
 
 function csvEscape(v: string | number | boolean | undefined): string {
   const s = v === undefined ? '' : String(v)
@@ -13,8 +13,8 @@ export function exportWireListCsv(doc: ElecanvsDocument): string {
   const harnessMap = new Map(doc.harnesses.map((h) => [h.id, h]))
   const header = ['线号', '导线ID', '源设备', '源引脚', '目标设备', '目标引脚', '网络', '信号类型', '电压', '线径', '线色', '屏蔽', '线束', '备注']
   const rows = doc.wires.map((w) => {
-    const src = findDiagramEntity(doc, w.source.deviceId)
-    const dst = findDiagramEntity(doc, w.target.deviceId)
+    const src = resolveWireEndpoint(doc, w.source)
+    const dst = resolveWireEndpoint(doc, w.target)
     const net = w.netId ? netMap.get(w.netId) : undefined
     const harness = w.harnessId ? harnessMap.get(w.harnessId) : undefined
     return [
@@ -123,10 +123,8 @@ export function exportWireVizYaml(doc: ElecanvsDocument): string {
     const src = resolveWireEndpoint(doc, w.source)
     const dst = resolveWireEndpoint(doc, w.target)
     if (!src || !dst) continue
-    const srcEntity = findDiagramEntity(doc, src.id)!
-    const dstEntity = findDiagramEntity(doc, dst.id)!
-    const srcPin = Math.max(1, srcEntity.ports.findIndex((p) => p.id === w.source.portId) + 1)
-    const dstPin = Math.max(1, dstEntity.ports.findIndex((p) => p.id === w.target.portId) + 1)
+    const srcPin = Math.max(1, (src.source.ports ?? []).findIndex((p) => p.id === w.source.portId) + 1)
+    const dstPin = Math.max(1, (dst.source.ports ?? []).findIndex((p) => p.id === w.target.portId) + 1)
     const cableKey = w.harnessId
       ? sanitizeYamlKey(doc.harnesses.find((h) => h.id === w.harnessId)?.tag ?? w.harnessId)
       : sanitizeYamlKey(w.label || w.id)
@@ -165,7 +163,7 @@ export function generateTerminalStrips(doc: ElecanvsDocument): TerminalStrip[] {
         connections: wires.map((w) => {
           const peer =
             w.source.deviceId === dev.id && w.source.portId === p.id ? w.target : w.source
-          const peerDev = findDiagramEntity(doc, peer.deviceId)
+          const peerDev = resolveWireEndpoint(doc, peer)
           return {
             wireId: w.id,
             wireLabel: w.label,

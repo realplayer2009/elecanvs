@@ -4,19 +4,28 @@ import {
   SAMPLE_10KV_SECONDARY,
   SAMPLE_CABINET_WIRING,
   SAMPLE_ROBOTICS_HARNESS,
+  addSheet,
   applyPatch,
+  countSheetItems,
   explainDevice,
   exportBomCsv,
   exportTerminalStripCsv,
   exportWireListCsv,
   exportWireVizYaml,
+  filterDocumentBySheet,
+  findIncomingReferences,
+  getDefaultSheetId,
+  getDocumentSheets,
   mergeDevicePortMetadata,
   parseDevicePortDefinitions,
+  removeSheet,
+  resolveItemSheetId,
   serializeDevicePortDefinitions,
   runErc,
   summarizeDocument,
   traceConnectedComponent,
   tracePath,
+  updateSheet,
   validateDocument,
 } from '@elecanvs/ir'
 import type {
@@ -39,6 +48,7 @@ import {
 } from '@elecanvs/symbols'
 import {
   AlertTriangle,
+  ArrowRight,
   CheckCircle2,
   Download,
   GitCompareArrows,
@@ -208,12 +218,19 @@ export default function App() {
   const baseDocRef = useRef<ElecanvsDocument>(structuredClone(SAMPLE_CABINET_WIRING))
   const previewDocRef = useRef<ElecanvsDocument | null>(null)
   const selectedIdRef = useRef<string | null>(null)
+  const activeSheetIdRef = useRef<string>(getDefaultSheetId(SAMPLE_CABINET_WIRING))
+  const pendingFocusIdRef = useRef<string | null>(null)
+  const jumpToSheetRef = useRef<((targetSheetId: string, opts?: { focusCellId?: string; status?: string }) => boolean) | null>(null)
+  const renameGuardRef = useRef<string | null>(null)
   const isDraggingEdgeToolRef = useRef(false)
   const dirtyLabelEdgesRef = useRef<Set<string>>(new Set())
   const attachEdgeToolsRef = useRef<((edge: ReturnType<Graph['getCellById']>, mode: 'hover' | 'selected') => void) | null>(null)
 
   const [sampleKey, setSampleKey] = useState<'10kv' | 'cabinet' | 'robotics'>('cabinet')
   const [doc, setDoc] = useState<ElecanvsDocument>(() => structuredClone(SAMPLE_CABINET_WIRING))
+  const [activeSheetId, setActiveSheetId] = useState<string>(() => getDefaultSheetId(SAMPLE_CABINET_WIRING))
+  const [editingSheetId, setEditingSheetId] = useState<string | null>(null)
+  const [editingSheetName, setEditingSheetName] = useState<string>('')
   const [past, setPast] = useState<ElecanvsDocument[]>([])
   const [future, setFuture] = useState<ElecanvsDocument[]>([])
 
@@ -256,6 +273,26 @@ export default function App() {
   baseDocRef.current = doc
   previewDocRef.current = previewDoc
   selectedIdRef.current = selectedId
+
+  const sheets = useMemo(() => getDocumentSheets(effectiveDoc), [effectiveDoc])
+  const resolvedActiveSheetId = sheets.some((s) => s.id === activeSheetId) ? activeSheetId : sheets[0].id
+  const activeSheet = sheets.find((s) => s.id === resolvedActiveSheetId) ?? sheets[0]
+  const sheetDoc = useMemo(
+    () => filterDocumentBySheet(effectiveDoc, resolvedActiveSheetId),
+    [effectiveDoc, resolvedActiveSheetId],
+  )
+  const incomingRefs = useMemo(
+    () => findIncomingReferences(effectiveDoc, resolvedActiveSheetId),
+    [effectiveDoc, resolvedActiveSheetId],
+  )
+  const isSheetEmpty =
+    sheetDoc.devices.length === 0 &&
+    !sheetDoc.groups?.length &&
+    !sheetDoc.references?.length &&
+    !sheetDoc.powerBuses?.length
+  activeSheetIdRef.current = resolvedActiveSheetId
+
+  const prevSheetIdRef = useRef<string>(resolvedActiveSheetId)
 
   const ercIssues = useMemo(() => runErc(effectiveDoc), [effectiveDoc])
   const ercErrorCount = ercIssues.filter((i) => i.severity === 'error').length
@@ -600,6 +637,15 @@ export default function App() {
       edge.removeTools()
     })
 
+    graph.on('node:dblclick', ({ node }) => {
+      if (isSyncingRef.current) return
+      const ref = docRef.current.references?.find((r) => r.id === node.id)
+      if (!ref) return
+      jumpToSheetRef.current?.(ref.targetSheetId, {
+        status: `已从跨图引用（${ref.signal}）跳转到 ${ref.targetSheetId}`,
+      })
+    })
+
     graph.on('edge:dblclick', ({ e, edge, x, y }) => {
       if (isSyncingRef.current) return
       const target = e.target as Element | null
@@ -761,14 +807,14 @@ export default function App() {
     }
   }, [commitWirePatchFromCanvas, commitDoc, previewDoc])
 
-  // Sync IR document -> X6 canvas
+  // Sync current sheet IR document -> X6 canvas
   useEffect(() => {
     const graph = graphRef.current
     if (!graph) return
     isSyncingRef.current = true
     const docWithMode: ElecanvsDocument = {
-      ...effectiveDoc,
-      wires: effectiveDoc.wires.map((w) => ({
+      ...sheetDoc,
+      wires: sheetDoc.wires.map((w) => ({
         ...w,
         routeMode: w.manualRoute && w.vertices?.length ? 'orth' : routeMode,
       })),
@@ -778,7 +824,7 @@ export default function App() {
     } finally {
       isSyncingRef.current = false
     }
-  }, [effectiveDoc, previewDoc, routeMode])
+  }, [sheetDoc, routeMode])
 
   // Keep segments + vertices tools attached to the currently selected wire (including after re-sync).
   useEffect(() => {
@@ -793,7 +839,38 @@ export default function App() {
         edge.removeTools()
       }
     }
-  }, [effectiveDoc, routeMode, selectedId])
+  }, [sheetDoc, routeMode, selectedId])
+
+  // Handle cross-sheet navigation focus and viewport fitting when active sheet changes
+  useEffect(() => {
+    const graph = graphRef.current
+    if (!graph) return
+    const pendingId = pendingFocusIdRef.current
+    const sheetChanged = prevSheetIdRef.current !== resolvedActiveSheetId
+    prevSheetIdRef.current = resolvedActiveSheetId
+
+    if (pendingId) {
+      const cell = graph.getCellById(pendingId)
+      if (cell) {
+        pendingFocusIdRef.current = null
+        setSelectedId(pendingId)
+        const timer = setTimeout(() => {
+          const currentGraph = graphRef.current
+          const targetCell = currentGraph?.getCellById(pendingId)
+          if (currentGraph && targetCell) currentGraph.centerCell(targetCell)
+        }, 30)
+        return () => clearTimeout(timer)
+      }
+    }
+
+    if (sheetChanged) {
+      if (!pendingId) setSelectedId(null)
+      if (!isSheetEmpty) {
+        const timer = setTimeout(() => graphRef.current?.zoomToFit({ padding: 48, maxScale: 1 }), 30)
+        return () => clearTimeout(timer)
+      }
+    }
+  }, [resolvedActiveSheetId, sheetDoc, isSheetEmpty])
 
   // Initial fit on mount and sample change
   useEffect(() => {
@@ -810,6 +887,10 @@ export default function App() {
         const res = validateDocument(data.payload)
         if (res.valid && res.document) {
           setDoc(res.document)
+          setActiveSheetId(getDefaultSheetId(res.document))
+          setEditingSheetId(null)
+          setEditingSheetName('')
+          pendingFocusIdRef.current = null
           setPreviewDoc(null)
           setPreviewDiff(null)
           setStatusMsg(`已从 dsh 加载图纸：${res.document.title}`)
@@ -914,7 +995,7 @@ export default function App() {
         if (d.crossRefGroup === selectedDev.crossRefGroup) crossRefIds.add(d.id)
       }
     }
-    applyHighlights(graph, effectiveDoc, {
+    applyHighlights(graph, sheetDoc, {
       selectedId,
       crossRefIds,
       traceDeviceIds: traceResult ? new Set(traceResult.deviceIds) : undefined,
@@ -926,12 +1007,88 @@ export default function App() {
         ? new Set(highlightedTerminalUnit.portIds)
         : undefined,
     })
-  }, [effectiveDoc, routeMode, selectedId, traceResult, ercIssues, previewDiff, highlightedTerminalUnit])
+  }, [effectiveDoc, sheetDoc, routeMode, selectedId, traceResult, ercIssues, previewDiff, highlightedTerminalUnit])
+
+  const jumpToSheet = useCallback(
+    (targetSheetId: string, opts?: { focusCellId?: string; status?: string }): boolean => {
+      const targetSheets = getDocumentSheets(docRef.current)
+      const targetSheet = targetSheets.find((s) => s.id === targetSheetId)
+      if (!targetSheet) {
+        setStatusMsg(`未找到目标图纸页：${targetSheetId}`)
+        return false
+      }
+      if (targetSheet.id === activeSheetIdRef.current) {
+        pendingFocusIdRef.current = null
+        if (opts?.focusCellId) {
+          setSelectedId(opts.focusCellId)
+          const cell = graphRef.current?.getCellById(opts.focusCellId)
+          if (cell) graphRef.current?.centerCell(cell)
+        }
+        if (opts?.status) setStatusMsg(opts.status)
+        return true
+      }
+      pendingFocusIdRef.current = opts?.focusCellId ?? null
+      setHighlightedTerminalUnit(null)
+      if (!opts?.focusCellId) setSelectedId(null)
+      setActiveSheetId(targetSheet.id)
+      setStatusMsg(opts?.status ?? `已切换到图纸页：${targetSheet.id} · ${targetSheet.name}`)
+      return true
+    },
+    [],
+  )
+  jumpToSheetRef.current = jumpToSheet
+
+  const handleAddSheet = () => {
+    const res = addSheet(doc)
+    commitDoc(res.document)
+    pendingFocusIdRef.current = null
+    setSelectedId(null)
+    setHighlightedTerminalUnit(null)
+    setEditingSheetId(null)
+    setEditingSheetName('')
+    setActiveSheetId(res.sheet.id)
+    setStatusMsg(`已新建图纸页：${res.sheet.id} · ${res.sheet.name}`)
+  }
+
+  const commitSheetRename = (sheetId: string) => {
+    if (renameGuardRef.current === sheetId) {
+      renameGuardRef.current = null
+      return
+    }
+    const nextName = editingSheetName.trim()
+    const currentSheet = sheets.find((s) => s.id === sheetId)
+    setEditingSheetId(null)
+    setEditingSheetName('')
+    if (!nextName || !currentSheet || nextName === currentSheet.name) return
+    commitDoc(updateSheet(doc, sheetId, { name: nextName }))
+    setStatusMsg(`已重命名图纸页 ${sheetId} 为：${nextName}`)
+  }
+
+  const handleRemoveSheet = (sheetId: string) => {
+    const res = removeSheet(doc, sheetId)
+    if (!res.ok) {
+      setStatusMsg(res.message)
+      return
+    }
+    commitDoc(res.document)
+    const fallbackId = getDefaultSheetId(res.document)
+    pendingFocusIdRef.current = null
+    setSelectedId(null)
+    setHighlightedTerminalUnit(null)
+    setEditingSheetId(null)
+    setEditingSheetName('')
+    setActiveSheetId(fallbackId)
+    setStatusMsg(res.message)
+  }
 
   const switchSample = (key: '10kv' | 'cabinet' | 'robotics') => {
     const next = structuredClone(SAMPLE_DOCS[key])
     setSampleKey(key)
     setDoc(next)
+    setActiveSheetId(getDefaultSheetId(next))
+    setEditingSheetId(null)
+    setEditingSheetName('')
+    pendingFocusIdRef.current = null
     setPast([])
     setFuture([])
     setSelectedId(null)
@@ -966,8 +1123,8 @@ export default function App() {
 
   const handleAddSymbol = (symbolId: string, x?: number, y?: number) => {
     const sym = getSymbol(symbolId)
-    const px = x !== undefined ? Math.round(x / 10) * 10 : 220 + (doc.devices.length % 5) * 24
-    const py = y !== undefined ? Math.round(y / 10) * 10 : 180 + (doc.devices.length % 5) * 24
+    const px = x !== undefined ? Math.round(x / 10) * 10 : 220 + (sheetDoc.devices.length % 5) * 24
+    const py = y !== undefined ? Math.round(y / 10) * 10 : 180 + (sheetDoc.devices.length % 5) * 24
     if (symbolId === 'group_box') {
       const group: GroupBox = {
         id: `grp_${Date.now()}`,
@@ -978,6 +1135,7 @@ export default function App() {
         width: sym?.width ?? 320,
         height: sym?.height ?? 180,
         color: '#2563eb',
+        sheetId: resolvedActiveSheetId,
       }
       commitDoc({ ...doc, groups: [...(doc.groups ?? []), group] })
       setSelectedId(group.id)
@@ -986,9 +1144,10 @@ export default function App() {
       return
     }
     if (symbolId === 'cross_sheet_reference') {
+      const otherSheet = sheets.find((s) => s.id !== resolvedActiveSheetId)
       const reference: CrossSheetReference = {
         id: `ref_${Date.now()}`,
-        targetSheetId: doc.sheets?.[1]?.id ?? doc.sheets?.[0]?.id ?? 'S2',
+        targetSheetId: otherSheet?.id ?? resolvedActiveSheetId,
         signal: 'A411',
         targetRef: '端子排/设备',
         direction: 'right',
@@ -997,6 +1156,7 @@ export default function App() {
         width: sym?.width ?? 150,
         height: sym?.height ?? 54,
         color: '#0284c7',
+        sheetId: resolvedActiveSheetId,
       }
       commitDoc({ ...doc, references: [...(doc.references ?? []), reference] })
       setSelectedId(reference.id)
@@ -1018,6 +1178,7 @@ export default function App() {
         height: sym?.height ?? 60,
         color: sym?.accent ?? '#b45309',
         ports: sym?.ports.map((p) => ({ ...p })) ?? [],
+        sheetId: resolvedActiveSheetId,
       }
       commitDoc({ ...doc, powerBuses: [...(doc.powerBuses ?? []), bus] })
       setSelectedId(bus.id)
@@ -1026,12 +1187,10 @@ export default function App() {
       return
     }
     const idx = doc.devices.filter((d) => d.symbolId === symbolId).length + 1
-    const device = instantiateDeviceFromSymbol(
-      symbolId,
-      idx,
-      px,
-      py,
-    )
+    const device = {
+      ...instantiateDeviceFromSymbol(symbolId, idx, px, py),
+      sheetId: resolvedActiveSheetId,
+    }
     commitDoc({ ...doc, devices: [...doc.devices, device] })
     setSelectedId(device.id)
     setActiveTab('props')
@@ -1231,9 +1390,37 @@ export default function App() {
     return JSON.stringify(effectiveDoc, null, 2)
   }, [effectiveDoc, ioFormat])
 
+  const resolveEntitySheetId = (targetDoc: ElecanvsDocument, entityId: string): string | null => {
+    const defaultSheet = getDefaultSheetId(targetDoc)
+    const dev = targetDoc.devices.find((d) => d.id === entityId)
+    if (dev) return resolveItemSheetId(dev.sheetId, defaultSheet)
+    const bus = targetDoc.powerBuses?.find((b) => b.id === entityId)
+    if (bus) return resolveItemSheetId(bus.sheetId, defaultSheet)
+    const grp = targetDoc.groups?.find((g) => g.id === entityId)
+    if (grp) return resolveItemSheetId(grp.sheetId, defaultSheet)
+    const ref = targetDoc.references?.find((r) => r.id === entityId)
+    if (ref) return resolveItemSheetId(ref.sheetId, defaultSheet)
+    const wire = targetDoc.wires.find((w) => w.id === entityId)
+    if (wire) {
+      return (
+        resolveEntitySheetId(targetDoc, wire.source.deviceId) ??
+        resolveEntitySheetId(targetDoc, wire.target.deviceId)
+      )
+    }
+    return null
+  }
+
   const focusIssue = (deviceIds: string[], wireIds: string[]) => {
     const targetId = deviceIds[0] ?? wireIds[0]
     if (!targetId) return
+    const targetSheetId = resolveEntitySheetId(effectiveDoc, targetId)
+    if (targetSheetId && targetSheetId !== resolvedActiveSheetId) {
+      jumpToSheet(targetSheetId, {
+        focusCellId: targetId,
+        status: `已切换到图纸页 ${targetSheetId} 并定位目标图元`,
+      })
+      return
+    }
     setSelectedId(targetId)
     const cell = graphRef.current?.getCellById(targetId)
     if (cell) graphRef.current?.centerCell(cell)
@@ -1334,35 +1521,145 @@ export default function App() {
           </div>
         </aside>
 
-        <main
-          className="canvas-wrap"
-          onDragOver={(e) => e.preventDefault()}
-          onDrop={(e) => {
-            e.preventDefault()
-            const symId = e.dataTransfer.getData('application/elecanvs-symbol')
-            if (!symId || !graphRef.current) return
-            const pt = graphRef.current.clientToLocal(e.clientX, e.clientY)
-            handleAddSymbol(symId, pt.x - 45, pt.y - 30)
-          }}
-        >
-          <div ref={containerRef} className="canvas-host" />
+        <main className="canvas-wrap">
+          <div
+            className="canvas-stage"
+            onDragOver={(e) => e.preventDefault()}
+            onDrop={(e) => {
+              e.preventDefault()
+              const symId = e.dataTransfer.getData('application/elecanvs-symbol')
+              if (!symId || !graphRef.current) return
+              const pt = graphRef.current.clientToLocal(e.clientX, e.clientY)
+              handleAddSymbol(symId, pt.x - 45, pt.y - 30)
+            }}
+          >
+            <div ref={containerRef} className="canvas-host" />
+            {isSheetEmpty && (
+              <div className="empty-sheet-hint">
+                当前图纸页（{activeSheet.id} · {activeSheet.name}）为空，可从左侧符号库点击或拖拽图元到此页
+              </div>
+            )}
+            <div className="canvas-overlay">
+              {traceResult && (
+                <div className="pill info">
+                  <Route size={13} />
+                  <span>追踪高亮：{traceResult.deviceIds.length} 设备 / {traceResult.wireIds.length} 导线</span>
+                  <button onClick={() => setTraceResult(null)} title="清除高亮">×</button>
+                </div>
+              )}
+              {previewDiff && (
+                <div className="pill diff">
+                  <GitCompareArrows size={13} />
+                  <span>Diff 预览：{previewDiff.summary}</span>
+                  <button onClick={handleApplyPreview}>应用</button>
+                  <button onClick={handleRejectPreview}>取消</button>
+                </div>
+              )}
+              {incomingRefs.map((r) => (
+                <div key={r.id} className="pill ref-incoming">
+                  <span>
+                    ↪ 来自 {r.sourceSheetId}：{r.signal}
+                    {r.targetRef ? `（${r.targetRef}）` : ''}
+                  </span>
+                  <button
+                    type="button"
+                    className="pill-action"
+                    onClick={() =>
+                      jumpToSheet(r.sourceSheetId, {
+                        focusCellId: r.id,
+                        status: `已返回图纸页 ${r.sourceSheetId} 并定位跨图引用 ${r.signal}`,
+                      })
+                    }
+                  >
+                    返回 {r.sourceSheetId}
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
           <div ref={minimapRef} className="minimap-box" />
-          <div className="canvas-overlay">
-            {traceResult && (
-              <div className="pill info">
-                <Route size={13} />
-                <span>追踪高亮：{traceResult.deviceIds.length} 设备 / {traceResult.wireIds.length} 导线</span>
-                <button onClick={() => setTraceResult(null)} title="清除高亮">×</button>
-              </div>
-            )}
-            {previewDiff && (
-              <div className="pill diff">
-                <GitCompareArrows size={13} />
-                <span>Diff 预览：{previewDiff.summary}</span>
-                <button onClick={handleApplyPreview}>应用</button>
-                <button onClick={handleRejectPreview}>取消</button>
-              </div>
-            )}
+          <div className="sheet-bar" role="tablist" aria-label="图纸页">
+            <div className="sheet-tabs">
+              {sheets.map((s, idx) => {
+                const isActive = s.id === resolvedActiveSheetId
+                const count = countSheetItems(effectiveDoc, s.id).total
+                const isEditing = editingSheetId === s.id
+                const folio = s.folioNumber?.trim() || String(idx + 1).padStart(2, '0')
+                return (
+                  <div
+                    key={s.id}
+                    role="tab"
+                    aria-selected={isActive}
+                    className={`sheet-tab ${isActive ? 'active' : ''}`}
+                    onClick={() => {
+                      if (isEditing || s.id === resolvedActiveSheetId) return
+                      pendingFocusIdRef.current = null
+                      setSelectedId(null)
+                      setHighlightedTerminalUnit(null)
+                      setActiveSheetId(s.id)
+                      setStatusMsg(`已切换到图纸页：${s.id} · ${s.name}`)
+                    }}
+                    onDoubleClick={(e) => {
+                      e.stopPropagation()
+                      renameGuardRef.current = null
+                      setEditingSheetId(s.id)
+                      setEditingSheetName(s.name)
+                    }}
+                    title={`${folio} · ${s.id} · ${s.name}（双击重命名）`}
+                  >
+                    <span className="sheet-folio">{folio}</span>
+                    <span className="sheet-id">{s.id}</span>
+                    {isEditing ? (
+                      <input
+                        className="sheet-rename-input"
+                        autoFocus
+                        value={editingSheetName}
+                        onChange={(e) => setEditingSheetName(e.target.value)}
+                        onClick={(e) => e.stopPropagation()}
+                        onDoubleClick={(e) => e.stopPropagation()}
+                        onBlur={() => commitSheetRename(s.id)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            e.preventDefault()
+                            renameGuardRef.current = null
+                            commitSheetRename(s.id)
+                          } else if (e.key === 'Escape') {
+                            e.preventDefault()
+                            renameGuardRef.current = s.id
+                            setEditingSheetId(null)
+                            setEditingSheetName('')
+                          }
+                        }}
+                      />
+                    ) : (
+                      <span className="sheet-name">{s.name}</span>
+                    )}
+                    <span className="sheet-count">{count}</span>
+                    {isActive && sheets.length > 1 && (
+                      <button
+                        type="button"
+                        className="sheet-close-btn"
+                        title={`删除图纸页 ${s.id}`}
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          handleRemoveSheet(s.id)
+                        }}
+                      >
+                        ×
+                      </button>
+                    )}
+                  </div>
+                )
+              })}
+            </div>
+            <button
+              type="button"
+              className="sheet-add-btn"
+              onClick={handleAddSheet}
+              title="新建图纸页"
+            >
+              <Plus size={12} /> 新建图纸页
+            </button>
           </div>
         </main>
 
@@ -1535,9 +1832,43 @@ export default function App() {
                           commitDoc({ ...doc, references: doc.references?.map((r) => (r.id === selectedReference.id ? { ...r, targetSheetId: e.target.value } : r)) })
                         }
                       >
-                        {(doc.sheets ?? []).map((sheet) => <option key={sheet.id} value={sheet.id}>{sheet.id} · {sheet.name}</option>)}
+                        {!sheets.some((s) => s.id === selectedReference.targetSheetId) && (
+                          <option value={selectedReference.targetSheetId}>
+                            {selectedReference.targetSheetId}（不存在）
+                          </option>
+                        )}
+                        {sheets.map((sheet) => <option key={sheet.id} value={sheet.id}>{sheet.id} · {sheet.name}</option>)}
                       </select>
                     </div>
+                    {(() => {
+                      const targetSheet = sheets.find((s) => s.id === selectedReference.targetSheetId)
+                      return (
+                        <div className="field">
+                          <button
+                            type="button"
+                            className="btn primary"
+                            style={{ width: '100%' }}
+                            disabled={!targetSheet}
+                            onClick={() => {
+                              if (!targetSheet) return
+                              jumpToSheet(targetSheet.id, {
+                                status: `已从跨图引用（${selectedReference.signal}）跳转到 ${targetSheet.id} · ${targetSheet.name}`,
+                              })
+                            }}
+                          >
+                            <ArrowRight size={13} />
+                            {targetSheet
+                              ? `跳转到目标图纸（${targetSheet.id} · ${targetSheet.name}）`
+                              : `目标图纸不存在（${selectedReference.targetSheetId}）`}
+                          </button>
+                          {!targetSheet && (
+                            <div className="ref-missing-warning">
+                              目标图纸「{selectedReference.targetSheetId}」不存在，请重新选择目标图纸或新建对应页签。
+                            </div>
+                          )}
+                        </div>
+                      )
+                    })()}
                     <div className="field">
                       <label>目标端子 / 设备</label>
                       <input
@@ -2363,6 +2694,10 @@ export default function App() {
                             imported = res.document
                           }
                           commitDoc(imported)
+                          setActiveSheetId(getDefaultSheetId(imported))
+                          setEditingSheetId(null)
+                          setEditingSheetName('')
+                          pendingFocusIdRef.current = null
                           setTraceResult(null)
                           setTimeout(() => graphRef.current?.zoomToFit({ padding: 48, maxScale: 1 }), 40)
                           setStatusMsg(`已导入图纸：${imported.title}（${imported.devices.length} 设备 / ${imported.wires.length} 导线）`)

@@ -6,6 +6,9 @@ const elk = new ELK()
 export async function runElkAutoLayout(doc: ElecanvsDocument): Promise<ElecanvsDocument> {
   const isVertical = doc.domain === 'power-secondary'
   const direction = isVertical ? 'DOWN' : 'RIGHT'
+  const powerBusPorts = new Map<string, DevicePort[]>(
+    (doc.powerBuses ?? []).map((bus) => [bus.id, powerBusLayoutPorts(bus)]),
+  )
 
   const graph = {
     id: doc.id,
@@ -22,7 +25,7 @@ export async function runElkAutoLayout(doc: ElecanvsDocument): Promise<ElecanvsD
       id: entity.id,
       width: entity.source.width,
       height: entity.source.height,
-      ports: (entity.kind === 'powerBus' ? powerBusLayoutPorts(entity.source as PowerBus) : entity.ports).map((p) => ({
+      ports: (entity.kind === 'powerBus' ? powerBusPorts.get(entity.id) ?? [] : entity.ports).map((p) => ({
         id: `${entity.id}::${p.id}`,
         width: 8,
         height: 8,
@@ -55,7 +58,12 @@ export async function runElkAutoLayout(doc: ElecanvsDocument): Promise<ElecanvsD
     }),
     powerBuses: doc.powerBuses?.map((bus) => {
       const pos = posMap.get(bus.id)
-      return pos ? { ...bus, x: pos.x, y: pos.y } : bus
+      const ports = powerBusPorts.get(bus.id)
+      return {
+        ...bus,
+        ...(pos ? { x: pos.x, y: pos.y } : {}),
+        ...(ports ? { ports } : {}),
+      }
     }),
     wires: doc.wires.map((w) => ({
       ...w,
