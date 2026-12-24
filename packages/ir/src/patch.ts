@@ -1,5 +1,6 @@
 import type { DocumentDiff, ElecanvsDocument, PatchOperation } from './types.js'
 import { collectCellIds } from './entities.js'
+import { getDocumentSheets, removeSheet, updateSheet } from './sheets.js'
 
 export interface PatchResult {
   document: ElecanvsDocument
@@ -9,7 +10,7 @@ export interface PatchResult {
 }
 
 export function applyPatch(doc: ElecanvsDocument, ops: PatchOperation[]): PatchResult {
-  const next: ElecanvsDocument = structuredClone(doc)
+  let next: ElecanvsDocument = structuredClone(doc)
   const errors: string[] = []
   let applied = 0
 
@@ -174,23 +175,116 @@ export function applyPatch(doc: ElecanvsDocument, ops: PatchOperation[]): PatchR
         }
         break
       }
+      case 'add_sheet': {
+        const sheets = next.sheets && next.sheets.length > 0 ? next.sheets : getDocumentSheets(next)
+        if (!op.sheet.id?.trim() || !op.sheet.name?.trim()) {
+          errors.push(`ops[${i}] add_sheet: 图纸页缺少有效的 id 或 name`)
+        } else if (sheets.some((s) => s.id === op.sheet.id)) {
+          errors.push(`ops[${i}] add_sheet: id 已存在 (${op.sheet.id})`)
+        } else {
+          next.sheets = [...sheets, structuredClone(op.sheet)]
+          applied++
+        }
+        break
+      }
+      case 'update_sheet': {
+        const sheets = next.sheets && next.sheets.length > 0 ? next.sheets : getDocumentSheets(next)
+        if (!sheets.some((s) => s.id === op.id)) {
+          errors.push(`ops[${i}] update_sheet: 未找到图纸页 (${op.id})`)
+        } else {
+          next = updateSheet(next, op.id, op.changes)
+          applied++
+        }
+        break
+      }
+      case 'remove_sheet': {
+        const res = removeSheet(next, op.id)
+        if (!res.ok) {
+          errors.push(`ops[${i}] remove_sheet: ${res.message}`)
+        } else {
+          next = res.document
+          applied++
+        }
+        break
+      }
+      case 'add_harness': {
+        if (!op.harness.id?.trim()) {
+          errors.push(`ops[${i}] add_harness: 线束缺少有效的 id`)
+        } else if (next.harnesses.some((h) => h.id === op.harness.id)) {
+          errors.push(`ops[${i}] add_harness: id 已存在 (${op.harness.id})`)
+        } else {
+          next.harnesses.push(structuredClone(op.harness))
+          applied++
+        }
+        break
+      }
+      case 'update_harness': {
+        const idx = next.harnesses.findIndex((h) => h.id === op.id)
+        if (idx === -1) {
+          errors.push(`ops[${i}] update_harness: 未找到线束 (${op.id})`)
+        } else {
+          next.harnesses[idx] = { ...next.harnesses[idx], ...structuredClone(op.changes), id: op.id }
+          applied++
+        }
+        break
+      }
+      case 'remove_harness': {
+        const idx = next.harnesses.findIndex((h) => h.id === op.id)
+        if (idx === -1) {
+          errors.push(`ops[${i}] remove_harness: 未找到线束 (${op.id})`)
+        } else {
+          next.harnesses.splice(idx, 1)
+          for (const w of next.wires) {
+            if (w.harnessId === op.id) delete w.harnessId
+          }
+          applied++
+        }
+        break
+      }
       default: {
         errors.push(`ops[${i}] 不支持的操作类型`)
       }
     }
   }
 
-  next.metadata = {
-    ...next.metadata,
-    updatedAt: new Date().toISOString(),
+  const diff = diffDocuments(doc, next)
+  if (applied > 0) {
+    next.metadata = {
+      ...next.metadata,
+      revisionNumber: (doc.metadata.revisionNumber ?? 0) + 1,
+      changeSummary: diff.summary,
+      updatedAt: new Date().toISOString(),
+    }
+  } else {
+    next.metadata = {
+      ...next.metadata,
+      updatedAt: new Date().toISOString(),
+    }
   }
 
   return {
     document: next,
     applied,
     errors,
-    diff: diffDocuments(doc, next),
+    diff,
   }
+}
+
+/**
+ * Atomic variant of `applyPatch`: if any operation produces an error,
+ * returns the original unmodified `doc` with `applied: 0` and an empty diff.
+ */
+export function applyPatchAtomic(doc: ElecanvsDocument, ops: PatchOperation[]): PatchResult {
+  const result = applyPatch(doc, ops)
+  if (result.errors.length > 0) {
+    return {
+      document: doc,
+      applied: 0,
+      errors: result.errors,
+      diff: diffDocuments(doc, doc),
+    }
+  }
+  return result
 }
 
 export function diffDocuments(before: ElecanvsDocument, after: ElecanvsDocument): DocumentDiff {
@@ -225,11 +319,21 @@ export function diffDocuments(before: ElecanvsDocument, after: ElecanvsDocument)
   const groupDiff = diffEntityIds(before.groups ?? [], after.groups ?? [])
   const referenceDiff = diffEntityIds(before.references ?? [], after.references ?? [])
   const powerBusDiff = diffEntityIds(before.powerBuses ?? [], after.powerBuses ?? [])
+  const sheetDiff = diffEntityIds(before.sheets ?? [], after.sheets ?? [])
+  const harnessDiff = diffEntityIds(before.harnesses ?? [], after.harnesses ?? [])
 
-  const summary =
-    `设备: +${addedDeviceIds.length} / ~${modifiedDeviceIds.length} / -${removedDeviceIds.length}；` +
-    `导线: +${addedWireIds.length} / ~${modifiedWireIds.length} / -${removedWireIds.length}；` +
-    `图元: +${groupDiff.added.length + referenceDiff.added.length + powerBusDiff.added.length} / ~${groupDiff.modified.length + referenceDiff.modified.length + powerBusDiff.modified.length} / -${groupDiff.removed.length + referenceDiff.removed.length + powerBusDiff.removed.length}`
+  const summaryParts = [
+    `设备: +${addedDeviceIds.length} / ~${modifiedDeviceIds.length} / -${removedDeviceIds.length}`,
+    `导线: +${addedWireIds.length} / ~${modifiedWireIds.length} / -${removedWireIds.length}`,
+    `图元: +${groupDiff.added.length + referenceDiff.added.length + powerBusDiff.added.length} / ~${groupDiff.modified.length + referenceDiff.modified.length + powerBusDiff.modified.length} / -${groupDiff.removed.length + referenceDiff.removed.length + powerBusDiff.removed.length}`,
+  ]
+  if (sheetDiff.added.length + sheetDiff.modified.length + sheetDiff.removed.length > 0) {
+    summaryParts.push(`图纸: +${sheetDiff.added.length} / ~${sheetDiff.modified.length} / -${sheetDiff.removed.length}`)
+  }
+  if (harnessDiff.added.length + harnessDiff.modified.length + harnessDiff.removed.length > 0) {
+    summaryParts.push(`线束: +${harnessDiff.added.length} / ~${harnessDiff.modified.length} / -${harnessDiff.removed.length}`)
+  }
+  const summary = summaryParts.join('；')
 
   return {
     addedDeviceIds,
@@ -247,6 +351,12 @@ export function diffDocuments(before: ElecanvsDocument, after: ElecanvsDocument)
     addedPowerBusIds: powerBusDiff.added,
     modifiedPowerBusIds: powerBusDiff.modified,
     removedPowerBusIds: powerBusDiff.removed,
+    addedSheetIds: sheetDiff.added,
+    modifiedSheetIds: sheetDiff.modified,
+    removedSheetIds: sheetDiff.removed,
+    addedHarnessIds: harnessDiff.added,
+    modifiedHarnessIds: harnessDiff.modified,
+    removedHarnessIds: harnessDiff.removed,
     summary,
   }
 }

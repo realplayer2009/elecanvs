@@ -5,6 +5,7 @@ import {
   SAMPLE_ROBOTICS_HARNESS,
   addSheet,
   applyPatch,
+  applyPatchAtomic,
   countSheetItems,
   exportBomCsv,
   exportTerminalStripCsv,
@@ -578,5 +579,89 @@ describe('@elecanvs/ir', () => {
     expect(removed.ok).toBe(true)
     expect(removed.document.sheets?.some((s) => s.id === 'S4')).toBe(false)
     expect(renamed.sheets?.some((s) => s.id === 'S4')).toBe(true)
+  })
+
+  it('supports sheet and harness patch operations with revision increment and atomic rollback', () => {
+    const doc = structuredClone(SAMPLE_CABINET_WIRING)
+    expect(doc.metadata.revisionNumber).toBeUndefined()
+
+    const sheetPatched = applyPatch(doc, [
+      {
+        op: 'add_sheet',
+        sheet: { id: 'S3', name: '照明回路', folioNumber: '03' },
+      },
+      {
+        op: 'add_harness',
+        harness: { id: 'h1', tag: 'W_FAN', cableType: 'RVV 4x1.5', wireIds: ['w15', 'w16'] },
+      },
+      {
+        op: 'update_wire',
+        id: 'w15',
+        changes: { harnessId: 'h1' },
+      },
+    ])
+    expect(sheetPatched.errors).toEqual([])
+    expect(sheetPatched.applied).toBe(3)
+    expect(sheetPatched.diff.addedSheetIds).toEqual(['S3'])
+    expect(sheetPatched.diff.addedHarnessIds).toEqual(['h1'])
+    expect(sheetPatched.document.metadata.revisionNumber).toBe(1)
+    expect(sheetPatched.document.metadata.changeSummary).toBe(sheetPatched.diff.summary)
+    expect(sheetPatched.document.metadata.changeSummary).toContain('图纸: +1')
+    expect(sheetPatched.document.metadata.changeSummary).toContain('线束: +1')
+    expect(sheetPatched.document.metadata.revision).toBe(doc.metadata.revision)
+    expect(validateDocument(sheetPatched.document).valid).toBe(true)
+
+    const updated = applyPatch(sheetPatched.document, [
+      { op: 'update_sheet', id: 'S3', changes: { name: '柜内照明回路', description: 'LED' } },
+      { op: 'update_harness', id: 'h1', changes: { lengthMm: 1800, shielded: true } },
+    ])
+    expect(updated.errors).toEqual([])
+    expect(updated.document.metadata.revisionNumber).toBe(2)
+    expect(updated.diff.modifiedSheetIds).toEqual(['S3'])
+    expect(updated.diff.modifiedHarnessIds).toEqual(['h1'])
+    expect(updated.document.sheets?.find((s) => s.id === 'S3')?.name).toBe('柜内照明回路')
+    expect(updated.document.harnesses.find((h) => h.id === 'h1')).toMatchObject({
+      lengthMm: 1800,
+      shielded: true,
+    })
+
+    // Removing non-empty sheet or last sheet fails safely
+    const blockedRemove = applyPatch(updated.document, [{ op: 'remove_sheet', id: 'S1' }])
+    expect(blockedRemove.applied).toBe(0)
+    expect(blockedRemove.errors.length).toBe(1)
+    expect(blockedRemove.errors[0]).toContain('remove_sheet')
+    expect(blockedRemove.document.metadata.revisionNumber).toBe(2)
+
+    // Removing empty sheet and harness succeeds and clears dangling wire.harnessId
+    const removed = applyPatch(updated.document, [
+      { op: 'remove_sheet', id: 'S3' },
+      { op: 'remove_harness', id: 'h1' },
+    ])
+    expect(removed.errors).toEqual([])
+    expect(removed.diff.removedSheetIds).toEqual(['S3'])
+    expect(removed.diff.removedHarnessIds).toEqual(['h1'])
+    expect(removed.document.metadata.revisionNumber).toBe(3)
+    expect(removed.document.wires.find((w) => w.id === 'w15')?.harnessId).toBeUndefined()
+
+    // applyPatchAtomic rejects mixed valid + invalid ops without mutating or bumping revision
+    const atomicFail = applyPatchAtomic(updated.document, [
+      { op: 'add_sheet', sheet: { id: 'S4', name: '临时页' } },
+      { op: 'remove_sheet', id: 'S_MISSING' },
+    ])
+    expect(atomicFail.applied).toBe(0)
+    expect(atomicFail.errors.length).toBe(1)
+    expect(atomicFail.document).toBe(updated.document)
+    expect(atomicFail.diff.addedSheetIds).toEqual([])
+    expect(atomicFail.document.sheets?.some((s) => s.id === 'S4')).toBe(false)
+    expect(atomicFail.document.metadata.revisionNumber).toBe(2)
+
+    // applyPatchAtomic succeeds when all ops are valid
+    const atomicOk = applyPatchAtomic(updated.document, [
+      { op: 'add_sheet', sheet: { id: 'S4', name: '合法页' } },
+    ])
+    expect(atomicOk.errors).toEqual([])
+    expect(atomicOk.applied).toBe(1)
+    expect(atomicOk.document.sheets?.some((s) => s.id === 'S4')).toBe(true)
+    expect(atomicOk.document.metadata.revisionNumber).toBe(3)
   })
 })

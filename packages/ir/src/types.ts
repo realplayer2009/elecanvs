@@ -226,7 +226,11 @@ export interface Harness {
 export interface DocumentMetadata {
   author?: string
   project?: string
+  projectCode?: string
   revision?: string
+  revisionNumber?: number
+  changeSummary?: string
+  standardProfile?: string
   updatedAt?: string
   description?: string
 }
@@ -297,9 +301,12 @@ export interface ErcIssue {
     | 'WARN_DANGLING_PIN'
     | 'WARN_DUPLICATE_WIRE_LABEL'
     | 'WARN_CAN_NO_TERMINATION'
+    | 'INFO_CAN_SINGLE_TERMINATION'
+    | 'WARN_CAN_EXCESS_TERMINATION'
     | 'WARN_MISSING_GAUGE'
     | 'WARN_REFERENCE_TARGET_SHEET'
     | 'INFO_UNASSIGNED_NET'
+    | (string & {})
   severity: ErcSeverity
   message: string
   suggestion: string
@@ -353,6 +360,12 @@ export type PatchOperation =
   | { op: 'remove_wire'; id: string }
   | { op: 'upsert_net'; net: Net }
   | { op: 'rename_wire_label'; id: string; label: string }
+  | { op: 'add_sheet'; sheet: Sheet }
+  | { op: 'update_sheet'; id: string; changes: Partial<Omit<Sheet, 'id'>> }
+  | { op: 'remove_sheet'; id: string }
+  | { op: 'add_harness'; harness: Harness }
+  | { op: 'update_harness'; id: string; changes: Partial<Omit<Harness, 'id'>> }
+  | { op: 'remove_harness'; id: string }
 
 export interface DocumentDiff {
   addedDeviceIds: string[]
@@ -370,6 +383,12 @@ export interface DocumentDiff {
   addedPowerBusIds: string[]
   modifiedPowerBusIds: string[]
   removedPowerBusIds: string[]
+  addedSheetIds: string[]
+  modifiedSheetIds: string[]
+  removedSheetIds: string[]
+  addedHarnessIds: string[]
+  modifiedHarnessIds: string[]
+  removedHarnessIds: string[]
   summary: string
 }
 
