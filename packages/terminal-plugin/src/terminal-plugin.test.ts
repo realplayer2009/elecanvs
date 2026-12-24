@@ -656,7 +656,7 @@ describe('@elecanvs/terminal-plugin', () => {
     expect(after.summary.netCount).toBe(before.summary.netCount - 1)
   })
 
-  it('draws shorting groups as red links through the bridged ports on the canvas SVG', () => {
+  it('draws shorting groups as thick black links through the terminal number labels', () => {
     const created = createTerminalStrip(SAMPLE_10KV_SECONDARY, { tag: 'X26', unitCount: 6 })
     const res = setTerminalShortings(created.document, 'X26', [
       { units: ['1', '2', '3'] },
@@ -669,19 +669,45 @@ describe('@elecanvs/terminal-plugin', () => {
       '<g class="term-short-group" data-group-id="sg:internal:1-2-3" data-units="1,2,3" data-side="internal" data-kind="shorting_bar">',
     )
     expect(svg).toContain('data-group-id="sg:internal:5-6"')
-    const y = (id: string) =>
-      Number((dev.ports.find((p) => p.id === id)!.offset * dev.height).toFixed(2))
-    // Lane 0 runs through the internal hole column (x = 11) from terminal 1 to terminal 3.
-    expect(svg).toContain(`<line x1="11" y1="${y('1L')}" x2="11" y2="${y('3L')}" stroke="#0f172a"`)
-    // A second group gets its own parallel lane, stepping 4.5px inward, with stubs to its ports.
+    const pill = (num: string) =>
+      svg.match(
+        new RegExp(
+          `<rect x="([0-9.]+)" y="([0-9.]+)" width="([0-9.]+)" height="16" rx="3"[^>]*/>\\n<text[^>]*>${num}</text>`,
+        ),
+      )!
+    const pillCenter = (num: string) => {
+      const m = pill(num)
+      return {
+        x: Number(m[1]) + Number(m[3]) / 2,
+        y: Number(m[2]) + 8,
+      }
+    }
+    const centerX = dev.width / 2
+    // Lane 0 is a thick black wire straight through the middle of the strip, joining the
+    // number labels of terminals 1, 2 and 3 (not the screw holes on either side).
+    expect(pillCenter('1').x).toBe(centerX)
     expect(svg).toContain(
-      `<line x1="15.5" y1="${y('5L')}" x2="15.5" y2="${y('6L')}" stroke="#0f172a"`,
+      `<line x1="${centerX}" y1="${pillCenter('1').y}" x2="${centerX}" y2="${pillCenter('3').y}" stroke="#0f172a" stroke-width="3.2" stroke-linecap="round"/>`,
     )
+    // A second group gets its own parallel lane, stepping 4.5px right; pairs are slightly thinner.
     expect(svg).toContain(
-      `<line x1="15.5" y1="${y('5L')}" x2="11" y2="${y('5L')}" stroke="#0f172a"`,
+      `<line x1="${centerX + 4.5}" y1="${pillCenter('5').y}" x2="${centerX + 4.5}" y2="${pillCenter('6').y}" stroke="#0f172a" stroke-width="2.8" stroke-linecap="round"/>`,
     )
-    // Shorting is internal only: no link reaches the external (right) hole column.
-    expect(svg).not.toContain(`y2="${y('1R')}" stroke="#0f172a"`)
+    // Only one line per group, no dots and no links through the left/right screw columns.
+    const groups = svg.match(/<g class="term-short-group"[^>]*>.*?<\/g>/g) ?? []
+    expect(groups).toHaveLength(2)
+    for (const g of groups) {
+      expect(g.match(/<line /g)).toHaveLength(1)
+      expect(g).not.toContain('<circle')
+      expect(g).not.toContain('x1="11"')
+      expect(g).not.toContain(`x1="${dev.width - 11}"`)
+    }
+    // The wire is drawn over the unit wiring, then the covered number labels are re-drawn on
+    // top of it (white halo) so digits stay readable and the line seems to pass behind them.
+    const shortIdx = svg.indexOf('<g class="term-short-group"')
+    expect(svg.lastIndexOf('>3</text>')).toBeGreaterThan(shortIdx)
+    expect(svg.lastIndexOf('>4</text>')).toBeLessThan(shortIdx)
+    expect((svg.match(/>2<\/text>/g) ?? []).length).toBe(2)
     // Shorting links are black (like a wire), with no red accents anywhere.
     expect(svg).not.toContain('#dc2626')
 
@@ -694,10 +720,24 @@ describe('@elecanvs/terminal-plugin', () => {
     expect(resH.ok).toBe(true)
     const devH = resH.document.devices.find((d) => d.tag === 'X27')!
     const svgH = buildTerminalStripSvg(devH)
-    const x = (id: string) =>
-      Number((devH.ports.find((p) => p.id === id)!.offset * devH.width).toFixed(2))
-    expect(svgH).toContain(`<line x1="${x('1L')}" y1="11" x2="${x('2L')}" y2="11" stroke="#0f172a"`)
-    expect(svgH).not.toContain(`x2="${x('1R')}" y2="11" stroke="#0f172a"`)
+    const pillH = (num: string) =>
+      svgH.match(
+        new RegExp(
+          `<rect x="([0-9.]+)" y="([0-9.]+)" width="([0-9.]+)" height="16" rx="3"[^>]*/>\\n<text[^>]*>${num}</text>`,
+        ),
+      )!
+    const centerH = (num: string) => {
+      const m = pillH(num)
+      return { x: Number(m[1]) + Number(m[3]) / 2, y: Number(m[2]) + 8 }
+    }
+    expect(centerH('1').y).toBe(devH.height / 2)
+    expect(svgH).toContain(
+      `<line x1="${centerH('1').x}" y1="${devH.height / 2}" x2="${centerH('2').x}" y2="${devH.height / 2}" stroke="#0f172a" stroke-width="2.8" stroke-linecap="round"/>`,
+    )
+    const groupsH = svgH.match(/<g class="term-short-group"[^>]*>.*?<\/g>/g) ?? []
+    expect(groupsH).toHaveLength(1)
+    expect(groupsH[0]).not.toContain('y1="11"')
+    expect(groupsH[0]).not.toContain(`y1="${devH.height - 11}"`)
   })
 
   it('rejects conflicting, unknown, tiny and duplicated shorting groups atomically', () => {

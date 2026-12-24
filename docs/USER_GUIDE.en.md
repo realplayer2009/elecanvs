@@ -50,7 +50,7 @@ Core ideas:
 | Document | Contents |
 | --- | --- |
 | [README](../README.md) | Project overview and quick start |
-| [Symbol catalogue](symbol-catalog.md) | All 67 symbols with ports and descriptions |
+| [Symbol catalogue](symbol-catalog.md) | All 68 symbols with ports and descriptions |
 | [Performance report](PERFORMANCE.md) | Benchmark method and results |
 | [Model E2E](MODEL_E2E.md) | Real `dsh` headless model test |
 | [Plan](PLAN.md) | Roadmap and design notes |
@@ -373,7 +373,7 @@ Shorting is configured in the separate **Shorting** section below — see [9.4](
 ### 9.3 Strip view and two-way highlight
 
 - The panel renders the DIN-rail strip as SVG: each unit shows cabinet side (left), terminal number, field side (right), wired conductors and shorting bridges.
-- **Black shorting links**: shorted terminals are joined by a black line through their internal (cabinet-side) screw holes — `1 2 3` is one black line through internal holes 1, 2 and 3, like a wire linking them. The canvas terminal strip and the right panel render the same way; only the internal side is drawn, never the field side.
+- **Black shorting links**: shorted terminals are joined by a thick black line along the middle of the strip that strings their number labels together — `1 2 3` is one bold line from label 1 through 2 to 3 (the line passes behind the labels so the digits stay readable), like a wire linking them. The canvas terminal strip and the right panel render the same way; no links are drawn to the screw holes and nothing appears on the field side.
 - **Click a terminal row** in the panel → the strip and its ports are highlighted on the canvas and scrolled into view.
 - **Click a port on the canvas strip** → the panel scrolls to and highlights the matching row.
 - Click again to clear the highlight.
@@ -396,7 +396,7 @@ Rules and validation:
 
 - Each group needs at least 2 **distinct** and **existing** terminal numbers. A terminal can belong to at most one shorting group. Any invalid group makes the whole apply fail atomically and the document is unchanged.
 - A group of n terminals creates n−1 adjacent bridges (`1 2` → `1L↔2L`; `3 4 5` → `3L↔4L`, `4L↔5L`) with `kind: "shorting_bar"` sharing one `groupId` (e.g. `sg:internal:3-4-5`). It participates in net merging, ERC and SVG/CSV rendering: internal `1L` and `2L` end up in the same net, while field-side `1R` and `2R` stay separate.
-- Both the canvas terminal strip and the panel drawing show a black link through the internal (left) screw holes of each group (`1 2 3` → one black line through internal holes 1, 2 and 3). Multiple groups get parallel black lanes that step inward; unshorted terminals are unchanged.
+- Both the canvas terminal strip and the panel drawing show a thick black link along the middle of the strip (the number-label column for vertical strips, the label row for horizontal ones), running from the first label centre of the group to the last; labels are re-drawn on top of the line so they remain legible. `1 2 3` → one bold line through labels 1, 2 and 3. Multiple groups get parallel lanes stepping slightly right (vertical) or down (horizontal); unshorted terminals are unchanged.
 - Use the `dsh` tools for labelled groups (`label`). `terminal_shorting` keeps optional `side`/`kind` (`external`/`jumper`) as an advanced option; editing internal shorting bars in the panel preserves such non-internal bridges untouched.
 
 **Configuring via dsh tools** (cross-side, batch):
