@@ -254,6 +254,7 @@ Search for **Configurable Custom Component** or `generic_component`, add it to t
 - Add ports on the top, bottom, left or right, edit their labels and sides, or delete them.
 - Set each port position with a slider or a 0–100% value; hold **Alt** and drag a canvas port to reposition it.
 - Use **Distribute ports evenly by side** to tidy same-side ports.
+- Click **Save to library** to store the current name, model/spec, size and ports as a **Custom Symbol** in the left library. Add it repeatedly from the palette; saving the same configuration again updates the existing entry instead of creating a duplicate, while the original generic component remains editable.
 - Connect wires from the ports as usual. All settings persist in IR JSON and support undo/redo.
 
 For the full catalogue, see [docs/symbol-catalog.md](symbol-catalog.md).
