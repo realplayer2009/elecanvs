@@ -10,6 +10,7 @@ import {
   roundVertices,
 } from '../x6Adapter.js'
 import type { HighlightedTerminalUnit, TabKey } from '../constants.js'
+import { localize } from '../i18n.js'
 
 interface UseElecanvsGraphOptions {
   containerRef: MutableRefObject<HTMLDivElement | null>
@@ -28,6 +29,7 @@ interface UseElecanvsGraphOptions {
     ((edge: ReturnType<Graph['getCellById']>, mode: 'hover' | 'selected') => void) | null
   >
   previewDoc: ElecanvsDocument | null
+  snapGridRef: MutableRefObject<boolean>
   commitDoc: (next: ElecanvsDocument, recordHistory?: boolean) => void
   commitWirePatchFromCanvas: (
     wireId: string,
@@ -54,6 +56,7 @@ export function useElecanvsGraph({
   dirtyLabelEdgesRef,
   attachEdgeToolsRef,
   previewDoc,
+  snapGridRef,
   commitDoc,
   commitWirePatchFromCanvas,
   setSelectedId,
@@ -142,6 +145,26 @@ export function useElecanvsGraph({
         showNodeSelectionBox: true,
       }),
     )
+    // X6's Selection plugin toggles multi-selection with Ctrl/Meta by default.
+    // Also honor Shift+click, which the shortcut help advertises.
+    let shiftSelectionSnapshot: string[] = []
+    graph.on('node:mousedown', ({ e }) => {
+      const mouse = e as unknown as MouseEvent
+      shiftSelectionSnapshot = mouse.shiftKey
+        ? graph
+            .getSelectedCells()
+            .filter((cell) => cell.isNode())
+            .map((cell) => cell.id)
+        : []
+    })
+    graph.on('node:click', ({ node, e }) => {
+      const mouse = e as unknown as MouseEvent
+      if (!mouse.shiftKey) return
+      const prev = shiftSelectionSnapshot
+      shiftSelectionSnapshot = []
+      const next = prev.includes(node.id) ? prev.filter((id) => id !== node.id) : [...prev, node.id]
+      graph.select(next)
+    })
     graph.use(new Keyboard({ enabled: true }))
     graph.use(new Export())
     if (minimapRef.current) {
@@ -233,13 +256,13 @@ export function useElecanvsGraph({
               commitWirePatchFromCanvas(
                 edgeCell.id,
                 { vertices: verts, manualRoute: true },
-                `已手动调整线段（${verts.length} 个折点，已锁定正交路径）`,
+                localize('已手动调整线段（{n} 个折点，已锁定正交路径）', { n: verts.length }),
               )
             } else {
               commitWirePatchFromCanvas(
                 edgeCell.id,
                 { vertices: undefined, manualRoute: undefined },
-                '已恢复导线自动走线',
+                localize('已恢复导线自动走线'),
               )
             }
           },
@@ -271,13 +294,13 @@ export function useElecanvsGraph({
               commitWirePatchFromCanvas(
                 edgeCell.id,
                 { vertices: verts, manualRoute: true },
-                `已更新导线折点（${verts.length} 个）`,
+                localize('已更新导线折点（{n} 个）', { n: verts.length }),
               )
             } else {
               commitWirePatchFromCanvas(
                 edgeCell.id,
                 { vertices: undefined, manualRoute: undefined },
-                '已清除折点，恢复自动走线',
+                localize('已清除折点，恢复自动走线'),
               )
             }
           },
@@ -316,7 +339,13 @@ export function useElecanvsGraph({
         unitNumber: unit.number,
         portIds,
       })
-      setStatusMsg(`已联动高亮端子 ${view.tag}:${unit.number}（孔位：${portIds.join('、')}）`)
+      setStatusMsg(
+        localize('已联动高亮端子 {tag}:{n}（孔位：{ports}）', {
+          tag: view.tag,
+          n: unit.number,
+          ports: portIds.join(', '),
+        }),
+      )
       return true
     }
 
@@ -370,7 +399,10 @@ export function useElecanvsGraph({
       const ref = docRef.current.references?.find((r) => r.id === node.id)
       if (!ref) return
       jumpToSheetRef.current?.(ref.targetSheetId, {
-        status: `已从跨图引用（${ref.signal}）跳转到 ${ref.targetSheetId}`,
+        status: localize('已从跨图引用（{signal}）跳转到 {id}', {
+          signal: ref.signal,
+          id: ref.targetSheetId,
+        }),
       })
     })
 
@@ -411,17 +443,17 @@ export function useElecanvsGraph({
         const prevCount =
           baseDocRef.current.wires.find((w) => w.id === edge.id)?.vertices?.length ?? 0
         if (verts.length > 0) {
-          const action = verts.length > prevCount ? '已新增折点' : '已删除折点'
+          const action = verts.length > prevCount ? localize('已新增折点') : localize('已删除折点')
           commitWirePatchFromCanvas(
             edge.id,
             { vertices: verts, manualRoute: true },
-            `${action}（共 ${verts.length} 个）`,
+            localize('{action}（共 {n} 个）', { action, n: verts.length }),
           )
         } else {
           commitWirePatchFromCanvas(
             edge.id,
             { vertices: undefined, manualRoute: undefined },
-            '已删除最后一个折点，恢复自动走线',
+            localize('已删除最后一个折点，恢复自动走线'),
           )
         }
       }
@@ -439,7 +471,11 @@ export function useElecanvsGraph({
       const label = edge.getLabelAt(0)
       const normalized = normalizeWireLabelPosition(label?.position)
       if (!normalized) return
-      commitWirePatchFromCanvas(edge.id, { labelPosition: normalized }, '已调整并保存线号标签位置')
+      commitWirePatchFromCanvas(
+        edge.id,
+        { labelPosition: normalized },
+        localize('已调整并保存线号标签位置'),
+      )
     })
 
     graph.on('node:moved', ({ node }) => {
@@ -451,8 +487,9 @@ export function useElecanvsGraph({
         currentDoc.references?.find((r) => r.id === node.id) ??
         currentDoc.powerBuses?.find((b) => b.id === node.id)
       const pos = node.getPosition()
-      const rx = Math.round(pos.x / 10) * 10
-      const ry = Math.round(pos.y / 10) * 10
+      const step = snapGridRef.current ? 10 : 1
+      const rx = Math.round(pos.x / step) * step
+      const ry = Math.round(pos.y / step) * step
       if (!currentEntity || (currentEntity.x === rx && currentEntity.y === ry)) return
       commitDoc({
         ...currentDoc,
@@ -476,8 +513,9 @@ export function useElecanvsGraph({
         currentDoc.references?.find((r) => r.id === node.id) ??
         currentDoc.powerBuses?.find((b) => b.id === node.id)
       const size = node.getSize()
-      const width = Math.max(40, Math.round(size.width / 10) * 10)
-      const height = Math.max(30, Math.round(size.height / 10) * 10)
+      const step = snapGridRef.current ? 10 : 1
+      const width = Math.max(40, Math.round(size.width / step) * step)
+      const height = Math.max(30, Math.round(size.height / step) * step)
       if (!currentEntity || (currentEntity.width === width && currentEntity.height === height))
         return
       commitDoc({
@@ -512,7 +550,9 @@ export function useElecanvsGraph({
       }
       commitDoc({ ...currentDoc, wires: [...currentDoc.wires, newWire] })
       setSelectedId(id)
-      setStatusMsg(`已新建导线 ${newWire.label}（${sp} → ${tp}）`)
+      setStatusMsg(
+        localize('已新建导线 {label}（{from} → {to}）', { label: newWire.label, from: sp, to: tp }),
+      )
     })
 
     graph.bindKey(['backspace', 'delete'], () => {

@@ -11,8 +11,9 @@ import type {
   Wire,
   WireLabelPosition,
 } from '@elecanvs/ir'
-import { buildDeviceSvgDataUrl, getSymbol } from '@elecanvs/symbols'
+import { buildDeviceSvgDataUrl, resolveSymbol } from '@elecanvs/symbols'
 import { buildTerminalStripSvgDataUrl, getTerminalStripSpec } from '@elecanvs/terminal-plugin'
+import { localize } from './i18n.js'
 import { Model, type Graph } from '@antv/x6'
 
 export function roundVertices(points: Array<{ x: number; y: number }>): Point[] {
@@ -118,6 +119,9 @@ export function getWireColor(wire: Wire): string {
 }
 
 export function deviceToX6Node(device: Device): Record<string, unknown> {
+  if (device.symbolId === 'text_annotation') {
+    return textAnnotationToX6Node(device)
+  }
   if (
     device.symbolId === 'group_box' ||
     (device.itemKind === 'annotation' && device.symbolId === 'group_box')
@@ -151,7 +155,7 @@ export function deviceToX6Node(device: Device): Record<string, unknown> {
     device.symbolId === 'terminal_block' || device.symbolId === 'terminal_strip'
   const terminalSpec = isTerminalStrip ? getTerminalStripSpec(device) : undefined
   const isHorizontalStrip = terminalSpec?.orientation === 'horizontal'
-  const sym = isTerminalStrip ? undefined : getSymbol(device.symbolId)
+  const sym = isTerminalStrip ? undefined : resolveSymbol(device.symbolId)
   const imageHref = isTerminalStrip
     ? buildTerminalStripSvgDataUrl(device)
     : sym
@@ -314,6 +318,42 @@ export function deviceToX6Node(device: Device): Record<string, unknown> {
   }
 }
 
+export function textAnnotationToX6Node(device: Device): Record<string, unknown> {
+  const fontSize = Number(device.meta?.fontSize ?? 14)
+  const color = String(device.meta?.color ?? '#334155')
+  return {
+    id: device.id,
+    shape: 'rect',
+    x: device.x,
+    y: device.y,
+    width: device.width,
+    height: device.height,
+    zIndex: 3,
+    attrs: {
+      body: {
+        fill: 'transparent',
+        stroke: 'none',
+      },
+      label: {
+        text: device.name,
+        fill: color,
+        fontSize: Number.isFinite(fontSize) ? fontSize : 14,
+        fontWeight: 500,
+        textAnchor: 'middle',
+        textVerticalAnchor: 'middle',
+        fontFamily: 'Inter, system-ui, sans-serif',
+        textWrap: {
+          width: Math.max(40, device.width - 16),
+          height: Math.max(20, device.height - 8),
+          ellipsis: false,
+        },
+      },
+    },
+    label: { position: { name: 'center' } },
+    data: { kind: 'device', symbolId: 'text_annotation' },
+  }
+}
+
 export function getManhattanExcludeNodes(doc: ElecanvsDocument): string[] {
   const ids = new Set<string>()
   for (const g of doc.groups ?? []) ids.add(g.id)
@@ -468,7 +508,7 @@ export function crossSheetReferenceToX6Node(ref: CrossSheetReference): Record<st
   const w = ref.width
   const h = ref.height
   const points = referenceArrowPoints(direction, w, h)
-  const text = `${ref.signal}${ref.targetSheetId ? `\n至：${ref.targetSheetId}` : ''}${ref.targetRef ? ` · ${ref.targetRef}` : ''}`
+  const text = `${ref.signal}${ref.targetSheetId ? `\n${localize('至：{id}', { id: ref.targetSheetId })}` : ''}${ref.targetRef ? ` · ${ref.targetRef}` : ''}`
   return {
     id: ref.id,
     shape: 'path',

@@ -15,9 +15,9 @@
 | 包 | 职责 | 协议 |
 | --- | --- | --- |
 | [`packages/ir`](packages/ir) | 中立电气图 JSON IR、校验器、引脚级解读、回路追踪（`traceConnectedComponent` / `tracePath`）、确定性 ERC 引擎（DC 短路 / CT 开路与未接地 / 悬空引脚 / 线号重复 / CAN 缺终端电阻）、Patch/Diff、BOM & 接线表 CSV & WireViz YAML 导出、10kV / 机器人 / 柜内端子示例图纸 | MIT |
-| [`packages/symbols`](packages/symbols) | **59 个** IEC 60617 / GB/T 4728 与机器人 SVG 符号：在原有 10kV/机器人符号基础上，新增功能模块、DIN 端子排、分组框、跨图引用、母线，以及接触器、热继电器、时间继电器、按钮、行程开关、蜂鸣器、电机、加热器、电磁阀、电源、传感器、继电器模块、固态继电器、浪涌保护器、电压表、电能表、变频器、风机、电气锁、电阻与电容 | MIT |
+| [`packages/symbols`](packages/symbols) | **67 个** IEC 60617 / GB/T 4728 与机器人 SVG 符号：在原有 10kV/机器人符号基础上，新增功能模块、DIN 端子排、分组框、跨图引用、母线，以及接触器、热继电器、时间继电器、按钮、行程开关、蜂鸣器、电机、加热器、电磁阀、电源、传感器、继电器模块、固态继电器、浪涌保护器、电压表、电能表、变频器、风机、电气锁、电阻与电容 ；**8 个端子接线单色符号**；每个符号含中文/英文名称、双语说明（`descriptionZh` / `descriptionEn`）、用途、关键词与别名，支持按分类/标准/领域过滤与中英文模糊搜索；详见 [符号目录](docs/symbol-catalog.md) | MIT |
 | [`packages/importers`](packages/importers) | 零 GPL 干净实现：**WireViz YAML 导入器**、**QElectroTech `.qet` XML 导入器**、**AutoCAD DXF R12 ASCII 导出器**（`DEVICES`/`WIRES`/`PORTS`/`TAGS`/`LABELS` 分层，可直接用 LibreCAD/AutoCAD/中望CAD 打开） | MIT |
-| [`packages/editor`](packages/editor) | 基于 **React 19 + AntV X6 v3 + ELK (`elkjs`)** 的类 Visio 交互式编辑器：拖拽/点击符号库、MiniMap 缩略图、双层网格、对齐吸附、框选、撤销重做（`⌘/Ctrl+Z`）、适配画布（`⌘/Ctrl+0`）、端口磁吸避障正交走线与跳弧、**导线线段/折点/标签独立移动与持久化**、**简单参数化端子排与动态孔位 SVG**、**画布端子孔 ↔ 右侧端子排面板双向高亮**、**机器人 CAN 标签避让**、**线圈-触点交叉引用紫色高亮**、ELK 自动正交布局、回路追踪高亮、ERC 定位、**功能模块引脚文本编辑**、分组框/跨图引用/母线属性编辑、**AI Patch + Diff 高亮预览与 `dsh` `postMessage` 桥接**、导入（JSON/YAML/QET）与导出（SVG/DXF/WireViz YAML/BOM/接线表） | MIT |
+| [`packages/editor`](packages/editor) | 基于 **React 19 + AntV X6 v3 + ELK (`elkjs`)** 的类 Visio 交互式编辑器：拖拽/点击符号库、**独立文字注释工具（多行内容 / 字号 / 颜色）**、MiniMap 缩略图、双层网格、对齐吸附、框选、撤销重做（`⌘/Ctrl+Z`）、适配画布（`⌘/Ctrl+0`）、端口磁吸避障正交走线与跳弧、**导线线段/折点/标签独立移动与持久化**、**简单参数化端子排与动态孔位 SVG**、**画布端子孔 ↔ 右侧端子排面板双向高亮**、**机器人 CAN 标签避让**、**线圈-触点交叉引用紫色高亮**、ELK 自动正交布局、回路追踪高亮、ERC 定位、**功能模块引脚文本编辑**、分组框/跨图引用/母线属性编辑、**AI Patch + Diff 高亮预览与 `dsh` `postMessage` 桥接**、导入（JSON/YAML/QET）与导出（SVG/DXF/WireViz YAML/BOM/接线表）、**中英文双语界面（右上角 EN/中文 一键切换）**、**符号搜索/收藏/最近使用/自定义符号 JSON 导入/双语元件说明卡**、**多页复制/拖拽排序/页属性/级联删除确认**、**对齐/分布/方向键微调/网格/多选快捷键**、`Ctrl+S` 下载 IR JSON、`Ctrl+F` 聚焦符号搜索、**ELK 布局 Web Worker** | MIT |
 | [`packages/terminal-plugin`](packages/terminal-plugin) | **独立端子排插件**（同构核心 `.` + Node `dsh` 插件 `./dsh`）：EPLAN 风格 **DIN 导轨图形化端子排图 SVG / 打印级 HTML 接线卡 / CSV / Markdown**、参数化孔位配置（`terminal_configure`）、短接片（jumper/shorting_bar）、自动重排号、专项 ERC（单侧悬空 / 同孔压接>2根 / CT 回路未用试验端子 / 混接网络 / 无效短接片），暴露 **9 个 `terminal_*` 工具** | MIT |
 | [`packages/dsh-plugin`](packages/dsh-plugin) | 对齐 `dsh` Cordis 规范的服务端工具插件（**12 个 `elecanvs_*` 工具**）+ 浏览器侧右侧栏 tab 注册桥接模块 [`src/client.ts`](packages/dsh-plugin/src/client.ts) | MIT |
 
@@ -43,12 +43,19 @@ pnpm dsh --profile web --patch /Users/han24-m5air/gitw/elecanvs/cordis.patch.yml
 cd /Users/han24-m5air/gitw/elecanvs
 pnpm install
 pnpm run build     # 编译全部 6 个包与前端
-pnpm run test      # 运行 ir / importers / terminal-plugin / dsh-plugin 单元测试（28/28）
+pnpm run test      # 运行全部 6 个包单元测试（135/135）
+env -u CI pnpm run test:e2e   # Playwright E2E（13 项，本地用系统 Chrome）
+node packages/editor/scripts/benchmark.mjs  # 500/1000/2000 图元性能基准（见 docs/PERFORMANCE.md）
 pnpm run dev       # 启动交互式编辑器 (http://127.0.0.1:5178)
 ```
 
+## 英文界面 / English UI
+
+The editor ships with a complete bilingual interface: click **EN / 中文** in the top-right toolbar to switch. Every symbol in the palette carries bilingual metadata (`nameEn`, `descriptionZh`, `descriptionEn`, `usage`, `keywords`, `aliases`), and the info button on each card opens a component-detail card showing both languages, ports and default tag. Search understands both Chinese and English terms (e.g. `circuit breaker`, `断路器`, `CAN`).
+
 ## 后续路线
 
-1. 在本地 `deepseek-harness` 工作区挂载 `@elecanvs/dsh-plugin` 并做一次端到端联调（对话侧 Agent 调工具改图 → 右侧栏实时 Diff 预览）。
-2. 批量转换 `ml-rust/symblr`（CC0/Apache-2.0）与 `qelectrotech-elements`（按 CC-BY 3.0 署名）补齐更全的 GB/T 4728 二次图元。
-3. 增加多页图纸（Sheet / Folio）与跨页电位/端子排自动生成视图、KiCad `.kicad_sch` 导入器。
+Phase 0（工程化）、Phase 1（IR 强化）与 Phase 2（编辑器体验与性能）已完成，详见 [docs/PLAN.md](docs/PLAN.md)。下一步：
+1. Sprint 4：DSH/AI 真实闭环（Task 5.2 提示词与工具编排、5.3 真实模型 E2E、5.4 错误可读性）与覆盖率门禁。
+2. Sprint 6：制造交付闭环（PDF 矢量导出、Excel 多 sheet 报表、QET 增强、DXF/WireViz 往返保真度、KiCad）。
+3. Sprint 7：项目包/自动保存、版本历史、Release 与教程。

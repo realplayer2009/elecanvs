@@ -209,6 +209,9 @@ export const ELECANVS_DOCUMENT_SCHEMA = {
         name: { type: 'string', minLength: 1, pattern: '\\S' },
         folioNumber: { type: 'string' },
         description: { type: 'string' },
+        paperSize: { type: 'string', enum: ['A4', 'A3', 'A2', 'A1', 'A0'] },
+        scale: { type: 'string', minLength: 1, pattern: '\\d+(\\.\\d+)?:\\d+(\\.\\d+)?' },
+        standard: { type: 'string', enum: ['GB/T 4728', 'IEC 60617', 'CUSTOM'] },
       },
     },
     terminalBridge: {

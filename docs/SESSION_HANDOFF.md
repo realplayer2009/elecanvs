@@ -1,6 +1,6 @@
 # Session Handoff — elecanvs
 
-> 转移时间：2026-12-23
+> 转移时间：2026-12-23 · 最近更新：2026-12-24（Phase 2 完成）
 > 原会话 ID：`532c41b8-8397-4376-a1a5-f8bb4f9176d4`
 > 目标工作区：`/Users/han24-m5air/gitw/elecanvs`
 
@@ -25,15 +25,15 @@
 | 包 / 文件 | 状态 | 关键能力 |
 | --- | --- | --- |
 | `packages/ir` | ✅ 已完成 | `ElecanvsDocument` IR、多页 `Sheet`/`sheetId`、`TerminalKind`/`TerminalBridge`、校验、引脚解读、回路追踪/最短路径、ERC、Patch/Diff、BOM/接线表/端子排 CSV/WireViz YAML 导出、10kV/机器人/柜内端子三示例；母线端点贯穿校验、追踪、汇总、导出与 Patch，五类图元共享全局 ID 空间 |
-| `packages/symbols` | ✅ 已完成 | **59 个** IEC 60617 / GB/T 4728 与机器人 SVG 符号及精确 Port 元数据，新增柜内通用图元和常用电气元件 |
+| `packages/symbols` | ✅ 已完成 | **67 个** IEC 60617 / GB/T 4728 与机器人 SVG 符号（59 基础 + 8 端子接线单色符号）及精确 Port 元数据；每个符号含中英文名称、双语说明（`descriptionZh`/`descriptionEn`）、`usage`、`keywords`、`aliases`（`symbolDocs.ts`）；`searchSymbols` 加权中英文搜索、`validateSymbols`、`customSymbols` 自定义校验/持久化 |
 | `packages/importers` | ✅ 已完成 | 零 GPL：WireViz YAML 导入、QElectroTech `.qet` XML 导入、AutoCAD DXF R12 ASCII 导出 |
 | `packages/terminal-plugin` | ✅ 已完成 | 同构核心 `.` + `dsh` 插件 `./dsh`（**9 个 `terminal_*` 工具**，含第 2 轮新增 `terminal_configure`）：DIN 导轨 SVG / 打印级 HTML / CSV / Markdown、参数化孔位配置、短接片、追加端子、自动重排号、端子排专项 ERC |
 | `packages/dsh-plugin` | ✅ 已完成 | **12 个 `elecanvs_*` 工具**（已对齐真实 `dsh` `ToolDefinition` + Standard Schema v1 `Config`）+ `src/client.ts` 右侧栏 Tab 桥接 |
-| `packages/editor` | ✅ 已完成 | 类 Visio 交互画布、拖拽符号库、MiniMap、正交避障 + 跳弧、**导线线段/折点/标签独立移动与持久化**、**简单参数化端子排与动态孔位 SVG**、**画布端子孔 ↔ 右侧端子排面板双向高亮**、**机器人 CAN 标签避让**、ELK 自动布局、交叉引用紫色高亮、功能模块引脚文本编辑、分组框/跨图引用/母线属性与端口编辑、AI Patch/Diff 预览、6 标签页（属性/追踪/ERC/端子排/AI补丁/导入导出）、`dsh` `postMessage` 监听；X6 同步与 MiniMap 撤销/预览清理已修复 |
+| `packages/editor` | ✅ 已完成 | 类 Visio 交互画布、拖拽符号库、**中英文双语界面**（右上角 EN/中文，`i18n.tsx` + 211 条短语映射）、**符号搜索/过滤/收藏/最近使用/自定义导入/双语说明卡**、独立文字注释、MiniMap、正交避障 + 跳弧、导线线段/折点/标签独立移动与持久化、参数化端子排与动态孔位 SVG、端子孔双向高亮、CAN 标签避让、**多页复制/拖拽排序/页属性/级联删除确认+Undo/跨图引用**、对齐/分布/微调/网格/`?` 快捷键、`Ctrl+S` 下载 IR JSON、`Ctrl+F` 聚焦搜索、**ELK 布局 Web Worker**、AI Patch/Diff 预览、6 标签页、`dsh` `postMessage` 桥接 |
 | `cordis.patch.yml` | ✅ 已完成 | 一键挂载全部 **21 个 `dsh` 工具**（12 `elecanvs_*` + 9 `terminal_*`），不修改 `~/.dsh` 默认配置 |
-| `examples/` | ✅ 已完成 | `10kv-secondary.elecanvs.json`、`robotics-harness.elecanvs.json`、`cabinet-wiring.elecanvs.json`、`robotics-harness.yml`、`10kv-terminal-strip.csv`；柜内端子 TypeScript 示例位于 `packages/ir/src/cabinetSample.ts` |
+| `examples/` | ✅ 已完成 | `10kv-secondary.elecanvs.json`、`robotics-harness.elecanvs.json`、`cabinet-wiring.elecanvs.json`、`ld-b10-field-wiring.json`（45 设备 / 137 导线）、`robotics-harness.yml`、`10kv-terminal-strip.csv`；柜内端子 TypeScript 示例位于 `packages/ir/src/cabinetSample.ts` |
 | `docs/screenshots/` | ✅ 已归档 | `elecanvs-10kv.png`、`elecanvs-10kv-diff.png`、`elecanvs-robotics.png`、`elecanvs-robotics-labels.png`、`elecanvs-terminal-tab.png`、`elecanvs-terminal-horizontal.png`、`elecanvs-terminal-vertical.png`、`elecanvs-terminal-blocked.png`、`elecanvs-terminal-linked.png`、`elecanvs-wire-drag.png` |
-| `scripts/` | ✅ 已归档 | `smoke-test.mjs`、`verify-terminal.mjs`、`verify-wire-drag.mjs`、`verify-terminal-config.mjs`、`verify-round3.mjs`（无头 Chrome CDP 核验脚本） |
+| `scripts/` / `packages/editor/scripts/` | ✅ 已归档 | 根：`smoke-test.mjs`、`verify-terminal.mjs`、`verify-wire-drag.mjs`、`verify-terminal-config.mjs`、`verify-round3.mjs`、`verify-sheets.mjs`、`verify-dsh-bridge.mjs`、`standalone-server.mjs`；编辑器：`verify-phase2-ui.mjs`（53 项无头 Chrome 核验）、`benchmark.mjs`（500/1000/2000 图元基准） |
 
 ---
 
@@ -54,7 +54,10 @@
 ## 四、已验证结果
 
 - `pnpm run build`：全部 6 个包构建通过，0 TS 错误。
-- `pnpm run test`：**36/36 通过**（`ir` 17/17、`importers` 4/4、`terminal-plugin` 12/12、`dsh-plugin` 3/3 含 2 条 E2E 闭环）。
+- `pnpm run test`：**135/135 通过**（`dsh-utils` 4/4、`symbols` 27/27、`ir` 79/79、`importers` 4/4、`terminal-plugin` 12/12、`dsh-plugin` 9/9）；`pnpm run format:check` 通过；`pnpm run lint` 0 error / 13 warning。
+- `env -u CI pnpm run test:e2e`：**13/13 通过**（多页级联删除+Undo、端子排扩缩容、新建/重命名、SVG/PNG 导出、dsh 桥接握手，以及英文界面/双语元件说明/最近使用/Ctrl+F/Ctrl+S/ELK Worker 布局）。
+- `node packages/editor/scripts/verify-phase2-ui.mjs`：**53/53 通过**（英文界面、符号详情/收藏/自定义导入、多页复制/属性/拖拽重排/级联删除/Undo、对齐/分布/微调/网格/快捷键面板、ARIA 等）。
+- **Phase 2 性能基准**：`node packages/editor/scripts/benchmark.mjs`（详见 `docs/PERFORMANCE.md`）：520 / 1014 / 2002 图元合成图纸，ERC 12.47 / 23.52 / 52.61 ms，ELK 207.58 / 192.60 / 312.37 ms，validate 预热后 1.95–3.85 ms，全部 valid。无头 Chrome 实测点击 ELK 自动布局创建 `elkWorker-*.js`（约 1.48 MB 独立分包），约 449 ms 完成并写回 IR、0 错误。
 - **第 1~3 轮交互与渲染增强已完成**：
   - 第 1 轮：导线线段 / 折点 / 标签独立拖拽移动与 IR 持久化（`scripts/verify-wire-drag.mjs`）。
   - 第 2 轮：简单参数化端子排与动态孔位 SVG，并新增 `terminal_configure` 工具（`scripts/verify-terminal-config.mjs`）。
@@ -69,9 +72,12 @@
 
 ---
 
-## 五、新工作区建议继续的下一步
+## 五、下一步（Phase 2 完成后）
 
-1. 完成第 4 轮 21 个工具（含 `terminal_configure`）的 `dsh` 实机复验；Git 基线已建立，等待配置可用远端后推送。
-2. 在 `pnpm dsh --profile web --patch /Users/han24-m5air/gitw/elecanvs/cordis.patch.yml` 中做一次**大模型真实对话调工具**联调（`--dump-config`、21 工具 Cordis/ToolRuntime 挂载执行、`postMessage` 桥接与 web 启动冒烟均已在第 4 轮实测通过）。
-3. 批量转换 `ml-rust/symblr`（CC0/Apache-2.0）与 `qelectrotech-elements`（保留 CC-BY 3.0 署名），补齐更多 GB/T 4728 符号。
-4. 增加 KiCad `.kicad_sch` 导入器与 `elecanvs_import_qet` 的 `.qet` 示例样本联调。
+Phase 0（覆盖率门禁待补）、Phase 1、Phase 2 已交付。后续按 `docs/PLAN.md`：
+
+1. **Sprint 4（优先）**：Task 5.2 提示词与工具编排、5.3 真实模型 E2E、5.4 工具错误可读性；接入 `test:coverage` 阈值（IR/`dsh-utils` >= 85%，核心包 >= 70%）；处理 Dependabot PR。
+2. **Sprint 6**：PDF 矢量导出、Excel 多 sheet 报表、QET 导入增强、KiCad、DXF/WireViz 往返保真度。
+3. **Sprint 7**：`.elecanvs` 项目包与自动保存、版本历史、Release、中英文教程。
+4. Phase 3 剩余：外部符号批量导入（symblr CC0 / qelectrotech-elements CC-BY）、领域模板包、符号扩充。
+5. 已知边界：2000 图元下 X6 整图 DOM 渲染未单独基准化；`lint` 仍有 13 条 react-hooks 警告待逐步清理。

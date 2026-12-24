@@ -3,6 +3,8 @@ import {
   Download,
   FilePlus2,
   ImageDown,
+  Keyboard,
+  Languages,
   LayoutGrid,
   Maximize2,
   Redo2,
@@ -12,6 +14,8 @@ import {
   ZoomOut,
 } from 'lucide-react'
 import type { DocumentSourceKey, RouteMode, SampleKey } from '../constants.js'
+import packageJson from '../../package.json'
+import { useI18n } from '../i18n.js'
 
 interface TopBarProps {
   sampleKey: DocumentSourceKey
@@ -19,6 +23,7 @@ interface TopBarProps {
   routeMode: RouteMode
   canUndo: boolean
   canRedo: boolean
+  showGrid: boolean
   onNewCanvas: () => void
   onRenameDocument: (title: string) => void
   onSwitchSample: (key: SampleKey) => void
@@ -31,6 +36,8 @@ interface TopBarProps {
   onZoomToFit: () => void
   onExportSvg: () => void
   onExportPng: () => void
+  onToggleGrid: () => void
+  onShowShortcuts: () => void
 }
 
 export function TopBar({
@@ -39,6 +46,7 @@ export function TopBar({
   routeMode,
   canUndo,
   canRedo,
+  showGrid,
   onNewCanvas,
   onRenameDocument,
   onSwitchSample,
@@ -51,7 +59,10 @@ export function TopBar({
   onZoomToFit,
   onExportSvg,
   onExportPng,
+  onToggleGrid,
+  onShowShortcuts,
 }: TopBarProps) {
+  const { lang, t, toggleLang } = useI18n()
   const [titleDraft, setTitleDraft] = useState(docTitle)
   const [prevDocTitle, setPrevDocTitle] = useState(docTitle)
   const skipBlurCommitRef = useRef(false)
@@ -77,21 +88,23 @@ export function TopBar({
     <header className="topbar">
       <div className="brand">
         <Zap size={18} color="#38bdf8" />
-        <span>elecanvs</span>
+        <span>
+          elecanvs <span className="brand-version">v{packageJson.version}</span>
+        </span>
         <span className="brand-badge">dsh · MIT</span>
       </div>
 
       <div className="toolbar-group toolbar-main">
-        <button className="tb-btn" onClick={onNewCanvas} title="新建空白画布">
+        <button className="tb-btn" onClick={onNewCanvas} title={t('topbar.newCanvasTitle')}>
           <FilePlus2 size={14} />
-          <span>新建</span>
+          <span>{t('topbar.newCanvas')}</span>
         </button>
 
         <input
           type="text"
           className="topbar-title-input"
-          aria-label="图纸名称"
-          title="编辑图纸名称"
+          aria-label={t('topbar.docTitleAria')}
+          title={t('topbar.docTitleTitle')}
           value={titleDraft}
           onChange={(e) => setTitleDraft(e.target.value)}
           onBlur={() => {
@@ -117,55 +130,102 @@ export function TopBar({
         <select
           className="toolbar-select sample-select"
           value={sampleKey}
-          aria-label="选择图纸来源"
+          aria-label={t('topbar.sampleAria')}
           onChange={(e) => {
             const val = e.target.value as DocumentSourceKey
             if (val !== 'custom') onSwitchSample(val)
           }}
         >
-          {sampleKey === 'custom' && <option value="custom">当前：{docTitle}</option>}
-          <option value="10kv">示例：10kV 二次分合闸与 CT 回路</option>
-          <option value="cabinet">示例：柜内端子接线图（GB/T 4728）</option>
-          <option value="robotics">示例：机器人内部线束（24V/急停/CAN）</option>
+          {sampleKey === 'custom' && (
+            <option value="custom">{t('topbar.sampleCurrent', { title: docTitle })}</option>
+          )}
+          <option value="10kv">{t('topbar.sample10kv')}</option>
+          <option value="cabinet">{t('topbar.sampleCabinet')}</option>
+          <option value="robotics">{t('topbar.sampleRobotics')}</option>
+          <option value="ld-b10-field">{t('topbar.sampleLdB10')}</option>
         </select>
 
         <select
           className="toolbar-select route-select"
           value={routeMode}
           onChange={(e) => onChangeRouteMode(e.target.value as RouteMode)}
-          title="走线算法"
+          title={t('topbar.routeTitle')}
         >
-          <option value="manhattan">避障正交 (Manhattan)</option>
-          <option value="orth">标准正交 (Orth)</option>
-          <option value="er">ER 折线</option>
+          <option value="manhattan">{t('topbar.routeManhattan')}</option>
+          <option value="orth">{t('topbar.routeOrth')}</option>
+          <option value="er">{t('topbar.routeEr')}</option>
         </select>
       </div>
 
       <div className="toolbar-group toolbar-actions">
-        <button className="tb-btn icon-only" onClick={onUndo} disabled={!canUndo} title="撤销">
+        <button
+          className="tb-btn icon-only"
+          onClick={onUndo}
+          disabled={!canUndo}
+          title={t('topbar.undo')}
+        >
           <Undo2 size={14} />
         </button>
-        <button className="tb-btn icon-only" onClick={onRedo} disabled={!canRedo} title="重做">
+        <button
+          className="tb-btn icon-only"
+          onClick={onRedo}
+          disabled={!canRedo}
+          title={t('topbar.redo')}
+        >
           <Redo2 size={14} />
         </button>
-        <button className="tb-btn" onClick={onAutoLayout} title="ELK 自动正交布局">
+        <button className="tb-btn" onClick={onAutoLayout} title={t('topbar.layoutTitle')}>
           <LayoutGrid size={14} />
-          <span>布局</span>
+          <span>{t('topbar.layout')}</span>
         </button>
-        <button className="tb-btn icon-only" onClick={onZoomIn} title="放大">
+        <button className="tb-btn icon-only" onClick={onZoomIn} title={t('topbar.zoomIn')}>
           <ZoomIn size={14} />
         </button>
-        <button className="tb-btn icon-only" onClick={onZoomOut} title="缩小">
+        <button className="tb-btn icon-only" onClick={onZoomOut} title={t('topbar.zoomOut')}>
           <ZoomOut size={14} />
         </button>
-        <button className="tb-btn icon-only" onClick={onZoomToFit} title="适配画布">
+        <button className="tb-btn icon-only" onClick={onZoomToFit} title={t('topbar.zoomFit')}>
           <Maximize2 size={14} />
         </button>
-        <button className="tb-btn primary" onClick={onExportSvg} title="导出 SVG">
+        <button
+          className={`tb-btn icon-only ${showGrid ? 'active' : ''}`}
+          onClick={onToggleGrid}
+          title={t('topbar.gridTitle')}
+          aria-label={showGrid ? t('topbar.gridOn') : t('topbar.gridOff')}
+          aria-pressed={showGrid}
+        >
+          <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
+            <path
+              d="M1 4.5h12M1 9.5h12M4.5 1v12M9.5 1v12"
+              stroke="currentColor"
+              strokeWidth="1.2"
+              fill="none"
+            />
+          </svg>
+        </button>
+        <button
+          className="tb-btn icon-only"
+          onClick={onShowShortcuts}
+          title={t('topbar.shortcutsTitle')}
+          aria-label={t('topbar.shortcuts')}
+        >
+          <Keyboard size={14} />
+        </button>
+        <button
+          className="tb-btn lang-btn"
+          onClick={toggleLang}
+          title={t('topbar.languageTitle')}
+          aria-label={t('topbar.languageTitle')}
+          data-lang={lang}
+        >
+          <Languages size={14} />
+          <span>{t('topbar.language')}</span>
+        </button>
+        <button className="tb-btn primary" onClick={onExportSvg} title={t('topbar.exportSvg')}>
           <Download size={14} />
           <span>SVG</span>
         </button>
-        <button className="tb-btn primary" onClick={onExportPng} title="导出 PNG">
+        <button className="tb-btn primary" onClick={onExportPng} title={t('topbar.exportPng')}>
           <ImageDown size={14} />
           <span>PNG</span>
         </button>

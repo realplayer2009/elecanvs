@@ -20,6 +20,8 @@ import {
   mergeDevicePortMetadata,
   parseDevicePortDefinitions,
   removeSheet,
+  reorderSheet,
+  removeSheetCascade,
   resolveItemSheetId,
   resolveWireEndpoint,
   runErc,
@@ -688,6 +690,74 @@ describe('@elecanvs/ir', () => {
     expect(removed.ok).toBe(true)
     expect(removed.document.sheets?.some((s) => s.id === 'S4')).toBe(false)
     expect(renamed.sheets?.some((s) => s.id === 'S4')).toBe(true)
+  })
+
+  it('cascades sheet removal to its devices, wires, groups and cross-sheet references', () => {
+    const doc = structuredClone(SAMPLE_CABINET_WIRING)
+    // S2 owns one device plus a power bus; S1 has an outgoing reference to S2
+    const moved = doc.devices[0]
+    moved.sheetId = 'S2'
+    const bus = {
+      id: 'bus_test',
+      tag: 'WB9',
+      name: '测试母线',
+      sheetId: 'S2',
+      x: 10,
+      y: 10,
+      width: 200,
+      height: 24,
+      conductors: [],
+    }
+    doc.powerBuses = [bus as unknown as NonNullable<typeof doc.powerBuses>[number]]
+    const before = doc.wires.filter(
+      (w) => w.source.deviceId === moved.id || w.target.deviceId === moved.id,
+    ).length
+    expect(before).toBeGreaterThan(0)
+    const res = removeSheetCascade(doc, 'S2')
+    expect(res.ok).toBe(true)
+    expect(res.removed).toMatchObject({
+      devices: 1,
+      powerBuses: 1,
+      wires: before,
+      incomingReferences: 1,
+    })
+    expect(res.document.sheets?.map((s) => s.id)).toEqual(['S1'])
+    expect(res.document.devices.some((d) => d.id === moved.id)).toBe(false)
+    expect(res.document.powerBuses).toHaveLength(0)
+    expect(res.document.references).toHaveLength(0)
+    expect(
+      res.document.wires.some(
+        (w) =>
+          w.id ===
+          doc.wires.find((x) => x.source.deviceId === moved.id || x.target.deviceId === moved.id)
+            ?.id,
+      ),
+    ).toBe(false)
+    // original untouched
+    expect(doc.sheets?.map((s) => s.id)).toEqual(['S1', 'S2'])
+    // last remaining sheet is protected
+    const last = removeSheetCascade(res.document, 'S1')
+    expect(last.ok).toBe(false)
+    expect(last.message).toContain('至少需要保留 1 页图纸')
+    expect(removeSheetCascade(doc, 'S999').ok).toBe(false)
+  })
+
+  it('keeps item ownership when a sheet without explicit item sheetIds is reordered', () => {
+    const doc = structuredClone(SAMPLE_CABINET_WIRING)
+    // strip explicit ownership to mimic legacy / hand-written IR
+    for (const device of doc.devices) delete device.sheetId
+    for (const group of doc.groups ?? []) delete group.sheetId
+    for (const ref of doc.references ?? []) delete ref.sheetId
+    expect(countSheetItems(doc, 'S1').total).toBeGreaterThan(0)
+    expect(countSheetItems(doc, 'S2').total).toBe(0)
+    const res = reorderSheet(doc, 'S2', 0)
+    expect(res.ok).toBe(true)
+    expect(res.document.sheets?.map((s) => s.id)).toEqual(['S2', 'S1'])
+    expect(countSheetItems(res.document, 'S2').total).toBe(0)
+    expect(countSheetItems(res.document, 'S1').total).toBe(countSheetItems(doc, 'S1').total)
+    expect(res.document.devices.every((d) => d.sheetId === 'S1')).toBe(true)
+    // source doc not mutated
+    expect(doc.devices.every((d) => d.sheetId === undefined)).toBe(true)
   })
 
   it('supports sheet and harness patch operations with revision increment and atomic rollback', () => {

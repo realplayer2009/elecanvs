@@ -11,6 +11,7 @@ import type { ElecanvsDocument } from '@elecanvs/ir'
 import { Download } from 'lucide-react'
 import { downloadText } from '../../constants.js'
 import type { IoFormat } from '../../constants.js'
+import { localize, useI18n } from '../../i18n.js'
 
 interface IoPanelProps {
   doc: ElecanvsDocument
@@ -29,6 +30,7 @@ const FORMAT_LABELS: Array<{ key: IoFormat; label: string }> = [
 ]
 
 export function IoPanel({ doc, effectiveDoc, onImportDocument, onStatusMsg }: IoPanelProps) {
+  const { lt } = useI18n()
   const [ioFormat, setIoFormat] = useState<IoFormat>('wireviz')
 
   const exportContent = useMemo(() => {
@@ -49,7 +51,7 @@ export function IoPanel({ doc, effectiveDoc, onImportDocument, onStatusMsg }: Io
             className={`btn ${ioFormat === fmt.key ? 'primary' : ''}`}
             onClick={() => setIoFormat(fmt.key)}
           >
-            {fmt.label}
+            {lt(fmt.label)}
           </button>
         ))}
       </div>
@@ -71,10 +73,10 @@ export function IoPanel({ doc, effectiveDoc, onImportDocument, onStatusMsg }: Io
             downloadText(`${doc.id}.${ext}`, exportContent)
           }}
         >
-          <Download size={13} /> 下载当前文件
+          <Download size={13} /> {lt('下载当前文件')}
         </button>
         <label className="btn" style={{ cursor: 'pointer' }}>
-          导入 JSON / YAML / QET
+          {lt('导入 JSON / YAML / QET')}
           <input
             type="file"
             accept=".json,.yml,.yaml,.qet,.xml"
@@ -93,14 +95,18 @@ export function IoPanel({ doc, effectiveDoc, onImportDocument, onStatusMsg }: Io
                 } else {
                   const res = validateDocument(JSON.parse(text))
                   if (!res.valid || !res.document) {
-                    onStatusMsg(`导入失败：${res.issues.map((i) => i.message).join('; ')}`)
+                    onStatusMsg(
+                      localize('导入失败：{msg}', {
+                        msg: res.issues.map((i) => i.message).join('; '),
+                      }),
+                    )
                     return
                   }
                   imported = res.document
                 }
                 onImportDocument(imported)
               } catch (err) {
-                onStatusMsg(`导入失败：${(err as Error).message}`)
+                onStatusMsg(localize('导入失败：{msg}', { msg: (err as Error).message }))
               }
             }}
           />

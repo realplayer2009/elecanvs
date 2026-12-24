@@ -1,0 +1,51 @@
+{
+  "generatedAt": "2026-12-24T10:20:34.032Z",
+  "node": "v22.23.1",
+  "rows": [
+    {
+      "target": 500,
+      "items": 520,
+      "devices": 160,
+      "wires": 360,
+      "replicas": 20,
+      "validateValid": true,
+      "validateMs": 28.53,
+      "summarizeMs": 0.85,
+      "ercMs": 12.47,
+      "ercIssues": null,
+      "elkMs": 207.58,
+      "laidOutNodes": 160,
+      "jsonKB": 199.3
+    },
+    {
+      "target": 1000,
+      "items": 1014,
+      "devices": 312,
+      "wires": 702,
+      "replicas": 39,
+      "validateValid": true,
+      "validateMs": 1.95,
+      "summarizeMs": 0.55,
+      "ercMs": 23.52,
+      "ercIssues": null,
+      "elkMs": 192.6,
+      "laidOutNodes": 312,
+      "jsonKB": 387.5
+    },
+    {
+      "target": 2000,
+      "items": 2002,
+      "devices": 616,
+      "wires": 1386,
+      "replicas": 77,
+      "validateValid": true,
+      "validateMs": 3.85,
+      "summarizeMs": 0.73,
+      "ercMs": 52.61,
+      "ercIssues": null,
+      "elkMs": 312.37,
+      "laidOutNodes": 616,
+      "jsonKB": 763.9
+    }
+  ]
+}

@@ -1,6 +1,7 @@
 import type { ElecanvsDocument } from '@elecanvs/ir'
 import { Plus, Sparkles } from 'lucide-react'
 import { DEFAULT_PATCH_PRESETS } from '../../constants.js'
+import { useI18n } from '../../i18n.js'
 
 interface AiPatchPanelProps {
   patchJson: string
@@ -23,12 +24,17 @@ export function AiPatchPanel({
   onApplyPreview,
   onRejectPreview,
 }: AiPatchPanelProps) {
+  const { lt } = useI18n()
   return (
     <div>
       <div className="hint-box" style={{ marginBottom: 10 }}>
-        <strong>AI 结构化补丁 (Patch + Diff 预览)</strong>
-        <br />在 <code>dsh</code> 中 Agent 调用 <code>elecanvs_apply_patch</code> 会生成如下 JSON
-        操作。先点击「预览 Diff」在画布上高亮审阅，再决定是否应用。
+        <strong>{lt('AI 结构化补丁 (Patch + Diff 预览)')}</strong>
+        <br />
+        {lt('在 ')}
+        <code>dsh</code>
+        {lt(' 中 Agent 调用 ')}
+        <code>elecanvs_apply_patch</code>
+        {lt(' 会生成如下 JSON 操作。先点击「预览 Diff」在画布上高亮审阅，再决定是否应用。')}
       </div>
       <div className="btn-row" style={{ marginBottom: 8 }}>
         {DEFAULT_PATCH_PRESETS.map((p) => (
@@ -40,7 +46,7 @@ export function AiPatchPanel({
               onChangePatchMsg('')
             }}
           >
-            <Plus size={12} /> {p.label}
+            <Plus size={12} /> {lt(p.label)}
           </button>
         ))}
       </div>
@@ -50,7 +56,7 @@ export function AiPatchPanel({
       </div>
       <div className="btn-row" style={{ marginBottom: 10 }}>
         <button className="btn primary" onClick={onPreviewPatch}>
-          <Sparkles size={13} /> 预览 Diff
+          <Sparkles size={13} /> {lt('预览 Diff')}
         </button>
         {previewDoc && (
           <>
@@ -59,10 +65,10 @@ export function AiPatchPanel({
               style={{ background: '#16a34a', borderColor: '#16a34a' }}
               onClick={onApplyPreview}
             >
-              确认应用
+              {lt('确认应用')}
             </button>
             <button className="btn" onClick={onRejectPreview}>
-              放弃
+              {lt('放弃')}
             </button>
           </>
         )}

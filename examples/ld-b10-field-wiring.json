@@ -1,0 +1,7608 @@
+{
+  "schemaVersion": "0.1.0",
+  "id": "ld-b10-220ef-field-wiring",
+  "title": "12.1 LD-B10-220D、220E、220F、220EF 型端子接线图（现场复现）",
+  "domain": "hybrid",
+  "standard": "GB/T 4728",
+  "metadata": {
+    "author": "elecanvs",
+    "project": "LD-B10 系列控制器",
+    "projectCode": "20-GT-28694-12",
+    "revision": "A",
+    "revisionNumber": 1,
+    "changeSummary": "依据现场图纸复现垂直端子排、柜内/柜外分区与辅助回路",
+    "standardProfile": "GB/T 4728 / IEC 60617",
+    "updatedAt": "2026-12-24T09:29:25.943Z",
+    "description": "JP3/I1/JP4/JP7/JP8 垂直端子排、PT 内部回路、用户接线区及 KS/GSN/CT 辅助回路。"
+  },
+  "sheets": [
+    {
+      "id": "sheet-1",
+      "name": "端子接线图",
+      "folioNumber": "12.1",
+      "description": "LD-B10-220EF 现场端子接线图复现"
+    }
+  ],
+  "devices": [
+    {
+      "id": "jp3",
+      "tag": "JP3",
+      "symbolId": "terminal_strip",
+      "name": "JP3 端子排",
+      "category": "柜内通用图元",
+      "location": "柜内",
+      "spec": "PT 温控器端子排 18 位",
+      "x": 260,
+      "y": 120,
+      "width": 90,
+      "height": 720,
+      "ports": [
+        {
+          "id": "1L",
+          "label": "1",
+          "side": "left",
+          "offset": 0.0598,
+          "electricalType": "terminal",
+          "pinNumber": "1",
+          "terminalKind": "feed_through",
+          "terminalSide": "internal",
+          "optional": true
+        },
+        {
+          "id": "1R",
+          "label": "1",
+          "side": "right",
+          "offset": 0.0598,
+          "electricalType": "terminal",
+          "pinNumber": "1",
+          "terminalKind": "feed_through",
+          "terminalSide": "external",
+          "optional": true
+        },
+        {
+          "id": "2L",
+          "label": "2",
+          "side": "left",
+          "offset": 0.11273,
+          "electricalType": "terminal",
+          "pinNumber": "2",
+          "terminalKind": "feed_through",
+          "terminalSide": "internal",
+          "optional": true
+        },
+        {
+          "id": "2R",
+          "label": "2",
+          "side": "right",
+          "offset": 0.11273,
+          "electricalType": "terminal",
+          "pinNumber": "2",
+          "terminalKind": "feed_through",
+          "terminalSide": "external",
+          "optional": true
+        },
+        {
+          "id": "3L",
+          "label": "3",
+          "side": "left",
+          "offset": 0.16566,
+          "electricalType": "terminal",
+          "pinNumber": "3",
+          "terminalKind": "feed_through",
+          "terminalSide": "internal",
+          "optional": true
+        },
+        {
+          "id": "3R",
+          "label": "3",
+          "side": "right",
+          "offset": 0.16566,
+          "electricalType": "terminal",
+          "pinNumber": "3",
+          "terminalKind": "feed_through",
+          "terminalSide": "external",
+          "optional": true
+        },
+        {
+          "id": "4L",
+          "label": "4",
+          "side": "left",
+          "offset": 0.2186,
+          "electricalType": "terminal",
+          "pinNumber": "4",
+          "terminalKind": "feed_through",
+          "terminalSide": "internal",
+          "optional": true
+        },
+        {
+          "id": "4R",
+          "label": "4",
+          "side": "right",
+          "offset": 0.2186,
+          "electricalType": "terminal",
+          "pinNumber": "4",
+          "terminalKind": "feed_through",
+          "terminalSide": "external",
+          "optional": true
+        },
+        {
+          "id": "5L",
+          "label": "5",
+          "side": "left",
+          "offset": 0.27153,
+          "electricalType": "terminal",
+          "pinNumber": "5",
+          "terminalKind": "feed_through",
+          "terminalSide": "internal",
+          "optional": true
+        },
+        {
+          "id": "5R",
+          "label": "5",
+          "side": "right",
+          "offset": 0.27153,
+          "electricalType": "terminal",
+          "pinNumber": "5",
+          "terminalKind": "feed_through",
+          "terminalSide": "external",
+          "optional": true
+        },
+        {
+          "id": "6L",
+          "label": "6",
+          "side": "left",
+          "offset": 0.32446,
+          "electricalType": "terminal",
+          "pinNumber": "6",
+          "terminalKind": "feed_through",
+          "terminalSide": "internal",
+          "optional": true
+        },
+        {
+          "id": "6R",
+          "label": "6",
+          "side": "right",
+          "offset": 0.32446,
+          "electricalType": "terminal",
+          "pinNumber": "6",
+          "terminalKind": "feed_through",
+          "terminalSide": "external",
+          "optional": true
+        },
+        {
+          "id": "7L",
+          "label": "7",
+          "side": "left",
+          "offset": 0.37739,
+          "electricalType": "terminal",
+          "pinNumber": "7",
+          "terminalKind": "feed_through",
+          "terminalSide": "internal",
+          "optional": true
+        },
+        {
+          "id": "7R",
+          "label": "7",
+          "side": "right",
+          "offset": 0.37739,
+          "electricalType": "terminal",
+          "pinNumber": "7",
+          "terminalKind": "feed_through",
+          "terminalSide": "external",
+          "optional": true
+        },
+        {
+          "id": "8L",
+          "label": "8",
+          "side": "left",
+          "offset": 0.43032,
+          "electricalType": "terminal",
+          "pinNumber": "8",
+          "terminalKind": "feed_through",
+          "terminalSide": "internal",
+          "optional": true
+        },
+        {
+          "id": "8R",
+          "label": "8",
+          "side": "right",
+          "offset": 0.43032,
+          "electricalType": "terminal",
+          "pinNumber": "8",
+          "terminalKind": "feed_through",
+          "terminalSide": "external",
+          "optional": true
+        },
+        {
+          "id": "9L",
+          "label": "9",
+          "side": "left",
+          "offset": 0.48326,
+          "electricalType": "terminal",
+          "pinNumber": "9",
+          "terminalKind": "feed_through",
+          "terminalSide": "internal",
+          "optional": true
+        },
+        {
+          "id": "9R",
+          "label": "9",
+          "side": "right",
+          "offset": 0.48326,
+          "electricalType": "terminal",
+          "pinNumber": "9",
+          "terminalKind": "feed_through",
+          "terminalSide": "external",
+          "optional": true
+        },
+        {
+          "id": "10L",
+          "label": "10",
+          "side": "left",
+          "offset": 0.53619,
+          "electricalType": "terminal",
+          "pinNumber": "10",
+          "terminalKind": "feed_through",
+          "terminalSide": "internal",
+          "optional": true
+        },
+        {
+          "id": "10R",
+          "label": "10",
+          "side": "right",
+          "offset": 0.53619,
+          "electricalType": "terminal",
+          "pinNumber": "10",
+          "terminalKind": "feed_through",
+          "terminalSide": "external",
+          "optional": true
+        },
+        {
+          "id": "11L",
+          "label": "11",
+          "side": "left",
+          "offset": 0.58912,
+          "electricalType": "terminal",
+          "pinNumber": "11",
+          "terminalKind": "feed_through",
+          "terminalSide": "internal",
+          "optional": true
+        },
+        {
+          "id": "11R",
+          "label": "11",
+          "side": "right",
+          "offset": 0.58912,
+          "electricalType": "terminal",
+          "pinNumber": "11",
+          "terminalKind": "feed_through",
+          "terminalSide": "external",
+          "optional": true
+        },
+        {
+          "id": "12L",
+          "label": "12",
+          "side": "left",
+          "offset": 0.64205,
+          "electricalType": "terminal",
+          "pinNumber": "12",
+          "terminalKind": "feed_through",
+          "terminalSide": "internal",
+          "optional": true
+        },
+        {
+          "id": "12R",
+          "label": "12",
+          "side": "right",
+          "offset": 0.64205,
+          "electricalType": "terminal",
+          "pinNumber": "12",
+          "terminalKind": "feed_through",
+          "terminalSide": "external",
+          "optional": true
+        },
+        {
+          "id": "13L",
+          "label": "13",
+          "side": "left",
+          "offset": 0.69498,
+          "electricalType": "terminal",
+          "pinNumber": "13",
+          "terminalKind": "feed_through",
+          "terminalSide": "internal",
+          "optional": true
+        },
+        {
+          "id": "13R",
+          "label": "13",
+          "side": "right",
+          "offset": 0.69498,
+          "electricalType": "terminal",
+          "pinNumber": "13",
+          "terminalKind": "feed_through",
+          "terminalSide": "external",
+          "optional": true
+        },
+        {
+          "id": "14L",
+          "label": "14",
+          "side": "left",
+          "offset": 0.74792,
+          "electricalType": "terminal",
+          "pinNumber": "14",
+          "terminalKind": "feed_through",
+          "terminalSide": "internal",
+          "optional": true
+        },
+        {
+          "id": "14R",
+          "label": "14",
+          "side": "right",
+          "offset": 0.74792,
+          "electricalType": "terminal",
+          "pinNumber": "14",
+          "terminalKind": "feed_through",
+          "terminalSide": "external",
+          "optional": true
+        },
+        {
+          "id": "15L",
+          "label": "15",
+          "side": "left",
+          "offset": 0.80085,
+          "electricalType": "terminal",
+          "pinNumber": "15",
+          "terminalKind": "feed_through",
+          "terminalSide": "internal",
+          "optional": true
+        },
+        {
+          "id": "15R",
+          "label": "15",
+          "side": "right",
+          "offset": 0.80085,
+          "electricalType": "terminal",
+          "pinNumber": "15",
+          "terminalKind": "feed_through",
+          "terminalSide": "external",
+          "optional": true
+        },
+        {
+          "id": "16L",
+          "label": "16",
+          "side": "left",
+          "offset": 0.85378,
+          "electricalType": "terminal",
+          "pinNumber": "16",
+          "terminalKind": "feed_through",
+          "terminalSide": "internal",
+          "optional": true
+        },
+        {
+          "id": "16R",
+          "label": "16",
+          "side": "right",
+          "offset": 0.85378,
+          "electricalType": "terminal",
+          "pinNumber": "16",
+          "terminalKind": "feed_through",
+          "terminalSide": "external",
+          "optional": true
+        },
+        {
+          "id": "17L",
+          "label": "17",
+          "side": "left",
+          "offset": 0.90671,
+          "electricalType": "terminal",
+          "pinNumber": "17",
+          "terminalKind": "feed_through",
+          "terminalSide": "internal",
+          "optional": true
+        },
+        {
+          "id": "17R",
+          "label": "17",
+          "side": "right",
+          "offset": 0.90671,
+          "electricalType": "terminal",
+          "pinNumber": "17",
+          "terminalKind": "feed_through",
+          "terminalSide": "external",
+          "optional": true
+        },
+        {
+          "id": "18L",
+          "label": "18",
+          "side": "left",
+          "offset": 0.95965,
+          "electricalType": "terminal",
+          "pinNumber": "18",
+          "terminalKind": "feed_through",
+          "terminalSide": "internal",
+          "optional": true
+        },
+        {
+          "id": "18R",
+          "label": "18",
+          "side": "right",
+          "offset": 0.95965,
+          "electricalType": "terminal",
+          "pinNumber": "18",
+          "terminalKind": "feed_through",
+          "terminalSide": "external",
+          "optional": true
+        }
+      ],
+      "bridges": [],
+      "itemKind": "electrical",
+      "meta": {
+        "term_orientation": "vertical",
+        "term_unitCount": 18,
+        "term_inCount": 1,
+        "term_outCount": 1,
+        "term_style": "monochrome"
+      }
+    },
+    {
+      "id": "i1",
+      "tag": "I1",
+      "symbolId": "terminal_strip",
+      "name": "I1 端子排",
+      "category": "柜内通用图元",
+      "location": "柜内",
+      "spec": "用户接线端子排 45 位",
+      "x": 760,
+      "y": 120,
+      "width": 100,
+      "height": 1384,
+      "ports": [
+        {
+          "id": "1L",
+          "label": "1",
+          "side": "left",
+          "offset": 0.02818,
+          "electricalType": "terminal",
+          "pinNumber": "1",
+          "terminalKind": "feed_through",
+          "terminalSide": "internal",
+          "optional": true
+        },
+        {
+          "id": "1R",
+          "label": "1",
+          "side": "right",
+          "offset": 0.02818,
+          "electricalType": "terminal",
+          "pinNumber": "1",
+          "terminalKind": "feed_through",
+          "terminalSide": "external",
+          "optional": true
+        },
+        {
+          "id": "2L",
+          "label": "2",
+          "side": "left",
+          "offset": 0.04986,
+          "electricalType": "terminal",
+          "pinNumber": "2",
+          "terminalKind": "feed_through",
+          "terminalSide": "internal",
+          "optional": true
+        },
+        {
+          "id": "2R",
+          "label": "2",
+          "side": "right",
+          "offset": 0.04986,
+          "electricalType": "terminal",
+          "pinNumber": "2",
+          "terminalKind": "feed_through",
+          "terminalSide": "external",
+          "optional": true
+        },
+        {
+          "id": "3L",
+          "label": "3",
+          "side": "left",
+          "offset": 0.07153,
+          "electricalType": "terminal",
+          "pinNumber": "3",
+          "terminalKind": "feed_through",
+          "terminalSide": "internal",
+          "optional": true
+        },
+        {
+          "id": "3R",
+          "label": "3",
+          "side": "right",
+          "offset": 0.07153,
+          "electricalType": "terminal",
+          "pinNumber": "3",
+          "terminalKind": "feed_through",
+          "terminalSide": "external",
+          "optional": true
+        },
+        {
+          "id": "4L",
+          "label": "4",
+          "side": "left",
+          "offset": 0.09321,
+          "electricalType": "terminal",
+          "pinNumber": "4",
+          "terminalKind": "feed_through",
+          "terminalSide": "internal",
+          "optional": true
+        },
+        {
+          "id": "4R",
+          "label": "4",
+          "side": "right",
+          "offset": 0.09321,
+          "electricalType": "terminal",
+          "pinNumber": "4",
+          "terminalKind": "feed_through",
+          "terminalSide": "external",
+          "optional": true
+        },
+        {
+          "id": "5L",
+          "label": "5",
+          "side": "left",
+          "offset": 0.11488,
+          "electricalType": "terminal",
+          "pinNumber": "5",
+          "terminalKind": "feed_through",
+          "terminalSide": "internal",
+          "optional": true
+        },
+        {
+          "id": "5R",
+          "label": "5",
+          "side": "right",
+          "offset": 0.11488,
+          "electricalType": "terminal",
+          "pinNumber": "5",
+          "terminalKind": "feed_through",
+          "terminalSide": "external",
+          "optional": true
+        },
+        {
+          "id": "6L",
+          "label": "6",
+          "side": "left",
+          "offset": 0.13656,
+          "electricalType": "terminal",
+          "pinNumber": "6",
+          "terminalKind": "feed_through",
+          "terminalSide": "internal",
+          "optional": true
+        },
+        {
+          "id": "6R",
+          "label": "6",
+          "side": "right",
+          "offset": 0.13656,
+          "electricalType": "terminal",
+          "pinNumber": "6",
+          "terminalKind": "feed_through",
+          "terminalSide": "external",
+          "optional": true
+        },
+        {
+          "id": "7L",
+          "label": "7",
+          "side": "left",
+          "offset": 0.15824,
+          "electricalType": "terminal",
+          "pinNumber": "7",
+          "terminalKind": "feed_through",
+          "terminalSide": "internal",
+          "optional": true
+        },
+        {
+          "id": "7R",
+          "label": "7",
+          "side": "right",
+          "offset": 0.15824,
+          "electricalType": "terminal",
+          "pinNumber": "7",
+          "terminalKind": "feed_through",
+          "terminalSide": "external",
+          "optional": true
+        },
+        {
+          "id": "8L",
+          "label": "8",
+          "side": "left",
+          "offset": 0.17991,
+          "electricalType": "terminal",
+          "pinNumber": "8",
+          "terminalKind": "feed_through",
+          "terminalSide": "internal",
+          "optional": true
+        },
+        {
+          "id": "8R",
+          "label": "8",
+          "side": "right",
+          "offset": 0.17991,
+          "electricalType": "terminal",
+          "pinNumber": "8",
+          "terminalKind": "feed_through",
+          "terminalSide": "external",
+          "optional": true
+        },
+        {
+          "id": "9L",
+          "label": "9",
+          "side": "left",
+          "offset": 0.20159,
+          "electricalType": "terminal",
+          "pinNumber": "9",
+          "terminalKind": "feed_through",
+          "terminalSide": "internal",
+          "optional": true
+        },
+        {
+          "id": "9R",
+          "label": "9",
+          "side": "right",
+          "offset": 0.20159,
+          "electricalType": "terminal",
+          "pinNumber": "9",
+          "terminalKind": "feed_through",
+          "terminalSide": "external",
+          "optional": true
+        },
+        {
+          "id": "10L",
+          "label": "10",
+          "side": "left",
+          "offset": 0.22327,
+          "electricalType": "terminal",
+          "pinNumber": "10",
+          "terminalKind": "feed_through",
+          "terminalSide": "internal",
+          "optional": true
+        },
+        {
+          "id": "10R",
+          "label": "10",
+          "side": "right",
+          "offset": 0.22327,
+          "electricalType": "terminal",
+          "pinNumber": "10",
+          "terminalKind": "feed_through",
+          "terminalSide": "external",
+          "optional": true
+        },
+        {
+          "id": "11L",
+          "label": "11",
+          "side": "left",
+          "offset": 0.24494,
+          "electricalType": "terminal",
+          "pinNumber": "11",
+          "terminalKind": "feed_through",
+          "terminalSide": "internal",
+          "optional": true
+        },
+        {
+          "id": "11R",
+          "label": "11",
+          "side": "right",
+          "offset": 0.24494,
+          "electricalType": "terminal",
+          "pinNumber": "11",
+          "terminalKind": "feed_through",
+          "terminalSide": "external",
+          "optional": true
+        },
+        {
+          "id": "12L",
+          "label": "12",
+          "side": "left",
+          "offset": 0.26662,
+          "electricalType": "terminal",
+          "pinNumber": "12",
+          "terminalKind": "feed_through",
+          "terminalSide": "internal",
+          "optional": true
+        },
+        {
+          "id": "12R",
+          "label": "12",
+          "side": "right",
+          "offset": 0.26662,
+          "electricalType": "terminal",
+          "pinNumber": "12",
+          "terminalKind": "feed_through",
+          "terminalSide": "external",
+          "optional": true
+        },
+        {
+          "id": "13L",
+          "label": "13",
+          "side": "left",
+          "offset": 0.28829,
+          "electricalType": "terminal",
+          "pinNumber": "13",
+          "terminalKind": "feed_through",
+          "terminalSide": "internal",
+          "optional": true
+        },
+        {
+          "id": "13R",
+          "label": "13",
+          "side": "right",
+          "offset": 0.28829,
+          "electricalType": "terminal",
+          "pinNumber": "13",
+          "terminalKind": "feed_through",
+          "terminalSide": "external",
+          "optional": true
+        },
+        {
+          "id": "14L",
+          "label": "14",
+          "side": "left",
+          "offset": 0.30997,
+          "electricalType": "terminal",
+          "pinNumber": "14",
+          "terminalKind": "feed_through",
+          "terminalSide": "internal",
+          "optional": true
+        },
+        {
+          "id": "14R",
+          "label": "14",
+          "side": "right",
+          "offset": 0.30997,
+          "electricalType": "terminal",
+          "pinNumber": "14",
+          "terminalKind": "feed_through",
+          "terminalSide": "external",
+          "optional": true
+        },
+        {
+          "id": "15L",
+          "label": "15",
+          "side": "left",
+          "offset": 0.33165,
+          "electricalType": "terminal",
+          "pinNumber": "15",
+          "terminalKind": "feed_through",
+          "terminalSide": "internal",
+          "optional": true
+        },
+        {
+          "id": "15R",
+          "label": "15",
+          "side": "right",
+          "offset": 0.33165,
+          "electricalType": "terminal",
+          "pinNumber": "15",
+          "terminalKind": "feed_through",
+          "terminalSide": "external",
+          "optional": true
+        },
+        {
+          "id": "16L",
+          "label": "16",
+          "side": "left",
+          "offset": 0.35332,
+          "electricalType": "terminal",
+          "pinNumber": "16",
+          "terminalKind": "feed_through",
+          "terminalSide": "internal",
+          "optional": true
+        },
+        {
+          "id": "16R",
+          "label": "16",
+          "side": "right",
+          "offset": 0.35332,
+          "electricalType": "terminal",
+          "pinNumber": "16",
+          "terminalKind": "feed_through",
+          "terminalSide": "external",
+          "optional": true
+        },
+        {
+          "id": "17L",
+          "label": "17",
+          "side": "left",
+          "offset": 0.375,
+          "electricalType": "terminal",
+          "pinNumber": "17",
+          "terminalKind": "feed_through",
+          "terminalSide": "internal",
+          "optional": true
+        },
+        {
+          "id": "17R",
+          "label": "17",
+          "side": "right",
+          "offset": 0.375,
+          "electricalType": "terminal",
+          "pinNumber": "17",
+          "terminalKind": "feed_through",
+          "terminalSide": "external",
+          "optional": true
+        },
+        {
+          "id": "18L",
+          "label": "18",
+          "side": "left",
+          "offset": 0.39668,
+          "electricalType": "terminal",
+          "pinNumber": "18",
+          "terminalKind": "feed_through",
+          "terminalSide": "internal",
+          "optional": true
+        },
+        {
+          "id": "18R",
+          "label": "18",
+          "side": "right",
+          "offset": 0.39668,
+          "electricalType": "terminal",
+          "pinNumber": "18",
+          "terminalKind": "feed_through",
+          "terminalSide": "external",
+          "optional": true
+        },
+        {
+          "id": "19L",
+          "label": "19",
+          "side": "left",
+          "offset": 0.41835,
+          "electricalType": "terminal",
+          "pinNumber": "19",
+          "terminalKind": "feed_through",
+          "terminalSide": "internal",
+          "optional": true
+        },
+        {
+          "id": "19R",
+          "label": "19",
+          "side": "right",
+          "offset": 0.41835,
+          "electricalType": "terminal",
+          "pinNumber": "19",
+          "terminalKind": "feed_through",
+          "terminalSide": "external",
+          "optional": true
+        },
+        {
+          "id": "20L",
+          "label": "20",
+          "side": "left",
+          "offset": 0.44003,
+          "electricalType": "terminal",
+          "pinNumber": "20",
+          "terminalKind": "feed_through",
+          "terminalSide": "internal",
+          "optional": true
+        },
+        {
+          "id": "20R",
+          "label": "20",
+          "side": "right",
+          "offset": 0.44003,
+          "electricalType": "terminal",
+          "pinNumber": "20",
+          "terminalKind": "feed_through",
+          "terminalSide": "external",
+          "optional": true
+        },
+        {
+          "id": "21L",
+          "label": "21",
+          "side": "left",
+          "offset": 0.46171,
+          "electricalType": "terminal",
+          "pinNumber": "21",
+          "terminalKind": "feed_through",
+          "terminalSide": "internal",
+          "optional": true
+        },
+        {
+          "id": "21R",
+          "label": "21",
+          "side": "right",
+          "offset": 0.46171,
+          "electricalType": "terminal",
+          "pinNumber": "21",
+          "terminalKind": "feed_through",
+          "terminalSide": "external",
+          "optional": true
+        },
+        {
+          "id": "22L",
+          "label": "22",
+          "side": "left",
+          "offset": 0.48338,
+          "electricalType": "terminal",
+          "pinNumber": "22",
+          "terminalKind": "feed_through",
+          "terminalSide": "internal",
+          "optional": true
+        },
+        {
+          "id": "22R",
+          "label": "22",
+          "side": "right",
+          "offset": 0.48338,
+          "electricalType": "terminal",
+          "pinNumber": "22",
+          "terminalKind": "feed_through",
+          "terminalSide": "external",
+          "optional": true
+        },
+        {
+          "id": "23L",
+          "label": "23",
+          "side": "left",
+          "offset": 0.50506,
+          "electricalType": "terminal",
+          "pinNumber": "23",
+          "terminalKind": "feed_through",
+          "terminalSide": "internal",
+          "optional": true
+        },
+        {
+          "id": "23R",
+          "label": "23",
+          "side": "right",
+          "offset": 0.50506,
+          "electricalType": "terminal",
+          "pinNumber": "23",
+          "terminalKind": "feed_through",
+          "terminalSide": "external",
+          "optional": true
+        },
+        {
+          "id": "24L",
+          "label": "24",
+          "side": "left",
+          "offset": 0.52673,
+          "electricalType": "terminal",
+          "pinNumber": "24",
+          "terminalKind": "feed_through",
+          "terminalSide": "internal",
+          "optional": true
+        },
+        {
+          "id": "24R",
+          "label": "24",
+          "side": "right",
+          "offset": 0.52673,
+          "electricalType": "terminal",
+          "pinNumber": "24",
+          "terminalKind": "feed_through",
+          "terminalSide": "external",
+          "optional": true
+        },
+        {
+          "id": "25L",
+          "label": "25",
+          "side": "left",
+          "offset": 0.54841,
+          "electricalType": "terminal",
+          "pinNumber": "25",
+          "terminalKind": "feed_through",
+          "terminalSide": "internal",
+          "optional": true
+        },
+        {
+          "id": "25R",
+          "label": "25",
+          "side": "right",
+          "offset": 0.54841,
+          "electricalType": "terminal",
+          "pinNumber": "25",
+          "terminalKind": "feed_through",
+          "terminalSide": "external",
+          "optional": true
+        },
+        {
+          "id": "26L",
+          "label": "26",
+          "side": "left",
+          "offset": 0.57009,
+          "electricalType": "terminal",
+          "pinNumber": "26",
+          "terminalKind": "feed_through",
+          "terminalSide": "internal",
+          "optional": true
+        },
+        {
+          "id": "26R",
+          "label": "26",
+          "side": "right",
+          "offset": 0.57009,
+          "electricalType": "terminal",
+          "pinNumber": "26",
+          "terminalKind": "feed_through",
+          "terminalSide": "external",
+          "optional": true
+        },
+        {
+          "id": "27L",
+          "label": "27",
+          "side": "left",
+          "offset": 0.59176,
+          "electricalType": "terminal",
+          "pinNumber": "27",
+          "terminalKind": "feed_through",
+          "terminalSide": "internal",
+          "optional": true
+        },
+        {
+          "id": "27R",
+          "label": "27",
+          "side": "right",
+          "offset": 0.59176,
+          "electricalType": "terminal",
+          "pinNumber": "27",
+          "terminalKind": "feed_through",
+          "terminalSide": "external",
+          "optional": true
+        },
+        {
+          "id": "28L",
+          "label": "28",
+          "side": "left",
+          "offset": 0.61344,
+          "electricalType": "terminal",
+          "pinNumber": "28",
+          "terminalKind": "feed_through",
+          "terminalSide": "internal",
+          "optional": true
+        },
+        {
+          "id": "28R",
+          "label": "28",
+          "side": "right",
+          "offset": 0.61344,
+          "electricalType": "terminal",
+          "pinNumber": "28",
+          "terminalKind": "feed_through",
+          "terminalSide": "external",
+          "optional": true
+        },
+        {
+          "id": "29L",
+          "label": "29",
+          "side": "left",
+          "offset": 0.63512,
+          "electricalType": "terminal",
+          "pinNumber": "29",
+          "terminalKind": "feed_through",
+          "terminalSide": "internal",
+          "optional": true
+        },
+        {
+          "id": "29R",
+          "label": "29",
+          "side": "right",
+          "offset": 0.63512,
+          "electricalType": "terminal",
+          "pinNumber": "29",
+          "terminalKind": "feed_through",
+          "terminalSide": "external",
+          "optional": true
+        },
+        {
+          "id": "30L",
+          "label": "30",
+          "side": "left",
+          "offset": 0.65679,
+          "electricalType": "terminal",
+          "pinNumber": "30",
+          "terminalKind": "feed_through",
+          "terminalSide": "internal",
+          "optional": true
+        },
+        {
+          "id": "30R",
+          "label": "30",
+          "side": "right",
+          "offset": 0.65679,
+          "electricalType": "terminal",
+          "pinNumber": "30",
+          "terminalKind": "feed_through",
+          "terminalSide": "external",
+          "optional": true
+        },
+        {
+          "id": "31L",
+          "label": "31",
+          "side": "left",
+          "offset": 0.67847,
+          "electricalType": "terminal",
+          "pinNumber": "31",
+          "terminalKind": "feed_through",
+          "terminalSide": "internal",
+          "optional": true
+        },
+        {
+          "id": "31R",
+          "label": "31",
+          "side": "right",
+          "offset": 0.67847,
+          "electricalType": "terminal",
+          "pinNumber": "31",
+          "terminalKind": "feed_through",
+          "terminalSide": "external",
+          "optional": true
+        },
+        {
+          "id": "32L",
+          "label": "32",
+          "side": "left",
+          "offset": 0.70014,
+          "electricalType": "terminal",
+          "pinNumber": "32",
+          "terminalKind": "feed_through",
+          "terminalSide": "internal",
+          "optional": true
+        },
+        {
+          "id": "32R",
+          "label": "32",
+          "side": "right",
+          "offset": 0.70014,
+          "electricalType": "terminal",
+          "pinNumber": "32",
+          "terminalKind": "feed_through",
+          "terminalSide": "external",
+          "optional": true
+        },
+        {
+          "id": "33L",
+          "label": "33",
+          "side": "left",
+          "offset": 0.72182,
+          "electricalType": "terminal",
+          "pinNumber": "33",
+          "terminalKind": "feed_through",
+          "terminalSide": "internal",
+          "optional": true
+        },
+        {
+          "id": "33R",
+          "label": "33",
+          "side": "right",
+          "offset": 0.72182,
+          "electricalType": "terminal",
+          "pinNumber": "33",
+          "terminalKind": "feed_through",
+          "terminalSide": "external",
+          "optional": true
+        },
+        {
+          "id": "34L",
+          "label": "34",
+          "side": "left",
+          "offset": 0.7435,
+          "electricalType": "terminal",
+          "pinNumber": "34",
+          "terminalKind": "feed_through",
+          "terminalSide": "internal",
+          "optional": true
+        },
+        {
+          "id": "34R",
+          "label": "34",
+          "side": "right",
+          "offset": 0.7435,
+          "electricalType": "terminal",
+          "pinNumber": "34",
+          "terminalKind": "feed_through",
+          "terminalSide": "external",
+          "optional": true
+        },
+        {
+          "id": "35L",
+          "label": "35",
+          "side": "left",
+          "offset": 0.76517,
+          "electricalType": "terminal",
+          "pinNumber": "35",
+          "terminalKind": "feed_through",
+          "terminalSide": "internal",
+          "optional": true
+        },
+        {
+          "id": "35R",
+          "label": "35",
+          "side": "right",
+          "offset": 0.76517,
+          "electricalType": "terminal",
+          "pinNumber": "35",
+          "terminalKind": "feed_through",
+          "terminalSide": "external",
+          "optional": true
+        },
+        {
+          "id": "36L",
+          "label": "36",
+          "side": "left",
+          "offset": 0.78685,
+          "electricalType": "terminal",
+          "pinNumber": "36",
+          "terminalKind": "feed_through",
+          "terminalSide": "internal",
+          "optional": true
+        },
+        {
+          "id": "36R",
+          "label": "36",
+          "side": "right",
+          "offset": 0.78685,
+          "electricalType": "terminal",
+          "pinNumber": "36",
+          "terminalKind": "feed_through",
+          "terminalSide": "external",
+          "optional": true
+        },
+        {
+          "id": "37L",
+          "label": "37",
+          "side": "left",
+          "offset": 0.80853,
+          "electricalType": "terminal",
+          "pinNumber": "37",
+          "terminalKind": "feed_through",
+          "terminalSide": "internal",
+          "optional": true
+        },
+        {
+          "id": "37R",
+          "label": "37",
+          "side": "right",
+          "offset": 0.80853,
+          "electricalType": "terminal",
+          "pinNumber": "37",
+          "terminalKind": "feed_through",
+          "terminalSide": "external",
+          "optional": true
+        },
+        {
+          "id": "38L",
+          "label": "38",
+          "side": "left",
+          "offset": 0.8302,
+          "electricalType": "terminal",
+          "pinNumber": "38",
+          "terminalKind": "feed_through",
+          "terminalSide": "internal",
+          "optional": true
+        },
+        {
+          "id": "38R",
+          "label": "38",
+          "side": "right",
+          "offset": 0.8302,
+          "electricalType": "terminal",
+          "pinNumber": "38",
+          "terminalKind": "feed_through",
+          "terminalSide": "external",
+          "optional": true
+        },
+        {
+          "id": "39L",
+          "label": "39",
+          "side": "left",
+          "offset": 0.85188,
+          "electricalType": "terminal",
+          "pinNumber": "39",
+          "terminalKind": "feed_through",
+          "terminalSide": "internal",
+          "optional": true
+        },
+        {
+          "id": "39R",
+          "label": "39",
+          "side": "right",
+          "offset": 0.85188,
+          "electricalType": "terminal",
+          "pinNumber": "39",
+          "terminalKind": "feed_through",
+          "terminalSide": "external",
+          "optional": true
+        },
+        {
+          "id": "40L",
+          "label": "40",
+          "side": "left",
+          "offset": 0.87355,
+          "electricalType": "terminal",
+          "pinNumber": "40",
+          "terminalKind": "feed_through",
+          "terminalSide": "internal",
+          "optional": true
+        },
+        {
+          "id": "40R",
+          "label": "40",
+          "side": "right",
+          "offset": 0.87355,
+          "electricalType": "terminal",
+          "pinNumber": "40",
+          "terminalKind": "feed_through",
+          "terminalSide": "external",
+          "optional": true
+        },
+        {
+          "id": "41L",
+          "label": "41",
+          "side": "left",
+          "offset": 0.89523,
+          "electricalType": "terminal",
+          "pinNumber": "41",
+          "terminalKind": "feed_through",
+          "terminalSide": "internal",
+          "optional": true
+        },
+        {
+          "id": "41R",
+          "label": "41",
+          "side": "right",
+          "offset": 0.89523,
+          "electricalType": "terminal",
+          "pinNumber": "41",
+          "terminalKind": "feed_through",
+          "terminalSide": "external",
+          "optional": true
+        },
+        {
+          "id": "42L",
+          "label": "42",
+          "side": "left",
+          "offset": 0.91691,
+          "electricalType": "terminal",
+          "pinNumber": "42",
+          "terminalKind": "feed_through",
+          "terminalSide": "internal",
+          "optional": true
+        },
+        {
+          "id": "42R",
+          "label": "42",
+          "side": "right",
+          "offset": 0.91691,
+          "electricalType": "terminal",
+          "pinNumber": "42",
+          "terminalKind": "feed_through",
+          "terminalSide": "external",
+          "optional": true
+        },
+        {
+          "id": "43L",
+          "label": "43",
+          "side": "left",
+          "offset": 0.93858,
+          "electricalType": "terminal",
+          "pinNumber": "43",
+          "terminalKind": "feed_through",
+          "terminalSide": "internal",
+          "optional": true
+        },
+        {
+          "id": "43R",
+          "label": "43",
+          "side": "right",
+          "offset": 0.93858,
+          "electricalType": "terminal",
+          "pinNumber": "43",
+          "terminalKind": "feed_through",
+          "terminalSide": "external",
+          "optional": true
+        },
+        {
+          "id": "44L",
+          "label": "44",
+          "side": "left",
+          "offset": 0.96026,
+          "electricalType": "terminal",
+          "pinNumber": "44",
+          "terminalKind": "feed_through",
+          "terminalSide": "internal",
+          "optional": true
+        },
+        {
+          "id": "44R",
+          "label": "44",
+          "side": "right",
+          "offset": 0.96026,
+          "electricalType": "terminal",
+          "pinNumber": "44",
+          "terminalKind": "feed_through",
+          "terminalSide": "external",
+          "optional": true
+        },
+        {
+          "id": "45L",
+          "label": "45",
+          "side": "left",
+          "offset": 0.98194,
+          "electricalType": "terminal",
+          "pinNumber": "45",
+          "terminalKind": "feed_through",
+          "terminalSide": "internal",
+          "optional": true
+        },
+        {
+          "id": "45R",
+          "label": "45",
+          "side": "right",
+          "offset": 0.98194,
+          "electricalType": "terminal",
+          "pinNumber": "45",
+          "terminalKind": "feed_through",
+          "terminalSide": "external",
+          "optional": true
+        }
+      ],
+      "bridges": [],
+      "itemKind": "electrical",
+      "meta": {
+        "term_orientation": "vertical",
+        "term_unitCount": 45,
+        "term_inCount": 1,
+        "term_outCount": 1,
+        "term_style": "monochrome"
+      }
+    },
+    {
+      "id": "jp4",
+      "tag": "JP4",
+      "symbolId": "terminal_strip",
+      "name": "JP4 端子排",
+      "category": "柜内通用图元",
+      "location": "柜内",
+      "spec": "PT 测量与传感端子排 18 位",
+      "x": 260,
+      "y": 840,
+      "width": 90,
+      "height": 720,
+      "ports": [
+        {
+          "id": "1L",
+          "label": "1",
+          "side": "left",
+          "offset": 0.0598,
+          "electricalType": "terminal",
+          "pinNumber": "1",
+          "terminalKind": "feed_through",
+          "terminalSide": "internal",
+          "optional": true
+        },
+        {
+          "id": "1R",
+          "label": "1",
+          "side": "right",
+          "offset": 0.0598,
+          "electricalType": "terminal",
+          "pinNumber": "1",
+          "terminalKind": "feed_through",
+          "terminalSide": "external",
+          "optional": true
+        },
+        {
+          "id": "2L",
+          "label": "2",
+          "side": "left",
+          "offset": 0.11273,
+          "electricalType": "terminal",
+          "pinNumber": "2",
+          "terminalKind": "feed_through",
+          "terminalSide": "internal",
+          "optional": true
+        },
+        {
+          "id": "2R",
+          "label": "2",
+          "side": "right",
+          "offset": 0.11273,
+          "electricalType": "terminal",
+          "pinNumber": "2",
+          "terminalKind": "feed_through",
+          "terminalSide": "external",
+          "optional": true
+        },
+        {
+          "id": "3L",
+          "label": "3",
+          "side": "left",
+          "offset": 0.16566,
+          "electricalType": "terminal",
+          "pinNumber": "3",
+          "terminalKind": "feed_through",
+          "terminalSide": "internal",
+          "optional": true
+        },
+        {
+          "id": "3R",
+          "label": "3",
+          "side": "right",
+          "offset": 0.16566,
+          "electricalType": "terminal",
+          "pinNumber": "3",
+          "terminalKind": "feed_through",
+          "terminalSide": "external",
+          "optional": true
+        },
+        {
+          "id": "4L",
+          "label": "4",
+          "side": "left",
+          "offset": 0.2186,
+          "electricalType": "terminal",
+          "pinNumber": "4",
+          "terminalKind": "feed_through",
+          "terminalSide": "internal",
+          "optional": true
+        },
+        {
+          "id": "4R",
+          "label": "4",
+          "side": "right",
+          "offset": 0.2186,
+          "electricalType": "terminal",
+          "pinNumber": "4",
+          "terminalKind": "feed_through",
+          "terminalSide": "external",
+          "optional": true
+        },
+        {
+          "id": "5L",
+          "label": "5",
+          "side": "left",
+          "offset": 0.27153,
+          "electricalType": "terminal",
+          "pinNumber": "5",
+          "terminalKind": "feed_through",
+          "terminalSide": "internal",
+          "optional": true
+        },
+        {
+          "id": "5R",
+          "label": "5",
+          "side": "right",
+          "offset": 0.27153,
+          "electricalType": "terminal",
+          "pinNumber": "5",
+          "terminalKind": "feed_through",
+          "terminalSide": "external",
+          "optional": true
+        },
+        {
+          "id": "6L",
+          "label": "6",
+          "side": "left",
+          "offset": 0.32446,
+          "electricalType": "terminal",
+          "pinNumber": "6",
+          "terminalKind": "feed_through",
+          "terminalSide": "internal",
+          "optional": true
+        },
+        {
+          "id": "6R",
+          "label": "6",
+          "side": "right",
+          "offset": 0.32446,
+          "electricalType": "terminal",
+          "pinNumber": "6",
+          "terminalKind": "feed_through",
+          "terminalSide": "external",
+          "optional": true
+        },
+        {
+          "id": "7L",
+          "label": "7",
+          "side": "left",
+          "offset": 0.37739,
+          "electricalType": "terminal",
+          "pinNumber": "7",
+          "terminalKind": "feed_through",
+          "terminalSide": "internal",
+          "optional": true
+        },
+        {
+          "id": "7R",
+          "label": "7",
+          "side": "right",
+          "offset": 0.37739,
+          "electricalType": "terminal",
+          "pinNumber": "7",
+          "terminalKind": "feed_through",
+          "terminalSide": "external",
+          "optional": true
+        },
+        {
+          "id": "8L",
+          "label": "8",
+          "side": "left",
+          "offset": 0.43032,
+          "electricalType": "terminal",
+          "pinNumber": "8",
+          "terminalKind": "feed_through",
+          "terminalSide": "internal",
+          "optional": true
+        },
+        {
+          "id": "8R",
+          "label": "8",
+          "side": "right",
+          "offset": 0.43032,
+          "electricalType": "terminal",
+          "pinNumber": "8",
+          "terminalKind": "feed_through",
+          "terminalSide": "external",
+          "optional": true
+        },
+        {
+          "id": "9L",
+          "label": "9",
+          "side": "left",
+          "offset": 0.48326,
+          "electricalType": "terminal",
+          "pinNumber": "9",
+          "terminalKind": "feed_through",
+          "terminalSide": "internal",
+          "optional": true
+        },
+        {
+          "id": "9R",
+          "label": "9",
+          "side": "right",
+          "offset": 0.48326,
+          "electricalType": "terminal",
+          "pinNumber": "9",
+          "terminalKind": "feed_through",
+          "terminalSide": "external",
+          "optional": true
+        },
+        {
+          "id": "10L",
+          "label": "10",
+          "side": "left",
+          "offset": 0.53619,
+          "electricalType": "terminal",
+          "pinNumber": "10",
+          "terminalKind": "feed_through",
+          "terminalSide": "internal",
+          "optional": true
+        },
+        {
+          "id": "10R",
+          "label": "10",
+          "side": "right",
+          "offset": 0.53619,
+          "electricalType": "terminal",
+          "pinNumber": "10",
+          "terminalKind": "feed_through",
+          "terminalSide": "external",
+          "optional": true
+        },
+        {
+          "id": "11L",
+          "label": "11",
+          "side": "left",
+          "offset": 0.58912,
+          "electricalType": "terminal",
+          "pinNumber": "11",
+          "terminalKind": "feed_through",
+          "terminalSide": "internal",
+          "optional": true
+        },
+        {
+          "id": "11R",
+          "label": "11",
+          "side": "right",
+          "offset": 0.58912,
+          "electricalType": "terminal",
+          "pinNumber": "11",
+          "terminalKind": "feed_through",
+          "terminalSide": "external",
+          "optional": true
+        },
+        {
+          "id": "12L",
+          "label": "12",
+          "side": "left",
+          "offset": 0.64205,
+          "electricalType": "terminal",
+          "pinNumber": "12",
+          "terminalKind": "feed_through",
+          "terminalSide": "internal",
+          "optional": true
+        },
+        {
+          "id": "12R",
+          "label": "12",
+          "side": "right",
+          "offset": 0.64205,
+          "electricalType": "terminal",
+          "pinNumber": "12",
+          "terminalKind": "feed_through",
+          "terminalSide": "external",
+          "optional": true
+        },
+        {
+          "id": "13L",
+          "label": "13",
+          "side": "left",
+          "offset": 0.69498,
+          "electricalType": "terminal",
+          "pinNumber": "13",
+          "terminalKind": "feed_through",
+          "terminalSide": "internal",
+          "optional": true
+        },
+        {
+          "id": "13R",
+          "label": "13",
+          "side": "right",
+          "offset": 0.69498,
+          "electricalType": "terminal",
+          "pinNumber": "13",
+          "terminalKind": "feed_through",
+          "terminalSide": "external",
+          "optional": true
+        },
+        {
+          "id": "14L",
+          "label": "14",
+          "side": "left",
+          "offset": 0.74792,
+          "electricalType": "terminal",
+          "pinNumber": "14",
+          "terminalKind": "feed_through",
+          "terminalSide": "internal",
+          "optional": true
+        },
+        {
+          "id": "14R",
+          "label": "14",
+          "side": "right",
+          "offset": 0.74792,
+          "electricalType": "terminal",
+          "pinNumber": "14",
+          "terminalKind": "feed_through",
+          "terminalSide": "external",
+          "optional": true
+        },
+        {
+          "id": "15L",
+          "label": "15",
+          "side": "left",
+          "offset": 0.80085,
+          "electricalType": "terminal",
+          "pinNumber": "15",
+          "terminalKind": "feed_through",
+          "terminalSide": "internal",
+          "optional": true
+        },
+        {
+          "id": "15R",
+          "label": "15",
+          "side": "right",
+          "offset": 0.80085,
+          "electricalType": "terminal",
+          "pinNumber": "15",
+          "terminalKind": "feed_through",
+          "terminalSide": "external",
+          "optional": true
+        },
+        {
+          "id": "16L",
+          "label": "16",
+          "side": "left",
+          "offset": 0.85378,
+          "electricalType": "terminal",
+          "pinNumber": "16",
+          "terminalKind": "feed_through",
+          "terminalSide": "internal",
+          "optional": true
+        },
+        {
+          "id": "16R",
+          "label": "16",
+          "side": "right",
+          "offset": 0.85378,
+          "electricalType": "terminal",
+          "pinNumber": "16",
+          "terminalKind": "feed_through",
+          "terminalSide": "external",
+          "optional": true
+        },
+        {
+          "id": "17L",
+          "label": "17",
+          "side": "left",
+          "offset": 0.90671,
+          "electricalType": "terminal",
+          "pinNumber": "17",
+          "terminalKind": "feed_through",
+          "terminalSide": "internal",
+          "optional": true
+        },
+        {
+          "id": "17R",
+          "label": "17",
+          "side": "right",
+          "offset": 0.90671,
+          "electricalType": "terminal",
+          "pinNumber": "17",
+          "terminalKind": "feed_through",
+          "terminalSide": "external",
+          "optional": true
+        },
+        {
+          "id": "18L",
+          "label": "18",
+          "side": "left",
+          "offset": 0.95965,
+          "electricalType": "terminal",
+          "pinNumber": "18",
+          "terminalKind": "feed_through",
+          "terminalSide": "internal",
+          "optional": true
+        },
+        {
+          "id": "18R",
+          "label": "18",
+          "side": "right",
+          "offset": 0.95965,
+          "electricalType": "terminal",
+          "pinNumber": "18",
+          "terminalKind": "feed_through",
+          "terminalSide": "external",
+          "optional": true
+        }
+      ],
+      "bridges": [],
+      "itemKind": "electrical",
+      "meta": {
+        "term_orientation": "vertical",
+        "term_unitCount": 18,
+        "term_inCount": 1,
+        "term_outCount": 1,
+        "term_style": "monochrome"
+      }
+    },
+    {
+      "id": "jp7",
+      "tag": "JP7",
+      "symbolId": "terminal_strip",
+      "name": "JP7 端子排",
+      "category": "柜内通用图元",
+      "location": "柜内",
+      "spec": "25 芯传感电缆端子排 9 位",
+      "x": 500,
+      "y": 840,
+      "width": 90,
+      "height": 340,
+      "ports": [
+        {
+          "id": "1L",
+          "label": "1",
+          "side": "left",
+          "offset": 0.12059,
+          "electricalType": "terminal",
+          "pinNumber": "1",
+          "terminalKind": "feed_through",
+          "terminalSide": "internal",
+          "optional": true
+        },
+        {
+          "id": "1R",
+          "label": "1",
+          "side": "right",
+          "offset": 0.12059,
+          "electricalType": "terminal",
+          "pinNumber": "1",
+          "terminalKind": "feed_through",
+          "terminalSide": "external",
+          "optional": true
+        },
+        {
+          "id": "2L",
+          "label": "2",
+          "side": "left",
+          "offset": 0.22059,
+          "electricalType": "terminal",
+          "pinNumber": "2",
+          "terminalKind": "feed_through",
+          "terminalSide": "internal",
+          "optional": true
+        },
+        {
+          "id": "2R",
+          "label": "2",
+          "side": "right",
+          "offset": 0.22059,
+          "electricalType": "terminal",
+          "pinNumber": "2",
+          "terminalKind": "feed_through",
+          "terminalSide": "external",
+          "optional": true
+        },
+        {
+          "id": "3L",
+          "label": "3",
+          "side": "left",
+          "offset": 0.32059,
+          "electricalType": "terminal",
+          "pinNumber": "3",
+          "terminalKind": "feed_through",
+          "terminalSide": "internal",
+          "optional": true
+        },
+        {
+          "id": "3R",
+          "label": "3",
+          "side": "right",
+          "offset": 0.32059,
+          "electricalType": "terminal",
+          "pinNumber": "3",
+          "terminalKind": "feed_through",
+          "terminalSide": "external",
+          "optional": true
+        },
+        {
+          "id": "4L",
+          "label": "4",
+          "side": "left",
+          "offset": 0.42059,
+          "electricalType": "terminal",
+          "pinNumber": "4",
+          "terminalKind": "feed_through",
+          "terminalSide": "internal",
+          "optional": true
+        },
+        {
+          "id": "4R",
+          "label": "4",
+          "side": "right",
+          "offset": 0.42059,
+          "electricalType": "terminal",
+          "pinNumber": "4",
+          "terminalKind": "feed_through",
+          "terminalSide": "external",
+          "optional": true
+        },
+        {
+          "id": "5L",
+          "label": "5",
+          "side": "left",
+          "offset": 0.52059,
+          "electricalType": "terminal",
+          "pinNumber": "5",
+          "terminalKind": "feed_through",
+          "terminalSide": "internal",
+          "optional": true
+        },
+        {
+          "id": "5R",
+          "label": "5",
+          "side": "right",
+          "offset": 0.52059,
+          "electricalType": "terminal",
+          "pinNumber": "5",
+          "terminalKind": "feed_through",
+          "terminalSide": "external",
+          "optional": true
+        },
+        {
+          "id": "6L",
+          "label": "6",
+          "side": "left",
+          "offset": 0.62059,
+          "electricalType": "terminal",
+          "pinNumber": "6",
+          "terminalKind": "feed_through",
+          "terminalSide": "internal",
+          "optional": true
+        },
+        {
+          "id": "6R",
+          "label": "6",
+          "side": "right",
+          "offset": 0.62059,
+          "electricalType": "terminal",
+          "pinNumber": "6",
+          "terminalKind": "feed_through",
+          "terminalSide": "external",
+          "optional": true
+        },
+        {
+          "id": "7L",
+          "label": "7",
+          "side": "left",
+          "offset": 0.72059,
+          "electricalType": "terminal",
+          "pinNumber": "7",
+          "terminalKind": "feed_through",
+          "terminalSide": "internal",
+          "optional": true
+        },
+        {
+          "id": "7R",
+          "label": "7",
+          "side": "right",
+          "offset": 0.72059,
+          "electricalType": "terminal",
+          "pinNumber": "7",
+          "terminalKind": "feed_through",
+          "terminalSide": "external",
+          "optional": true
+        },
+        {
+          "id": "8L",
+          "label": "8",
+          "side": "left",
+          "offset": 0.82059,
+          "electricalType": "terminal",
+          "pinNumber": "8",
+          "terminalKind": "feed_through",
+          "terminalSide": "internal",
+          "optional": true
+        },
+        {
+          "id": "8R",
+          "label": "8",
+          "side": "right",
+          "offset": 0.82059,
+          "electricalType": "terminal",
+          "pinNumber": "8",
+          "terminalKind": "feed_through",
+          "terminalSide": "external",
+          "optional": true
+        },
+        {
+          "id": "9L",
+          "label": "9",
+          "side": "left",
+          "offset": 0.92059,
+          "electricalType": "terminal",
+          "pinNumber": "9",
+          "terminalKind": "feed_through",
+          "terminalSide": "internal",
+          "optional": true
+        },
+        {
+          "id": "9R",
+          "label": "9",
+          "side": "right",
+          "offset": 0.92059,
+          "electricalType": "terminal",
+          "pinNumber": "9",
+          "terminalKind": "feed_through",
+          "terminalSide": "external",
+          "optional": true
+        }
+      ],
+      "bridges": [],
+      "itemKind": "electrical",
+      "meta": {
+        "term_orientation": "vertical",
+        "term_unitCount": 9,
+        "term_inCount": 1,
+        "term_outCount": 1,
+        "term_style": "monochrome"
+      }
+    },
+    {
+      "id": "jp8",
+      "tag": "JP8",
+      "symbolId": "terminal_strip",
+      "name": "JP8 端子排",
+      "category": "柜内通用图元",
+      "location": "柜内",
+      "spec": "行程开关端子排 9 位",
+      "x": 500,
+      "y": 1200,
+      "width": 90,
+      "height": 340,
+      "ports": [
+        {
+          "id": "1L",
+          "label": "1",
+          "side": "left",
+          "offset": 0.12059,
+          "electricalType": "terminal",
+          "pinNumber": "1",
+          "terminalKind": "feed_through",
+          "terminalSide": "internal",
+          "optional": true
+        },
+        {
+          "id": "1R",
+          "label": "1",
+          "side": "right",
+          "offset": 0.12059,
+          "electricalType": "terminal",
+          "pinNumber": "1",
+          "terminalKind": "feed_through",
+          "terminalSide": "external",
+          "optional": true
+        },
+        {
+          "id": "2L",
+          "label": "2",
+          "side": "left",
+          "offset": 0.22059,
+          "electricalType": "terminal",
+          "pinNumber": "2",
+          "terminalKind": "feed_through",
+          "terminalSide": "internal",
+          "optional": true
+        },
+        {
+          "id": "2R",
+          "label": "2",
+          "side": "right",
+          "offset": 0.22059,
+          "electricalType": "terminal",
+          "pinNumber": "2",
+          "terminalKind": "feed_through",
+          "terminalSide": "external",
+          "optional": true
+        },
+        {
+          "id": "3L",
+          "label": "3",
+          "side": "left",
+          "offset": 0.32059,
+          "electricalType": "terminal",
+          "pinNumber": "3",
+          "terminalKind": "feed_through",
+          "terminalSide": "internal",
+          "optional": true
+        },
+        {
+          "id": "3R",
+          "label": "3",
+          "side": "right",
+          "offset": 0.32059,
+          "electricalType": "terminal",
+          "pinNumber": "3",
+          "terminalKind": "feed_through",
+          "terminalSide": "external",
+          "optional": true
+        },
+        {
+          "id": "4L",
+          "label": "4",
+          "side": "left",
+          "offset": 0.42059,
+          "electricalType": "terminal",
+          "pinNumber": "4",
+          "terminalKind": "feed_through",
+          "terminalSide": "internal",
+          "optional": true
+        },
+        {
+          "id": "4R",
+          "label": "4",
+          "side": "right",
+          "offset": 0.42059,
+          "electricalType": "terminal",
+          "pinNumber": "4",
+          "terminalKind": "feed_through",
+          "terminalSide": "external",
+          "optional": true
+        },
+        {
+          "id": "5L",
+          "label": "5",
+          "side": "left",
+          "offset": 0.52059,
+          "electricalType": "terminal",
+          "pinNumber": "5",
+          "terminalKind": "feed_through",
+          "terminalSide": "internal",
+          "optional": true
+        },
+        {
+          "id": "5R",
+          "label": "5",
+          "side": "right",
+          "offset": 0.52059,
+          "electricalType": "terminal",
+          "pinNumber": "5",
+          "terminalKind": "feed_through",
+          "terminalSide": "external",
+          "optional": true
+        },
+        {
+          "id": "6L",
+          "label": "6",
+          "side": "left",
+          "offset": 0.62059,
+          "electricalType": "terminal",
+          "pinNumber": "6",
+          "terminalKind": "feed_through",
+          "terminalSide": "internal",
+          "optional": true
+        },
+        {
+          "id": "6R",
+          "label": "6",
+          "side": "right",
+          "offset": 0.62059,
+          "electricalType": "terminal",
+          "pinNumber": "6",
+          "terminalKind": "feed_through",
+          "terminalSide": "external",
+          "optional": true
+        },
+        {
+          "id": "7L",
+          "label": "7",
+          "side": "left",
+          "offset": 0.72059,
+          "electricalType": "terminal",
+          "pinNumber": "7",
+          "terminalKind": "feed_through",
+          "terminalSide": "internal",
+          "optional": true
+        },
+        {
+          "id": "7R",
+          "label": "7",
+          "side": "right",
+          "offset": 0.72059,
+          "electricalType": "terminal",
+          "pinNumber": "7",
+          "terminalKind": "feed_through",
+          "terminalSide": "external",
+          "optional": true
+        },
+        {
+          "id": "8L",
+          "label": "8",
+          "side": "left",
+          "offset": 0.82059,
+          "electricalType": "terminal",
+          "pinNumber": "8",
+          "terminalKind": "feed_through",
+          "terminalSide": "internal",
+          "optional": true
+        },
+        {
+          "id": "8R",
+          "label": "8",
+          "side": "right",
+          "offset": 0.82059,
+          "electricalType": "terminal",
+          "pinNumber": "8",
+          "terminalKind": "feed_through",
+          "terminalSide": "external",
+          "optional": true
+        },
+        {
+          "id": "9L",
+          "label": "9",
+          "side": "left",
+          "offset": 0.92059,
+          "electricalType": "terminal",
+          "pinNumber": "9",
+          "terminalKind": "feed_through",
+          "terminalSide": "internal",
+          "optional": true
+        },
+        {
+          "id": "9R",
+          "label": "9",
+          "side": "right",
+          "offset": 0.92059,
+          "electricalType": "terminal",
+          "pinNumber": "9",
+          "terminalKind": "feed_through",
+          "terminalSide": "external",
+          "optional": true
+        }
+      ],
+      "bridges": [],
+      "itemKind": "electrical",
+      "meta": {
+        "term_orientation": "vertical",
+        "term_unitCount": 9,
+        "term_inCount": 1,
+        "term_outCount": 1,
+        "term_style": "monochrome"
+      }
+    },
+    {
+      "id": "i2",
+      "tag": "I2",
+      "symbolId": "terminal_strip",
+      "name": "I2 端子排",
+      "category": "柜内通用图元",
+      "location": "柜内",
+      "spec": "4 位预留端子",
+      "x": 1500,
+      "y": 1040,
+      "width": 260,
+      "height": 90,
+      "ports": [
+        {
+          "id": "1L",
+          "label": "1",
+          "side": "top",
+          "offset": 0.21442,
+          "electricalType": "terminal",
+          "pinNumber": "1",
+          "terminalKind": "feed_through",
+          "terminalSide": "internal",
+          "optional": true
+        },
+        {
+          "id": "1R",
+          "label": "1",
+          "side": "bottom",
+          "offset": 0.21442,
+          "electricalType": "terminal",
+          "pinNumber": "1",
+          "terminalKind": "feed_through",
+          "terminalSide": "external",
+          "optional": true
+        },
+        {
+          "id": "2L",
+          "label": "2",
+          "side": "top",
+          "offset": 0.42788,
+          "electricalType": "terminal",
+          "pinNumber": "2",
+          "terminalKind": "feed_through",
+          "terminalSide": "internal",
+          "optional": true
+        },
+        {
+          "id": "2R",
+          "label": "2",
+          "side": "bottom",
+          "offset": 0.42788,
+          "electricalType": "terminal",
+          "pinNumber": "2",
+          "terminalKind": "feed_through",
+          "terminalSide": "external",
+          "optional": true
+        },
+        {
+          "id": "3L",
+          "label": "3",
+          "side": "top",
+          "offset": 0.64135,
+          "electricalType": "terminal",
+          "pinNumber": "3",
+          "terminalKind": "feed_through",
+          "terminalSide": "internal",
+          "optional": true
+        },
+        {
+          "id": "3R",
+          "label": "3",
+          "side": "bottom",
+          "offset": 0.64135,
+          "electricalType": "terminal",
+          "pinNumber": "3",
+          "terminalKind": "feed_through",
+          "terminalSide": "external",
+          "optional": true
+        },
+        {
+          "id": "4L",
+          "label": "4",
+          "side": "top",
+          "offset": 0.85481,
+          "electricalType": "terminal",
+          "pinNumber": "4",
+          "terminalKind": "feed_through",
+          "terminalSide": "internal",
+          "optional": true
+        },
+        {
+          "id": "4R",
+          "label": "4",
+          "side": "bottom",
+          "offset": 0.85481,
+          "electricalType": "terminal",
+          "pinNumber": "4",
+          "terminalKind": "feed_through",
+          "terminalSide": "external",
+          "optional": true
+        }
+      ],
+      "bridges": [
+        {
+          "fromPortId": "1L",
+          "toPortId": "2L",
+          "label": "短接",
+          "kind": "jumper"
+        },
+        {
+          "fromPortId": "3L",
+          "toPortId": "4L",
+          "label": "短接",
+          "kind": "jumper"
+        }
+      ],
+      "itemKind": "electrical",
+      "meta": {
+        "term_orientation": "horizontal",
+        "term_unitCount": 4,
+        "term_inCount": 1,
+        "term_outCount": 1,
+        "term_style": "monochrome"
+      }
+    },
+    {
+      "id": "sw-power",
+      "tag": "电源开关",
+      "symbolId": "tw_power_switch",
+      "name": "PT 电源开关",
+      "category": "端子接线图",
+      "location": "柜内",
+      "spec": "AC220V 10A",
+      "x": 50,
+      "y": 152.11079999999998,
+      "width": 170,
+      "height": 60,
+      "ports": [
+        {
+          "id": "1",
+          "label": "1",
+          "side": "right",
+          "offset": 0.18242,
+          "electricalType": "ac_phase"
+        },
+        {
+          "id": "2",
+          "label": "2",
+          "side": "right",
+          "offset": 0.81758,
+          "electricalType": "ac_phase"
+        }
+      ],
+      "itemKind": "electrical"
+    },
+    {
+      "id": "fu-fan",
+      "tag": "风机 10A",
+      "symbolId": "fuse_fu",
+      "name": "风机 10A 熔断器",
+      "category": "端子接线图",
+      "location": "柜内",
+      "spec": "RT18-32 10A",
+      "x": 50,
+      "y": 228.3336,
+      "width": 170,
+      "height": 60,
+      "ports": [
+        {
+          "id": "1",
+          "label": "1",
+          "side": "right",
+          "offset": 0.18236,
+          "electricalType": "generic"
+        },
+        {
+          "id": "2",
+          "label": "2",
+          "side": "right",
+          "offset": 0.81764,
+          "electricalType": "generic"
+        }
+      ],
+      "itemKind": "electrical"
+    },
+    {
+      "id": "xf-fan-remote",
+      "tag": "风机远传 Ob",
+      "symbolId": "tw_fan_remote",
+      "name": "风机运行远传触点",
+      "category": "端子接线图",
+      "location": "柜内",
+      "spec": "干接点",
+      "x": 50,
+      "y": 304.55640000000005,
+      "width": 170,
+      "height": 60,
+      "ports": [
+        {
+          "id": "1",
+          "label": "1",
+          "side": "right",
+          "offset": 0.18242,
+          "electricalType": "contact_no"
+        },
+        {
+          "id": "2",
+          "label": "2",
+          "side": "right",
+          "offset": 0.81758,
+          "electricalType": "contact_no"
+        }
+      ],
+      "itemKind": "electrical"
+    },
+    {
+      "id": "k-alarm-1",
+      "tag": "报警 AL1",
+      "symbolId": "tw_relay_contact",
+      "name": "超温报警继电器一",
+      "category": "端子接线图",
+      "location": "柜内",
+      "spec": "干接点",
+      "x": 50,
+      "y": 380.7756,
+      "width": 170,
+      "height": 60,
+      "ports": [
+        {
+          "id": "1",
+          "label": "1",
+          "side": "right",
+          "offset": 0.18242,
+          "electricalType": "contact_no"
+        },
+        {
+          "id": "2",
+          "label": "2",
+          "side": "right",
+          "offset": 0.81758,
+          "electricalType": "contact_no"
+        }
+      ],
+      "itemKind": "electrical"
+    },
+    {
+      "id": "k-alarm-2",
+      "tag": "报警 AL2",
+      "symbolId": "tw_relay_contact",
+      "name": "超温报警继电器二",
+      "category": "端子接线图",
+      "location": "柜内",
+      "spec": "干接点",
+      "x": 50,
+      "y": 457.00200000000007,
+      "width": 170,
+      "height": 60,
+      "ports": [
+        {
+          "id": "1",
+          "label": "1",
+          "side": "right",
+          "offset": 0.18242,
+          "electricalType": "contact_no"
+        },
+        {
+          "id": "2",
+          "label": "2",
+          "side": "right",
+          "offset": 0.81758,
+          "electricalType": "contact_no"
+        }
+      ],
+      "itemKind": "electrical"
+    },
+    {
+      "id": "k-fault",
+      "tag": "故障 Er",
+      "symbolId": "tw_relay_contact",
+      "name": "故障继电器触点",
+      "category": "端子接线图",
+      "location": "柜内",
+      "spec": "干接点",
+      "x": 50,
+      "y": 533.2212000000001,
+      "width": 170,
+      "height": 60,
+      "ports": [
+        {
+          "id": "1",
+          "label": "1",
+          "side": "right",
+          "offset": 0.18242,
+          "electricalType": "contact_no"
+        },
+        {
+          "id": "2",
+          "label": "2",
+          "side": "right",
+          "offset": 0.81758,
+          "electricalType": "contact_no"
+        }
+      ],
+      "itemKind": "electrical"
+    },
+    {
+      "id": "k-trip-1",
+      "tag": "跳闸 AH1",
+      "symbolId": "tw_overtemp_switch",
+      "name": "超温跳闸触点一",
+      "category": "端子接线图",
+      "location": "柜内",
+      "spec": "常闭触点",
+      "x": 50,
+      "y": 609.444,
+      "width": 170,
+      "height": 60,
+      "ports": [
+        {
+          "id": "1",
+          "label": "1",
+          "side": "right",
+          "offset": 0.18236,
+          "electricalType": "contact_nc"
+        },
+        {
+          "id": "2",
+          "label": "2",
+          "side": "right",
+          "offset": 0.81764,
+          "electricalType": "contact_nc"
+        }
+      ],
+      "itemKind": "electrical"
+    },
+    {
+      "id": "k-trip-2",
+      "tag": "跳闸 AH2",
+      "symbolId": "tw_overtemp_switch",
+      "name": "超温跳闸触点二",
+      "category": "端子接线图",
+      "location": "柜内",
+      "spec": "常闭触点",
+      "x": 50,
+      "y": 685.6668,
+      "width": 170,
+      "height": 60,
+      "ports": [
+        {
+          "id": "1",
+          "label": "1",
+          "side": "right",
+          "offset": 0.18242,
+          "electricalType": "contact_nc"
+        },
+        {
+          "id": "2",
+          "label": "2",
+          "side": "right",
+          "offset": 0.81758,
+          "electricalType": "contact_nc"
+        }
+      ],
+      "itemKind": "electrical"
+    },
+    {
+      "id": "ha-buzzer",
+      "tag": "+5V 内部蜂鸣器",
+      "symbolId": "tw_buzzer",
+      "name": "内部蜂鸣器",
+      "category": "端子接线图",
+      "location": "柜内",
+      "spec": "DC5V",
+      "x": 50,
+      "y": 761.8896,
+      "width": 170,
+      "height": 60,
+      "ports": [
+        {
+          "id": "1",
+          "label": "1",
+          "side": "right",
+          "offset": 0.18236,
+          "electricalType": "power_pos",
+          "voltage": "DC5V"
+        },
+        {
+          "id": "2",
+          "label": "2",
+          "side": "right",
+          "offset": 0.81764,
+          "electricalType": "power_pos",
+          "voltage": "DC5V"
+        }
+      ],
+      "itemKind": "electrical"
+    },
+    {
+      "id": "pt-output",
+      "tag": "PT 测量输出",
+      "symbolId": "functional_module",
+      "name": "PT 测量与输出端子",
+      "category": "端子接线图",
+      "location": "柜内",
+      "spec": "PT 温控器测量与输出",
+      "x": 40,
+      "y": 868.056,
+      "width": 180,
+      "height": 449.22,
+      "ports": [
+        {
+          "id": "1",
+          "label": "1",
+          "side": "right",
+          "offset": 0.03339,
+          "electricalType": "signal_io",
+          "optional": true
+        },
+        {
+          "id": "2",
+          "label": "2",
+          "side": "right",
+          "offset": 0.11823,
+          "electricalType": "signal_io",
+          "optional": true
+        },
+        {
+          "id": "3",
+          "label": "3",
+          "side": "right",
+          "offset": 0.20306,
+          "electricalType": "signal_io",
+          "optional": true
+        },
+        {
+          "id": "4",
+          "label": "4",
+          "side": "right",
+          "offset": 0.28791,
+          "electricalType": "signal_io",
+          "optional": true
+        },
+        {
+          "id": "5",
+          "label": "5",
+          "side": "right",
+          "offset": 0.37275,
+          "electricalType": "generic",
+          "optional": true
+        },
+        {
+          "id": "6",
+          "label": "6",
+          "side": "right",
+          "offset": 0.45758,
+          "electricalType": "generic",
+          "optional": true
+        },
+        {
+          "id": "7",
+          "label": "7",
+          "side": "right",
+          "offset": 0.54242,
+          "electricalType": "generic",
+          "optional": true
+        },
+        {
+          "id": "8",
+          "label": "8",
+          "side": "right",
+          "offset": 0.62725,
+          "electricalType": "generic",
+          "optional": true
+        },
+        {
+          "id": "9",
+          "label": "9",
+          "side": "right",
+          "offset": 0.7121,
+          "electricalType": "generic",
+          "optional": true
+        },
+        {
+          "id": "10",
+          "label": "10",
+          "side": "right",
+          "offset": 0.79694,
+          "electricalType": "generic",
+          "optional": true
+        },
+        {
+          "id": "11",
+          "label": "11",
+          "side": "right",
+          "offset": 0.88177,
+          "electricalType": "generic",
+          "optional": true
+        },
+        {
+          "id": "12",
+          "label": "12",
+          "side": "right",
+          "offset": 0.96661,
+          "electricalType": "generic",
+          "optional": true
+        }
+      ],
+      "itemKind": "electrical"
+    },
+    {
+      "id": "ac-inlet",
+      "tag": "220VAC",
+      "symbolId": "tw_ac_inlet",
+      "name": "220VAC 电源入口",
+      "category": "端子接线图",
+      "location": "柜外",
+      "spec": "AC220V 50Hz",
+      "x": 980,
+      "y": 144.00112000000001,
+      "width": 280,
+      "height": 120.00152,
+      "ports": [
+        {
+          "id": "N",
+          "label": "N",
+          "side": "left",
+          "offset": 0.125,
+          "electricalType": "ac_neutral",
+          "voltage": "AC220V"
+        },
+        {
+          "id": "L",
+          "label": "L",
+          "side": "left",
+          "offset": 0.875,
+          "electricalType": "ac_phase",
+          "voltage": "AC220V"
+        }
+      ],
+      "itemKind": "electrical"
+    },
+    {
+      "id": "hl-fan",
+      "tag": "风机指示灯",
+      "symbolId": "indicator_lamp",
+      "name": "风机指示灯",
+      "category": "端子接线图",
+      "location": "柜外",
+      "spec": "AC220V",
+      "x": 980,
+      "y": 323.99979999999994,
+      "width": 280,
+      "height": 60,
+      "ports": [
+        {
+          "id": "1",
+          "label": "1",
+          "side": "left",
+          "offset": 0.25007,
+          "electricalType": "generic"
+        },
+        {
+          "id": "2",
+          "label": "2",
+          "side": "left",
+          "offset": 0.74993,
+          "electricalType": "generic"
+        }
+      ],
+      "itemKind": "electrical"
+    },
+    {
+      "id": "ha-alarm-1",
+      "tag": "超温报警器一",
+      "symbolId": "buzzer",
+      "name": "超温报警器一",
+      "category": "端子接线图",
+      "location": "柜外",
+      "spec": "DC5V",
+      "x": 980,
+      "y": 384.00311999999997,
+      "width": 280,
+      "height": 60,
+      "ports": [
+        {
+          "id": "1",
+          "label": "1",
+          "side": "left",
+          "offset": 0.24996,
+          "electricalType": "generic"
+        },
+        {
+          "id": "2",
+          "label": "2",
+          "side": "left",
+          "offset": 0.75004,
+          "electricalType": "generic"
+        }
+      ],
+      "itemKind": "electrical"
+    },
+    {
+      "id": "ha-alarm-2",
+      "tag": "超温报警器二",
+      "symbolId": "buzzer",
+      "name": "超温报警器二",
+      "category": "端子接线图",
+      "location": "柜外",
+      "spec": "DC5V",
+      "x": 980,
+      "y": 443.99952,
+      "width": 280,
+      "height": 60,
+      "ports": [
+        {
+          "id": "1",
+          "label": "1",
+          "side": "left",
+          "offset": 0.24996,
+          "electricalType": "generic"
+        },
+        {
+          "id": "2",
+          "label": "2",
+          "side": "left",
+          "offset": 0.75004,
+          "electricalType": "generic"
+        }
+      ],
+      "itemKind": "electrical"
+    },
+    {
+      "id": "hl-fault",
+      "tag": "故障指示灯",
+      "symbolId": "indicator_lamp",
+      "name": "故障指示灯",
+      "category": "端子接线图",
+      "location": "柜外",
+      "spec": "DC5V",
+      "x": 980,
+      "y": 503.99591999999996,
+      "width": 280,
+      "height": 60,
+      "ports": [
+        {
+          "id": "1",
+          "label": "1",
+          "side": "left",
+          "offset": 0.24996,
+          "electricalType": "generic"
+        },
+        {
+          "id": "2",
+          "label": "2",
+          "side": "left",
+          "offset": 0.75004,
+          "electricalType": "generic"
+        }
+      ],
+      "itemKind": "electrical"
+    },
+    {
+      "id": "k-trip-coil-1",
+      "tag": "超温跳闸线圈一",
+      "symbolId": "coil",
+      "name": "超温跳闸线圈一",
+      "category": "端子接线图",
+      "location": "柜外",
+      "spec": "DC5V",
+      "x": 980,
+      "y": 563.99924,
+      "width": 280,
+      "height": 60,
+      "ports": [
+        {
+          "id": "1",
+          "label": "1",
+          "side": "left",
+          "offset": 0.25007,
+          "electricalType": "generic"
+        },
+        {
+          "id": "2",
+          "label": "2",
+          "side": "left",
+          "offset": 0.74993,
+          "electricalType": "generic"
+        }
+      ],
+      "itemKind": "electrical"
+    },
+    {
+      "id": "k-trip-coil-2",
+      "tag": "超温跳闸线圈二",
+      "symbolId": "coil",
+      "name": "超温跳闸线圈二",
+      "category": "端子接线图",
+      "location": "柜外",
+      "spec": "DC5V",
+      "x": 980,
+      "y": 624.0025599999999,
+      "width": 280,
+      "height": 60,
+      "ports": [
+        {
+          "id": "1",
+          "label": "1",
+          "side": "left",
+          "offset": 0.24996,
+          "electricalType": "generic"
+        },
+        {
+          "id": "2",
+          "label": "2",
+          "side": "left",
+          "offset": 0.75004,
+          "electricalType": "generic"
+        }
+      ],
+      "itemKind": "electrical"
+    },
+    {
+      "id": "sq-door",
+      "tag": "门触点",
+      "symbolId": "tw_door_contact",
+      "name": "门触点",
+      "category": "端子接线图",
+      "location": "柜外",
+      "spec": "干接点",
+      "x": 980,
+      "y": 683.9989599999999,
+      "width": 280,
+      "height": 60,
+      "ports": [
+        {
+          "id": "1",
+          "label": "1",
+          "side": "left",
+          "offset": 0.24996,
+          "electricalType": "contact_no"
+        },
+        {
+          "id": "2",
+          "label": "2",
+          "side": "left",
+          "offset": 0.75004,
+          "electricalType": "contact_no"
+        }
+      ],
+      "itemKind": "electrical"
+    },
+    {
+      "id": "prewarning",
+      "tag": "预警端子",
+      "symbolId": "functional_module",
+      "name": "预警端子",
+      "category": "端子接线图",
+      "location": "柜外",
+      "spec": "用户预警接口",
+      "x": 980,
+      "y": 803.9986799999999,
+      "width": 280,
+      "height": 60,
+      "ports": [
+        {
+          "id": "1",
+          "label": "1",
+          "side": "left",
+          "offset": 0.25007,
+          "electricalType": "signal_io"
+        },
+        {
+          "id": "2",
+          "label": "2",
+          "side": "left",
+          "offset": 0.74993,
+          "electricalType": "signal_io"
+        }
+      ],
+      "itemKind": "electrical"
+    },
+    {
+      "id": "analog-output",
+      "tag": "4–20mA 输出",
+      "symbolId": "functional_module",
+      "name": "4–20mA 电流输出",
+      "category": "端子接线图",
+      "location": "柜外",
+      "spec": "4–20mA 电流输出",
+      "x": 980,
+      "y": 863.9994399999999,
+      "width": 280,
+      "height": 239.9943199999999,
+      "ports": [
+        {
+          "id": "IN1",
+          "label": "A+",
+          "side": "left",
+          "offset": 0.0625,
+          "electricalType": "signal_io"
+        },
+        {
+          "id": "IN2",
+          "label": "A-",
+          "side": "left",
+          "offset": 0.18753,
+          "electricalType": "signal_io"
+        },
+        {
+          "id": "IN3",
+          "label": "B+",
+          "side": "left",
+          "offset": 0.31249,
+          "electricalType": "signal_io"
+        },
+        {
+          "id": "IN4",
+          "label": "B-",
+          "side": "left",
+          "offset": 0.43752,
+          "electricalType": "signal_io"
+        },
+        {
+          "id": "IN5",
+          "label": "C+",
+          "side": "left",
+          "offset": 0.56254,
+          "electricalType": "signal_io"
+        },
+        {
+          "id": "IN6",
+          "label": "C-",
+          "side": "left",
+          "offset": 0.68751,
+          "electricalType": "signal_io"
+        },
+        {
+          "id": "IN7",
+          "label": "A+",
+          "side": "left",
+          "offset": 0.81253,
+          "electricalType": "signal_io"
+        },
+        {
+          "id": "IN8",
+          "label": "B-",
+          "side": "left",
+          "offset": 0.9375,
+          "electricalType": "signal_io"
+        },
+        {
+          "id": "A401",
+          "label": "A401",
+          "side": "right",
+          "offset": 0.35,
+          "electricalType": "ct_s1"
+        },
+        {
+          "id": "A402",
+          "label": "A402",
+          "side": "right",
+          "offset": 0.65,
+          "electricalType": "ct_s2"
+        }
+      ],
+      "itemKind": "electrical"
+    },
+    {
+      "id": "sensor-cable",
+      "tag": "25芯传感电缆",
+      "symbolId": "functional_module",
+      "name": "25 芯传感电缆总成",
+      "category": "端子接线图",
+      "location": "柜外",
+      "spec": "25 芯传感电缆总成",
+      "x": 980,
+      "y": 1103.99888,
+      "width": 280,
+      "height": 390.0060799999999,
+      "ports": [
+        {
+          "id": "1",
+          "label": "1",
+          "side": "left",
+          "offset": 0.03846,
+          "electricalType": "signal_io"
+        },
+        {
+          "id": "2",
+          "label": "2",
+          "side": "left",
+          "offset": 0.1154,
+          "electricalType": "signal_io"
+        },
+        {
+          "id": "3",
+          "label": "3",
+          "side": "left",
+          "offset": 0.1923,
+          "electricalType": "signal_io"
+        },
+        {
+          "id": "4",
+          "label": "4",
+          "side": "left",
+          "offset": 0.26923,
+          "electricalType": "signal_io"
+        },
+        {
+          "id": "5",
+          "label": "5",
+          "side": "left",
+          "offset": 0.34617,
+          "electricalType": "signal_io"
+        },
+        {
+          "id": "6",
+          "label": "6",
+          "side": "left",
+          "offset": 0.42306,
+          "electricalType": "signal_io"
+        },
+        {
+          "id": "7",
+          "label": "7",
+          "side": "left",
+          "offset": 0.5,
+          "electricalType": "signal_io"
+        },
+        {
+          "id": "8",
+          "label": "8",
+          "side": "left",
+          "offset": 0.5769,
+          "electricalType": "signal_io"
+        },
+        {
+          "id": "9",
+          "label": "9",
+          "side": "left",
+          "offset": 0.65383,
+          "electricalType": "signal_io"
+        },
+        {
+          "id": "10",
+          "label": "10",
+          "side": "left",
+          "offset": 0.73077,
+          "electricalType": "signal_io"
+        },
+        {
+          "id": "11",
+          "label": "11",
+          "side": "left",
+          "offset": 0.80767,
+          "electricalType": "signal_io"
+        },
+        {
+          "id": "12",
+          "label": "12",
+          "side": "left",
+          "offset": 0.8846,
+          "electricalType": "signal_io"
+        },
+        {
+          "id": "13",
+          "label": "13",
+          "side": "left",
+          "offset": 0.96154,
+          "electricalType": "signal_io"
+        }
+      ],
+      "itemKind": "electrical"
+    },
+    {
+      "id": "ks",
+      "tag": "KS",
+      "symbolId": "functional_module",
+      "name": "加热除湿器 KS",
+      "category": "端子接线图",
+      "location": "柜外",
+      "spec": "KS-3-2H AC220V",
+      "x": 1500,
+      "y": 160,
+      "width": 260,
+      "height": 260,
+      "ports": [
+        {
+          "id": "1",
+          "label": "1",
+          "side": "left",
+          "offset": 0.23077,
+          "electricalType": "power_pos",
+          "voltage": "AC220V"
+        },
+        {
+          "id": "2",
+          "label": "2",
+          "side": "left",
+          "offset": 0.38462,
+          "electricalType": "power_neg",
+          "voltage": "AC220V"
+        },
+        {
+          "id": "EH1",
+          "label": "EH1",
+          "side": "right",
+          "offset": 0.3,
+          "electricalType": "generic",
+          "optional": true
+        },
+        {
+          "id": "EH2",
+          "label": "EH2",
+          "side": "right",
+          "offset": 0.7,
+          "electricalType": "generic",
+          "optional": true
+        }
+      ],
+      "itemKind": "electrical"
+    },
+    {
+      "id": "fu1",
+      "tag": "FU1",
+      "symbolId": "fuse_fu",
+      "name": "加热回路熔断器",
+      "category": "端子接线图",
+      "location": "柜外",
+      "spec": "RT18-32/2A",
+      "x": 1350,
+      "y": 245,
+      "width": 80,
+      "height": 50,
+      "ports": [
+        {
+          "id": "1",
+          "label": "1",
+          "side": "left",
+          "offset": 0.5,
+          "electricalType": "generic"
+        },
+        {
+          "id": "2",
+          "label": "2",
+          "side": "right",
+          "offset": 0.5,
+          "electricalType": "generic"
+        }
+      ],
+      "itemKind": "electrical"
+    },
+    {
+      "id": "gsn",
+      "tag": "GSN",
+      "symbolId": "functional_module",
+      "name": "带电显示器 GSN",
+      "category": "端子接线图",
+      "location": "柜外",
+      "spec": "DXNS3-2-10A/AC220V",
+      "x": 1500,
+      "y": 450,
+      "width": 260,
+      "height": 320,
+      "ports": [
+        {
+          "id": "DOT",
+          "label": "点",
+          "side": "left",
+          "offset": 0.15625,
+          "electricalType": "signal_io"
+        },
+        {
+          "id": "N",
+          "label": "N",
+          "side": "left",
+          "offset": 0.28125,
+          "electricalType": "ac_neutral",
+          "voltage": "AC220V"
+        },
+        {
+          "id": "PE",
+          "label": "接",
+          "side": "left",
+          "offset": 0.40625,
+          "electricalType": "ground",
+          "optional": true
+        },
+        {
+          "id": "L",
+          "label": "L",
+          "side": "left",
+          "offset": 0.53125,
+          "electricalType": "ac_phase",
+          "voltage": "AC220V",
+          "optional": true
+        },
+        {
+          "id": "B",
+          "label": "B",
+          "side": "left",
+          "offset": 0.65625,
+          "electricalType": "generic",
+          "optional": true
+        },
+        {
+          "id": "A",
+          "label": "A",
+          "side": "left",
+          "offset": 0.78125,
+          "electricalType": "generic",
+          "optional": true
+        },
+        {
+          "id": "C",
+          "label": "C",
+          "side": "left",
+          "offset": 0.90625,
+          "electricalType": "generic",
+          "optional": true
+        }
+      ],
+      "itemKind": "electrical"
+    },
+    {
+      "id": "fu2",
+      "tag": "FU2",
+      "symbolId": "fuse_fu",
+      "name": "显示回路熔断器",
+      "category": "端子接线图",
+      "location": "柜外",
+      "spec": "RT18-32/2A",
+      "x": 1350,
+      "y": 515,
+      "width": 80,
+      "height": 50,
+      "ports": [
+        {
+          "id": "1",
+          "label": "1",
+          "side": "left",
+          "offset": 0.5,
+          "electricalType": "generic"
+        },
+        {
+          "id": "2",
+          "label": "2",
+          "side": "right",
+          "offset": 0.5,
+          "electricalType": "generic"
+        }
+      ],
+      "itemKind": "electrical"
+    },
+    {
+      "id": "ct-1",
+      "tag": "1TAa",
+      "symbolId": "ct_secondary",
+      "name": "10P20 电流互感器",
+      "category": "端子接线图",
+      "location": "柜外",
+      "spec": "LMZJ-0.5·10P20",
+      "x": 1500,
+      "y": 820,
+      "width": 260,
+      "height": 180,
+      "ports": [
+        {
+          "id": "P1",
+          "label": "P1",
+          "side": "left",
+          "offset": 0.25,
+          "electricalType": "ct_s1"
+        },
+        {
+          "id": "P2",
+          "label": "P2",
+          "side": "left",
+          "offset": 0.75,
+          "electricalType": "ct_s2"
+        },
+        {
+          "id": "S1",
+          "label": "S1",
+          "side": "right",
+          "offset": 0.25,
+          "electricalType": "ct_s1"
+        },
+        {
+          "id": "S2",
+          "label": "S2",
+          "side": "right",
+          "offset": 0.75,
+          "electricalType": "ct_s2"
+        }
+      ],
+      "itemKind": "electrical"
+    },
+    {
+      "id": "sq-1",
+      "tag": "SQ1",
+      "symbolId": "limit_switch",
+      "name": "行程开关 SQ1",
+      "category": "端子接线图",
+      "location": "柜外",
+      "spec": "ME8108",
+      "x": 980,
+      "y": 1580,
+      "width": 90,
+      "height": 70,
+      "ports": [
+        {
+          "id": "11",
+          "label": "11",
+          "side": "left",
+          "offset": 0.3,
+          "electricalType": "contact_nc"
+        },
+        {
+          "id": "12",
+          "label": "12",
+          "side": "left",
+          "offset": 0.7,
+          "electricalType": "contact_nc"
+        }
+      ],
+      "itemKind": "electrical"
+    },
+    {
+      "id": "sq-2",
+      "tag": "SQ2",
+      "symbolId": "limit_switch",
+      "name": "行程开关 SQ2",
+      "category": "端子接线图",
+      "location": "柜外",
+      "spec": "ME8108",
+      "x": 1100,
+      "y": 1580,
+      "width": 90,
+      "height": 70,
+      "ports": [
+        {
+          "id": "11",
+          "label": "11",
+          "side": "left",
+          "offset": 0.3,
+          "electricalType": "contact_nc"
+        },
+        {
+          "id": "12",
+          "label": "12",
+          "side": "left",
+          "offset": 0.7,
+          "electricalType": "contact_nc"
+        }
+      ],
+      "itemKind": "electrical"
+    },
+    {
+      "id": "sq-3",
+      "tag": "SQ3",
+      "symbolId": "limit_switch",
+      "name": "行程开关 SQ3",
+      "category": "端子接线图",
+      "location": "柜外",
+      "spec": "ME8108",
+      "x": 1220,
+      "y": 1580,
+      "width": 90,
+      "height": 70,
+      "ports": [
+        {
+          "id": "11",
+          "label": "11",
+          "side": "left",
+          "offset": 0.3,
+          "electricalType": "contact_nc"
+        },
+        {
+          "id": "12",
+          "label": "12",
+          "side": "left",
+          "offset": 0.7,
+          "electricalType": "contact_nc"
+        }
+      ],
+      "itemKind": "electrical"
+    },
+    {
+      "id": "sq-4",
+      "tag": "SQ4",
+      "symbolId": "limit_switch",
+      "name": "行程开关 SQ4",
+      "category": "端子接线图",
+      "location": "柜外",
+      "spec": "ME8108",
+      "x": 1340,
+      "y": 1580,
+      "width": 90,
+      "height": 70,
+      "ports": [
+        {
+          "id": "11",
+          "label": "11",
+          "side": "left",
+          "offset": 0.3,
+          "electricalType": "contact_nc"
+        },
+        {
+          "id": "12",
+          "label": "12",
+          "side": "left",
+          "offset": 0.7,
+          "electricalType": "contact_nc"
+        }
+      ],
+      "itemKind": "electrical"
+    },
+    {
+      "id": "com",
+      "tag": "COM",
+      "symbolId": "terminal_block",
+      "name": "行程开关公共端",
+      "category": "端子接线图",
+      "location": "柜外",
+      "spec": "URTK/S",
+      "x": 980,
+      "y": 1680,
+      "width": 140,
+      "height": 50,
+      "ports": [
+        {
+          "id": "1",
+          "label": "1",
+          "side": "left",
+          "offset": 0.5,
+          "electricalType": "terminal"
+        }
+      ],
+      "itemKind": "electrical"
+    },
+    {
+      "id": "bom-row-1",
+      "tag": "SQ1–SQ4　行程开关　ME8108　×4",
+      "symbolId": "group_box",
+      "name": "SQ1–SQ4　行程开关　ME8108　×4",
+      "category": "端子接线图",
+      "location": "资料",
+      "spec": "BOM",
+      "x": 1400,
+      "y": 1230,
+      "width": 680,
+      "height": 34,
+      "ports": [],
+      "itemKind": "annotation",
+      "meta": {
+        "label": "SQ1–SQ4　行程开关　ME8108　×4",
+        "color": "#475569",
+        "description": "参考器件清单"
+      }
+    },
+    {
+      "id": "bom-row-2",
+      "tag": "1TAa　零序电流互感器　LMZJ-0.5·10P20　×1",
+      "symbolId": "group_box",
+      "name": "1TAa　零序电流互感器　LMZJ-0.5·10P20　×1",
+      "category": "端子接线图",
+      "location": "资料",
+      "spec": "BOM",
+      "x": 1400,
+      "y": 1272,
+      "width": 680,
+      "height": 34,
+      "ports": [],
+      "itemKind": "annotation",
+      "meta": {
+        "label": "1TAa　零序电流互感器　LMZJ-0.5·10P20　×1",
+        "color": "#475569",
+        "description": "参考器件清单"
+      }
+    },
+    {
+      "id": "bom-row-3",
+      "tag": "X1　接线端子　URTK/S　×1",
+      "symbolId": "group_box",
+      "name": "X1　接线端子　URTK/S　×1",
+      "category": "端子接线图",
+      "location": "资料",
+      "spec": "BOM",
+      "x": 1400,
+      "y": 1314,
+      "width": 680,
+      "height": 34,
+      "ports": [],
+      "itemKind": "annotation",
+      "meta": {
+        "label": "X1　接线端子　URTK/S　×1",
+        "color": "#475569",
+        "description": "参考器件清单"
+      }
+    },
+    {
+      "id": "bom-row-4",
+      "tag": "SAK　扁弹簧接线端子　SAK 2.5EN　×45",
+      "symbolId": "group_box",
+      "name": "SAK　扁弹簧接线端子　SAK 2.5EN　×45",
+      "category": "端子接线图",
+      "location": "资料",
+      "spec": "BOM",
+      "x": 1400,
+      "y": 1356,
+      "width": 680,
+      "height": 34,
+      "ports": [],
+      "itemKind": "annotation",
+      "meta": {
+        "label": "SAK　扁弹簧接线端子　SAK 2.5EN　×45",
+        "color": "#475569",
+        "description": "参考器件清单"
+      }
+    },
+    {
+      "id": "bom-row-5",
+      "tag": "GSN　带电显示器　DXNS3-2-10A/AC220V　×1",
+      "symbolId": "group_box",
+      "name": "GSN　带电显示器　DXNS3-2-10A/AC220V　×1",
+      "category": "端子接线图",
+      "location": "资料",
+      "spec": "BOM",
+      "x": 1400,
+      "y": 1398,
+      "width": 680,
+      "height": 34,
+      "ports": [],
+      "itemKind": "annotation",
+      "meta": {
+        "label": "GSN　带电显示器　DXNS3-2-10A/AC220V　×1",
+        "color": "#475569",
+        "description": "参考器件清单"
+      }
+    },
+    {
+      "id": "bom-row-6",
+      "tag": "FU1/FU2　熔断器　RT18-32/2A　×2",
+      "symbolId": "group_box",
+      "name": "FU1/FU2　熔断器　RT18-32/2A　×2",
+      "category": "端子接线图",
+      "location": "资料",
+      "spec": "BOM",
+      "x": 1400,
+      "y": 1440,
+      "width": 680,
+      "height": 34,
+      "ports": [],
+      "itemKind": "annotation",
+      "meta": {
+        "label": "FU1/FU2　熔断器　RT18-32/2A　×2",
+        "color": "#475569",
+        "description": "参考器件清单"
+      }
+    },
+    {
+      "id": "bom-row-7",
+      "tag": "KS　温控器　KS-3-2H AC220V　×1",
+      "symbolId": "group_box",
+      "name": "KS　温控器　KS-3-2H AC220V　×1",
+      "category": "端子接线图",
+      "location": "资料",
+      "spec": "BOM",
+      "x": 1400,
+      "y": 1482,
+      "width": 680,
+      "height": 34,
+      "ports": [],
+      "itemKind": "annotation",
+      "meta": {
+        "label": "KS　温控器　KS-3-2H AC220V　×1",
+        "color": "#475569",
+        "description": "参考器件清单"
+      }
+    },
+    {
+      "id": "bom-row-8",
+      "tag": "PT　温控器　LD-B10-220EF　×1",
+      "symbolId": "group_box",
+      "name": "PT　温控器　LD-B10-220EF　×1",
+      "category": "端子接线图",
+      "location": "资料",
+      "spec": "BOM",
+      "x": 1400,
+      "y": 1524,
+      "width": 680,
+      "height": 34,
+      "ports": [],
+      "itemKind": "annotation",
+      "meta": {
+        "label": "PT　温控器　LD-B10-220EF　×1",
+        "color": "#475569",
+        "description": "参考器件清单"
+      }
+    }
+  ],
+  "groups": [
+    {
+      "id": "title-frame",
+      "label": "12.1 LD-B10-220D、220E、220F、220EF 型端子接线图",
+      "description": "20-GT-28694-12",
+      "x": 20,
+      "y": 20,
+      "width": 2110,
+      "height": 60,
+      "color": "#111827",
+      "zIndex": 0
+    },
+    {
+      "id": "pt-zone",
+      "label": "温控器 PT / 柜内内部接线",
+      "x": 30,
+      "y": 100,
+      "width": 340,
+      "height": 780,
+      "color": "#6b7280",
+      "zIndex": 0
+    },
+    {
+      "id": "user-zone",
+      "label": "用户接线区（虚线框内为用户接线区）",
+      "x": 730,
+      "y": 100,
+      "width": 560,
+      "height": 1480,
+      "color": "#6b7280",
+      "zIndex": 0
+    },
+    {
+      "id": "sensor-zone",
+      "label": "第二芯传感电缆区 / 4–20mA 输出",
+      "x": 30,
+      "y": 820,
+      "width": 580,
+      "height": 760,
+      "color": "#6b7280",
+      "zIndex": 0
+    },
+    {
+      "id": "aux-zone",
+      "label": "辅助回路 / 加热除湿 / 带电显示 / 电流互感",
+      "x": 1380,
+      "y": 100,
+      "width": 730,
+      "height": 1060,
+      "color": "#6b7280",
+      "zIndex": 0
+    },
+    {
+      "id": "bom-zone",
+      "label": "BOM / 参考器件清单",
+      "x": 1380,
+      "y": 1180,
+      "width": 730,
+      "height": 390,
+      "color": "#6b7280",
+      "zIndex": 0
+    },
+    {
+      "id": "note-frame",
+      "label": "注：虚线框内为用户接线区；实际型号与端子定义以设备铭牌为准。I2 为预留端子，用户外引时可将短接线解除。",
+      "x": 30,
+      "y": 1600,
+      "width": 1300,
+      "height": 70,
+      "color": "#9ca3af",
+      "zIndex": 0
+    }
+  ],
+  "references": [],
+  "powerBuses": [],
+  "nets": [],
+  "wires": [
+    {
+      "id": "w-jp3-1-2",
+      "label": "1/2",
+      "source": {
+        "deviceId": "sw-power",
+        "portId": "1"
+      },
+      "target": {
+        "deviceId": "jp3",
+        "portId": "1L"
+      },
+      "signalType": "ac_power",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -8
+      }
+    },
+    {
+      "id": "w-jp3-2-1",
+      "label": "2/1",
+      "source": {
+        "deviceId": "sw-power",
+        "portId": "2"
+      },
+      "target": {
+        "deviceId": "jp3",
+        "portId": "2L"
+      },
+      "signalType": "ac_power",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -8
+      }
+    },
+    {
+      "id": "w-jp3-3-4",
+      "label": "3/4",
+      "source": {
+        "deviceId": "fu-fan",
+        "portId": "1"
+      },
+      "target": {
+        "deviceId": "jp3",
+        "portId": "3L"
+      },
+      "signalType": "generic",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -8
+      }
+    },
+    {
+      "id": "w-jp3-4-3",
+      "label": "4/3",
+      "source": {
+        "deviceId": "fu-fan",
+        "portId": "2"
+      },
+      "target": {
+        "deviceId": "jp3",
+        "portId": "4L"
+      },
+      "signalType": "generic",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -8
+      }
+    },
+    {
+      "id": "w-jp3-5-6",
+      "label": "5/6",
+      "source": {
+        "deviceId": "xf-fan-remote",
+        "portId": "1"
+      },
+      "target": {
+        "deviceId": "jp3",
+        "portId": "5L"
+      },
+      "signalType": "generic",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -8
+      }
+    },
+    {
+      "id": "w-jp3-6-5",
+      "label": "6/5",
+      "source": {
+        "deviceId": "xf-fan-remote",
+        "portId": "2"
+      },
+      "target": {
+        "deviceId": "jp3",
+        "portId": "6L"
+      },
+      "signalType": "generic",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -8
+      }
+    },
+    {
+      "id": "w-jp3-7-8",
+      "label": "7/8",
+      "source": {
+        "deviceId": "k-alarm-1",
+        "portId": "1"
+      },
+      "target": {
+        "deviceId": "jp3",
+        "portId": "7L"
+      },
+      "signalType": "generic",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -8
+      }
+    },
+    {
+      "id": "w-jp3-8-7",
+      "label": "8/7",
+      "source": {
+        "deviceId": "k-alarm-1",
+        "portId": "2"
+      },
+      "target": {
+        "deviceId": "jp3",
+        "portId": "8L"
+      },
+      "signalType": "generic",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -8
+      }
+    },
+    {
+      "id": "w-jp3-9-10",
+      "label": "9/10",
+      "source": {
+        "deviceId": "k-alarm-2",
+        "portId": "1"
+      },
+      "target": {
+        "deviceId": "jp3",
+        "portId": "9L"
+      },
+      "signalType": "generic",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -8
+      }
+    },
+    {
+      "id": "w-jp3-10-9",
+      "label": "10/9",
+      "source": {
+        "deviceId": "k-alarm-2",
+        "portId": "2"
+      },
+      "target": {
+        "deviceId": "jp3",
+        "portId": "10L"
+      },
+      "signalType": "generic",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -8
+      }
+    },
+    {
+      "id": "w-jp3-11-12",
+      "label": "11/12",
+      "source": {
+        "deviceId": "k-fault",
+        "portId": "1"
+      },
+      "target": {
+        "deviceId": "jp3",
+        "portId": "11L"
+      },
+      "signalType": "generic",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -8
+      }
+    },
+    {
+      "id": "w-jp3-12-11",
+      "label": "12/11",
+      "source": {
+        "deviceId": "k-fault",
+        "portId": "2"
+      },
+      "target": {
+        "deviceId": "jp3",
+        "portId": "12L"
+      },
+      "signalType": "generic",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -8
+      }
+    },
+    {
+      "id": "w-jp3-13-14",
+      "label": "13/14",
+      "source": {
+        "deviceId": "k-trip-1",
+        "portId": "1"
+      },
+      "target": {
+        "deviceId": "jp3",
+        "portId": "13L"
+      },
+      "signalType": "generic",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -8
+      }
+    },
+    {
+      "id": "w-jp3-14-13",
+      "label": "14/13",
+      "source": {
+        "deviceId": "k-trip-1",
+        "portId": "2"
+      },
+      "target": {
+        "deviceId": "jp3",
+        "portId": "14L"
+      },
+      "signalType": "generic",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -8
+      }
+    },
+    {
+      "id": "w-jp3-15-16",
+      "label": "15/16",
+      "source": {
+        "deviceId": "k-trip-2",
+        "portId": "1"
+      },
+      "target": {
+        "deviceId": "jp3",
+        "portId": "15L"
+      },
+      "signalType": "generic",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -8
+      }
+    },
+    {
+      "id": "w-jp3-16-15",
+      "label": "16/15",
+      "source": {
+        "deviceId": "k-trip-2",
+        "portId": "2"
+      },
+      "target": {
+        "deviceId": "jp3",
+        "portId": "16L"
+      },
+      "signalType": "generic",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -8
+      }
+    },
+    {
+      "id": "w-jp3-17-18",
+      "label": "17/18",
+      "source": {
+        "deviceId": "ha-buzzer",
+        "portId": "1"
+      },
+      "target": {
+        "deviceId": "jp3",
+        "portId": "17L"
+      },
+      "signalType": "generic",
+      "voltage": "DC5V",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -8
+      }
+    },
+    {
+      "id": "w-jp3-18-17",
+      "label": "18/17",
+      "source": {
+        "deviceId": "ha-buzzer",
+        "portId": "2"
+      },
+      "target": {
+        "deviceId": "jp3",
+        "portId": "18L"
+      },
+      "signalType": "generic",
+      "voltage": "DC5V",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -8
+      }
+    },
+    {
+      "id": "w-jp3-i1-1",
+      "label": "101",
+      "source": {
+        "deviceId": "jp3",
+        "portId": "1R"
+      },
+      "target": {
+        "deviceId": "i1",
+        "portId": "1L"
+      },
+      "signalType": "ac_power",
+      "voltage": "AC220V",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [
+        {
+          "x": 600,
+          "y": 163.05599999999998
+        },
+        {
+          "x": 600,
+          "y": 159.00112000000001
+        }
+      ],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -8
+      }
+    },
+    {
+      "id": "w-jp3-i1-2",
+      "label": "102",
+      "source": {
+        "deviceId": "jp3",
+        "portId": "2R"
+      },
+      "target": {
+        "deviceId": "i1",
+        "portId": "2L"
+      },
+      "signalType": "ac_power",
+      "voltage": "AC220V",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [
+        {
+          "x": 600,
+          "y": 201.16559999999998
+        },
+        {
+          "x": 600,
+          "y": 189.00624
+        }
+      ],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -8
+      }
+    },
+    {
+      "id": "w-jp3-i1-3",
+      "label": "N",
+      "source": {
+        "deviceId": "jp3",
+        "portId": "3R"
+      },
+      "target": {
+        "deviceId": "i1",
+        "portId": "3L"
+      },
+      "signalType": "ac_power",
+      "voltage": "AC220V",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [
+        {
+          "x": 600,
+          "y": 239.27519999999998
+        },
+        {
+          "x": 600,
+          "y": 218.99752
+        }
+      ],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -8
+      }
+    },
+    {
+      "id": "w-jp3-i1-4",
+      "label": "L1",
+      "source": {
+        "deviceId": "jp3",
+        "portId": "4R"
+      },
+      "target": {
+        "deviceId": "i1",
+        "portId": "4L"
+      },
+      "signalType": "ac_power",
+      "voltage": "AC220V",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [
+        {
+          "x": 600,
+          "y": 277.392
+        },
+        {
+          "x": 600,
+          "y": 249.00264
+        }
+      ],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -8
+      }
+    },
+    {
+      "id": "w-jp3-i1-5",
+      "label": "103",
+      "source": {
+        "deviceId": "jp3",
+        "portId": "5R"
+      },
+      "target": {
+        "deviceId": "i1",
+        "portId": "5L"
+      },
+      "signalType": "generic",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [
+        {
+          "x": 600,
+          "y": 315.5016
+        },
+        {
+          "x": 600,
+          "y": 278.99392
+        }
+      ],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -8
+      }
+    },
+    {
+      "id": "w-jp3-i1-6",
+      "label": "104",
+      "source": {
+        "deviceId": "jp3",
+        "portId": "6R"
+      },
+      "target": {
+        "deviceId": "i1",
+        "portId": "6L"
+      },
+      "signalType": "generic",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [
+        {
+          "x": 600,
+          "y": 353.61120000000005
+        },
+        {
+          "x": 600,
+          "y": 308.99904
+        }
+      ],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -8
+      }
+    },
+    {
+      "id": "w-jp3-i1-7",
+      "label": "105",
+      "source": {
+        "deviceId": "jp3",
+        "portId": "7R"
+      },
+      "target": {
+        "deviceId": "i1",
+        "portId": "7L"
+      },
+      "signalType": "generic",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [
+        {
+          "x": 600,
+          "y": 391.7208
+        },
+        {
+          "x": 600,
+          "y": 339.00415999999996
+        }
+      ],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -8
+      }
+    },
+    {
+      "id": "w-jp3-i1-8",
+      "label": "106",
+      "source": {
+        "deviceId": "jp3",
+        "portId": "8R"
+      },
+      "target": {
+        "deviceId": "i1",
+        "portId": "8L"
+      },
+      "signalType": "generic",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [
+        {
+          "x": 600,
+          "y": 429.8304
+        },
+        {
+          "x": 600,
+          "y": 368.99544
+        }
+      ],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -8
+      }
+    },
+    {
+      "id": "w-jp3-i1-9",
+      "label": "107",
+      "source": {
+        "deviceId": "jp3",
+        "portId": "9R"
+      },
+      "target": {
+        "deviceId": "i1",
+        "portId": "9L"
+      },
+      "signalType": "generic",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [
+        {
+          "x": 600,
+          "y": 467.9472
+        },
+        {
+          "x": 600,
+          "y": 399.00056
+        }
+      ],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -8
+      }
+    },
+    {
+      "id": "w-jp3-i1-10",
+      "label": "108",
+      "source": {
+        "deviceId": "jp3",
+        "portId": "10R"
+      },
+      "target": {
+        "deviceId": "i1",
+        "portId": "10L"
+      },
+      "signalType": "generic",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [
+        {
+          "x": 600,
+          "y": 506.05680000000007
+        },
+        {
+          "x": 600,
+          "y": 429.00568
+        }
+      ],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -8
+      }
+    },
+    {
+      "id": "w-jp3-i1-11",
+      "label": "109",
+      "source": {
+        "deviceId": "jp3",
+        "portId": "11R"
+      },
+      "target": {
+        "deviceId": "i1",
+        "portId": "11L"
+      },
+      "signalType": "generic",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [
+        {
+          "x": 600,
+          "y": 544.1664000000001
+        },
+        {
+          "x": 600,
+          "y": 458.99696
+        }
+      ],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -8
+      }
+    },
+    {
+      "id": "w-jp3-i1-12",
+      "label": "110",
+      "source": {
+        "deviceId": "jp3",
+        "portId": "12R"
+      },
+      "target": {
+        "deviceId": "i1",
+        "portId": "12L"
+      },
+      "signalType": "generic",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [
+        {
+          "x": 600,
+          "y": 582.2760000000001
+        },
+        {
+          "x": 600,
+          "y": 489.00208000000003
+        }
+      ],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -8
+      }
+    },
+    {
+      "id": "w-jp3-i1-13",
+      "label": "111",
+      "source": {
+        "deviceId": "jp3",
+        "portId": "13R"
+      },
+      "target": {
+        "deviceId": "i1",
+        "portId": "13L"
+      },
+      "signalType": "generic",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [
+        {
+          "x": 600,
+          "y": 620.3856000000001
+        },
+        {
+          "x": 600,
+          "y": 518.9933599999999
+        }
+      ],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -8
+      }
+    },
+    {
+      "id": "w-jp3-i1-14",
+      "label": "112",
+      "source": {
+        "deviceId": "jp3",
+        "portId": "14R"
+      },
+      "target": {
+        "deviceId": "i1",
+        "portId": "14L"
+      },
+      "signalType": "generic",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [
+        {
+          "x": 600,
+          "y": 658.5024
+        },
+        {
+          "x": 600,
+          "y": 548.99848
+        }
+      ],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -8
+      }
+    },
+    {
+      "id": "w-jp3-i1-15",
+      "label": "113",
+      "source": {
+        "deviceId": "jp3",
+        "portId": "15R"
+      },
+      "target": {
+        "deviceId": "i1",
+        "portId": "15L"
+      },
+      "signalType": "generic",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [
+        {
+          "x": 600,
+          "y": 696.612
+        },
+        {
+          "x": 600,
+          "y": 579.0036
+        }
+      ],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -8
+      }
+    },
+    {
+      "id": "w-jp3-i1-16",
+      "label": "114",
+      "source": {
+        "deviceId": "jp3",
+        "portId": "16R"
+      },
+      "target": {
+        "deviceId": "i1",
+        "portId": "16L"
+      },
+      "signalType": "generic",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [
+        {
+          "x": 600,
+          "y": 734.7216
+        },
+        {
+          "x": 600,
+          "y": 608.99488
+        }
+      ],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -8
+      }
+    },
+    {
+      "id": "w-jp3-i1-17",
+      "label": "115",
+      "source": {
+        "deviceId": "jp3",
+        "portId": "17R"
+      },
+      "target": {
+        "deviceId": "i1",
+        "portId": "17L"
+      },
+      "signalType": "generic",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [
+        {
+          "x": 600,
+          "y": 772.8312
+        },
+        {
+          "x": 600,
+          "y": 639
+        }
+      ],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -8
+      }
+    },
+    {
+      "id": "w-jp3-i1-18",
+      "label": "116",
+      "source": {
+        "deviceId": "jp3",
+        "portId": "18R"
+      },
+      "target": {
+        "deviceId": "i1",
+        "portId": "18L"
+      },
+      "signalType": "generic",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [
+        {
+          "x": 600,
+          "y": 810.948
+        },
+        {
+          "x": 600,
+          "y": 669.0051199999999
+        }
+      ],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -8
+      }
+    },
+    {
+      "id": "w-pt-jp4-1",
+      "label": "PT-1",
+      "source": {
+        "deviceId": "pt-output",
+        "portId": "1"
+      },
+      "target": {
+        "deviceId": "jp4",
+        "portId": "1L"
+      },
+      "signalType": "generic",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -8
+      }
+    },
+    {
+      "id": "w-pt-jp4-2",
+      "label": "PT-2",
+      "source": {
+        "deviceId": "pt-output",
+        "portId": "2"
+      },
+      "target": {
+        "deviceId": "jp4",
+        "portId": "2L"
+      },
+      "signalType": "generic",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -8
+      }
+    },
+    {
+      "id": "w-pt-jp4-3",
+      "label": "PT-3",
+      "source": {
+        "deviceId": "pt-output",
+        "portId": "3"
+      },
+      "target": {
+        "deviceId": "jp4",
+        "portId": "3L"
+      },
+      "signalType": "generic",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -8
+      }
+    },
+    {
+      "id": "w-pt-jp4-4",
+      "label": "PT-4",
+      "source": {
+        "deviceId": "pt-output",
+        "portId": "4"
+      },
+      "target": {
+        "deviceId": "jp4",
+        "portId": "4L"
+      },
+      "signalType": "generic",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -8
+      }
+    },
+    {
+      "id": "w-pt-jp4-5",
+      "label": "A+",
+      "source": {
+        "deviceId": "pt-output",
+        "portId": "5"
+      },
+      "target": {
+        "deviceId": "jp4",
+        "portId": "5L"
+      },
+      "signalType": "io_signal",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -8
+      }
+    },
+    {
+      "id": "w-pt-jp4-6",
+      "label": "A-",
+      "source": {
+        "deviceId": "pt-output",
+        "portId": "6"
+      },
+      "target": {
+        "deviceId": "jp4",
+        "portId": "6L"
+      },
+      "signalType": "io_signal",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -8
+      }
+    },
+    {
+      "id": "w-pt-jp4-7",
+      "label": "B+",
+      "source": {
+        "deviceId": "pt-output",
+        "portId": "7"
+      },
+      "target": {
+        "deviceId": "jp4",
+        "portId": "7L"
+      },
+      "signalType": "io_signal",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -8
+      }
+    },
+    {
+      "id": "w-pt-jp4-8",
+      "label": "B-",
+      "source": {
+        "deviceId": "pt-output",
+        "portId": "8"
+      },
+      "target": {
+        "deviceId": "jp4",
+        "portId": "8L"
+      },
+      "signalType": "io_signal",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -8
+      }
+    },
+    {
+      "id": "w-pt-jp4-9",
+      "label": "C+",
+      "source": {
+        "deviceId": "pt-output",
+        "portId": "9"
+      },
+      "target": {
+        "deviceId": "jp4",
+        "portId": "9L"
+      },
+      "signalType": "io_signal",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -8
+      }
+    },
+    {
+      "id": "w-pt-jp4-10",
+      "label": "C-",
+      "source": {
+        "deviceId": "pt-output",
+        "portId": "10"
+      },
+      "target": {
+        "deviceId": "jp4",
+        "portId": "10L"
+      },
+      "signalType": "io_signal",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -8
+      }
+    },
+    {
+      "id": "w-pt-jp4-11",
+      "label": "A+",
+      "source": {
+        "deviceId": "pt-output",
+        "portId": "11"
+      },
+      "target": {
+        "deviceId": "jp4",
+        "portId": "11L"
+      },
+      "signalType": "io_signal",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -8
+      }
+    },
+    {
+      "id": "w-pt-jp4-12",
+      "label": "B-",
+      "source": {
+        "deviceId": "pt-output",
+        "portId": "12"
+      },
+      "target": {
+        "deviceId": "jp4",
+        "portId": "12L"
+      },
+      "signalType": "io_signal",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -8
+      }
+    },
+    {
+      "id": "w-jp4-i1-1",
+      "label": "JP4-1",
+      "source": {
+        "deviceId": "jp4",
+        "portId": "1R"
+      },
+      "target": {
+        "deviceId": "i1",
+        "portId": "19L"
+      },
+      "signalType": "generic",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [
+        {
+          "x": 650,
+          "y": 883.056
+        },
+        {
+          "x": 650,
+          "y": 698.9964
+        }
+      ],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -8
+      }
+    },
+    {
+      "id": "w-jp4-i1-2",
+      "label": "JP4-2",
+      "source": {
+        "deviceId": "jp4",
+        "portId": "2R"
+      },
+      "target": {
+        "deviceId": "i1",
+        "portId": "20L"
+      },
+      "signalType": "generic",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [
+        {
+          "x": 650,
+          "y": 921.1656
+        },
+        {
+          "x": 650,
+          "y": 729.0015199999999
+        }
+      ],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -8
+      }
+    },
+    {
+      "id": "w-jp4-i1-3",
+      "label": "JP4-3",
+      "source": {
+        "deviceId": "jp4",
+        "portId": "3R"
+      },
+      "target": {
+        "deviceId": "i1",
+        "portId": "21L"
+      },
+      "signalType": "generic",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [
+        {
+          "x": 650,
+          "y": 959.2752
+        },
+        {
+          "x": 650,
+          "y": 759.0066400000001
+        }
+      ],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -8
+      }
+    },
+    {
+      "id": "w-jp4-i1-4",
+      "label": "JP4-4",
+      "source": {
+        "deviceId": "jp4",
+        "portId": "4R"
+      },
+      "target": {
+        "deviceId": "i1",
+        "portId": "22L"
+      },
+      "signalType": "generic",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [
+        {
+          "x": 650,
+          "y": 997.392
+        },
+        {
+          "x": 650,
+          "y": 788.99792
+        }
+      ],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -8
+      }
+    },
+    {
+      "id": "w-jp4-i1-5",
+      "label": "117",
+      "source": {
+        "deviceId": "jp4",
+        "portId": "5R"
+      },
+      "target": {
+        "deviceId": "i1",
+        "portId": "25L"
+      },
+      "signalType": "io_signal",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [
+        {
+          "x": 650,
+          "y": 1035.5016
+        },
+        {
+          "x": 650,
+          "y": 878.9994399999999
+        }
+      ],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -8
+      }
+    },
+    {
+      "id": "w-jp4-i1-6",
+      "label": "118",
+      "source": {
+        "deviceId": "jp4",
+        "portId": "6R"
+      },
+      "target": {
+        "deviceId": "i1",
+        "portId": "26L"
+      },
+      "signalType": "io_signal",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [
+        {
+          "x": 650,
+          "y": 1073.6112
+        },
+        {
+          "x": 650,
+          "y": 909.00456
+        }
+      ],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -8
+      }
+    },
+    {
+      "id": "w-jp4-i1-7",
+      "label": "119",
+      "source": {
+        "deviceId": "jp4",
+        "portId": "7R"
+      },
+      "target": {
+        "deviceId": "i1",
+        "portId": "27L"
+      },
+      "signalType": "io_signal",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [
+        {
+          "x": 650,
+          "y": 1111.7208
+        },
+        {
+          "x": 650,
+          "y": 938.9958399999999
+        }
+      ],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -8
+      }
+    },
+    {
+      "id": "w-jp4-i1-8",
+      "label": "120",
+      "source": {
+        "deviceId": "jp4",
+        "portId": "8R"
+      },
+      "target": {
+        "deviceId": "i1",
+        "portId": "28L"
+      },
+      "signalType": "io_signal",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [
+        {
+          "x": 650,
+          "y": 1149.8304
+        },
+        {
+          "x": 650,
+          "y": 969.00096
+        }
+      ],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -8
+      }
+    },
+    {
+      "id": "w-jp4-i1-9",
+      "label": "121",
+      "source": {
+        "deviceId": "jp4",
+        "portId": "9R"
+      },
+      "target": {
+        "deviceId": "i1",
+        "portId": "29L"
+      },
+      "signalType": "io_signal",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [
+        {
+          "x": 650,
+          "y": 1187.9472
+        },
+        {
+          "x": 650,
+          "y": 999.00608
+        }
+      ],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -8
+      }
+    },
+    {
+      "id": "w-jp4-i1-10",
+      "label": "122",
+      "source": {
+        "deviceId": "jp4",
+        "portId": "10R"
+      },
+      "target": {
+        "deviceId": "i1",
+        "portId": "30L"
+      },
+      "signalType": "io_signal",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [
+        {
+          "x": 650,
+          "y": 1226.0568
+        },
+        {
+          "x": 650,
+          "y": 1028.9973599999998
+        }
+      ],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -8
+      }
+    },
+    {
+      "id": "w-jp4-i1-11",
+      "label": "123",
+      "source": {
+        "deviceId": "jp4",
+        "portId": "11R"
+      },
+      "target": {
+        "deviceId": "i1",
+        "portId": "31L"
+      },
+      "signalType": "io_signal",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [
+        {
+          "x": 650,
+          "y": 1264.1664
+        },
+        {
+          "x": 650,
+          "y": 1059.00248
+        }
+      ],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -8
+      }
+    },
+    {
+      "id": "w-jp4-i1-12",
+      "label": "124",
+      "source": {
+        "deviceId": "jp4",
+        "portId": "12R"
+      },
+      "target": {
+        "deviceId": "i1",
+        "portId": "32L"
+      },
+      "signalType": "io_signal",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [
+        {
+          "x": 650,
+          "y": 1302.276
+        },
+        {
+          "x": 650,
+          "y": 1088.9937599999998
+        }
+      ],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -8
+      }
+    },
+    {
+      "id": "w-jp4-i1-13",
+      "label": "125",
+      "source": {
+        "deviceId": "jp4",
+        "portId": "13R"
+      },
+      "target": {
+        "deviceId": "i1",
+        "portId": "33L"
+      },
+      "signalType": "generic",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [
+        {
+          "x": 650,
+          "y": 1340.3856
+        },
+        {
+          "x": 650,
+          "y": 1118.99888
+        }
+      ],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -8
+      }
+    },
+    {
+      "id": "w-jp4-i1-14",
+      "label": "126",
+      "source": {
+        "deviceId": "jp4",
+        "portId": "14R"
+      },
+      "target": {
+        "deviceId": "i1",
+        "portId": "34L"
+      },
+      "signalType": "generic",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [
+        {
+          "x": 650,
+          "y": 1378.5023999999999
+        },
+        {
+          "x": 650,
+          "y": 1149.0040000000001
+        }
+      ],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -8
+      }
+    },
+    {
+      "id": "w-jp4-i1-15",
+      "label": "127",
+      "source": {
+        "deviceId": "jp4",
+        "portId": "15R"
+      },
+      "target": {
+        "deviceId": "i1",
+        "portId": "35L"
+      },
+      "signalType": "generic",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [
+        {
+          "x": 650,
+          "y": 1416.612
+        },
+        {
+          "x": 650,
+          "y": 1178.99528
+        }
+      ],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -8
+      }
+    },
+    {
+      "id": "w-jp4-i1-16",
+      "label": "128",
+      "source": {
+        "deviceId": "jp4",
+        "portId": "16R"
+      },
+      "target": {
+        "deviceId": "i1",
+        "portId": "36L"
+      },
+      "signalType": "generic",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [
+        {
+          "x": 650,
+          "y": 1454.7215999999999
+        },
+        {
+          "x": 650,
+          "y": 1209.0004000000001
+        }
+      ],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -8
+      }
+    },
+    {
+      "id": "w-jp4-i1-17",
+      "label": "129",
+      "source": {
+        "deviceId": "jp4",
+        "portId": "17R"
+      },
+      "target": {
+        "deviceId": "i1",
+        "portId": "37L"
+      },
+      "signalType": "generic",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [
+        {
+          "x": 650,
+          "y": 1492.8312
+        },
+        {
+          "x": 650,
+          "y": 1239.00552
+        }
+      ],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -8
+      }
+    },
+    {
+      "id": "w-jp4-i1-18",
+      "label": "130",
+      "source": {
+        "deviceId": "jp4",
+        "portId": "18R"
+      },
+      "target": {
+        "deviceId": "i1",
+        "portId": "38L"
+      },
+      "signalType": "generic",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [
+        {
+          "x": 650,
+          "y": 1530.9479999999999
+        },
+        {
+          "x": 650,
+          "y": 1268.9968000000001
+        }
+      ],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -8
+      }
+    },
+    {
+      "id": "w-jp4-jp7-1",
+      "label": "JP7-1",
+      "source": {
+        "deviceId": "jp4",
+        "portId": "13L"
+      },
+      "target": {
+        "deviceId": "jp7",
+        "portId": "1L"
+      },
+      "signalType": "io_signal",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [
+        {
+          "x": 400,
+          "y": 1340.3856
+        },
+        {
+          "x": 400,
+          "y": 881.0006
+        }
+      ],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -8
+      }
+    },
+    {
+      "id": "w-jp4-jp7-2",
+      "label": "JP7-2",
+      "source": {
+        "deviceId": "jp4",
+        "portId": "14L"
+      },
+      "target": {
+        "deviceId": "jp7",
+        "portId": "2L"
+      },
+      "signalType": "io_signal",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [
+        {
+          "x": 400,
+          "y": 1378.5023999999999
+        },
+        {
+          "x": 400,
+          "y": 915.0006
+        }
+      ],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -8
+      }
+    },
+    {
+      "id": "w-jp4-jp7-3",
+      "label": "JP7-3",
+      "source": {
+        "deviceId": "jp4",
+        "portId": "15L"
+      },
+      "target": {
+        "deviceId": "jp7",
+        "portId": "3L"
+      },
+      "signalType": "io_signal",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [
+        {
+          "x": 400,
+          "y": 1416.612
+        },
+        {
+          "x": 400,
+          "y": 949.0006
+        }
+      ],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -8
+      }
+    },
+    {
+      "id": "w-jp4-jp7-4",
+      "label": "JP7-4",
+      "source": {
+        "deviceId": "jp4",
+        "portId": "16L"
+      },
+      "target": {
+        "deviceId": "jp7",
+        "portId": "4L"
+      },
+      "signalType": "io_signal",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [
+        {
+          "x": 400,
+          "y": 1454.7215999999999
+        },
+        {
+          "x": 400,
+          "y": 983.0006000000001
+        }
+      ],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -8
+      }
+    },
+    {
+      "id": "w-jp4-jp7-5",
+      "label": "JP7-5",
+      "source": {
+        "deviceId": "jp4",
+        "portId": "17L"
+      },
+      "target": {
+        "deviceId": "jp7",
+        "portId": "5L"
+      },
+      "signalType": "io_signal",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [
+        {
+          "x": 400,
+          "y": 1492.8312
+        },
+        {
+          "x": 400,
+          "y": 1017.0006
+        }
+      ],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -8
+      }
+    },
+    {
+      "id": "w-jp4-jp7-6",
+      "label": "JP7-6",
+      "source": {
+        "deviceId": "jp4",
+        "portId": "18L"
+      },
+      "target": {
+        "deviceId": "jp7",
+        "portId": "6L"
+      },
+      "signalType": "io_signal",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [
+        {
+          "x": 400,
+          "y": 1530.9479999999999
+        },
+        {
+          "x": 400,
+          "y": 1051.0006
+        }
+      ],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -8
+      }
+    },
+    {
+      "id": "w-jp7-i1-1",
+      "label": "125",
+      "source": {
+        "deviceId": "jp7",
+        "portId": "1R"
+      },
+      "target": {
+        "deviceId": "i1",
+        "portId": "39L"
+      },
+      "signalType": "io_signal",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [
+        {
+          "x": 680,
+          "y": 881.0006
+        },
+        {
+          "x": 680,
+          "y": 1299.00192
+        }
+      ],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -8
+      }
+    },
+    {
+      "id": "w-jp7-i1-2",
+      "label": "126",
+      "source": {
+        "deviceId": "jp7",
+        "portId": "2R"
+      },
+      "target": {
+        "deviceId": "i1",
+        "portId": "40L"
+      },
+      "signalType": "io_signal",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [
+        {
+          "x": 680,
+          "y": 915.0006
+        },
+        {
+          "x": 680,
+          "y": 1328.9932000000001
+        }
+      ],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -8
+      }
+    },
+    {
+      "id": "w-jp7-i1-3",
+      "label": "127",
+      "source": {
+        "deviceId": "jp7",
+        "portId": "3R"
+      },
+      "target": {
+        "deviceId": "i1",
+        "portId": "41L"
+      },
+      "signalType": "io_signal",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [
+        {
+          "x": 680,
+          "y": 949.0006
+        },
+        {
+          "x": 680,
+          "y": 1358.99832
+        }
+      ],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -8
+      }
+    },
+    {
+      "id": "w-jp7-i1-4",
+      "label": "128",
+      "source": {
+        "deviceId": "jp7",
+        "portId": "4R"
+      },
+      "target": {
+        "deviceId": "i1",
+        "portId": "42L"
+      },
+      "signalType": "io_signal",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [
+        {
+          "x": 680,
+          "y": 983.0006000000001
+        },
+        {
+          "x": 680,
+          "y": 1389.00344
+        }
+      ],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -8
+      }
+    },
+    {
+      "id": "w-jp7-i1-5",
+      "label": "129",
+      "source": {
+        "deviceId": "jp7",
+        "portId": "5R"
+      },
+      "target": {
+        "deviceId": "i1",
+        "portId": "43L"
+      },
+      "signalType": "io_signal",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [
+        {
+          "x": 680,
+          "y": 1017.0006
+        },
+        {
+          "x": 680,
+          "y": 1418.99472
+        }
+      ],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -8
+      }
+    },
+    {
+      "id": "w-jp7-i1-6",
+      "label": "130",
+      "source": {
+        "deviceId": "jp7",
+        "portId": "6R"
+      },
+      "target": {
+        "deviceId": "i1",
+        "portId": "44L"
+      },
+      "signalType": "io_signal",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [
+        {
+          "x": 680,
+          "y": 1051.0006
+        },
+        {
+          "x": 680,
+          "y": 1448.99984
+        }
+      ],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -8
+      }
+    },
+    {
+      "id": "w-jp7-i1-7",
+      "label": "131",
+      "source": {
+        "deviceId": "jp7",
+        "portId": "7R"
+      },
+      "target": {
+        "deviceId": "i1",
+        "portId": "45L"
+      },
+      "signalType": "io_signal",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [
+        {
+          "x": 680,
+          "y": 1085.0006
+        },
+        {
+          "x": 680,
+          "y": 1479.00496
+        }
+      ],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -8
+      }
+    },
+    {
+      "id": "w-jp7-jp8-1",
+      "label": "JP8-1",
+      "source": {
+        "deviceId": "jp7",
+        "portId": "8R"
+      },
+      "target": {
+        "deviceId": "jp8",
+        "portId": "1L"
+      },
+      "signalType": "generic",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [
+        {
+          "x": 650,
+          "y": 1119.0006
+        },
+        {
+          "x": 650,
+          "y": 1241.0006
+        }
+      ],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -8
+      }
+    },
+    {
+      "id": "w-jp7-jp8-2",
+      "label": "JP8-2",
+      "source": {
+        "deviceId": "jp7",
+        "portId": "9R"
+      },
+      "target": {
+        "deviceId": "jp8",
+        "portId": "2L"
+      },
+      "signalType": "generic",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [
+        {
+          "x": 650,
+          "y": 1153.0006
+        },
+        {
+          "x": 650,
+          "y": 1275.0006
+        }
+      ],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -8
+      }
+    },
+    {
+      "id": "w-ac-n",
+      "label": "N",
+      "source": {
+        "deviceId": "i1",
+        "portId": "1R"
+      },
+      "target": {
+        "deviceId": "ac-inlet",
+        "portId": "N"
+      },
+      "signalType": "ac_power",
+      "voltage": "AC220V",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -8
+      }
+    },
+    {
+      "id": "w-ac-l",
+      "label": "L",
+      "source": {
+        "deviceId": "i1",
+        "portId": "4R"
+      },
+      "target": {
+        "deviceId": "ac-inlet",
+        "portId": "L"
+      },
+      "signalType": "ac_power",
+      "voltage": "AC220V",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -8
+      }
+    },
+    {
+      "id": "w-i1-hl-fan-1",
+      "label": "电源",
+      "source": {
+        "deviceId": "i1",
+        "portId": "7R"
+      },
+      "target": {
+        "deviceId": "hl-fan",
+        "portId": "1"
+      },
+      "signalType": "generic",
+      "voltage": "AC220V",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -8
+      }
+    },
+    {
+      "id": "w-i1-hl-fan-2",
+      "label": "信号",
+      "source": {
+        "deviceId": "i1",
+        "portId": "8R"
+      },
+      "target": {
+        "deviceId": "hl-fan",
+        "portId": "2"
+      },
+      "signalType": "generic",
+      "voltage": "AC220V",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -8
+      }
+    },
+    {
+      "id": "w-i1-ha-alarm-1-1",
+      "label": "电源",
+      "source": {
+        "deviceId": "i1",
+        "portId": "9R"
+      },
+      "target": {
+        "deviceId": "ha-alarm-1",
+        "portId": "1"
+      },
+      "signalType": "generic",
+      "voltage": "DC5V",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -8
+      }
+    },
+    {
+      "id": "w-i1-ha-alarm-1-2",
+      "label": "信号",
+      "source": {
+        "deviceId": "i1",
+        "portId": "10R"
+      },
+      "target": {
+        "deviceId": "ha-alarm-1",
+        "portId": "2"
+      },
+      "signalType": "generic",
+      "voltage": "DC5V",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -8
+      }
+    },
+    {
+      "id": "w-i1-ha-alarm-2-1",
+      "label": "电源",
+      "source": {
+        "deviceId": "i1",
+        "portId": "11R"
+      },
+      "target": {
+        "deviceId": "ha-alarm-2",
+        "portId": "1"
+      },
+      "signalType": "generic",
+      "voltage": "DC5V",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -8
+      }
+    },
+    {
+      "id": "w-i1-ha-alarm-2-2",
+      "label": "信号",
+      "source": {
+        "deviceId": "i1",
+        "portId": "12R"
+      },
+      "target": {
+        "deviceId": "ha-alarm-2",
+        "portId": "2"
+      },
+      "signalType": "generic",
+      "voltage": "DC5V",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -8
+      }
+    },
+    {
+      "id": "w-i1-hl-fault-1",
+      "label": "电源",
+      "source": {
+        "deviceId": "i1",
+        "portId": "13R"
+      },
+      "target": {
+        "deviceId": "hl-fault",
+        "portId": "1"
+      },
+      "signalType": "generic",
+      "voltage": "DC5V",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -8
+      }
+    },
+    {
+      "id": "w-i1-hl-fault-2",
+      "label": "信号",
+      "source": {
+        "deviceId": "i1",
+        "portId": "14R"
+      },
+      "target": {
+        "deviceId": "hl-fault",
+        "portId": "2"
+      },
+      "signalType": "generic",
+      "voltage": "DC5V",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -8
+      }
+    },
+    {
+      "id": "w-i1-k-trip-coil-1-1",
+      "label": "电源",
+      "source": {
+        "deviceId": "i1",
+        "portId": "15R"
+      },
+      "target": {
+        "deviceId": "k-trip-coil-1",
+        "portId": "1"
+      },
+      "signalType": "generic",
+      "voltage": "DC5V",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -8
+      }
+    },
+    {
+      "id": "w-i1-k-trip-coil-1-2",
+      "label": "信号",
+      "source": {
+        "deviceId": "i1",
+        "portId": "16R"
+      },
+      "target": {
+        "deviceId": "k-trip-coil-1",
+        "portId": "2"
+      },
+      "signalType": "generic",
+      "voltage": "DC5V",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -8
+      }
+    },
+    {
+      "id": "w-i1-k-trip-coil-2-1",
+      "label": "电源",
+      "source": {
+        "deviceId": "i1",
+        "portId": "17R"
+      },
+      "target": {
+        "deviceId": "k-trip-coil-2",
+        "portId": "1"
+      },
+      "signalType": "generic",
+      "voltage": "DC5V",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -8
+      }
+    },
+    {
+      "id": "w-i1-k-trip-coil-2-2",
+      "label": "信号",
+      "source": {
+        "deviceId": "i1",
+        "portId": "18R"
+      },
+      "target": {
+        "deviceId": "k-trip-coil-2",
+        "portId": "2"
+      },
+      "signalType": "generic",
+      "voltage": "DC5V",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -8
+      }
+    },
+    {
+      "id": "w-i1-sq-door-1",
+      "label": "电源",
+      "source": {
+        "deviceId": "i1",
+        "portId": "19R"
+      },
+      "target": {
+        "deviceId": "sq-door",
+        "portId": "1"
+      },
+      "signalType": "generic",
+      "voltage": "干接点",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -8
+      }
+    },
+    {
+      "id": "w-i1-sq-door-2",
+      "label": "信号",
+      "source": {
+        "deviceId": "i1",
+        "portId": "20R"
+      },
+      "target": {
+        "deviceId": "sq-door",
+        "portId": "2"
+      },
+      "signalType": "generic",
+      "voltage": "干接点",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -8
+      }
+    },
+    {
+      "id": "w-i1-prewarning-1",
+      "label": "预警",
+      "source": {
+        "deviceId": "i1",
+        "portId": "23R"
+      },
+      "target": {
+        "deviceId": "prewarning",
+        "portId": "1"
+      },
+      "signalType": "io_signal",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -8
+      }
+    },
+    {
+      "id": "w-i1-prewarning-2",
+      "label": "预警",
+      "source": {
+        "deviceId": "i1",
+        "portId": "24R"
+      },
+      "target": {
+        "deviceId": "prewarning",
+        "portId": "2"
+      },
+      "signalType": "io_signal",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -8
+      }
+    },
+    {
+      "id": "w-i1-analog-1",
+      "label": "A+",
+      "source": {
+        "deviceId": "i1",
+        "portId": "25R"
+      },
+      "target": {
+        "deviceId": "analog-output",
+        "portId": "IN1"
+      },
+      "signalType": "io_signal",
+      "voltage": "4–20mA",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -8
+      }
+    },
+    {
+      "id": "w-i1-analog-2",
+      "label": "A-",
+      "source": {
+        "deviceId": "i1",
+        "portId": "26R"
+      },
+      "target": {
+        "deviceId": "analog-output",
+        "portId": "IN2"
+      },
+      "signalType": "io_signal",
+      "voltage": "4–20mA",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -8
+      }
+    },
+    {
+      "id": "w-i1-analog-3",
+      "label": "B+",
+      "source": {
+        "deviceId": "i1",
+        "portId": "27R"
+      },
+      "target": {
+        "deviceId": "analog-output",
+        "portId": "IN3"
+      },
+      "signalType": "io_signal",
+      "voltage": "4–20mA",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -8
+      }
+    },
+    {
+      "id": "w-i1-analog-4",
+      "label": "B-",
+      "source": {
+        "deviceId": "i1",
+        "portId": "28R"
+      },
+      "target": {
+        "deviceId": "analog-output",
+        "portId": "IN4"
+      },
+      "signalType": "io_signal",
+      "voltage": "4–20mA",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -8
+      }
+    },
+    {
+      "id": "w-i1-analog-5",
+      "label": "C+",
+      "source": {
+        "deviceId": "i1",
+        "portId": "29R"
+      },
+      "target": {
+        "deviceId": "analog-output",
+        "portId": "IN5"
+      },
+      "signalType": "io_signal",
+      "voltage": "4–20mA",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -8
+      }
+    },
+    {
+      "id": "w-i1-analog-6",
+      "label": "C-",
+      "source": {
+        "deviceId": "i1",
+        "portId": "30R"
+      },
+      "target": {
+        "deviceId": "analog-output",
+        "portId": "IN6"
+      },
+      "signalType": "io_signal",
+      "voltage": "4–20mA",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -8
+      }
+    },
+    {
+      "id": "w-i1-analog-7",
+      "label": "A+",
+      "source": {
+        "deviceId": "i1",
+        "portId": "31R"
+      },
+      "target": {
+        "deviceId": "analog-output",
+        "portId": "IN7"
+      },
+      "signalType": "io_signal",
+      "voltage": "4–20mA",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -8
+      }
+    },
+    {
+      "id": "w-i1-analog-8",
+      "label": "B-",
+      "source": {
+        "deviceId": "i1",
+        "portId": "32R"
+      },
+      "target": {
+        "deviceId": "analog-output",
+        "portId": "IN8"
+      },
+      "signalType": "io_signal",
+      "voltage": "4–20mA",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -8
+      }
+    },
+    {
+      "id": "w-i1-sensor-1",
+      "label": "1",
+      "source": {
+        "deviceId": "i1",
+        "portId": "33R"
+      },
+      "target": {
+        "deviceId": "sensor-cable",
+        "portId": "1"
+      },
+      "signalType": "io_signal",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -8
+      }
+    },
+    {
+      "id": "w-i1-sensor-2",
+      "label": "2",
+      "source": {
+        "deviceId": "i1",
+        "portId": "34R"
+      },
+      "target": {
+        "deviceId": "sensor-cable",
+        "portId": "2"
+      },
+      "signalType": "io_signal",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -8
+      }
+    },
+    {
+      "id": "w-i1-sensor-3",
+      "label": "3",
+      "source": {
+        "deviceId": "i1",
+        "portId": "35R"
+      },
+      "target": {
+        "deviceId": "sensor-cable",
+        "portId": "3"
+      },
+      "signalType": "io_signal",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -8
+      }
+    },
+    {
+      "id": "w-i1-sensor-4",
+      "label": "4",
+      "source": {
+        "deviceId": "i1",
+        "portId": "36R"
+      },
+      "target": {
+        "deviceId": "sensor-cable",
+        "portId": "4"
+      },
+      "signalType": "io_signal",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -8
+      }
+    },
+    {
+      "id": "w-i1-sensor-5",
+      "label": "5",
+      "source": {
+        "deviceId": "i1",
+        "portId": "37R"
+      },
+      "target": {
+        "deviceId": "sensor-cable",
+        "portId": "5"
+      },
+      "signalType": "io_signal",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -8
+      }
+    },
+    {
+      "id": "w-i1-sensor-6",
+      "label": "6",
+      "source": {
+        "deviceId": "i1",
+        "portId": "38R"
+      },
+      "target": {
+        "deviceId": "sensor-cable",
+        "portId": "6"
+      },
+      "signalType": "io_signal",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -8
+      }
+    },
+    {
+      "id": "w-i1-sensor-7",
+      "label": "7",
+      "source": {
+        "deviceId": "i1",
+        "portId": "39R"
+      },
+      "target": {
+        "deviceId": "sensor-cable",
+        "portId": "7"
+      },
+      "signalType": "io_signal",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -8
+      }
+    },
+    {
+      "id": "w-i1-sensor-8",
+      "label": "8",
+      "source": {
+        "deviceId": "i1",
+        "portId": "40R"
+      },
+      "target": {
+        "deviceId": "sensor-cable",
+        "portId": "8"
+      },
+      "signalType": "io_signal",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -8
+      }
+    },
+    {
+      "id": "w-i1-sensor-9",
+      "label": "9",
+      "source": {
+        "deviceId": "i1",
+        "portId": "41R"
+      },
+      "target": {
+        "deviceId": "sensor-cable",
+        "portId": "9"
+      },
+      "signalType": "io_signal",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -8
+      }
+    },
+    {
+      "id": "w-i1-sensor-10",
+      "label": "10",
+      "source": {
+        "deviceId": "i1",
+        "portId": "42R"
+      },
+      "target": {
+        "deviceId": "sensor-cable",
+        "portId": "10"
+      },
+      "signalType": "io_signal",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -8
+      }
+    },
+    {
+      "id": "w-i1-sensor-11",
+      "label": "11",
+      "source": {
+        "deviceId": "i1",
+        "portId": "43R"
+      },
+      "target": {
+        "deviceId": "sensor-cable",
+        "portId": "11"
+      },
+      "signalType": "io_signal",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -8
+      }
+    },
+    {
+      "id": "w-i1-sensor-12",
+      "label": "12",
+      "source": {
+        "deviceId": "i1",
+        "portId": "44R"
+      },
+      "target": {
+        "deviceId": "sensor-cable",
+        "portId": "12"
+      },
+      "signalType": "io_signal",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -8
+      }
+    },
+    {
+      "id": "w-i1-sensor-13",
+      "label": "13",
+      "source": {
+        "deviceId": "i1",
+        "portId": "45R"
+      },
+      "target": {
+        "deviceId": "sensor-cable",
+        "portId": "13"
+      },
+      "signalType": "io_signal",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -8
+      }
+    },
+    {
+      "id": "w-i1-ks-1",
+      "label": "至 KS:1",
+      "source": {
+        "deviceId": "i1",
+        "portId": "2R"
+      },
+      "target": {
+        "deviceId": "ks",
+        "portId": "1"
+      },
+      "signalType": "ac_power",
+      "voltage": "AC220V",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [
+        {
+          "x": 900,
+          "y": 189.00624
+        },
+        {
+          "x": 900,
+          "y": 100
+        },
+        {
+          "x": 1380,
+          "y": 100
+        },
+        {
+          "x": 1380,
+          "y": 220
+        }
+      ],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -8
+      }
+    },
+    {
+      "id": "w-i1-fu1",
+      "label": "至 FU1:1",
+      "source": {
+        "deviceId": "i1",
+        "portId": "5R"
+      },
+      "target": {
+        "deviceId": "fu1",
+        "portId": "1"
+      },
+      "signalType": "ac_power",
+      "voltage": "AC220V",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [
+        {
+          "x": 1300,
+          "y": 278.99392
+        },
+        {
+          "x": 1300,
+          "y": 270
+        }
+      ],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -8
+      }
+    },
+    {
+      "id": "w-fu1-ks",
+      "label": "FU1:2",
+      "source": {
+        "deviceId": "fu1",
+        "portId": "2"
+      },
+      "target": {
+        "deviceId": "ks",
+        "portId": "2"
+      },
+      "signalType": "ac_power",
+      "voltage": "AC220V",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [
+        {
+          "x": 1500,
+          "y": 270
+        }
+      ],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -8
+      }
+    },
+    {
+      "id": "w-i1-gsn-n",
+      "label": "至 GSN:N",
+      "source": {
+        "deviceId": "i1",
+        "portId": "3R"
+      },
+      "target": {
+        "deviceId": "gsn",
+        "portId": "N"
+      },
+      "signalType": "ac_power",
+      "voltage": "AC220V",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [
+        {
+          "x": 920,
+          "y": 218.99752
+        },
+        {
+          "x": 920,
+          "y": 110
+        },
+        {
+          "x": 1420,
+          "y": 110
+        },
+        {
+          "x": 1420,
+          "y": 540
+        }
+      ],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -8
+      }
+    },
+    {
+      "id": "w-i1-fu2",
+      "label": "至 FU2:1",
+      "source": {
+        "deviceId": "i1",
+        "portId": "6R"
+      },
+      "target": {
+        "deviceId": "fu2",
+        "portId": "1"
+      },
+      "signalType": "ac_power",
+      "voltage": "AC220V",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [
+        {
+          "x": 1300,
+          "y": 308.99904
+        },
+        {
+          "x": 1300,
+          "y": 540
+        }
+      ],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -8
+      }
+    },
+    {
+      "id": "w-fu2-gsn",
+      "label": "FU2:2",
+      "source": {
+        "deviceId": "fu2",
+        "portId": "2"
+      },
+      "target": {
+        "deviceId": "gsn",
+        "portId": "DOT"
+      },
+      "signalType": "ac_power",
+      "voltage": "AC220V",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [
+        {
+          "x": 1500,
+          "y": 540
+        }
+      ],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -8
+      }
+    },
+    {
+      "id": "w-ct-a401",
+      "label": "A401",
+      "source": {
+        "deviceId": "ct-1",
+        "portId": "S1"
+      },
+      "target": {
+        "deviceId": "analog-output",
+        "portId": "A401"
+      },
+      "signalType": "ct_current",
+      "voltage": "4–20mA",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [
+        {
+          "x": 1350,
+          "y": 865
+        },
+        {
+          "x": 1350,
+          "y": 947.9974519999998
+        }
+      ],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -8
+      }
+    },
+    {
+      "id": "w-ct-a402",
+      "label": "A402",
+      "source": {
+        "deviceId": "ct-1",
+        "portId": "S2"
+      },
+      "target": {
+        "deviceId": "analog-output",
+        "portId": "A402"
+      },
+      "signalType": "ct_current",
+      "voltage": "4–20mA",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [
+        {
+          "x": 1350,
+          "y": 955
+        },
+        {
+          "x": 1350,
+          "y": 1019.9957479999998
+        }
+      ],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -8
+      }
+    },
+    {
+      "id": "w-jp8-sq-1-1",
+      "label": "SQ1:11",
+      "source": {
+        "deviceId": "jp8",
+        "portId": "1R"
+      },
+      "target": {
+        "deviceId": "sq-1",
+        "portId": "11"
+      },
+      "signalType": "generic",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [
+        {
+          "x": 800,
+          "y": 1241.0006
+        },
+        {
+          "x": 800,
+          "y": 1601
+        }
+      ],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -8
+      }
+    },
+    {
+      "id": "w-jp8-sq-1-2",
+      "label": "SQ1:12",
+      "source": {
+        "deviceId": "jp8",
+        "portId": "2R"
+      },
+      "target": {
+        "deviceId": "sq-1",
+        "portId": "12"
+      },
+      "signalType": "generic",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [
+        {
+          "x": 820,
+          "y": 1275.0006
+        },
+        {
+          "x": 820,
+          "y": 1629
+        }
+      ],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -8
+      }
+    },
+    {
+      "id": "w-jp8-sq-2-1",
+      "label": "SQ2:11",
+      "source": {
+        "deviceId": "jp8",
+        "portId": "3R"
+      },
+      "target": {
+        "deviceId": "sq-2",
+        "portId": "11"
+      },
+      "signalType": "generic",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [
+        {
+          "x": 800,
+          "y": 1309.0006
+        },
+        {
+          "x": 800,
+          "y": 1601
+        }
+      ],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -8
+      }
+    },
+    {
+      "id": "w-jp8-sq-2-2",
+      "label": "SQ2:12",
+      "source": {
+        "deviceId": "jp8",
+        "portId": "4R"
+      },
+      "target": {
+        "deviceId": "sq-2",
+        "portId": "12"
+      },
+      "signalType": "generic",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [
+        {
+          "x": 820,
+          "y": 1343.0006
+        },
+        {
+          "x": 820,
+          "y": 1629
+        }
+      ],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -8
+      }
+    },
+    {
+      "id": "w-jp8-sq-3-1",
+      "label": "SQ3:11",
+      "source": {
+        "deviceId": "jp8",
+        "portId": "5R"
+      },
+      "target": {
+        "deviceId": "sq-3",
+        "portId": "11"
+      },
+      "signalType": "generic",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [
+        {
+          "x": 800,
+          "y": 1377.0006
+        },
+        {
+          "x": 800,
+          "y": 1601
+        }
+      ],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -8
+      }
+    },
+    {
+      "id": "w-jp8-sq-3-2",
+      "label": "SQ3:12",
+      "source": {
+        "deviceId": "jp8",
+        "portId": "6R"
+      },
+      "target": {
+        "deviceId": "sq-3",
+        "portId": "12"
+      },
+      "signalType": "generic",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [
+        {
+          "x": 820,
+          "y": 1411.0006
+        },
+        {
+          "x": 820,
+          "y": 1629
+        }
+      ],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -8
+      }
+    },
+    {
+      "id": "w-jp8-sq-4-1",
+      "label": "SQ4:11",
+      "source": {
+        "deviceId": "jp8",
+        "portId": "7R"
+      },
+      "target": {
+        "deviceId": "sq-4",
+        "portId": "11"
+      },
+      "signalType": "generic",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [
+        {
+          "x": 800,
+          "y": 1445.0006
+        },
+        {
+          "x": 800,
+          "y": 1601
+        }
+      ],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -8
+      }
+    },
+    {
+      "id": "w-jp8-sq-4-2",
+      "label": "SQ4:12",
+      "source": {
+        "deviceId": "jp8",
+        "portId": "8R"
+      },
+      "target": {
+        "deviceId": "sq-4",
+        "portId": "12"
+      },
+      "signalType": "generic",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [
+        {
+          "x": 820,
+          "y": 1479.0006
+        },
+        {
+          "x": 820,
+          "y": 1629
+        }
+      ],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -8
+      }
+    },
+    {
+      "id": "w-jp8-com",
+      "label": "COM",
+      "source": {
+        "deviceId": "jp8",
+        "portId": "9R"
+      },
+      "target": {
+        "deviceId": "com",
+        "portId": "1"
+      },
+      "signalType": "generic",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [
+        {
+          "x": 850,
+          "y": 1513.0006
+        },
+        {
+          "x": 850,
+          "y": 1705
+        }
+      ],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -8
+      }
+    }
+  ],
+  "harnesses": [
+    {
+      "id": "harness-sensor-25",
+      "tag": "25芯传感电缆总成",
+      "cableType": "25 芯传感电缆",
+      "shielded": true,
+      "wireIds": [
+        "w-jp7-i1-1",
+        "w-jp7-i1-2",
+        "w-jp7-i1-3",
+        "w-jp7-i1-4",
+        "w-jp7-i1-5",
+        "w-jp7-i1-6",
+        "w-jp7-i1-7",
+        "w-i1-sensor-1",
+        "w-i1-sensor-2",
+        "w-i1-sensor-3",
+        "w-i1-sensor-4",
+        "w-i1-sensor-5",
+        "w-i1-sensor-6",
+        "w-i1-sensor-7",
+        "w-i1-sensor-8",
+        "w-i1-sensor-9",
+        "w-i1-sensor-10",
+        "w-i1-sensor-11",
+        "w-i1-sensor-12",
+        "w-i1-sensor-13"
+      ],
+      "notes": "第二芯传感电缆区"
+    }
+  ]
+}

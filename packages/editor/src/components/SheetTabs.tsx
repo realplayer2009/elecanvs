@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
-import { countSheetItems } from '@elecanvs/ir'
+import { countSheetItems, countSheetReferences } from '@elecanvs/ir'
 import type { ElecanvsDocument, Sheet } from '@elecanvs/ir'
-import { Plus } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Copy, Plus } from 'lucide-react'
+import { useI18n } from '../i18n.js'
 
 interface SheetTabsProps {
   doc: ElecanvsDocument
@@ -12,7 +13,11 @@ interface SheetTabsProps {
   onAddSheet: () => void
   onRenameSheet: (sheetId: string, nextName: string) => void
   onRemoveSheet: (sheetId: string) => void
+  onDuplicateSheet: (sheetId: string) => void
+  onReorderSheet: (sheetId: string, toIndex: number) => void
 }
+
+type DropPlace = 'before' | 'after'
 
 export function SheetTabs({
   doc,
@@ -23,7 +28,10 @@ export function SheetTabs({
   onAddSheet,
   onRenameSheet,
   onRemoveSheet,
+  onDuplicateSheet,
+  onReorderSheet,
 }: SheetTabsProps) {
+  const { t } = useI18n()
   const sheetTabsRef = useRef<HTMLDivElement | null>(null)
   const renameGuardRef = useRef<string | null>(null)
 
@@ -31,6 +39,9 @@ export function SheetTabs({
   const [editingSheetId, setEditingSheetId] = useState<string | null>(null)
   const [editingSheetName, setEditingSheetName] = useState<string>('')
   const [prevResetKey, setPrevResetKey] = useState(editingResetKey)
+  const [dragSheetId, setDragSheetId] = useState<string | null>(null)
+  const [dropTarget, setDropTarget] = useState<{ id: string; place: DropPlace } | null>(null)
+  const [confirmSheetId, setConfirmSheetId] = useState<string | null>(null)
 
   if (prevResetKey !== editingResetKey) {
     setPrevResetKey(editingResetKey)
@@ -62,6 +73,18 @@ export function SheetTabs({
     }
   }, [activeSheetId, sheets.length])
 
+  useEffect(() => {
+    if (!confirmSheetId) return
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.stopPropagation()
+        setConfirmSheetId(null)
+      }
+    }
+    window.addEventListener('keydown', onKeyDown, true)
+    return () => window.removeEventListener('keydown', onKeyDown, true)
+  }, [confirmSheetId])
+
   const commitSheetRename = (sheetId: string) => {
     if (renameGuardRef.current === sheetId) {
       renameGuardRef.current = null
@@ -75,14 +98,50 @@ export function SheetTabs({
     onRenameSheet(sheetId, nextName)
   }
 
+  const requestRemove = (sheet: Sheet) => {
+    const count = countSheetItems(doc, sheet.id).total
+    const refs = countSheetReferences(doc, sheet.id)
+    if (count === 0 && refs.incoming === 0) {
+      onRemoveSheet(sheet.id)
+      return
+    }
+    setConfirmSheetId(sheet.id)
+  }
+
+  const activeIndex = sheets.findIndex((s) => s.id === activeSheetId)
+  const confirmSheet = confirmSheetId ? sheets.find((s) => s.id === confirmSheetId) : undefined
+  const confirmCount = confirmSheet ? countSheetItems(doc, confirmSheet.id).total : 0
+  const confirmRefs = confirmSheet ? countSheetReferences(doc, confirmSheet.id) : null
+
+  const handleDropOn = (targetSheet: Sheet) => {
+    if (!dragSheetId || dragSheetId === targetSheet.id) {
+      setDragSheetId(null)
+      setDropTarget(null)
+      return
+    }
+    const place = dropTarget?.id === targetSheet.id ? dropTarget.place : 'before'
+    const fromIndex = sheets.findIndex((s) => s.id === dragSheetId)
+    const targetIndex = sheets.findIndex((s) => s.id === targetSheet.id)
+    if (fromIndex < 0 || targetIndex < 0) {
+      setDragSheetId(null)
+      setDropTarget(null)
+      return
+    }
+    let toIndex = place === 'before' ? targetIndex : targetIndex + 1
+    if (fromIndex < toIndex) toIndex -= 1
+    setDragSheetId(null)
+    setDropTarget(null)
+    if (toIndex !== fromIndex) onReorderSheet(dragSheetId, toIndex)
+  }
+
   return (
-    <div className="sheet-bar" role="tablist" aria-label="图纸页">
+    <div className="sheet-bar" role="tablist" aria-label={t('sheet.barLabel')}>
       {sheetTabsOverflow && (
         <button
           type="button"
           className="sheet-scroll-btn"
-          title="向左滚动页签"
-          aria-label="向左滚动页签"
+          title={t('sheet.scrollLeft')}
+          aria-label={t('sheet.scrollLeft')}
           onClick={() => sheetTabsRef.current?.scrollBy({ left: -160, behavior: 'smooth' })}
         >
           ‹
@@ -94,15 +153,33 @@ export function SheetTabs({
           const count = countSheetItems(doc, s.id).total
           const isEditing = editingSheetId === s.id
           const folio = s.folioNumber?.trim() || String(idx + 1).padStart(2, '0')
+          const dropClass =
+            dropTarget?.id === s.id
+              ? dropTarget.place === 'before'
+                ? ' drop-before'
+                : ' drop-after'
+              : ''
           return (
             <div
               key={s.id}
               role="tab"
               aria-selected={isActive}
-              className={`sheet-tab ${isActive ? 'active' : ''}`}
+              tabIndex={0}
+              draggable={!isEditing}
+              className={`sheet-tab ${isActive ? 'active' : ''}${dragSheetId === s.id ? ' dragging' : ''}${dropClass}`}
               onClick={() => {
                 if (isEditing || s.id === activeSheetId) return
                 onSelectSheet(s)
+              }}
+              onKeyDown={(e) => {
+                if (isEditing) return
+                if (e.key === 'ArrowLeft' && idx > 0) {
+                  e.preventDefault()
+                  onSelectSheet(sheets[idx - 1])
+                } else if (e.key === 'ArrowRight' && idx < sheets.length - 1) {
+                  e.preventDefault()
+                  onSelectSheet(sheets[idx + 1])
+                }
               }}
               onDoubleClick={(e) => {
                 e.stopPropagation()
@@ -110,7 +187,36 @@ export function SheetTabs({
                 setEditingSheetId(s.id)
                 setEditingSheetName(s.name)
               }}
-              title={`${folio} · ${s.id} · ${s.name}（双击重命名）`}
+              onDragStart={(e) => {
+                if (isEditing) return
+                setDragSheetId(s.id)
+                e.dataTransfer.effectAllowed = 'move'
+                e.dataTransfer.setData('application/elecanvs-sheet', s.id)
+                e.dataTransfer.setData('text/plain', s.id)
+              }}
+              onDragOver={(e) => {
+                if (!dragSheetId || dragSheetId === s.id) return
+                e.preventDefault()
+                e.dataTransfer.dropEffect = 'move'
+                const rect = e.currentTarget.getBoundingClientRect()
+                const place: DropPlace = e.clientX < rect.left + rect.width / 2 ? 'before' : 'after'
+                if (dropTarget?.id !== s.id || dropTarget.place !== place) {
+                  setDropTarget({ id: s.id, place })
+                }
+              }}
+              onDragLeave={(e) => {
+                if (e.currentTarget.contains(e.relatedTarget as Node | null)) return
+                if (dropTarget?.id === s.id) setDropTarget(null)
+              }}
+              onDrop={(e) => {
+                e.preventDefault()
+                handleDropOn(s)
+              }}
+              onDragEnd={() => {
+                setDragSheetId(null)
+                setDropTarget(null)
+              }}
+              title={`${folio} · ${s.id} · ${s.name} · ${t('sheet.renameHint')} · ${t('sheet.dragHint')}`}
             >
               <span className="sheet-folio">{folio}</span>
               <span className="sheet-id">{s.id}</span>
@@ -144,10 +250,11 @@ export function SheetTabs({
                 <button
                   type="button"
                   className="sheet-close-btn"
-                  title={`删除图纸页 ${s.id}`}
+                  title={t('sheet.delete', { id: s.id })}
+                  aria-label={t('sheet.delete', { id: s.id })}
                   onClick={(e) => {
                     e.stopPropagation()
-                    onRemoveSheet(s.id)
+                    requestRemove(s)
                   }}
                 >
                   ×
@@ -161,16 +268,95 @@ export function SheetTabs({
         <button
           type="button"
           className="sheet-scroll-btn"
-          title="向右滚动页签"
-          aria-label="向右滚动页签"
+          title={t('sheet.scrollRight')}
+          aria-label={t('sheet.scrollRight')}
           onClick={() => sheetTabsRef.current?.scrollBy({ left: 160, behavior: 'smooth' })}
         >
           ›
         </button>
       )}
-      <button type="button" className="sheet-add-btn" onClick={onAddSheet} title="新建图纸页">
-        <Plus size={12} /> 新建图纸页
+      <button type="button" className="sheet-add-btn" onClick={onAddSheet} title={t('sheet.add')}>
+        <Plus size={12} /> {t('sheet.add')}
       </button>
+      {sheets.length > 0 && (
+        <div className="sheet-actions">
+          <button
+            type="button"
+            className="sheet-action-btn"
+            title={t('sheet.duplicate', { id: activeSheetId })}
+            aria-label={t('sheet.duplicate', { id: activeSheetId })}
+            onClick={() => onDuplicateSheet(activeSheetId)}
+          >
+            <Copy size={12} />
+          </button>
+          <button
+            type="button"
+            className="sheet-action-btn"
+            title={t('sheet.moveLeft', { id: activeSheetId })}
+            aria-label={t('sheet.moveLeft', { id: activeSheetId })}
+            disabled={activeIndex <= 0}
+            onClick={() => onReorderSheet(activeSheetId, activeIndex - 1)}
+          >
+            <ArrowLeft size={12} />
+          </button>
+          <button
+            type="button"
+            className="sheet-action-btn"
+            title={t('sheet.moveRight', { id: activeSheetId })}
+            aria-label={t('sheet.moveRight', { id: activeSheetId })}
+            disabled={activeIndex < 0 || activeIndex >= sheets.length - 1}
+            onClick={() => onReorderSheet(activeSheetId, activeIndex + 1)}
+          >
+            <ArrowRight size={12} />
+          </button>
+        </div>
+      )}
+
+      {confirmSheet && confirmRefs && (
+        <div
+          className="sheet-confirm-backdrop"
+          role="presentation"
+          onClick={() => setConfirmSheetId(null)}
+        >
+          <div
+            className="sheet-confirm"
+            role="alertdialog"
+            aria-modal="true"
+            aria-label={t('sheet.confirmTitle')}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="sheet-confirm-title">{t('sheet.confirmTitle')}</div>
+            <div className="sheet-confirm-body">
+              {t('sheet.confirmBody', {
+                id: confirmSheet.id,
+                name: confirmSheet.name,
+                count: confirmCount,
+              })}
+              {confirmRefs.incoming > 0 && (
+                <div className="sheet-confirm-warn">
+                  {t('sheet.confirmRefs', { n: confirmRefs.incoming })}
+                </div>
+              )}
+            </div>
+            <div className="sheet-confirm-actions">
+              <button type="button" className="btn" onClick={() => setConfirmSheetId(null)}>
+                {t('sheet.cancel')}
+              </button>
+              <button
+                type="button"
+                className="btn danger"
+                onClick={() => {
+                  const id = confirmSheet.id
+                  setConfirmSheetId(null)
+                  onRemoveSheet(id)
+                }}
+              >
+                {t('sheet.confirmDelete')}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

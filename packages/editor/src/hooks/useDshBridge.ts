@@ -10,6 +10,7 @@ import {
 } from '@elecanvs/ir'
 import type { DocumentDiff, ElecanvsDocument, PatchOperation, TraceResult } from '@elecanvs/ir'
 import type { TabKey } from '../constants.js'
+import { localize } from '../i18n.js'
 
 interface UseDshBridgeOptions {
   graphRef: MutableRefObject<Graph | null>
@@ -177,7 +178,7 @@ export function useDshBridge({
         pendingFocusIdRef.current = null
         setPreviewDoc(null)
         setPreviewDiff(null)
-        setStatusMsg(`已从 dsh 加载图纸：${res.document.title}`)
+        setStatusMsg(localize('已从 dsh 加载图纸：{title}', { title: res.document.title }))
         setTimeout(() => graphRef.current?.zoomToFit({ padding: 48, maxScale: 1 }), 40)
         reply({
           source: 'dsh-elecanvs-editor',
@@ -237,11 +238,11 @@ export function useDshBridge({
           setPreviewDoc(res.document)
           setPreviewDiff(res.diff)
           setActiveTab('ai')
-          setPatchMsg(`dsh 推送补丁预览：${res.diff.summary}`)
+          setPatchMsg(localize('dsh 推送补丁预览：{summary}', { summary: res.diff.summary }))
         } else {
           commitDoc(res.document)
           setActiveTab('ai')
-          setPatchMsg(`dsh 已应用补丁：${res.diff.summary}`)
+          setPatchMsg(localize('dsh 已应用补丁：{summary}', { summary: res.diff.summary }))
         }
         reply({
           source: 'dsh-elecanvs-editor',

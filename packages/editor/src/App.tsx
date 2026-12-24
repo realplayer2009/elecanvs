@@ -4,11 +4,13 @@ import {
   SAMPLE_CABINET_WIRING,
   addSheet,
   applyPatch,
+  duplicateSheet,
   filterDocumentBySheet,
   findIncomingReferences,
   getDefaultSheetId,
   getDocumentSheets,
-  removeSheet,
+  removeSheetCascade,
+  reorderSheet,
   resolveItemSheetId,
   runErc,
   summarizeDocument,
@@ -28,7 +30,14 @@ import type {
   TraceResult,
   Wire,
 } from '@elecanvs/ir'
-import { getSymbol, instantiateDeviceFromSymbol } from '@elecanvs/symbols'
+import {
+  getCustomSymbols,
+  instantiateDeviceFromSymbol,
+  registerCustomSymbol,
+  resolveSymbol,
+  unregisterCustomSymbol,
+} from '@elecanvs/symbols'
+import type { SymbolDefinition } from '@elecanvs/symbols'
 import { GitCompareArrows, Route } from 'lucide-react'
 import {
   checkTerminalStrips,
@@ -42,7 +51,12 @@ import {
   renderDocumentToGraph,
 } from './x6Adapter.js'
 import { runElkAutoLayout } from './elkLayout.js'
-import { DEFAULT_PATCH_PRESETS, SAMPLE_DOCS, createBlankDocument } from './constants.js'
+import {
+  DEFAULT_PATCH_PRESETS,
+  SAMPLE_DOCS,
+  createBlankDocument,
+  downloadText,
+} from './constants.js'
 import type {
   DocumentSourceKey,
   HighlightedTerminalUnit,
@@ -57,8 +71,38 @@ import { TopBar } from './components/TopBar.js'
 import { Inspector } from './components/Inspector.js'
 import { useElecanvsGraph } from './hooks/useElecanvsGraph.js'
 import { useDshBridge } from './hooks/useDshBridge.js'
+import { I18nProvider, localize, useI18n } from './i18n.js'
+import type { MessageKey } from './i18n.js'
+import { alignRects, distributeRects } from './canvasOps.js'
+import type { AlignMode, DistributeAxis, RectLike } from './canvasOps.js'
+import { CanvasToolbar } from './components/CanvasToolbar.js'
+import { ShortcutsDialog } from './components/ShortcutsDialog.js'
 
-export default function App() {
+const CUSTOM_SYMBOLS_KEY = 'elecanvs.customSymbols'
+
+function loadCustomSymbols(): SymbolDefinition[] {
+  try {
+    const raw = window.localStorage.getItem(CUSTOM_SYMBOLS_KEY)
+    const parsed = raw ? (JSON.parse(raw) as unknown) : []
+    if (Array.isArray(parsed)) {
+      for (const item of parsed) registerCustomSymbol(item)
+    }
+    return getCustomSymbols()
+  } catch {
+    return []
+  }
+}
+
+function persistCustomSymbols() {
+  try {
+    window.localStorage.setItem(CUSTOM_SYMBOLS_KEY, JSON.stringify(getCustomSymbols()))
+  } catch {
+    // ignore persistence failures
+  }
+}
+
+function EditorApp() {
+  const { t, lang } = useI18n()
   const containerRef = useRef<HTMLDivElement | null>(null)
   const minimapRef = useRef<HTMLDivElement | null>(null)
   const graphRef = useRef<Graph | null>(null)
@@ -79,6 +123,11 @@ export default function App() {
   const attachEdgeToolsRef = useRef<
     ((edge: ReturnType<Graph['getCellById']>, mode: 'hover' | 'selected') => void) | null
   >(null)
+  const snapGridRef = useRef(true)
+  const selectedNodeIdsRef = useRef<string[]>([])
+  const showGridRef = useRef(true)
+  const handleAlignRef = useRef<((mode: AlignMode) => void) | null>(null)
+  const nudgeSelectedRef = useRef<((dx: number, dy: number) => void) | null>(null)
 
   const [sampleKey, setSampleKey] = useState<DocumentSourceKey>('cabinet')
   const [doc, setDoc] = useState<ElecanvsDocument>(() => structuredClone(SAMPLE_CABINET_WIRING))
@@ -95,6 +144,10 @@ export default function App() {
   const [highlightedTerminalUnit, setHighlightedTerminalUnit] =
     useState<HighlightedTerminalUnit | null>(null)
   const [routeMode, setRouteMode] = useState<RouteMode>('manhattan')
+  const [showGrid, setShowGrid] = useState(true)
+  const [shortcutsOpen, setShortcutsOpen] = useState(false)
+  const [selectedNodeIds, setSelectedNodeIds] = useState<string[]>([])
+  const [customSymbols, setCustomSymbols] = useState<SymbolDefinition[]>(() => loadCustomSymbols())
 
   // Trace state
   const [traceFrom, setTraceFrom] = useState('')
@@ -109,11 +162,12 @@ export default function App() {
   const [previewDoc, setPreviewDoc] = useState<ElecanvsDocument | null>(null)
   const [patchMsg, setPatchMsg] = useState('')
 
-  const [statusMsg, setStatusMsg] = useState(
-    '就绪：点击或拖拽左侧符号到画布，拖拽蓝点端口可直接正交接线。',
-  )
+  const [statusMsg, setStatusMsg] = useState<string | null>(null)
 
   const effectiveDoc = previewDoc ?? doc
+  snapGridRef.current = showGrid
+  showGridRef.current = showGrid
+  selectedNodeIdsRef.current = selectedNodeIds
   docRef.current = effectiveDoc
   baseDocRef.current = doc
   previewDocRef.current = previewDoc
@@ -194,7 +248,7 @@ export default function App() {
   const commitWirePatchFromCanvas = useCallback(
     (wireId: string, changes: Partial<Omit<Wire, 'id'>>, message?: string) => {
       if (previewDocRef.current) {
-        setStatusMsg('Diff 预览中，请先应用或取消补丁后再调整导线。')
+        setStatusMsg(localize('Diff 预览中，请先应用或取消补丁后再调整导线。'))
         return
       }
       const currentDoc = baseDocRef.current
@@ -227,6 +281,7 @@ export default function App() {
     dirtyLabelEdgesRef,
     attachEdgeToolsRef,
     previewDoc,
+    snapGridRef,
     commitDoc,
     commitWirePatchFromCanvas,
     setSelectedId,
@@ -306,7 +361,7 @@ export default function App() {
 
   // Keep browser tab title synchronized with the active document title
   useEffect(() => {
-    document.title = `${doc.title || '未命名电气图'} — elecanvs`
+    document.title = `${doc.title || localize('未命名电气图')} — elecanvs`
   }, [doc.title])
 
   // Initial fit on mount and sample change
@@ -344,41 +399,132 @@ export default function App() {
     setStatusMsg,
   })
 
-  // Keyboard shortcuts for undo/redo/fit
+  // Track multi-selection of nodes in the graph for align / distribute / nudge
+  useEffect(() => {
+    const graph = graphRef.current
+    if (!graph) return
+    const sync = () => {
+      const ids = graph
+        .getSelectedCells()
+        .filter((c) => c.isNode())
+        .map((c) => c.id)
+      setSelectedNodeIds((prev) =>
+        prev.length === ids.length && prev.every((id, i) => id === ids[i]) ? prev : ids,
+      )
+    }
+    graph.on('selection:changed', sync)
+    sync()
+    return () => {
+      graph.off('selection:changed', sync)
+    }
+  }, [])
+
+  // Toggle the background grid together with snapping
+  useEffect(() => {
+    const graph = graphRef.current
+    if (!graph) return
+    if (showGrid) graph.showGrid()
+    else graph.hideGrid()
+  }, [showGrid, sampleKey])
+
+  // Keyboard shortcuts: undo/redo, zoom, nudge, align, grid, help
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      const target = e.target as HTMLElement | null
-      if (target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)) return
       const mod = e.metaKey || e.ctrlKey
-      if (mod && e.key.toLowerCase() === 'z' && !e.shiftKey) {
+      const key = e.key.toLowerCase()
+      // Save / find work even while typing inside an input.
+      if (mod && key === 's') {
+        e.preventDefault()
+        const current = baseDocRef.current
+        const safeTitle = (current.title || current.id || 'elecanvs').replace(/[\\/:*?"<>|]+/g, '_')
+        const filename = `${safeTitle}.elecanvs.json`
+        downloadText(filename, JSON.stringify(current, null, 2), 'application/json')
+        setStatusMsg(localize('已保存当前图纸：{file}', { file: filename }))
+        return
+      }
+      if (mod && key === 'f') {
+        e.preventDefault()
+        const input = document.querySelector<HTMLInputElement>('.sidebar-search')
+        input?.focus()
+        input?.select()
+        return
+      }
+      const target = e.target as HTMLElement | null
+      if (
+        target &&
+        (['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName) || target.isContentEditable)
+      )
+        return
+      if (mod && key === 'z' && !e.shiftKey) {
         e.preventDefault()
         setPast((p) => {
           if (p.length === 0) return p
           const prev = p[p.length - 1]
           setFuture((f) => [structuredClone(baseDocRef.current), ...f])
+          setPreviewDoc(null)
+          setPreviewDiff(null)
           setDoc(prev)
           return p.slice(0, -1)
         })
-      } else if (
-        mod &&
-        ((e.key.toLowerCase() === 'z' && e.shiftKey) || e.key.toLowerCase() === 'y')
-      ) {
+      } else if (mod && ((key === 'z' && e.shiftKey) || key === 'y')) {
         e.preventDefault()
         setFuture((f) => {
           if (f.length === 0) return f
           const next = f[0]
           setPast((p) => [...p, structuredClone(baseDocRef.current)])
+          setPreviewDoc(null)
+          setPreviewDiff(null)
           setDoc(next)
           return f.slice(1)
         })
       } else if (mod && e.key === '0') {
         e.preventDefault()
         graphRef.current?.zoomToFit({ padding: 48, maxScale: 1 })
+      } else if (mod && (e.key === '=' || e.key === '+')) {
+        e.preventDefault()
+        graphRef.current?.zoom(0.15)
+      } else if (mod && e.key === '-') {
+        e.preventDefault()
+        graphRef.current?.zoom(-0.15)
+      } else if (mod && key === 'a') {
+        e.preventDefault()
+        const graph = graphRef.current
+        if (graph) graph.select(graph.getNodes())
+      } else if (e.altKey && key === 'a') {
+        e.preventDefault()
+        handleAlignRef.current?.('left')
+      } else if (
+        !mod &&
+        !e.altKey &&
+        ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)
+      ) {
+        if (selectedNodeIdsRef.current.length === 0) return
+        e.preventDefault()
+        const dx = e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0
+        const dy = e.key === 'ArrowUp' ? -1 : e.key === 'ArrowDown' ? 1 : 0
+        const step = showGridRef.current ? 10 : 1
+        nudgeSelectedRef.current?.(dx * step, dy * step)
+      } else if (!mod && !e.altKey && e.key === '?') {
+        e.preventDefault()
+        setShortcutsOpen((v) => !v)
+      } else if (!mod && !e.altKey && key === 'g') {
+        e.preventDefault()
+        const next = !showGridRef.current
+        showGridRef.current = next
+        setShowGrid(next)
+        setStatusMsg(next ? t('statusbar.gridOn') : t('statusbar.gridOff'))
+      } else if (e.key === 'Escape') {
+        if (shortcutsOpen) {
+          setShortcutsOpen(false)
+          return
+        }
+        graphRef.current?.cleanSelection()
+        setSelectedId(null)
       }
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [])
+  }, [t, lang, shortcutsOpen])
 
   // Validate highlighted terminal unit when doc or active strip changes
   useEffect(() => {
@@ -441,7 +587,7 @@ export default function App() {
       const targetSheets = getDocumentSheets(docRef.current)
       const targetSheet = targetSheets.find((s) => s.id === targetSheetId)
       if (!targetSheet) {
-        setStatusMsg(`未找到目标图纸页：${targetSheetId}`)
+        setStatusMsg(localize('未找到目标图纸页：{id}', { id: targetSheetId }))
         return false
       }
       if (targetSheet.id === activeSheetIdRef.current) {
@@ -458,7 +604,10 @@ export default function App() {
       setHighlightedTerminalUnit(null)
       if (!opts?.focusCellId) setSelectedId(null)
       setActiveSheetId(targetSheet.id)
-      setStatusMsg(opts?.status ?? `已切换到图纸页：${targetSheet.id} · ${targetSheet.name}`)
+      setStatusMsg(
+        opts?.status ??
+          localize('已切换到图纸页：{id} · {name}', { id: targetSheet.id, name: targetSheet.name }),
+      )
       return true
     },
     [],
@@ -470,7 +619,7 @@ export default function App() {
     setSelectedId(null)
     setHighlightedTerminalUnit(null)
     setActiveSheetId(sheet.id)
-    setStatusMsg(`已切换到图纸页：${sheet.id} · ${sheet.name}`)
+    setStatusMsg(localize('已切换到图纸页：{id} · {name}', { id: sheet.id, name: sheet.name }))
   }
 
   const handleAddSheet = () => {
@@ -481,18 +630,20 @@ export default function App() {
     setHighlightedTerminalUnit(null)
     bumpSheetEditingReset()
     setActiveSheetId(res.sheet.id)
-    setStatusMsg(`已新建图纸页：${res.sheet.id} · ${res.sheet.name}`)
+    setStatusMsg(
+      localize('已新建图纸页：{id} · {name}', { id: res.sheet.id, name: res.sheet.name }),
+    )
   }
 
   const handleRenameSheet = (sheetId: string, nextName: string) => {
     commitDoc(updateSheet(doc, sheetId, { name: nextName }))
-    setStatusMsg(`已重命名图纸页 ${sheetId} 为：${nextName}`)
+    setStatusMsg(localize('已重命名图纸页 {id} 为：{name}', { id: sheetId, name: nextName }))
   }
 
   const handleRemoveSheet = (sheetId: string) => {
     const prevSheets = getDocumentSheets(doc)
     const idx = prevSheets.findIndex((s) => s.id === sheetId)
-    const res = removeSheet(doc, sheetId)
+    const res = removeSheetCascade(doc, sheetId)
     if (!res.ok) {
       setStatusMsg(res.message)
       return
@@ -515,6 +666,71 @@ export default function App() {
     setStatusMsg(res.message)
   }
 
+  const handleDuplicateSheet = (sheetId: string) => {
+    const res = duplicateSheet(baseDocRef.current, sheetId)
+    if (!res.ok || !res.sheet) {
+      setStatusMsg(res.message)
+      return
+    }
+    commitDoc(res.document)
+    bumpSheetEditingReset()
+    pendingFocusIdRef.current = null
+    setSelectedId(null)
+    setHighlightedTerminalUnit(null)
+    setSelectedNodeIds([])
+    setActiveSheetId(res.sheet.id)
+    setStatusMsg(t('statusbar.sheetDuplicated', { id: sheetId, newId: res.sheet.id }))
+  }
+
+  const handleReorderSheet = (sheetId: string, toIndex: number) => {
+    const res = reorderSheet(baseDocRef.current, sheetId, toIndex)
+    if (!res.ok) {
+      setStatusMsg(res.message)
+      return
+    }
+    if (res.document !== baseDocRef.current) {
+      commitDoc(res.document)
+      bumpSheetEditingReset()
+    }
+    setStatusMsg(t('statusbar.sheetOrderSaved'))
+  }
+
+  const handleImportCustomSymbols = (inputs: unknown[]) => {
+    const added: string[] = []
+    const errors: string[] = []
+    for (const input of inputs) {
+      const res = registerCustomSymbol(input)
+      if (res.valid && res.symbol) added.push(res.symbol.name)
+      else
+        errors.push(res.issues.map((i) => `${i.path}: ${i.message}`).join('; ') || 'invalid symbol')
+    }
+    if (added.length > 0) {
+      persistCustomSymbols()
+      setCustomSymbols(getCustomSymbols())
+    }
+    if (added.length === 1 && errors.length === 0) {
+      setStatusMsg(t('palette.importOk', { name: added[0] }))
+    } else if (added.length > 0) {
+      setStatusMsg(t('palette.importMany', { n: added.length }))
+    }
+    if (errors.length > 0) {
+      setStatusMsg(t('palette.importError', { reason: errors.join(' | ') }))
+    }
+  }
+
+  const handleRemoveCustomSymbol = (id: string) => {
+    if (!unregisterCustomSymbol(id)) return
+    persistCustomSymbols()
+    setCustomSymbols(getCustomSymbols())
+    setStatusMsg(localize('已移除自定义符号：{id}', { id }))
+  }
+
+  const handleToggleGrid = () => {
+    const next = !showGrid
+    setShowGrid(next)
+    setStatusMsg(next ? t('statusbar.gridOn') : t('statusbar.gridOff'))
+  }
+
   const handleNewCanvas = () => {
     const blank = createBlankDocument()
     setSampleKey('custom')
@@ -529,6 +745,8 @@ export default function App() {
     setPast([])
     setFuture([])
     setSelectedId(null)
+    setSelectedNodeIds([])
+    setShortcutsOpen(false)
     setHighlightedTerminalUnit(null)
     setTraceResult(null)
     setTraceFrom('')
@@ -536,7 +754,7 @@ export default function App() {
     setPreviewDoc(null)
     setPreviewDiff(null)
     setPatchMsg('')
-    setStatusMsg(`已新建空白画布：${blank.title}`)
+    setStatusMsg(localize('已新建空白画布：{title}', { title: blank.title }))
   }
 
   const handleRenameDocument = (nextTitle: string) => {
@@ -550,7 +768,7 @@ export default function App() {
         updatedAt: new Date().toISOString(),
       },
     })
-    setStatusMsg(`已将图纸重命名为：${trimmed}`)
+    setStatusMsg(localize('已将图纸重命名为：{title}', { title: trimmed }))
   }
 
   const switchSample = (key: SampleKey) => {
@@ -572,7 +790,7 @@ export default function App() {
     setTraceTo('')
     const preset = DEFAULT_PATCH_PRESETS.find((p) => p.domain === key)
     if (preset) setPatchJson(JSON.stringify(preset.ops, null, 2))
-    setStatusMsg(`已加载示例：${next.title}`)
+    setStatusMsg(localize('已加载示例：{title}', { title: next.title }))
     setTimeout(() => graphRef.current?.zoomToFit({ padding: 48, maxScale: 1 }), 40)
   }
 
@@ -593,14 +811,14 @@ export default function App() {
   }
 
   const handleAddSymbol = (symbolId: string, x?: number, y?: number) => {
-    const sym = getSymbol(symbolId)
+    const sym = resolveSymbol(symbolId)
     const px = x !== undefined ? Math.round(x / 10) * 10 : 220 + (sheetDoc.devices.length % 5) * 24
     const py = y !== undefined ? Math.round(y / 10) * 10 : 180 + (sheetDoc.devices.length % 5) * 24
     if (symbolId === 'group_box') {
       const group: GroupBox = {
         id: `grp_${Date.now()}`,
-        label: sym?.name ?? '功能分组',
-        description: '虚线框内的设备属于同一功能单元',
+        label: sym?.name ?? localize('功能分组'),
+        description: localize('虚线框内的设备属于同一功能单元'),
         x: px,
         y: py,
         width: sym?.width ?? 320,
@@ -611,7 +829,7 @@ export default function App() {
       commitDoc({ ...doc, groups: [...(doc.groups ?? []), group] })
       setSelectedId(group.id)
       setActiveTab('props')
-      setStatusMsg(`已添加功能分组框 ${group.label}`)
+      setStatusMsg(localize('已添加功能分组框 {label}', { label: group.label }))
       return
     }
     if (symbolId === 'cross_sheet_reference') {
@@ -620,7 +838,7 @@ export default function App() {
         id: `ref_${Date.now()}`,
         targetSheetId: otherSheet?.id ?? resolvedActiveSheetId,
         signal: 'A411',
-        targetRef: '端子排/设备',
+        targetRef: localize('端子排/设备'),
         direction: 'right',
         x: px,
         y: py,
@@ -632,14 +850,14 @@ export default function App() {
       commitDoc({ ...doc, references: [...(doc.references ?? []), reference] })
       setSelectedId(reference.id)
       setActiveTab('props')
-      setStatusMsg('已添加跨图引用，可在属性中修改目标图纸和信号。')
+      setStatusMsg(localize('已添加跨图引用，可在属性中修改目标图纸和信号。'))
       return
     }
     if (symbolId === 'power_bus') {
       const bus: PowerBus = {
         id: `bus_${Date.now()}`,
         tag: `WB${(doc.powerBuses?.length ?? 0) + 1}`,
-        name: sym?.name ?? '交流电源母线',
+        name: sym?.name ?? localize('交流电源母线'),
         conductors: sym?.ports.map((p) => p.label) ?? ['N', 'L1', 'L2', 'L3', 'N', 'PE'],
         signalType: 'ac_power',
         voltage: 'AC220/380V',
@@ -654,7 +872,7 @@ export default function App() {
       commitDoc({ ...doc, powerBuses: [...(doc.powerBuses ?? []), bus] })
       setSelectedId(bus.id)
       setActiveTab('props')
-      setStatusMsg(`已添加电源母线 ${bus.tag}`)
+      setStatusMsg(localize('已添加电源母线 {tag}', { tag: bus.tag }))
       return
     }
     const idx = doc.devices.filter((d) => d.symbolId === symbolId).length + 1
@@ -665,15 +883,41 @@ export default function App() {
     commitDoc({ ...doc, devices: [...doc.devices, device] })
     setSelectedId(device.id)
     setActiveTab('props')
-    setStatusMsg(`已添加符号：${device.tag} (${device.name})`)
+    setStatusMsg(localize('已添加符号：{tag} ({name})', { tag: device.tag, name: device.name }))
+  }
+
+  const handleAddText = () => {
+    const textCount =
+      doc.devices.filter((device) => device.symbolId === 'text_annotation').length + 1
+    const device: Device = {
+      id: `txt_${Date.now()}`,
+      tag: `TXT${textCount}`,
+      symbolId: 'text_annotation',
+      name: localize('文字注释'),
+      category: localize('文字标注'),
+      location: localize('图纸标注'),
+      spec: '',
+      x: 240 + (sheetDoc.devices.length % 5) * 24,
+      y: 180 + (sheetDoc.devices.length % 5) * 24,
+      width: 240,
+      height: 60,
+      ports: [],
+      itemKind: 'annotation',
+      meta: { fontSize: 14, color: '#334155' },
+      sheetId: resolvedActiveSheetId,
+    }
+    commitDoc({ ...doc, devices: [...doc.devices, device] })
+    setSelectedId(device.id)
+    setActiveTab('props')
+    setStatusMsg(localize('已添加文字注释，可在右侧属性中修改内容、字号和颜色。'))
   }
 
   const handleAutoLayout = async () => {
-    setStatusMsg('正在使用 ELK (elkjs) 计算正交布局...')
+    setStatusMsg(localize('正在使用 ELK (elkjs) 计算正交布局...'))
     const laidOut = await runElkAutoLayout(effectiveDoc)
     commitDoc(laidOut)
     setTimeout(() => graphRef.current?.zoomToFit({ padding: 48, maxScale: 1 }), 50)
-    setStatusMsg('ELK 自动正交布局完成。')
+    setStatusMsg(localize('ELK 自动正交布局完成。'))
   }
 
   const handleExportSvg = async () => {
@@ -713,7 +957,11 @@ export default function App() {
     if (traceTo.trim()) {
       const path = tracePath(effectiveDoc, traceFrom, traceTo.trim())
       setTraceResult(path)
-      setStatusMsg(path ? path.summary : `未找到从 ${traceFrom} 到 ${traceTo} 的电气通路`)
+      setStatusMsg(
+        path
+          ? path.summary
+          : localize('未找到从 {from} 到 {to} 的电气通路', { from: traceFrom, to: traceTo }),
+      )
     } else {
       const res = traceConnectedComponent(effectiveDoc, traceFrom)
       setTraceResult(res)
@@ -726,30 +974,34 @@ export default function App() {
       const ops = JSON.parse(patchJson) as PatchOperation[]
       const res = applyPatch(doc, ops)
       if (res.errors.length > 0) {
-        setPatchMsg(`补丁存在错误：\n${res.errors.join('\n')}`)
+        setPatchMsg(localize('补丁存在错误：\n{errors}', { errors: res.errors.join('\n') }))
         return
       }
       setPreviewDoc(res.document)
       setPreviewDiff(res.diff)
-      setPatchMsg(`预览成功：${res.diff.summary}（绿色为新增，琥珀色为修改）。`)
-      setStatusMsg(`AI 补丁 Diff 预览中：${res.diff.summary}`)
+      setPatchMsg(
+        localize('预览成功：{summary}（绿色为新增，琥珀色为修改）。', {
+          summary: res.diff.summary,
+        }),
+      )
+      setStatusMsg(localize('AI 补丁 Diff 预览中：{summary}', { summary: res.diff.summary }))
       setTimeout(() => graphRef.current?.zoomToFit({ padding: 48, maxScale: 1 }), 60)
     } catch (e) {
-      setPatchMsg(`JSON 解析失败：${(e as Error).message}`)
+      setPatchMsg(localize('JSON 解析失败：{msg}', { msg: (e as Error).message }))
     }
   }
 
   const handleApplyPreview = () => {
     if (!previewDoc) return
     commitDoc(previewDoc)
-    setPatchMsg('已应用 AI 补丁并写入当前图纸历史记录。')
-    setStatusMsg('已应用 AI 补丁，ERC 规则已自动重新校核。')
+    setPatchMsg(localize('已应用 AI 补丁并写入当前图纸历史记录。'))
+    setStatusMsg(localize('已应用 AI 补丁，ERC 规则已自动重新校核。'))
   }
 
   const handleRejectPreview = () => {
     setPreviewDoc(null)
     setPreviewDiff(null)
-    setPatchMsg('已放弃 Diff 预览，恢复原图纸。')
+    setPatchMsg(localize('已放弃 Diff 预览，恢复原图纸。'))
   }
 
   const handleImportDocument = (imported: ElecanvsDocument) => {
@@ -761,7 +1013,11 @@ export default function App() {
     setTraceResult(null)
     setTimeout(() => graphRef.current?.zoomToFit({ padding: 48, maxScale: 1 }), 40)
     setStatusMsg(
-      `已导入图纸：${imported.title}（${imported.devices.length} 设备 / ${imported.wires.length} 导线）`,
+      localize('已导入图纸：{title}（{devices} 设备 / {wires} 导线）', {
+        title: imported.title,
+        devices: imported.devices.length,
+        wires: imported.wires.length,
+      }),
     )
   }
 
@@ -817,13 +1073,97 @@ export default function App() {
     if (targetSheetId && targetSheetId !== resolvedActiveSheetId) {
       jumpToSheet(targetSheetId, {
         focusCellId: targetId,
-        status: `已切换到图纸页 ${targetSheetId} 并定位目标图元`,
+        status: localize('已切换到图纸页 {id} 并定位目标图元', { id: targetSheetId }),
       })
       return
     }
     setSelectedId(targetId)
     const cell = graphRef.current?.getCellById(targetId)
     if (cell) graphRef.current?.centerCell(cell)
+  }
+
+  function getSelectedRects(): RectLike[] {
+    const graph = graphRef.current
+    const rects: RectLike[] = []
+    if (!graph) return rects
+    for (const id of selectedNodeIdsRef.current) {
+      const cell = graph.getCellById(id)
+      if (cell && cell.isNode()) {
+        const p = cell.getPosition()
+        const s = cell.getSize()
+        rects.push({ id, x: p.x, y: p.y, width: s.width, height: s.height })
+      }
+    }
+    return rects
+  }
+
+  function applyNodePositions(positions: RectLike[], message: string) {
+    const currentDoc = baseDocRef.current
+    const byId = new Map(positions.map((p) => [p.id, p]))
+    let changed = false
+    function move<T extends { id: string; x: number; y: number }>(item: T): T {
+      const p = byId.get(item.id)
+      if (!p || (item.x === p.x && item.y === p.y)) return item
+      changed = true
+      return { ...item, x: p.x, y: p.y }
+    }
+    const next: ElecanvsDocument = {
+      ...currentDoc,
+      devices: currentDoc.devices.map(move),
+      groups: currentDoc.groups?.map(move),
+      references: currentDoc.references?.map(move),
+      powerBuses: currentDoc.powerBuses?.map(move),
+    }
+    if (!changed) return
+    commitDoc(next)
+    setStatusMsg(message)
+  }
+
+  function nudgeSelected(dx: number, dy: number) {
+    const graph = graphRef.current
+    if (!graph) return
+    const positions: RectLike[] = []
+    for (const id of selectedNodeIdsRef.current) {
+      const cell = graph.getCellById(id)
+      if (cell && cell.isNode()) {
+        const p = cell.getPosition()
+        const s = cell.getSize()
+        positions.push({ id, x: p.x + dx, y: p.y + dy, width: s.width, height: s.height })
+      }
+    }
+    if (positions.length === 0) return
+    applyNodePositions(positions, t('statusbar.nudged'))
+  }
+
+  const handleAlign = (mode: AlignMode) => {
+    const rects = getSelectedRects()
+    if (rects.length < 2) {
+      setStatusMsg(t('statusbar.needMulti'))
+      return
+    }
+    const after = alignRects(rects, mode, showGridRef.current ? 10 : 0)
+    applyNodePositions(
+      after,
+      t('statusbar.aligned', { n: rects.length, mode: t(`align.${mode}` as MessageKey) }),
+    )
+  }
+  handleAlignRef.current = handleAlign
+  nudgeSelectedRef.current = nudgeSelected
+
+  const handleDistribute = (axis: DistributeAxis) => {
+    const rects = getSelectedRects()
+    if (rects.length < 3) {
+      setStatusMsg(t('statusbar.needMulti'))
+      return
+    }
+    const after = distributeRects(rects, axis, showGridRef.current ? 10 : 0)
+    applyNodePositions(
+      after,
+      t('statusbar.distributed', {
+        n: rects.length,
+        mode: t(axis === 'h' ? 'align.distributeH' : 'align.distributeV'),
+      }),
+    )
   }
 
   const selectedDevice: Device | undefined = effectiveDoc.devices.find((d) => d.id === selectedId)
@@ -846,6 +1186,9 @@ export default function App() {
         routeMode={routeMode}
         canUndo={past.length > 0}
         canRedo={future.length > 0}
+        showGrid={showGrid}
+        onToggleGrid={handleToggleGrid}
+        onShowShortcuts={() => setShortcutsOpen(true)}
         onNewCanvas={handleNewCanvas}
         onRenameDocument={handleRenameDocument}
         onSwitchSample={switchSample}
@@ -861,7 +1204,13 @@ export default function App() {
       />
 
       <div className="workspace">
-        <SymbolPalette onAddSymbol={(symbolId) => handleAddSymbol(symbolId)} />
+        <SymbolPalette
+          customSymbols={customSymbols}
+          onAddSymbol={(symbolId) => handleAddSymbol(symbolId)}
+          onAddText={handleAddText}
+          onImportCustomSymbols={handleImportCustomSymbols}
+          onRemoveCustomSymbol={handleRemoveCustomSymbol}
+        />
 
         <main className="canvas-wrap">
           <div
@@ -876,10 +1225,14 @@ export default function App() {
             }}
           >
             <div ref={containerRef} className="canvas-host" />
+            <CanvasToolbar
+              selectedCount={selectedNodeIds.length}
+              onAlign={handleAlign}
+              onDistribute={handleDistribute}
+            />
             {isSheetEmpty && (
               <div className="empty-sheet-hint">
-                当前图纸页（{activeSheet.id} · {activeSheet.name}
-                ）为空，可从左侧符号库点击或拖拽图元到此页
+                {t('canvas.empty', { id: activeSheet.id, name: activeSheet.name })}
               </div>
             )}
             <div className="canvas-overlay">
@@ -887,10 +1240,12 @@ export default function App() {
                 <div className="pill info">
                   <Route size={13} />
                   <span>
-                    追踪高亮：{traceResult.deviceIds.length} 设备 / {traceResult.wireIds.length}{' '}
-                    导线
+                    {t('canvas.traceHighlight', {
+                      devices: traceResult.deviceIds.length,
+                      wires: traceResult.wireIds.length,
+                    })}
                   </span>
-                  <button onClick={() => setTraceResult(null)} title="清除高亮">
+                  <button onClick={() => setTraceResult(null)} title={t('canvas.clearHighlight')}>
                     ×
                   </button>
                 </div>
@@ -898,15 +1253,15 @@ export default function App() {
               {previewDiff && (
                 <div className="pill diff">
                   <GitCompareArrows size={13} />
-                  <span>Diff 预览：{previewDiff.summary}</span>
-                  <button onClick={handleApplyPreview}>应用</button>
-                  <button onClick={handleRejectPreview}>取消</button>
+                  <span>{t('canvas.diffPreview', { summary: previewDiff.summary })}</span>
+                  <button onClick={handleApplyPreview}>{t('canvas.apply')}</button>
+                  <button onClick={handleRejectPreview}>{t('canvas.cancel')}</button>
                 </div>
               )}
               {incomingRefs.map((r) => (
                 <div key={r.id} className="pill ref-incoming">
                   <span>
-                    ↪ 来自 {r.sourceSheetId}：{r.signal}
+                    {t('canvas.incoming', { source: r.sourceSheetId, signal: r.signal })}
                     {r.targetRef ? `（${r.targetRef}）` : ''}
                   </span>
                   <button
@@ -915,11 +1270,14 @@ export default function App() {
                     onClick={() =>
                       jumpToSheet(r.sourceSheetId, {
                         focusCellId: r.id,
-                        status: `已返回图纸页 ${r.sourceSheetId} 并定位跨图引用 ${r.signal}`,
+                        status: localize('已返回图纸页 {id} 并定位跨图引用 {signal}', {
+                          id: r.sourceSheetId,
+                          signal: r.signal,
+                        }),
                       })
                     }
                   >
-                    返回 {r.sourceSheetId}
+                    {t('canvas.backTo', { source: r.sourceSheetId })}
                   </button>
                 </div>
               ))}
@@ -935,6 +1293,8 @@ export default function App() {
             onAddSheet={handleAddSheet}
             onRenameSheet={handleRenameSheet}
             onRemoveSheet={handleRemoveSheet}
+            onDuplicateSheet={handleDuplicateSheet}
+            onReorderSheet={handleReorderSheet}
           />
         </main>
 
@@ -944,6 +1304,7 @@ export default function App() {
           doc={doc}
           effectiveDoc={effectiveDoc}
           sheets={sheets}
+          activeSheetId={resolvedActiveSheetId}
           summary={summary}
           routeMode={routeMode}
           selectedDevice={selectedDevice}
@@ -976,6 +1337,8 @@ export default function App() {
             setActiveTab('trace')
           }}
           onJumpToSheet={jumpToSheet}
+          onDuplicateSheet={handleDuplicateSheet}
+          onReorderSheet={handleReorderSheet}
           onChangeTraceFrom={setTraceFrom}
           onChangeTraceTo={setTraceTo}
           onRunTrace={handleRunTrace}
@@ -997,13 +1360,27 @@ export default function App() {
       </div>
 
       <footer className="statusbar">
-        <span>{statusMsg}</span>
+        <span>{statusMsg ?? t('statusbar.ready')}</span>
         <span>
-          {effectiveDoc.standard} · 设备 {summary.deviceCount} · 导线 {summary.wireCount} · ERC{' '}
-          {ercErrorCount > 0 ? `${ercErrorCount} 错误 / ` : ''}
-          {ercWarnCount} 告警
+          {t('statusbar.counts', {
+            standard: effectiveDoc.standard,
+            devices: summary.deviceCount,
+            wires: summary.wireCount,
+            errors: ercErrorCount > 0 ? t('statusbar.errors', { n: ercErrorCount }) : '',
+            warnings: ercWarnCount,
+          })}
         </span>
       </footer>
+
+      <ShortcutsDialog open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
     </div>
+  )
+}
+
+export default function App() {
+  return (
+    <I18nProvider>
+      <EditorApp />
+    </I18nProvider>
   )
 }

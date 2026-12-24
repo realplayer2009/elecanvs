@@ -1,4 +1,5 @@
 import type { Graph } from '@antv/x6'
+import { localize } from './i18n.js'
 
 export interface GeneratedGraphSvg {
   svg: string
@@ -146,7 +147,7 @@ export async function exportGraphSvg(
     if (!generated) {
       return {
         ok: false,
-        message: '当前画布为空，无法导出 SVG 图片。',
+        message: localize('当前画布为空，无法导出 SVG 图片。'),
       }
     }
 
@@ -158,12 +159,19 @@ export async function exportGraphSvg(
       sizeBytes: blob.size,
       width: generated.width,
       height: generated.height,
-      message: `已导出 ${filename}（${generated.width}×${generated.height}，${formatSize(blob.size)}）`,
+      message: localize('已导出 {name}（{w}×{h}，{size}）', {
+        name: filename,
+        w: generated.width,
+        h: generated.height,
+        size: formatSize(blob.size),
+      }),
     }
   } catch (err) {
     return {
       ok: false,
-      message: `导出 SVG 失败：${err instanceof Error ? err.message : String(err)}`,
+      message: localize('导出 SVG 失败：{msg}', {
+        msg: err instanceof Error ? err.message : String(err),
+      }),
     }
   }
 }
@@ -172,7 +180,7 @@ function loadImage(src: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     const img = new Image()
     img.onload = () => resolve(img)
-    img.onerror = () => reject(new Error('SVG 渲染到图片失败'))
+    img.onerror = () => reject(new Error(localize('SVG 渲染到图片失败')))
     img.src = src
   })
 }
@@ -183,7 +191,7 @@ function canvasToPngBlob(canvas: HTMLCanvasElement): Promise<Blob> {
       if (blob) {
         resolve(blob)
       } else {
-        reject(new Error('Canvas 生成 PNG 数据失败'))
+        reject(new Error(localize('Canvas 生成 PNG 数据失败')))
       }
     }, 'image/png')
   })
@@ -200,7 +208,7 @@ export async function exportGraphPng(
     if (!generated) {
       return {
         ok: false,
-        message: '当前画布为空，无法导出 PNG 图片。',
+        message: localize('当前画布为空，无法导出 PNG 图片。'),
       }
     }
 
@@ -222,7 +230,7 @@ export async function exportGraphPng(
     if (!ctx) {
       return {
         ok: false,
-        message: '导出 PNG 失败：无法创建 Canvas 2D 上下文。',
+        message: localize('导出 PNG 失败：无法创建 Canvas 2D 上下文。'),
       }
     }
     ctx.fillStyle = '#ffffff'
@@ -237,12 +245,19 @@ export async function exportGraphPng(
       sizeBytes: pngBlob.size,
       width: targetWidth,
       height: targetHeight,
-      message: `已导出 ${filename}（${targetWidth}×${targetHeight}，${formatSize(pngBlob.size)}）`,
+      message: localize('已导出 {name}（{w}×{h}，{size}）', {
+        name: filename,
+        w: targetWidth,
+        h: targetHeight,
+        size: formatSize(pngBlob.size),
+      }),
     }
   } catch (err) {
     return {
       ok: false,
-      message: `导出 PNG 失败：${err instanceof Error ? err.message : String(err)}`,
+      message: localize('导出 PNG 失败：{msg}', {
+        msg: err instanceof Error ? err.message : String(err),
+      }),
     }
   } finally {
     if (svgUrl) {

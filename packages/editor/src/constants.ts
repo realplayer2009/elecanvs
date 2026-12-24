@@ -1,8 +1,10 @@
 import { SAMPLE_10KV_SECONDARY, SAMPLE_CABINET_WIRING, SAMPLE_ROBOTICS_HARNESS } from '@elecanvs/ir'
 import type { ElecanvsDocument, PatchOperation } from '@elecanvs/ir'
+import ldB10FieldSample from '../../../examples/ld-b10-field-wiring.json'
+import { localize } from './i18n.js'
 
 export type TabKey = 'props' | 'trace' | 'erc' | 'terminal' | 'ai' | 'io'
-export type SampleKey = '10kv' | 'cabinet' | 'robotics'
+export type SampleKey = '10kv' | 'cabinet' | 'robotics' | 'ld-b10-field'
 export type DocumentSourceKey = SampleKey | 'custom'
 export type RouteMode = 'manhattan' | 'orth' | 'er'
 export type IoFormat = 'json' | 'wirelist' | 'bom' | 'terminal' | 'wireviz' | 'dxf'
@@ -17,6 +19,7 @@ export const SAMPLE_DOCS: Record<SampleKey, ElecanvsDocument> = {
   '10kv': SAMPLE_10KV_SECONDARY,
   cabinet: SAMPLE_CABINET_WIRING,
   robotics: SAMPLE_ROBOTICS_HARNESS,
+  'ld-b10-field': ldB10FieldSample as ElecanvsDocument,
 }
 
 export const DEFAULT_PATCH_PRESETS: Array<{
@@ -117,7 +120,7 @@ export const DEFAULT_PATCH_PRESETS: Array<{
   },
 ]
 
-export function createBlankDocument(title = '未命名电气图'): ElecanvsDocument {
+export function createBlankDocument(title = localize('未命名电气图')): ElecanvsDocument {
   return {
     schemaVersion: '0.1.0',
     id: `drawing_${Date.now()}`,
@@ -130,7 +133,7 @@ export function createBlankDocument(title = '未命名电气图'): ElecanvsDocum
       revision: 'v0.1',
       updatedAt: new Date().toISOString(),
     },
-    sheets: [{ id: 'S1', name: '主图纸', folioNumber: '01' }],
+    sheets: [{ id: 'S1', name: localize('主图纸'), folioNumber: '01' }],
     devices: [],
     wires: [],
     nets: [],

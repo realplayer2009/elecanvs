@@ -1,5 +1,6 @@
 import type { Device, TraceResult } from '@elecanvs/ir'
 import { Route } from 'lucide-react'
+import { useI18n } from '../../i18n.js'
 
 interface TracePanelProps {
   devices: Device[]
@@ -22,12 +23,13 @@ export function TracePanel({
   onRunTrace,
   onClearTrace,
 }: TracePanelProps) {
+  const { lt } = useI18n()
   return (
     <div>
       <div className="field">
-        <label>起始设备（位号或 ID）</label>
+        <label>{lt('起始设备（位号或 ID）')}</label>
         <select value={traceFrom} onChange={(e) => onChangeFrom(e.target.value)}>
-          <option value="">选择设备...</option>
+          <option value="">{lt('选择设备...')}</option>
           {devices.map((d) => (
             <option key={d.id} value={d.tag}>
               {d.tag} — {d.name}
@@ -36,9 +38,9 @@ export function TracePanel({
         </select>
       </div>
       <div className="field">
-        <label>目标设备（留空则追踪整个连通回路）</label>
+        <label>{lt('目标设备（留空则追踪整个连通回路）')}</label>
         <select value={traceTo} onChange={(e) => onChangeTo(e.target.value)}>
-          <option value="">（整个回路）</option>
+          <option value="">{lt('（整个回路）')}</option>
           {devices.map((d) => (
             <option key={d.id} value={d.tag}>
               {d.tag} — {d.name}
@@ -48,10 +50,10 @@ export function TracePanel({
       </div>
       <div className="btn-row" style={{ marginBottom: 10 }}>
         <button className="btn primary" onClick={onRunTrace}>
-          <Route size={13} /> 开始追踪
+          <Route size={13} /> {lt('开始追踪')}
         </button>
         <button className="btn" onClick={onClearTrace}>
-          清除高亮
+          {lt('清除高亮')}
         </button>
       </div>
       {traceResult && (
@@ -61,8 +63,8 @@ export function TracePanel({
           <br />
           {traceResult.hops.map((h, i) => (
             <div key={i}>
-              {i === 0 ? '起点' : `→ [${h.wireLabel ?? h.wireId}]`} <strong>{h.deviceTag}</strong>.
-              {h.portId}
+              {i === 0 ? lt('起点') : `→ [${h.wireLabel ?? h.wireId}]`}{' '}
+              <strong>{h.deviceTag}</strong>.{h.portId}
             </div>
           ))}
         </div>

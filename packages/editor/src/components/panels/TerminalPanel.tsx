@@ -23,6 +23,7 @@ import type {
 import { CheckCircle2, Download, Plus } from 'lucide-react'
 import { downloadText } from '../../constants.js'
 import type { HighlightedTerminalUnit } from '../../constants.js'
+import { localize, useI18n } from '../../i18n.js'
 
 interface TerminalPanelProps {
   doc: ElecanvsDocument
@@ -59,6 +60,7 @@ export function TerminalPanel({
   onEnsureNodeInArea,
   onStatusMsg,
 }: TerminalPanelProps) {
+  const { lt } = useI18n()
   const terminalSvgBoxRef = useRef<HTMLDivElement | null>(null)
   const [specDraft, setSpecDraft] = useState<TerminalStripSpec | null>(() =>
     activeStripDevice ? getTerminalStripSpec(activeStripDevice) : null,
@@ -110,10 +112,10 @@ export function TerminalPanel({
             })
             onCommitDoc(res.document)
             onSelectStripTag(tag)
-            onStatusMsg(`已新建 DIN 导轨端子排 ${tag}（4 位）`)
+            onStatusMsg(localize('已新建 DIN 导轨端子排 {tag}（4 位）', { tag }))
           }}
         >
-          <Plus size={12} /> 新建端子排
+          <Plus size={12} /> {lt('新建端子排')}
         </button>
         {activeStripView && (
           <>
@@ -128,10 +130,10 @@ export function TerminalPanel({
                     activeStripView.units[0]?.kind ?? 'feed_through',
                   ),
                 )
-                onStatusMsg(`已向 ${activeStripView.tag} 追加 1 位端子`)
+                onStatusMsg(localize('已向 {tag} 追加 1 位端子', { tag: activeStripView.tag }))
               }}
             >
-              +1 端子位
+              {lt('+1 端子位')}
             </button>
             <button
               className="btn"
@@ -140,21 +142,34 @@ export function TerminalPanel({
                 const u2 = activeStripView.units[1]?.internalPortIds[0]
                 if (!u1 || !u2) return
                 onCommitDoc(
-                  addTerminalBridge(doc, activeStripView.tag, u1, u2, 'shorting_bar', '短接'),
+                  addTerminalBridge(
+                    doc,
+                    activeStripView.tag,
+                    u1,
+                    u2,
+                    'shorting_bar',
+                    localize('短接'),
+                  ),
                 )
-                onStatusMsg(`已在 ${activeStripView.tag} 添加短接片 ${u1}↔${u2}`)
+                onStatusMsg(
+                  localize('已在 {tag} 添加短接片 {a}↔{b}', {
+                    tag: activeStripView.tag,
+                    a: u1,
+                    b: u2,
+                  }),
+                )
               }}
             >
-              短接 1↔2
+              {lt('短接 1↔2')}
             </button>
             <button
               className="btn"
               onClick={() => {
                 onCommitDoc(autoRenumberTerminals(doc, activeStripView.tag))
-                onStatusMsg(`已自动重排 ${activeStripView.tag} 端子号`)
+                onStatusMsg(localize('已自动重排 {tag} 端子号', { tag: activeStripView.tag }))
               }}
             >
-              重排号
+              {lt('重排号')}
             </button>
           </>
         )}
@@ -162,12 +177,12 @@ export function TerminalPanel({
 
       {terminalStrips.length === 0 ? (
         <div className="hint-box">
-          当前图纸暂无端子排。点击上方「新建端子排」，或从左侧符号库拖入「端子排 (X/1D)」。
+          {lt('当前图纸暂无端子排。点击上方「新建端子排」，或从左侧符号库拖入「端子排 (X/1D)」。')}
         </div>
       ) : (
         <>
           <div className="field">
-            <label>当前端子排</label>
+            <label>{lt('当前端子排')}</label>
             <select
               value={activeStripTag}
               onChange={(e) => {
@@ -179,7 +194,12 @@ export function TerminalPanel({
             >
               {terminalStrips.map((s) => (
                 <option key={s.deviceId} value={s.tag}>
-                  {s.tag} — {s.name}（{s.usedUnits}/{s.totalUnits} 在用）
+                  {lt('{tag} — {name}（{used}/{total} 在用）', {
+                    tag: s.tag,
+                    name: s.name,
+                    used: s.usedUnits,
+                    total: s.totalUnits,
+                  })}
                 </option>
               ))}
             </select>
@@ -189,10 +209,10 @@ export function TerminalPanel({
             <>
               {specDraft && (
                 <details className="term-config-box" open>
-                  <summary>端子排参数配置</summary>
+                  <summary>{lt('端子排参数配置')}</summary>
                   <div className="term-config-grid">
                     <div className="field">
-                      <label>数量</label>
+                      <label>{lt('数量')}</label>
                       <input
                         type="number"
                         min={1}
@@ -211,7 +231,7 @@ export function TerminalPanel({
                       />
                     </div>
                     <div className="field">
-                      <label>进线孔</label>
+                      <label>{lt('进线孔')}</label>
                       <select
                         value={specDraft.inCount}
                         onChange={(e) => {
@@ -229,7 +249,7 @@ export function TerminalPanel({
                       </select>
                     </div>
                     <div className="field">
-                      <label>出线孔</label>
+                      <label>{lt('出线孔')}</label>
                       <select
                         value={specDraft.outCount}
                         onChange={(e) => {
@@ -247,7 +267,7 @@ export function TerminalPanel({
                       </select>
                     </div>
                     <div className="field">
-                      <label>方向</label>
+                      <label>{lt('方向')}</label>
                       <select
                         value={specDraft.orientation}
                         onChange={(e) => {
@@ -258,12 +278,12 @@ export function TerminalPanel({
                           })
                         }}
                       >
-                        <option value="vertical">竖排</option>
-                        <option value="horizontal">横排</option>
+                        <option value="vertical">{lt('竖排')}</option>
+                        <option value="horizontal">{lt('横排')}</option>
                       </select>
                     </div>
                     <div className="field">
-                      <label>类型</label>
+                      <label>{lt('类型')}</label>
                       <select
                         value={specDraft.kind}
                         onChange={(e) => {
@@ -274,16 +294,16 @@ export function TerminalPanel({
                           })
                         }}
                       >
-                        <option value="feed_through">直通</option>
-                        <option value="test">试验</option>
-                        <option value="ground">接地</option>
+                        <option value="feed_through">{lt('直通')}</option>
+                        <option value="test">{lt('试验')}</option>
+                        <option value="ground">{lt('接地')}</option>
                       </select>
                     </div>
                     <div className="field">
-                      <label>编号前缀</label>
+                      <label>{lt('编号前缀')}</label>
                       <input
                         type="text"
-                        placeholder="如 U"
+                        placeholder={lt('如 U')}
                         value={specDraft.numbering.prefix}
                         onChange={(e) => {
                           setSpecOkMsg('')
@@ -295,7 +315,7 @@ export function TerminalPanel({
                       />
                     </div>
                     <div className="field">
-                      <label>起始号</label>
+                      <label>{lt('起始号')}</label>
                       <input
                         type="number"
                         min={0}
@@ -313,7 +333,7 @@ export function TerminalPanel({
                       />
                     </div>
                     <div className="field">
-                      <label>步长</label>
+                      <label>{lt('步长')}</label>
                       <input
                         type="number"
                         min={1}
@@ -350,7 +370,7 @@ export function TerminalPanel({
                         }
                       }}
                     >
-                      应用参数
+                      {lt('应用参数')}
                     </button>
                   </div>
                   {specError && (
@@ -360,7 +380,7 @@ export function TerminalPanel({
                         <ul>
                           {specError.blockedPorts.map((bp) => (
                             <li key={bp.portId}>
-                              <code>{bp.portId}</code>：{bp.wireLabels.join('、')}
+                              <code>{bp.portId}</code>: {bp.wireLabels.join(', ')}
                             </li>
                           ))}
                         </ul>
@@ -389,13 +409,22 @@ export function TerminalPanel({
                     highlightedTerminalUnit.unitNumber === unitNumber
                   ) {
                     onHighlightUnit(null)
-                    onStatusMsg(`已取消高亮端子 ${activeStripView.tag}:${unitNumber}`)
+                    onStatusMsg(
+                      localize('已取消高亮端子 {tag}:{n}', {
+                        tag: activeStripView.tag,
+                        n: unitNumber,
+                      }),
+                    )
                     return
                   }
                   onHighlightUnit({ stripDeviceId, unitNumber, portIds })
                   onSelectNode(stripDeviceId)
                   onStatusMsg(
-                    `已联动高亮端子 ${activeStripView.tag}:${unitNumber}（孔位：${portIds.join('、')}）`,
+                    localize('已联动高亮端子 {tag}:{n}（孔位：{ports}）', {
+                      tag: activeStripView.tag,
+                      n: unitNumber,
+                      ports: portIds.join(', '),
+                    }),
                   )
                   onEnsureNodeVisible(stripDeviceId)
                 }}
@@ -419,7 +448,7 @@ export function TerminalPanel({
                     )
                   }
                 >
-                  <Download size={12} /> SVG 图
+                  <Download size={12} /> {lt('SVG 图')}
                 </button>
                 <button
                   className="btn"
@@ -431,7 +460,7 @@ export function TerminalPanel({
                     )
                   }
                 >
-                  <Download size={12} /> 打印卡 HTML
+                  <Download size={12} /> {lt('打印卡 HTML')}
                 </button>
                 <button
                   className="btn"
@@ -442,12 +471,12 @@ export function TerminalPanel({
                     )
                   }
                 >
-                  <Download size={12} /> CSV 表
+                  <Download size={12} /> {lt('CSV 表')}
                 </button>
               </div>
 
               <div className="field">
-                <label>端子排专项校核（{terminalIssues.length}）</label>
+                <label>{lt('端子排专项校核（{n}）', { n: terminalIssues.length })}</label>
                 {terminalIssues.length === 0 ? (
                   <div className="hint-box">
                     <CheckCircle2
@@ -455,8 +484,10 @@ export function TerminalPanel({
                       color="#16a34a"
                       style={{ verticalAlign: -2, marginRight: 4 }}
                     />
-                    端子排 {activeStripView.tag} 校核通过（无单侧悬空 / 过压接 / 混接网络 / CT
-                    端子类型异常）。
+                    {lt(
+                      '端子排 {tag} 校核通过（无单侧悬空 / 过压接 / 混接网络 / CT 端子类型异常）。',
+                      { tag: activeStripView.tag },
+                    )}
                   </div>
                 ) : (
                   terminalIssues.map((ti) => (
@@ -467,7 +498,7 @@ export function TerminalPanel({
                     >
                       <div className="erc-code">{ti.code}</div>
                       <div className="erc-msg">{ti.message}</div>
-                      <div className="erc-sug">建议：{ti.suggestion}</div>
+                      <div className="erc-sug">{lt('建议：{s}', { s: ti.suggestion })}</div>
                     </div>
                   ))
                 )}

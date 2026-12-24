@@ -1,5 +1,12 @@
 import type { Device, DevicePort, DiagramDomain } from '@elecanvs/ir'
 import { TERMINAL_WIRING_SYMBOLS } from './terminalWiringSymbols.js'
+import {
+  SYMBOL_DOCS,
+  SYMBOL_CATEGORY_LABELS,
+  getCategoryLabel,
+  type SymbolDoc,
+} from './symbolDocs.js'
+import { normalizeCustomSymbol, type CustomSymbolResult } from './customSymbols.js'
 
 export interface SymbolDefinition {
   id: string
@@ -19,9 +26,17 @@ export interface SymbolDefinition {
   standardReference?: string
   usage?: string
   keywords?: string[]
+  /** English display name (bilingual documentation, see symbolDocs.ts). */
+  nameEn?: string
+  /** Short functional description in Simplified Chinese. */
+  descriptionZh?: string
+  /** Short functional description in English. */
+  descriptionEn?: string
+  /** Extra search aliases: abbreviations, synonyms, pinyin. */
+  aliases?: string[]
 }
 
-export const SYMBOL_LIBRARY: SymbolDefinition[] = [
+const BASE_SYMBOL_LIBRARY: SymbolDefinition[] = [
   // ---- 10kV Secondary / GB/T 4728 / IEC 60617 ----
   {
     id: 'dc_bus_pos',
@@ -2191,6 +2206,28 @@ export const SYMBOL_LIBRARY: SymbolDefinition[] = [
   ...TERMINAL_WIRING_SYMBOLS,
 ]
 
+/**
+ * The public library: drawing geometry merged with bilingual documentation.
+ * Every built-in symbol is expected to have an entry in SYMBOL_DOCS
+ * (enforced by symbols.test.ts).
+ */
+export const SYMBOL_LIBRARY: SymbolDefinition[] = BASE_SYMBOL_LIBRARY.map((symbol) => {
+  const doc = SYMBOL_DOCS[symbol.id]
+  if (!doc) return symbol
+  return {
+    ...symbol,
+    nameEn: doc.nameEn,
+    descriptionZh: doc.descriptionZh,
+    descriptionEn: doc.descriptionEn,
+    aliases: [...doc.aliases],
+  }
+})
+
+/** IDs of symbols that ship with the product (used to tell custom symbols apart). */
+export const BUILT_IN_SYMBOL_IDS: ReadonlySet<string> = new Set(
+  BASE_SYMBOL_LIBRARY.map((symbol) => symbol.id),
+)
+
 export const SYMBOL_MAP = new Map<string, SymbolDefinition>(SYMBOL_LIBRARY.map((s) => [s.id, s]))
 
 export function getSymbol(symbolId: string): SymbolDefinition | undefined {
@@ -2214,7 +2251,7 @@ export function instantiateDeviceFromSymbol(
   x: number,
   y: number,
 ): Device {
-  const sym = SYMBOL_MAP.get(symbolId)
+  const sym = resolveSymbol(symbolId)
   if (!sym) {
     throw new Error(`Unknown symbol: ${symbolId}`)
   }
@@ -2241,3 +2278,56 @@ export {
   type SymbolValidationIssue,
   type SymbolValidationResult,
 } from './validateSymbols.js'
+export { normalizeCustomSymbol, type CustomSymbolResult } from './customSymbols.js'
+export {
+  searchSymbols,
+  listSymbolCategories,
+  type SymbolSearchOptions,
+  type SymbolSearchHit,
+} from './search.js'
+export { SYMBOL_DOCS, SYMBOL_CATEGORY_LABELS, getCategoryLabel, type SymbolDoc }
+
+/**
+ * Runtime registry for user-imported custom symbols (session scoped).
+ * Built-in symbols can never be shadowed; the editor persists imported definitions
+ * in localStorage and re-registers them on startup.
+ */
+const CUSTOM_SYMBOLS = new Map<string, SymbolDefinition>()
+
+export function registerCustomSymbol(input: unknown): CustomSymbolResult {
+  const result = normalizeCustomSymbol(input)
+  if (!result.valid || !result.symbol) return result
+  if (BUILT_IN_SYMBOL_IDS.has(result.symbol.id)) {
+    return {
+      valid: false,
+      issues: [
+        {
+          code: 'CUSTOM_ID_CONFLICT',
+          path: 'id',
+          message: `id "${result.symbol.id}" conflicts with a built-in symbol`,
+          symbolId: result.symbol.id,
+        },
+      ],
+    }
+  }
+  CUSTOM_SYMBOLS.set(result.symbol.id, result.symbol)
+  return result
+}
+
+export function unregisterCustomSymbol(id: string): boolean {
+  return CUSTOM_SYMBOLS.delete(id)
+}
+
+export function getCustomSymbols(): SymbolDefinition[] {
+  return [...CUSTOM_SYMBOLS.values()]
+}
+
+/** Built-in library followed by registered custom symbols. */
+export function getAllSymbols(): SymbolDefinition[] {
+  return [...SYMBOL_LIBRARY, ...CUSTOM_SYMBOLS.values()]
+}
+
+/** Resolve a built-in or registered custom symbol by id. */
+export function resolveSymbol(symbolId: string): SymbolDefinition | undefined {
+  return SYMBOL_MAP.get(symbolId) ?? CUSTOM_SYMBOLS.get(symbolId)
+}

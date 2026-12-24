@@ -236,11 +236,20 @@ export interface DocumentMetadata {
   description?: string
 }
 
+export type SheetPaperSize = 'A4' | 'A3' | 'A2' | 'A1' | 'A0'
+
 export interface Sheet {
   id: string
   name: string
+  /** 图号 / folio number shown in the title block and sheet tab. */
   folioNumber?: string
   description?: string
+  /** Paper size of this sheet's title block (defaults to A3 in the UI). */
+  paperSize?: SheetPaperSize
+  /** Drawing scale such as "1:1", "1:10" or "2:1". */
+  scale?: string
+  /** Standard applied to this sheet (defaults to the document standard). */
+  standard?: DiagramStandard
 }
 
 export interface ElecanvsDocument {

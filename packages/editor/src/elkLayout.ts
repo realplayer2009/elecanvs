@@ -8,6 +8,76 @@ import {
 
 const elk = new ELK()
 
+interface ElkChild {
+  id: string
+  x?: number
+  y?: number
+}
+
+interface ElkWorkerResponse {
+  id: number
+  ok: boolean
+  children?: ElkChild[]
+  error?: string
+}
+
+let layoutWorker: Worker | null = null
+let workerUnavailable = false
+let requestSeq = 0
+const pending = new Map<
+  number,
+  { resolve: (children: ElkChild[]) => void; reject: (error: Error) => void }
+>()
+
+function getLayoutWorker(): Worker | null {
+  if (workerUnavailable || typeof Worker === 'undefined') return null
+  if (layoutWorker) return layoutWorker
+  try {
+    const worker = new Worker(new URL('./elkWorker.ts', import.meta.url), { type: 'module' })
+    worker.onmessage = (event: MessageEvent<ElkWorkerResponse>) => {
+      const data = event.data
+      const entry = pending.get(data.id)
+      if (!entry) return
+      pending.delete(data.id)
+      if (data.ok) entry.resolve(data.children ?? [])
+      else entry.reject(new Error(data.error ?? 'ELK worker failed'))
+    }
+    worker.onerror = () => {
+      workerUnavailable = true
+      for (const entry of pending.values()) entry.reject(new Error('ELK worker crashed'))
+      pending.clear()
+      worker.terminate()
+      if (layoutWorker === worker) layoutWorker = null
+    }
+    layoutWorker = worker
+    return worker
+  } catch {
+    workerUnavailable = true
+    return null
+  }
+}
+
+/**
+ * Run ELK in a Web Worker; fall back to the main thread when workers are not
+ * available (SSR, unit tests) or the worker failed to start.
+ */
+async function layoutChildren(graph: Record<string, unknown>): Promise<ElkChild[]> {
+  const worker = getLayoutWorker()
+  if (worker) {
+    try {
+      return await new Promise<ElkChild[]>((resolve, reject) => {
+        const id = ++requestSeq
+        pending.set(id, { resolve, reject })
+        worker.postMessage({ id, graph })
+      })
+    } catch {
+      // fall through to the synchronous main-thread engine
+    }
+  }
+  const laidOut = await elk.layout(graph as never)
+  return (laidOut.children ?? []) as ElkChild[]
+}
+
 export async function runElkAutoLayout(doc: ElecanvsDocument): Promise<ElecanvsDocument> {
   const isVertical = doc.domain === 'power-secondary'
   const direction = isVertical ? 'DOWN' : 'RIGHT'
@@ -63,9 +133,9 @@ export async function runElkAutoLayout(doc: ElecanvsDocument): Promise<ElecanvsD
     })),
   }
 
-  const laidOut = await elk.layout(graph)
+  const children = await layoutChildren(graph)
   const posMap = new Map<string, { x: number; y: number }>()
-  for (const child of laidOut.children ?? []) {
+  for (const child of children) {
     posMap.set(child.id, {
       x: Math.round(((child.x ?? 0) + 60) / 10) * 10,
       y: Math.round(((child.y ?? 0) + 40) / 10) * 10,

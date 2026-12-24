@@ -22,6 +22,7 @@ import { ErcPanel } from './panels/ErcPanel.js'
 import { TerminalPanel } from './panels/TerminalPanel.js'
 import { AiPatchPanel } from './panels/AiPatchPanel.js'
 import { IoPanel } from './panels/IoPanel.js'
+import { useI18n } from '../i18n.js'
 
 interface InspectorProps {
   activeTab: TabKey
@@ -29,6 +30,7 @@ interface InspectorProps {
   doc: ElecanvsDocument
   effectiveDoc: ElecanvsDocument
   sheets: Sheet[]
+  activeSheetId: string
   summary: DocumentSummary
   routeMode: RouteMode
   selectedDevice: Device | undefined
@@ -59,6 +61,8 @@ interface InspectorProps {
     targetSheetId: string,
     opts?: { focusCellId?: string; status?: string },
   ) => boolean
+  onDuplicateSheet: (sheetId: string) => void
+  onReorderSheet: (sheetId: string, toIndex: number) => void
   onChangeTraceFrom: (value: string) => void
   onChangeTraceTo: (value: string) => void
   onRunTrace: () => void
@@ -80,45 +84,46 @@ interface InspectorProps {
 
 export function Inspector(props: InspectorProps) {
   const { activeTab, onChangeTab, ercIssues, terminalStrips } = props
+  const { t } = useI18n()
 
   return (
-    <aside className="inspector">
+    <aside className="inspector" aria-label={t('inspector.aria')}>
       <div className="tab-bar">
         <button
           className={`tab-btn ${activeTab === 'props' ? 'active' : ''}`}
           onClick={() => onChangeTab('props')}
         >
-          属性
+          {t('tab.props')}
         </button>
         <button
           className={`tab-btn ${activeTab === 'trace' ? 'active' : ''}`}
           onClick={() => onChangeTab('trace')}
         >
-          追踪
+          {t('tab.trace')}
         </button>
         <button
           className={`tab-btn ${activeTab === 'erc' ? 'active' : ''}`}
           onClick={() => onChangeTab('erc')}
         >
-          ERC {ercIssues.length > 0 ? `(${ercIssues.length})` : ''}
+          {t('tab.erc')} {ercIssues.length > 0 ? `(${ercIssues.length})` : ''}
         </button>
         <button
           className={`tab-btn ${activeTab === 'terminal' ? 'active' : ''}`}
           onClick={() => onChangeTab('terminal')}
         >
-          端子排 {terminalStrips.length > 0 ? `(${terminalStrips.length})` : ''}
+          {t('tab.terminal')} {terminalStrips.length > 0 ? `(${terminalStrips.length})` : ''}
         </button>
         <button
           className={`tab-btn ${activeTab === 'ai' ? 'active' : ''}`}
           onClick={() => onChangeTab('ai')}
         >
-          AI 补丁
+          {t('tab.ai')}
         </button>
         <button
           className={`tab-btn ${activeTab === 'io' ? 'active' : ''}`}
           onClick={() => onChangeTab('io')}
         >
-          导入导出
+          {t('tab.io')}
         </button>
       </div>
 
@@ -128,6 +133,7 @@ export function Inspector(props: InspectorProps) {
             doc={props.doc}
             effectiveDoc={props.effectiveDoc}
             sheets={props.sheets}
+            activeSheetId={props.activeSheetId}
             summary={props.summary}
             routeMode={props.routeMode}
             selectedDevice={props.selectedDevice}
@@ -140,6 +146,8 @@ export function Inspector(props: InspectorProps) {
             onDeleteSelected={props.onDeleteSelected}
             onTraceFromDevice={props.onTraceFromDevice}
             onJumpToSheet={props.onJumpToSheet}
+            onDuplicateSheet={props.onDuplicateSheet}
+            onReorderSheet={props.onReorderSheet}
             onStatusMsg={props.onStatusMsg}
           />
         )}

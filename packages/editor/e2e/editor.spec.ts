@@ -112,7 +112,7 @@ test.describe('elecanvs editor E2E', () => {
     expect(collectors.consoleWarnings, `console warnings: ${collectors.consoleWarnings.join('\n')}`).toEqual([])
   })
 
-  test('multi-sheet navigation via ref1, adding symbol to S2, blocking delete, and returning to S1', async ({ page }) => {
+  test('multi-sheet navigation via ref1, adding symbol to S2, cascade delete with undo, and returning to S1', async ({ page }) => {
     const ref1 = page.locator('.canvas-host .x6-node[data-cell-id="ref1"]')
     await expect(ref1).toBeVisible()
     await ref1.click()
@@ -137,14 +137,68 @@ test.describe('elecanvs editor E2E', () => {
     await expect(page.locator('.empty-sheet-hint')).toBeHidden()
 
     await s2Tab.locator('.sheet-close-btn').click()
-    await expect(page.locator('.statusbar')).toContainText('无法删除')
-    await expect(s2Tab).toBeVisible()
-
-    await incomingPill.locator('button').click()
+    const confirm = page.locator('.sheet-confirm')
+    await expect(confirm).toBeVisible()
+    await expect(confirm.locator('.sheet-confirm-warn')).toBeVisible()
+    await confirm.locator('.btn.danger').click()
+    await expect(confirm).toBeHidden()
+    // Non-empty sheets are deleted together with their items (and restored by Undo).
+    await expect(page.locator('.statusbar')).toContainText('已删除图纸页')
+    await expect(s2Tab).toHaveCount(0)
     const s1Tab = page.locator('.sheet-bar .sheet-tab').filter({
       has: page.locator('.sheet-id', { hasText: /^S1$/ }),
     })
     await expect(s1Tab).toHaveClass(/active/)
+    await expect(page.locator('.statusbar')).toContainText('设备 8')
+
+    await page.keyboard.press('Control+z')
+    await expect(s2Tab).toBeVisible()
+    await expect(s2Tab.locator('.sheet-count')).toHaveText('1')
+    await s2Tab.click()
+    await expect(s2Tab).toHaveClass(/active/)
+    await expect(page.locator('.empty-sheet-hint')).toBeHidden()
+  })
+
+  test('English UI, bilingual symbol docs, recent symbols, and Ctrl+F / Ctrl+S / worker layout shortcuts', async ({ page }) => {
+    await page.locator('.lang-btn').click()
+    await expect(page.locator('.lang-btn')).toHaveAttribute('data-lang', 'en')
+    await expect(page.locator('.sidebar-header')).toContainText('Symbol library')
+
+    await page.keyboard.press('Control+f')
+    const search = page.locator('.sidebar-search')
+    await expect(search).toBeFocused()
+    await search.fill('circuit breaker')
+    await expect(page.locator('.symbol-card').first()).toBeVisible()
+    expect(await page.locator('.symbol-card').count()).toBeGreaterThan(0)
+
+    const firstCard = page.locator('.symbol-card-wrap').first()
+    await firstCard.locator('.symbol-tool-btn').nth(1).click()
+    const detail = page.locator('.symbol-detail-card')
+    await expect(detail).toBeVisible()
+    const docsText = await detail.locator('.symbol-detail-doc').innerText()
+    // Both Chinese and English component descriptions are shown in the details dialog.
+    expect(docsText).toMatch(/[A-Za-z]{4,}/)
+    expect(docsText).toMatch(/[\u4e00-\u9fff]/)
+    await detail.locator('.symbol-detail-actions .btn.primary').click()
+    await expect(detail).toBeHidden()
+
+    await search.fill('')
+    const recentToggle = page.locator('.palette-toggle').filter({ hasText: /Recent \(1\)/ })
+    await expect(recentToggle).toBeVisible()
+    await recentToggle.click()
+    await expect(page.locator('.symbol-card')).toHaveCount(1)
+
+    // Ctrl+S still works while the search box owns the focus.
+    await search.focus()
+    const downloadPromise = page.waitForEvent('download')
+    await page.keyboard.press('Control+s')
+    const download = await downloadPromise
+    expect(download.suggestedFilename()).toMatch(/\.elecanvs\.json$/)
+    await expect(page.locator('.statusbar')).toContainText('saved')
+
+    // ELK layout runs inside a Web Worker and writes positions back.
+    await page.locator('.tb-btn[title="ELK automatic orthogonal layout"]').click()
+    await expect(page.locator('.statusbar')).toContainText('ELK automatic orthogonal layout complete', { timeout: 15000 })
   })
 
   test('terminal strip config blocks shrinking to 1 and expands to 5x(2in2out) X10+2 (20 ports)', async ({ page }) => {
