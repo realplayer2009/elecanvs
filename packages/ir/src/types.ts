@@ -108,6 +108,8 @@ export interface Device {
   crossRefGroup?: string
   /** Optional sheet/folio id for multi-page diagrams. */
   sheetId?: string
+  /** Optional link to a subdiagram sheet representing this device's internal circuit. */
+  childSheetId?: string
   /** Optional terminal strip jumper/shorting bridges (for `terminal_block` devices). */
   bridges?: TerminalBridge[]
   meta?: Record<string, string | number | boolean>
@@ -136,6 +138,10 @@ export interface CrossSheetReference {
   signal: string
   /** Optional destination terminal/tag description. */
   targetRef?: string
+  /** Optional binding to a port id on the parent block device whose childSheetId points to this sheet. */
+  interfacePortId?: string
+  /** Optional explicit pairing id for cross-sheet continuation connectors. */
+  linkId?: string
   direction?: 'left' | 'right' | 'up' | 'down'
   x: number
   y: number
@@ -244,6 +250,8 @@ export interface DocumentMetadata {
 
 export type SheetPaperSize = 'A4' | 'A3' | 'A2' | 'A1' | 'A0'
 
+export type SheetKind = 'overview' | 'subdiagram' | 'detail'
+
 export interface Sheet {
   id: string
   name: string
@@ -256,6 +264,12 @@ export interface Sheet {
   scale?: string
   /** Standard applied to this sheet (defaults to the document standard). */
   standard?: DiagramStandard
+  /** Parent sheet ID for hierarchical multi-layer sheets; omitted = top-level root. */
+  parentSheetId?: string
+  /** Semantic layer role of the sheet. */
+  sheetKind?: SheetKind
+  /** Optional explicit ordering key among sibling sheets. */
+  order?: number
 }
 
 export interface ElecanvsDocument {
@@ -312,6 +326,8 @@ export interface ErcIssue {
   code:
     | 'ERR_INVALID_ENDPOINT'
     | 'ERR_DC_SHORT'
+    | 'ERR_SHEET_CYCLE'
+    | 'ERR_BROKEN_CHILD_SHEET'
     | 'WARN_CT_OPEN_CIRCUIT'
     | 'WARN_CT_UNGROUNDED'
     | 'WARN_DANGLING_PIN'
@@ -321,6 +337,7 @@ export interface ErcIssue {
     | 'WARN_CAN_EXCESS_TERMINATION'
     | 'WARN_MISSING_GAUGE'
     | 'WARN_REFERENCE_TARGET_SHEET'
+    | 'WARN_UNBOUND_SHEET_PORT'
     | 'INFO_UNASSIGNED_NET'
     | (string & {})
   severity: ErcSeverity

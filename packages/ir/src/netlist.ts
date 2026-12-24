@@ -1,4 +1,5 @@
 import type { ElecanvsDocument, ElectricalType, SignalType, Wire } from './types.js'
+import { resolveSubdiagramPortBindings } from './hierarchy.js'
 import { getDefaultSheetId, resolveItemSheetId } from './sheets.js'
 
 export interface NetlistPortRef {
@@ -220,6 +221,15 @@ export function buildNetlist(doc: ElecanvsDocument): NetlistDocument {
       if (!portMap.has(fromKey) || !portMap.has(toKey)) continue
       uf.union(fromKey, toKey)
     }
+  }
+
+  // Merge equipotential ports linked across hierarchical subdiagram boundaries
+  const { bindings } = resolveSubdiagramPortBindings(doc)
+  for (const binding of bindings) {
+    const parentKey = portKey(binding.parentDeviceId, binding.parentPortId)
+    const ifaceKey = portKey(binding.interfaceDeviceId, binding.interfacePortId)
+    if (!portMap.has(parentKey) || !portMap.has(ifaceKey)) continue
+    uf.union(parentKey, ifaceKey)
   }
 
   const groupPorts = new Map<string, NetlistPortRef[]>()

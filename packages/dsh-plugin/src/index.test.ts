@@ -128,4 +128,203 @@ describe('@elecanvs/dsh-plugin', () => {
       await rm(dir, { recursive: true, force: true })
     }
   })
+
+  it('reports sheetTree and hierarchyCycles in elecanvs_summary for nested and flat documents', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'elecanvs-plugin-summary-tree-'))
+    try {
+      // 1. Backward-compatible flat document (no explicit sheets)
+      await writeFile(
+        join(dir, 'flat.elecanvs.json'),
+        JSON.stringify(SAMPLE_10KV_SECONDARY),
+        'utf8',
+      )
+      const tools = new Map(createElecanvsTools({ rootDir: dir }).map((t) => [t.name, t]))
+      const summaryTool = tools.get('elecanvs_summary')!
+
+      expect(summaryTool.parameters.required).toEqual(['path'])
+      const summaryProps = summaryTool.parameters.properties as Record<string, unknown>
+      expect(summaryProps).toHaveProperty('sheetId')
+      const outProps = summaryTool.output.schema.properties as Record<
+        string,
+        Record<string, unknown>
+      >
+      expect(outProps.sheetTree.type).toBe('array')
+      expect(outProps.sheetTree.items).toBeDefined()
+      expect(outProps.hierarchyCycles.type).toBe('integer')
+
+      const flatSummary = (await summaryTool.execute({ path: 'flat.elecanvs.json' })) as {
+        deviceCount: number
+        sheetTree: Array<{
+          id: string
+          name: string
+          parentId: string | null
+          depth: number
+          itemCount: number
+          childSheetCount: number
+          pathNames: string[]
+        }>
+        hierarchyCycles: number
+      }
+      expect(flatSummary.deviceCount).toBe(SAMPLE_10KV_SECONDARY.devices.length)
+      expect(flatSummary.hierarchyCycles).toBe(0)
+      expect(flatSummary.sheetTree).toHaveLength(1)
+      expect(flatSummary.sheetTree[0]).toMatchObject({
+        id: 'S1',
+        parentId: null,
+        depth: 0,
+        childSheetCount: 0,
+      })
+      const flatBlocks = summaryTool.output.render({ path: 'flat.elecanvs.json' }, flatSummary)
+      expect(flatBlocks).toHaveLength(1)
+      expect(JSON.parse(flatBlocks[0].text)).toMatchObject({
+        deviceCount: SAMPLE_10KV_SECONDARY.devices.length,
+        hierarchyCycles: 0,
+      })
+
+      // 2. 3-layer nested document: S1 (overview) -> S2 (subdiagram) -> S3 (detail)
+      const baseDevices = SAMPLE_10KV_SECONDARY.devices.slice(0, 3)
+      const nestedDoc = {
+        ...SAMPLE_10KV_SECONDARY,
+        sheets: [
+          {
+            id: 'S1',
+            name: '系统总览',
+            folioNumber: '01',
+            sheetKind: 'overview',
+            order: 0,
+          },
+          {
+            id: 'S2',
+            name: '保护子图',
+            folioNumber: '02',
+            parentSheetId: 'S1',
+            sheetKind: 'subdiagram',
+            order: 0,
+          },
+          {
+            id: 'S3',
+            name: '跳闸详图',
+            folioNumber: '03',
+            parentSheetId: 'S2',
+            sheetKind: 'detail',
+            order: 0,
+          },
+        ],
+        devices: [
+          { ...baseDevices[0], sheetId: 'S1' },
+          { ...baseDevices[1], sheetId: 'S2' },
+          { ...baseDevices[2], sheetId: 'S3' },
+        ],
+        wires: [],
+      }
+      await writeFile(join(dir, 'nested.elecanvs.json'), JSON.stringify(nestedDoc), 'utf8')
+
+      const nestedSummary = (await summaryTool.execute({ path: 'nested.elecanvs.json' })) as {
+        deviceCount: number
+        sheetTree: Array<{
+          id: string
+          name: string
+          folioNumber?: string
+          parentId: string | null
+          depth: number
+          sheetKind?: string
+          itemCount: number
+          childSheetCount: number
+          pathNames: string[]
+        }>
+        hierarchyCycles: number
+      }
+      expect(nestedSummary.deviceCount).toBe(3)
+      expect(nestedSummary.hierarchyCycles).toBe(0)
+      expect(nestedSummary.sheetTree).toEqual([
+        {
+          id: 'S1',
+          name: '系统总览',
+          folioNumber: '01',
+          parentId: null,
+          depth: 0,
+          sheetKind: 'overview',
+          itemCount: 1,
+          childSheetCount: 1,
+          pathNames: ['系统总览'],
+        },
+        {
+          id: 'S2',
+          name: '保护子图',
+          folioNumber: '02',
+          parentId: 'S1',
+          depth: 1,
+          sheetKind: 'subdiagram',
+          itemCount: 1,
+          childSheetCount: 1,
+          pathNames: ['系统总览', '保护子图'],
+        },
+        {
+          id: 'S3',
+          name: '跳闸详图',
+          folioNumber: '03',
+          parentId: 'S2',
+          depth: 2,
+          sheetKind: 'detail',
+          itemCount: 1,
+          childSheetCount: 0,
+          pathNames: ['系统总览', '保护子图', '跳闸详图'],
+        },
+      ])
+
+      const nestedBlocks = summaryTool.output.render(
+        { path: 'nested.elecanvs.json' },
+        nestedSummary,
+      )
+      expect(nestedBlocks).toHaveLength(2)
+      expect(nestedBlocks[0].text).toContain('图纸层级（3 页）')
+      expect(nestedBlocks[0].text).toContain('- S1 #01 系统总览 [overview]')
+      expect(nestedBlocks[0].text).toContain('  - S2 #02 保护子图 [subdiagram]')
+      expect(nestedBlocks[0].text).toContain('    - S3 #03 跳闸详图 [detail]')
+      expect(JSON.parse(nestedBlocks[1].text)).toEqual(nestedSummary)
+
+      // 3. Filtering by sheetId summarizes only that sheet while keeping full sheetTree
+      const s2Summary = (await summaryTool.execute({
+        path: 'nested.elecanvs.json',
+        sheetId: 'S2',
+      })) as {
+        deviceCount: number
+        devices: Array<{ id: string }>
+        sheetTree: Array<{ id: string }>
+        hierarchyCycles: number
+      }
+      expect(s2Summary.deviceCount).toBe(1)
+      expect(s2Summary.devices[0].id).toBe(baseDevices[1].id)
+      expect(s2Summary.sheetTree.map((n) => n.id)).toEqual(['S1', 'S2', 'S3'])
+      expect(s2Summary.hierarchyCycles).toBe(0)
+
+      await expect(
+        summaryTool.execute({ path: 'nested.elecanvs.json', sheetId: 'NO_SUCH_SHEET' }),
+      ).rejects.toThrow(/\[INVALID_ARGUMENT\]/)
+
+      // 4. Cycle detection count surfaced when parentSheetId forms a cycle
+      const cyclicDoc = {
+        ...nestedDoc,
+        sheets: [
+          { id: 'S1', name: 'A', parentSheetId: 'S2' },
+          { id: 'S2', name: 'B', parentSheetId: 'S1' },
+        ],
+        devices: [{ ...baseDevices[0], sheetId: 'S1' }],
+      }
+      await writeFile(join(dir, 'cyclic.elecanvs.json'), JSON.stringify(cyclicDoc), 'utf8')
+      const cyclicSummary = (await summaryTool.execute({ path: 'cyclic.elecanvs.json' })) as {
+        hierarchyCycles: number
+        sheetTree: Array<{ id: string }>
+      }
+      expect(cyclicSummary.hierarchyCycles).toBe(1)
+      expect(cyclicSummary.sheetTree).toHaveLength(2)
+      const cyclicBlocks = summaryTool.output.render(
+        { path: 'cyclic.elecanvs.json' },
+        cyclicSummary,
+      )
+      expect(cyclicBlocks[0].text).toContain('检测到 1 处图纸层级循环')
+    } finally {
+      await rm(dir, { recursive: true, force: true })
+    }
+  })
 })

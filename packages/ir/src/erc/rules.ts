@@ -1,7 +1,7 @@
 import type { DiagramDomain, ElecanvsDocument, ErcIssue, ErcSeverity, Wire } from '../types.js'
 import type { NetlistDocument } from '../netlist.js'
 import { findDiagramEntity, resolveWireEndpoint } from '../entities.js'
-import { checkCanBusTopology } from './topology.js'
+import { checkCanBusTopology, checkSheetHierarchy } from './topology.js'
 
 export interface ErcContext {
   doc: ElecanvsDocument
@@ -319,6 +319,13 @@ export const BUILTIN_ERC_RULES: readonly ErcRule[] = [
     domains: ['*'],
     description: '基于 Netlist 检查 CAN 总线终端电阻拓扑（0 / 1 / 2 / >2）',
     check: checkCanBusTopology,
+  },
+  {
+    id: 'sheet-hierarchy',
+    severity: 'error',
+    domains: ['*'],
+    description: '检查多层级图纸循环、失效子图链接与跨层接口端口绑定',
+    check: checkSheetHierarchy,
   },
   {
     id: 'cross-sheet-reference',

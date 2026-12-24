@@ -1,4 +1,6 @@
 import type { ErcIssue } from '../types.js'
+import { detectSheetCycles, resolveSubdiagramPortBindings } from '../hierarchy.js'
+import { getDefaultSheetId, resolveItemSheetId } from '../sheets.js'
 import type { ErcContext } from './rules.js'
 
 /**
@@ -59,6 +61,81 @@ export function checkCanBusTopology(ctx: ErcContext): ErcIssue[] {
         wireIds: [...net.wireIds],
       })
     }
+  }
+
+  return issues
+}
+
+/**
+ * Validate hierarchical multi-layer sheets and cross-level subdiagram interface bindings:
+ * - ERR_SHEET_CYCLE (error): `parentSheetId` or `device.childSheetId` cycles
+ * - ERR_BROKEN_CHILD_SHEET (error): `device.childSheetId` targets a missing sheet
+ * - WARN_UNBOUND_SHEET_PORT (warning): interface device claims a missing/ambiguous parent port
+ * - WARN_UNBOUND_SHEET_PORT (info): parent block port lacks an interface device when the child
+ *   sheet already defines at least one interface device (empty subdiagram stubs stay quiet)
+ */
+export function checkSheetHierarchy(ctx: ErcContext): ErcIssue[] {
+  const issues: ErcIssue[] = []
+  let seq = 1
+
+  for (const cycle of detectSheetCycles(ctx.doc)) {
+    issues.push({
+      id: `hier_${seq++}`,
+      code: 'ERR_SHEET_CYCLE',
+      severity: 'error',
+      message: cycle.message,
+      suggestion: '调整图纸 parentSheetId 或设备的 childSheetId，消除层级循环引用。',
+      deviceIds: cycle.deviceIds ? [...cycle.deviceIds] : [],
+      wireIds: [],
+    })
+  }
+
+  const report = resolveSubdiagramPortBindings(ctx.doc)
+  for (const link of report.brokenChildLinks) {
+    issues.push({
+      id: `hier_${seq++}`,
+      code: 'ERR_BROKEN_CHILD_SHEET',
+      severity: 'error',
+      message: `复合设备 ${link.tag} 的 childSheetId 指向不存在的子图「${link.childSheetId}」`,
+      suggestion: '创建对应子图页，或修正/清除该设备的 childSheetId。',
+      deviceIds: [link.deviceId],
+      wireIds: [],
+    })
+  }
+
+  for (const orphan of report.orphanInterfaceDevices) {
+    issues.push({
+      id: `hier_${seq++}`,
+      code: 'WARN_UNBOUND_SHEET_PORT',
+      severity: 'warning',
+      message: `接口设备 ${orphan.tag}（图纸 ${orphan.sheetId}）声明的父图端口「${orphan.interfacePortId}」未匹配到有效的父块端口`,
+      suggestion:
+        '请检查父块设备的 childSheetId、对应端口 id，以及本设备的 meta.interfacePortId / meta.parentDeviceId / meta.interfaceChildPortId。',
+      deviceIds: [orphan.deviceId],
+      wireIds: [],
+    })
+  }
+
+  const defaultSheetId = getDefaultSheetId(ctx.doc)
+  const childSheetsWithInterfaces = new Set<string>()
+  for (const device of ctx.doc.devices) {
+    const rawPortId = device.meta?.interfacePortId
+    if (typeof rawPortId === 'string' && rawPortId.trim()) {
+      childSheetsWithInterfaces.add(resolveItemSheetId(device.sheetId, defaultSheetId))
+    }
+  }
+
+  for (const unbound of report.unboundParentPorts) {
+    if (!childSheetsWithInterfaces.has(unbound.childSheetId)) continue
+    issues.push({
+      id: `hier_${seq++}`,
+      code: 'WARN_UNBOUND_SHEET_PORT',
+      severity: 'info',
+      message: `父块设备 ${unbound.parentTag} 的端口「${unbound.portId}」在子图「${unbound.childSheetId}」中尚无对应接口设备`,
+      suggestion: `在子图 ${unbound.childSheetId} 中添加带 meta.interfacePortId = "${unbound.portId}" 的接口设备以建立跨层连通。`,
+      deviceIds: [unbound.parentDeviceId],
+      wireIds: [],
+    })
   }
 
   return issues

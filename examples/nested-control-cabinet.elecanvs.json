@@ -1,0 +1,964 @@
+{
+  "schemaVersion": "0.1.0",
+  "id": "nested-control-cabinet",
+  "title": "分层控制柜接线图（3层嵌套示例）",
+  "domain": "power-secondary",
+  "standard": "GB/T 4728",
+  "metadata": {
+    "author": "elecanvs",
+    "project": "1#控制柜与温控子模块",
+    "revision": "v1.0",
+    "updatedAt": "2026-12-24",
+    "description": "3层嵌套电气接线图示例：S1 总览 → S2 1#控制柜 → S3 温控子模块。包含跨层复合设备子图链接与接口端子端口绑定，用于演示层级导航与多页 PDF 图册导出。"
+  },
+  "sheets": [
+    {
+      "id": "S1",
+      "name": "总览",
+      "folioNumber": "01",
+      "sheetKind": "overview",
+      "order": 0,
+      "paperSize": "A3",
+      "scale": "1:1",
+      "description": "24V 电源、1#控制柜模块框及现场报警灯总览图"
+    },
+    {
+      "id": "S2",
+      "name": "1#控制柜",
+      "folioNumber": "02",
+      "sheetKind": "subdiagram",
+      "parentSheetId": "S1",
+      "order": 0,
+      "paperSize": "A3",
+      "scale": "1:1",
+      "description": "1#控制柜内部：接口端子、温控子模块与报警中间继电器"
+    },
+    {
+      "id": "S3",
+      "name": "温控子模块",
+      "folioNumber": "03",
+      "sheetKind": "subdiagram",
+      "parentSheetId": "S2",
+      "order": 0,
+      "paperSize": "A3",
+      "scale": "1:1",
+      "description": "温控子模块内部：接口端子、端子排 X1、电加热器 EH1 与超温接点 ST1"
+    }
+  ],
+  "groups": [],
+  "references": [],
+  "powerBuses": [],
+  "devices": [
+    {
+      "id": "ps1",
+      "tag": "PS1",
+      "symbolId": "power_supply",
+      "name": "24V 开关电源",
+      "category": "电源与配电",
+      "sheetId": "S1",
+      "location": "=S1+PANEL",
+      "spec": "AC220V / DC24V 10A",
+      "x": 100,
+      "y": 210,
+      "width": 132,
+      "height": 92,
+      "ports": [
+        {
+          "id": "L",
+          "label": "L",
+          "side": "left",
+          "offset": 0.35,
+          "electricalType": "ac_phase",
+          "voltage": "AC220V",
+          "optional": true
+        },
+        {
+          "id": "N",
+          "label": "N",
+          "side": "left",
+          "offset": 0.65,
+          "electricalType": "ac_neutral",
+          "voltage": "AC220V",
+          "optional": true
+        },
+        {
+          "id": "V+",
+          "label": "+24V",
+          "side": "right",
+          "offset": 0.35,
+          "electricalType": "power_pos",
+          "voltage": "DC24V"
+        },
+        {
+          "id": "V-",
+          "label": "0V",
+          "side": "right",
+          "offset": 0.65,
+          "electricalType": "power_neg",
+          "voltage": "DC24V"
+        },
+        {
+          "id": "PE",
+          "label": "PE",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "ground",
+          "optional": true
+        }
+      ]
+    },
+    {
+      "id": "cab1",
+      "tag": "CAB1",
+      "symbolId": "generic_component",
+      "name": "1#控制柜",
+      "category": "柜内通用图元",
+      "sheetId": "S1",
+      "childSheetId": "S2",
+      "location": "=S1+CAB1",
+      "spec": "控制柜分层模块",
+      "x": 380,
+      "y": 176,
+      "width": 220,
+      "height": 160,
+      "ports": [
+        {
+          "id": "IN_24V",
+          "label": "24V+",
+          "side": "left",
+          "offset": 0.35,
+          "electricalType": "power_pos",
+          "voltage": "DC24V"
+        },
+        {
+          "id": "IN_0V",
+          "label": "0V",
+          "side": "left",
+          "offset": 0.65,
+          "electricalType": "power_neg",
+          "voltage": "DC24V"
+        },
+        {
+          "id": "OUT_ALM",
+          "label": "ALM+",
+          "side": "right",
+          "offset": 0.35,
+          "electricalType": "signal_io",
+          "voltage": "DC24V"
+        },
+        {
+          "id": "OUT_0V",
+          "label": "ALM0",
+          "side": "right",
+          "offset": 0.65,
+          "electricalType": "power_neg",
+          "voltage": "DC24V"
+        }
+      ]
+    },
+    {
+      "id": "hl1",
+      "tag": "HL1",
+      "symbolId": "indicator_lamp_hl",
+      "name": "现场报警灯",
+      "category": "信号与报警",
+      "sheetId": "S1",
+      "location": "=S1+FIELD",
+      "spec": "DC24V LED 红色",
+      "x": 760,
+      "y": 222,
+      "width": 84,
+      "height": 68,
+      "ports": [
+        {
+          "id": "X1",
+          "label": "X1",
+          "side": "left",
+          "offset": 0.35,
+          "electricalType": "generic",
+          "voltage": "DC24V"
+        },
+        {
+          "id": "X2",
+          "label": "X2",
+          "side": "left",
+          "offset": 0.65,
+          "electricalType": "generic",
+          "voltage": "DC24V"
+        }
+      ]
+    },
+    {
+      "id": "if_in",
+      "tag": "IF_IN",
+      "symbolId": "terminal_block",
+      "name": "24V 电源接口",
+      "category": "端子与接地",
+      "sheetId": "S2",
+      "location": "=CAB1+X0",
+      "spec": "子图接口端子",
+      "x": 80,
+      "y": 140,
+      "width": 72,
+      "height": 54,
+      "meta": {
+        "interfacePortId": "IN_24V",
+        "parentDeviceId": "cab1",
+        "interfaceChildPortId": "1R"
+      },
+      "ports": [
+        {
+          "id": "1R",
+          "label": "24V+",
+          "side": "right",
+          "offset": 0.5,
+          "electricalType": "power_pos",
+          "voltage": "DC24V",
+          "terminalSide": "internal"
+        }
+      ]
+    },
+    {
+      "id": "if_in_0v",
+      "tag": "IF_IN_0V",
+      "symbolId": "terminal_block",
+      "name": "0V 电源接口",
+      "category": "端子与接地",
+      "sheetId": "S2",
+      "location": "=CAB1+X0",
+      "spec": "子图接口端子",
+      "x": 80,
+      "y": 280,
+      "width": 72,
+      "height": 54,
+      "meta": {
+        "interfacePortId": "IN_0V",
+        "parentDeviceId": "cab1",
+        "interfaceChildPortId": "1R"
+      },
+      "ports": [
+        {
+          "id": "1R",
+          "label": "0V",
+          "side": "right",
+          "offset": 0.5,
+          "electricalType": "power_neg",
+          "voltage": "DC24V",
+          "terminalSide": "internal"
+        }
+      ]
+    },
+    {
+      "id": "mod_temp",
+      "tag": "MOD_TEMP",
+      "symbolId": "generic_component",
+      "name": "温控子模块",
+      "category": "柜内通用图元",
+      "sheetId": "S2",
+      "childSheetId": "S3",
+      "location": "=CAB1+MOD1",
+      "spec": "PID 温控与加热模块",
+      "x": 280,
+      "y": 156,
+      "width": 220,
+      "height": 160,
+      "ports": [
+        {
+          "id": "T_IN_POS",
+          "label": "24V+",
+          "side": "left",
+          "offset": 0.35,
+          "electricalType": "power_pos",
+          "voltage": "DC24V"
+        },
+        {
+          "id": "T_IN_NEG",
+          "label": "0V",
+          "side": "left",
+          "offset": 0.65,
+          "electricalType": "power_neg",
+          "voltage": "DC24V"
+        },
+        {
+          "id": "T_OUT_ALM",
+          "label": "ALM",
+          "side": "right",
+          "offset": 0.35,
+          "electricalType": "signal_io",
+          "voltage": "DC24V"
+        },
+        {
+          "id": "T_OUT_RET",
+          "label": "RET",
+          "side": "right",
+          "offset": 0.65,
+          "electricalType": "power_neg",
+          "voltage": "DC24V"
+        }
+      ]
+    },
+    {
+      "id": "ka1",
+      "tag": "KA1",
+      "symbolId": "relay_coil",
+      "name": "报警中间继电器",
+      "category": "控制与保护",
+      "sheetId": "S2",
+      "crossRefGroup": "KA1",
+      "location": "=CAB1+RELAY",
+      "spec": "DC24V 2C/O",
+      "x": 620,
+      "y": 202,
+      "width": 84,
+      "height": 68,
+      "ports": [
+        {
+          "id": "A1",
+          "label": "A1",
+          "side": "left",
+          "offset": 0.35,
+          "electricalType": "coil",
+          "voltage": "DC24V"
+        },
+        {
+          "id": "A2",
+          "label": "A2",
+          "side": "left",
+          "offset": 0.65,
+          "electricalType": "coil",
+          "voltage": "DC24V"
+        }
+      ]
+    },
+    {
+      "id": "ka1_no",
+      "tag": "KA1",
+      "symbolId": "contact_no",
+      "name": "报警输出常开触点",
+      "category": "控制与保护",
+      "sheetId": "S2",
+      "crossRefGroup": "KA1",
+      "location": "=CAB1+RELAY",
+      "spec": "NO 24VDC/5A",
+      "x": 616,
+      "y": 72,
+      "width": 92,
+      "height": 64,
+      "ports": [
+        {
+          "id": "13",
+          "label": "13",
+          "side": "left",
+          "offset": 0.5,
+          "electricalType": "contact_no",
+          "voltage": "DC24V"
+        },
+        {
+          "id": "14",
+          "label": "14",
+          "side": "right",
+          "offset": 0.5,
+          "electricalType": "contact_no",
+          "voltage": "DC24V"
+        }
+      ]
+    },
+    {
+      "id": "if_out",
+      "tag": "IF_OUT",
+      "symbolId": "terminal_block",
+      "name": "报警输出接口",
+      "category": "端子与接地",
+      "sheetId": "S2",
+      "location": "=CAB1+X0",
+      "spec": "子图接口端子",
+      "x": 830,
+      "y": 77,
+      "width": 72,
+      "height": 54,
+      "meta": {
+        "interfacePortId": "OUT_ALM",
+        "parentDeviceId": "cab1",
+        "interfaceChildPortId": "1L"
+      },
+      "ports": [
+        {
+          "id": "1L",
+          "label": "ALM+",
+          "side": "left",
+          "offset": 0.5,
+          "electricalType": "signal_io",
+          "voltage": "DC24V",
+          "terminalSide": "external"
+        }
+      ]
+    },
+    {
+      "id": "if_out_0v",
+      "tag": "IF_OUT_0V",
+      "symbolId": "terminal_block",
+      "name": "报警回路0V接口",
+      "category": "端子与接地",
+      "sheetId": "S2",
+      "location": "=CAB1+X0",
+      "spec": "子图接口端子",
+      "x": 830,
+      "y": 360,
+      "width": 72,
+      "height": 54,
+      "meta": {
+        "interfacePortId": "OUT_0V",
+        "parentDeviceId": "cab1",
+        "interfaceChildPortId": "1L"
+      },
+      "ports": [
+        {
+          "id": "1L",
+          "label": "ALM0",
+          "side": "left",
+          "offset": 0.5,
+          "electricalType": "power_neg",
+          "voltage": "DC24V",
+          "terminalSide": "external"
+        }
+      ]
+    },
+    {
+      "id": "if_t_in",
+      "tag": "IF_T_IN",
+      "symbolId": "terminal_block",
+      "name": "模块24V输入接口",
+      "category": "端子与接地",
+      "sheetId": "S3",
+      "location": "=MOD_TEMP+X1",
+      "spec": "子图接口端子",
+      "x": 80,
+      "y": 140,
+      "width": 72,
+      "height": 54,
+      "meta": {
+        "interfacePortId": "T_IN_POS",
+        "parentDeviceId": "mod_temp",
+        "interfaceChildPortId": "1R"
+      },
+      "ports": [
+        {
+          "id": "1R",
+          "label": "24V+",
+          "side": "right",
+          "offset": 0.5,
+          "electricalType": "power_pos",
+          "voltage": "DC24V",
+          "terminalSide": "internal"
+        }
+      ]
+    },
+    {
+      "id": "if_t_in_0v",
+      "tag": "IF_T_IN_0V",
+      "symbolId": "terminal_block",
+      "name": "模块0V输入接口",
+      "category": "端子与接地",
+      "sheetId": "S3",
+      "location": "=MOD_TEMP+X1",
+      "spec": "子图接口端子",
+      "x": 80,
+      "y": 290,
+      "width": 72,
+      "height": 54,
+      "meta": {
+        "interfacePortId": "T_IN_NEG",
+        "parentDeviceId": "mod_temp",
+        "interfaceChildPortId": "1R"
+      },
+      "ports": [
+        {
+          "id": "1R",
+          "label": "0V",
+          "side": "right",
+          "offset": 0.5,
+          "electricalType": "power_neg",
+          "voltage": "DC24V",
+          "terminalSide": "internal"
+        }
+      ]
+    },
+    {
+      "id": "x1",
+      "tag": "X1",
+      "symbolId": "terminal_block",
+      "name": "温控端子排",
+      "category": "端子与接地",
+      "sheetId": "S3",
+      "location": "=MOD_TEMP+X1",
+      "spec": "UK-2.5N 2位",
+      "x": 310,
+      "y": 196,
+      "width": 88,
+      "height": 92,
+      "ports": [
+        {
+          "id": "1L",
+          "label": "1L",
+          "side": "left",
+          "offset": 0.3,
+          "electricalType": "terminal",
+          "terminalKind": "feed_through",
+          "terminalSide": "internal"
+        },
+        {
+          "id": "2L",
+          "label": "2L",
+          "side": "left",
+          "offset": 0.7,
+          "electricalType": "terminal",
+          "terminalKind": "feed_through",
+          "terminalSide": "internal"
+        },
+        {
+          "id": "1R",
+          "label": "1R",
+          "side": "right",
+          "offset": 0.3,
+          "electricalType": "terminal",
+          "terminalKind": "feed_through",
+          "terminalSide": "external"
+        },
+        {
+          "id": "2R",
+          "label": "2R",
+          "side": "right",
+          "offset": 0.7,
+          "electricalType": "terminal",
+          "terminalKind": "feed_through",
+          "terminalSide": "external"
+        }
+      ]
+    },
+    {
+      "id": "eh1",
+      "tag": "EH1",
+      "symbolId": "heater",
+      "name": "防凝露电加热器",
+      "category": "动力设备",
+      "sheetId": "S3",
+      "location": "=MOD_TEMP+HTR",
+      "spec": "DC24V 40W",
+      "x": 540,
+      "y": 208,
+      "width": 96,
+      "height": 68,
+      "ports": [
+        {
+          "id": "1",
+          "label": "1",
+          "side": "left",
+          "offset": 0.35,
+          "electricalType": "generic",
+          "voltage": "DC24V"
+        },
+        {
+          "id": "2",
+          "label": "2",
+          "side": "left",
+          "offset": 0.65,
+          "electricalType": "generic",
+          "voltage": "DC24V"
+        }
+      ]
+    },
+    {
+      "id": "st1",
+      "tag": "ST1",
+      "symbolId": "contact_no",
+      "name": "超温报警温控开关",
+      "category": "控制与保护",
+      "sheetId": "S3",
+      "location": "=MOD_TEMP+SNS",
+      "spec": "常开 60℃ 动作",
+      "x": 542,
+      "y": 72,
+      "width": 92,
+      "height": 64,
+      "ports": [
+        {
+          "id": "13",
+          "label": "13",
+          "side": "left",
+          "offset": 0.5,
+          "electricalType": "contact_no",
+          "voltage": "DC24V"
+        },
+        {
+          "id": "14",
+          "label": "14",
+          "side": "right",
+          "offset": 0.5,
+          "electricalType": "contact_no",
+          "voltage": "DC24V"
+        }
+      ]
+    },
+    {
+      "id": "if_t_out",
+      "tag": "IF_T_OUT",
+      "symbolId": "terminal_block",
+      "name": "超温报警输出接口",
+      "category": "端子与接地",
+      "sheetId": "S3",
+      "location": "=MOD_TEMP+X1",
+      "spec": "子图接口端子",
+      "x": 760,
+      "y": 77,
+      "width": 72,
+      "height": 54,
+      "meta": {
+        "interfacePortId": "T_OUT_ALM",
+        "parentDeviceId": "mod_temp",
+        "interfaceChildPortId": "1L"
+      },
+      "ports": [
+        {
+          "id": "1L",
+          "label": "ALM",
+          "side": "left",
+          "offset": 0.5,
+          "electricalType": "signal_io",
+          "voltage": "DC24V",
+          "terminalSide": "external"
+        }
+      ]
+    },
+    {
+      "id": "if_t_out_0v",
+      "tag": "IF_T_OUT_0V",
+      "symbolId": "terminal_block",
+      "name": "模块0V返回接口",
+      "category": "端子与接地",
+      "sheetId": "S3",
+      "location": "=MOD_TEMP+X1",
+      "spec": "子图接口端子",
+      "x": 760,
+      "y": 330,
+      "width": 72,
+      "height": 54,
+      "meta": {
+        "interfacePortId": "T_OUT_RET",
+        "parentDeviceId": "mod_temp",
+        "interfaceChildPortId": "1L"
+      },
+      "ports": [
+        {
+          "id": "1L",
+          "label": "RET",
+          "side": "left",
+          "offset": 0.5,
+          "electricalType": "power_neg",
+          "voltage": "DC24V",
+          "terminalSide": "external"
+        }
+      ]
+    }
+  ],
+  "nets": [
+    {
+      "id": "n_s1_24v",
+      "name": "S1_24V+",
+      "signalType": "power_24v",
+      "voltage": "DC24V",
+      "color": "#dc2626"
+    },
+    {
+      "id": "n_s1_0v",
+      "name": "S1_0V",
+      "signalType": "power_gnd",
+      "voltage": "DC24V",
+      "color": "#2563eb"
+    },
+    {
+      "id": "n_s1_alm",
+      "name": "S1_ALM+",
+      "signalType": "dc_control",
+      "voltage": "DC24V",
+      "color": "#d97706"
+    },
+    {
+      "id": "n_s1_alm_ret",
+      "name": "S1_ALM0",
+      "signalType": "power_gnd",
+      "voltage": "DC24V",
+      "color": "#2563eb"
+    },
+    {
+      "id": "n_s2_24v",
+      "name": "S2_24V+",
+      "signalType": "power_24v",
+      "voltage": "DC24V",
+      "color": "#dc2626"
+    },
+    {
+      "id": "n_s2_0v",
+      "name": "S2_0V",
+      "signalType": "power_gnd",
+      "voltage": "DC24V",
+      "color": "#2563eb"
+    },
+    {
+      "id": "n_s2_cmd",
+      "name": "S2_ALM_CMD",
+      "signalType": "dc_control",
+      "voltage": "DC24V",
+      "color": "#d97706"
+    },
+    {
+      "id": "n_s2_cmd_ret",
+      "name": "S2_ALM_RET",
+      "signalType": "power_gnd",
+      "voltage": "DC24V",
+      "color": "#2563eb"
+    },
+    {
+      "id": "n_s2_alm_out",
+      "name": "S2_ALM_OUT",
+      "signalType": "dc_control",
+      "voltage": "DC24V",
+      "color": "#d97706"
+    },
+    {
+      "id": "n_s3_24v",
+      "name": "S3_24V+",
+      "signalType": "power_24v",
+      "voltage": "DC24V",
+      "color": "#dc2626"
+    },
+    {
+      "id": "n_s3_0v",
+      "name": "S3_0V",
+      "signalType": "power_gnd",
+      "voltage": "DC24V",
+      "color": "#2563eb"
+    },
+    {
+      "id": "n_s3_htr_p",
+      "name": "S3_HTR+",
+      "signalType": "power_24v",
+      "voltage": "DC24V",
+      "color": "#dc2626"
+    },
+    {
+      "id": "n_s3_htr_n",
+      "name": "S3_HTR-",
+      "signalType": "power_gnd",
+      "voltage": "DC24V",
+      "color": "#2563eb"
+    },
+    {
+      "id": "n_s3_alm",
+      "name": "S3_OT_ALM",
+      "signalType": "dc_control",
+      "voltage": "DC24V",
+      "color": "#d97706"
+    }
+  ],
+  "wires": [
+    {
+      "id": "w_s1_1",
+      "label": "101",
+      "netId": "n_s1_24v",
+      "source": { "deviceId": "ps1", "portId": "V+" },
+      "target": { "deviceId": "cab1", "portId": "IN_24V" },
+      "signalType": "power_24v",
+      "voltage": "DC24V",
+      "gauge": "1.5mm²",
+      "color": "#dc2626"
+    },
+    {
+      "id": "w_s1_2",
+      "label": "102",
+      "netId": "n_s1_0v",
+      "source": { "deviceId": "ps1", "portId": "V-" },
+      "target": { "deviceId": "cab1", "portId": "IN_0V" },
+      "signalType": "power_gnd",
+      "voltage": "DC24V",
+      "gauge": "1.5mm²",
+      "color": "#2563eb"
+    },
+    {
+      "id": "w_s1_3",
+      "label": "103",
+      "netId": "n_s1_alm",
+      "source": { "deviceId": "cab1", "portId": "OUT_ALM" },
+      "target": { "deviceId": "hl1", "portId": "X1" },
+      "signalType": "dc_control",
+      "voltage": "DC24V",
+      "gauge": "1.0mm²",
+      "color": "#d97706"
+    },
+    {
+      "id": "w_s1_4",
+      "label": "104",
+      "netId": "n_s1_alm_ret",
+      "source": { "deviceId": "cab1", "portId": "OUT_0V" },
+      "target": { "deviceId": "hl1", "portId": "X2" },
+      "signalType": "power_gnd",
+      "voltage": "DC24V",
+      "gauge": "1.0mm²",
+      "color": "#2563eb"
+    },
+    {
+      "id": "w_s2_1",
+      "label": "201",
+      "netId": "n_s2_24v",
+      "source": { "deviceId": "if_in", "portId": "1R" },
+      "target": { "deviceId": "mod_temp", "portId": "T_IN_POS" },
+      "signalType": "power_24v",
+      "voltage": "DC24V",
+      "gauge": "1.5mm²",
+      "color": "#dc2626"
+    },
+    {
+      "id": "w_s2_2",
+      "label": "201",
+      "netId": "n_s2_24v",
+      "source": { "deviceId": "if_in", "portId": "1R" },
+      "target": { "deviceId": "ka1_no", "portId": "13" },
+      "signalType": "power_24v",
+      "voltage": "DC24V",
+      "gauge": "1.0mm²",
+      "color": "#dc2626"
+    },
+    {
+      "id": "w_s2_3",
+      "label": "202",
+      "netId": "n_s2_0v",
+      "source": { "deviceId": "if_in_0v", "portId": "1R" },
+      "target": { "deviceId": "mod_temp", "portId": "T_IN_NEG" },
+      "signalType": "power_gnd",
+      "voltage": "DC24V",
+      "gauge": "1.5mm²",
+      "color": "#2563eb"
+    },
+    {
+      "id": "w_s2_4",
+      "label": "202",
+      "netId": "n_s2_0v",
+      "source": { "deviceId": "if_in_0v", "portId": "1R" },
+      "target": { "deviceId": "if_out_0v", "portId": "1L" },
+      "signalType": "power_gnd",
+      "voltage": "DC24V",
+      "gauge": "1.0mm²",
+      "color": "#2563eb"
+    },
+    {
+      "id": "w_s2_5",
+      "label": "203",
+      "netId": "n_s2_cmd",
+      "source": { "deviceId": "mod_temp", "portId": "T_OUT_ALM" },
+      "target": { "deviceId": "ka1", "portId": "A1" },
+      "signalType": "dc_control",
+      "voltage": "DC24V",
+      "gauge": "1.0mm²",
+      "color": "#d97706"
+    },
+    {
+      "id": "w_s2_6",
+      "label": "204",
+      "netId": "n_s2_cmd_ret",
+      "source": { "deviceId": "mod_temp", "portId": "T_OUT_RET" },
+      "target": { "deviceId": "ka1", "portId": "A2" },
+      "signalType": "power_gnd",
+      "voltage": "DC24V",
+      "gauge": "1.0mm²",
+      "color": "#2563eb"
+    },
+    {
+      "id": "w_s2_7",
+      "label": "205",
+      "netId": "n_s2_alm_out",
+      "source": { "deviceId": "ka1_no", "portId": "14" },
+      "target": { "deviceId": "if_out", "portId": "1L" },
+      "signalType": "dc_control",
+      "voltage": "DC24V",
+      "gauge": "1.0mm²",
+      "color": "#d97706"
+    },
+    {
+      "id": "w_s3_1",
+      "label": "301",
+      "netId": "n_s3_24v",
+      "source": { "deviceId": "if_t_in", "portId": "1R" },
+      "target": { "deviceId": "x1", "portId": "1L" },
+      "signalType": "power_24v",
+      "voltage": "DC24V",
+      "gauge": "1.5mm²",
+      "color": "#dc2626"
+    },
+    {
+      "id": "w_s3_2",
+      "label": "301",
+      "netId": "n_s3_24v",
+      "source": { "deviceId": "if_t_in", "portId": "1R" },
+      "target": { "deviceId": "st1", "portId": "13" },
+      "signalType": "power_24v",
+      "voltage": "DC24V",
+      "gauge": "1.0mm²",
+      "color": "#dc2626"
+    },
+    {
+      "id": "w_s3_3",
+      "label": "302",
+      "netId": "n_s3_htr_p",
+      "source": { "deviceId": "x1", "portId": "1R" },
+      "target": { "deviceId": "eh1", "portId": "1" },
+      "signalType": "power_24v",
+      "voltage": "DC24V",
+      "gauge": "1.5mm²",
+      "color": "#dc2626"
+    },
+    {
+      "id": "w_s3_4",
+      "label": "303",
+      "netId": "n_s3_0v",
+      "source": { "deviceId": "if_t_in_0v", "portId": "1R" },
+      "target": { "deviceId": "x1", "portId": "2L" },
+      "signalType": "power_gnd",
+      "voltage": "DC24V",
+      "gauge": "1.5mm²",
+      "color": "#2563eb"
+    },
+    {
+      "id": "w_s3_5",
+      "label": "303",
+      "netId": "n_s3_0v",
+      "source": { "deviceId": "if_t_in_0v", "portId": "1R" },
+      "target": { "deviceId": "if_t_out_0v", "portId": "1L" },
+      "signalType": "power_gnd",
+      "voltage": "DC24V",
+      "gauge": "1.0mm²",
+      "color": "#2563eb"
+    },
+    {
+      "id": "w_s3_6",
+      "label": "304",
+      "netId": "n_s3_htr_n",
+      "source": { "deviceId": "x1", "portId": "2R" },
+      "target": { "deviceId": "eh1", "portId": "2" },
+      "signalType": "power_gnd",
+      "voltage": "DC24V",
+      "gauge": "1.5mm²",
+      "color": "#2563eb"
+    },
+    {
+      "id": "w_s3_7",
+      "label": "305",
+      "netId": "n_s3_alm",
+      "source": { "deviceId": "st1", "portId": "14" },
+      "target": { "deviceId": "if_t_out", "portId": "1L" },
+      "signalType": "dc_control",
+      "voltage": "DC24V",
+      "gauge": "1.0mm²",
+      "color": "#d97706"
+    }
+  ],
+  "harnesses": []
+}

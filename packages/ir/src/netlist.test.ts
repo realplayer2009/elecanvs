@@ -4,6 +4,7 @@ import {
   SAMPLE_CABINET_WIRING,
   SAMPLE_ROBOTICS_HARNESS,
   buildNetlist,
+  type ElecanvsDocument,
 } from './index.js'
 
 describe('buildNetlist', () => {
@@ -119,5 +120,150 @@ describe('buildNetlist', () => {
         (p) => p.entityKind === 'power_bus' && p.entityId === 'wb_ext' && p.portId === 'N',
       ),
     ).toBe(true)
+  })
+
+  it('propagates equipotential nets across 3-layer nested subdiagram bindings', () => {
+    const doc: ElecanvsDocument = {
+      schemaVersion: '0.1.0',
+      id: 'net-3layer',
+      title: '3-Layer Net Test',
+      domain: 'hybrid',
+      standard: 'IEC 60617',
+      metadata: {},
+      sheets: [
+        { id: 'Overview', name: 'Overview', sheetKind: 'overview' },
+        { id: 'Cabinet', name: 'Cabinet', parentSheetId: 'Overview', sheetKind: 'subdiagram' },
+        { id: 'TempModule', name: 'TempModule', parentSheetId: 'Cabinet', sheetKind: 'subdiagram' },
+      ],
+      devices: [
+        {
+          id: 'src',
+          tag: 'G1',
+          symbolId: 'generic_component',
+          name: 'Source',
+          category: 'power',
+          width: 80,
+          height: 40,
+          x: 0,
+          y: 0,
+          sheetId: 'Overview',
+          ports: [
+            { id: 'OUT', label: 'OUT', side: 'right', offset: 0.5, electricalType: 'generic' },
+          ],
+        },
+        {
+          id: 'blk_cab',
+          tag: 'U_CAB',
+          symbolId: 'generic_component',
+          name: 'Cabinet Block',
+          category: 'subsystem',
+          width: 100,
+          height: 60,
+          x: 160,
+          y: 0,
+          sheetId: 'Overview',
+          childSheetId: 'Cabinet',
+          ports: [
+            { id: 'P_VCC', label: 'VCC', side: 'left', offset: 0.5, electricalType: 'generic' },
+          ],
+        },
+        {
+          id: 'if_cab',
+          tag: 'X_CAB',
+          symbolId: 'terminal_block',
+          name: 'Cab VCC',
+          category: 'terminal',
+          width: 36,
+          height: 36,
+          x: 0,
+          y: 0,
+          sheetId: 'Cabinet',
+          ports: [
+            { id: '1', label: 'VCC', side: 'right', offset: 0.5, electricalType: 'terminal' },
+          ],
+          meta: { sheetInterface: true, interfacePortId: 'P_VCC', parentDeviceId: 'blk_cab' },
+        },
+        {
+          id: 'blk_tmp',
+          tag: 'U_TMP',
+          symbolId: 'generic_component',
+          name: 'Temp Block',
+          category: 'subsystem',
+          width: 100,
+          height: 60,
+          x: 160,
+          y: 0,
+          sheetId: 'Cabinet',
+          childSheetId: 'TempModule',
+          ports: [
+            { id: 'VIN', label: 'VIN', side: 'left', offset: 0.5, electricalType: 'generic' },
+          ],
+        },
+        {
+          id: 'if_tmp',
+          tag: 'X_TMP',
+          symbolId: 'terminal_block',
+          name: 'Tmp VIN',
+          category: 'terminal',
+          width: 36,
+          height: 36,
+          x: 0,
+          y: 0,
+          sheetId: 'TempModule',
+          ports: [
+            { id: '1', label: 'VIN', side: 'right', offset: 0.5, electricalType: 'terminal' },
+          ],
+          meta: { sheetInterface: true, interfacePortId: 'VIN' },
+        },
+        {
+          id: 'load',
+          tag: 'R1',
+          symbolId: 'generic_component',
+          name: 'Heater',
+          category: 'load',
+          width: 80,
+          height: 40,
+          x: 160,
+          y: 0,
+          sheetId: 'TempModule',
+          ports: [{ id: '1', label: '1', side: 'left', offset: 0.5, electricalType: 'generic' }],
+        },
+      ],
+      nets: [{ id: 'N_VCC', name: '24V_MAIN', signalType: 'dc_control', voltage: 'DC24V' }],
+      wires: [
+        {
+          id: 'w1',
+          label: 'L1',
+          netId: 'N_VCC',
+          source: { deviceId: 'src', portId: 'OUT' },
+          target: { deviceId: 'blk_cab', portId: 'P_VCC' },
+          signalType: 'dc_control',
+        },
+        {
+          id: 'w2',
+          label: 'L2',
+          source: { deviceId: 'if_cab', portId: '1' },
+          target: { deviceId: 'blk_tmp', portId: 'VIN' },
+          signalType: 'dc_control',
+        },
+        {
+          id: 'w3',
+          label: 'L3',
+          source: { deviceId: 'if_tmp', portId: '1' },
+          target: { deviceId: 'load', portId: '1' },
+          signalType: 'dc_control',
+        },
+      ],
+      harnesses: [],
+    }
+
+    const netlist = buildNetlist(doc)
+    expect(netlist.nets).toHaveLength(1)
+    expect(netlist.nets[0].id).toBe('N_VCC')
+    expect(netlist.nets[0].isCrossSheet).toBe(true)
+    expect(netlist.nets[0].sheetIds).toEqual(['Cabinet', 'Overview', 'TempModule'])
+    expect(netlist.nets[0].ports).toHaveLength(6)
+    expect(netlist.portToNetId['src:OUT']).toBe(netlist.portToNetId['load:1'])
+    expect(netlist.danglingPorts).toEqual([])
   })
 })

@@ -168,4 +168,18 @@ describe('ERC plugin registry & CAN topology', () => {
       issues3.some((i) => i.code === 'WARN_CAN_EXCESS_TERMINATION' && i.severity === 'warning'),
     ).toBe(true)
   })
+
+  it('registers sheet-hierarchy rule in built-in profiles and honors disabledRules', () => {
+    const doc = structuredClone(SAMPLE_ROBOTICS_HARNESS)
+    doc.sheets = [
+      { id: 'S1', name: 'One', parentSheetId: 'S2' },
+      { id: 'S2', name: 'Two', parentSheetId: 'S1' },
+    ]
+    expect(runErc(doc).some((i) => i.code === 'ERR_SHEET_CYCLE')).toBe(true)
+    expect(
+      runErcWithProfile(doc, { id: 'no-hier', disabledRules: ['sheet-hierarchy'] }).some(
+        (i) => i.code === 'ERR_SHEET_CYCLE',
+      ),
+    ).toBe(false)
+  })
 })

@@ -200,6 +200,10 @@ export const ELECANVS_DOCUMENT_SCHEMA = {
         description: { type: 'string' },
       },
     },
+    sheetKind: {
+      type: 'string',
+      enum: ['overview', 'subdiagram', 'detail'],
+    },
     sheet: {
       type: 'object',
       additionalProperties: false,
@@ -212,6 +216,9 @@ export const ELECANVS_DOCUMENT_SCHEMA = {
         paperSize: { type: 'string', enum: ['A4', 'A3', 'A2', 'A1', 'A0'] },
         scale: { type: 'string', minLength: 1, pattern: '\\d+(\\.\\d+)?:\\d+(\\.\\d+)?' },
         standard: { type: 'string', enum: ['GB/T 4728', 'IEC 60617', 'CUSTOM'] },
+        parentSheetId: { type: 'string', minLength: 1, pattern: '\\S' },
+        sheetKind: { $ref: '#/$defs/sheetKind' },
+        order: { type: 'number' },
       },
     },
     terminalBridge: {
@@ -269,6 +276,7 @@ export const ELECANVS_DOCUMENT_SCHEMA = {
         },
         crossRefGroup: { type: 'string' },
         sheetId: { type: 'string' },
+        childSheetId: { type: 'string', minLength: 1, pattern: '\\S' },
         bridges: {
           type: 'array',
           items: { $ref: '#/$defs/terminalBridge' },
@@ -303,6 +311,8 @@ export const ELECANVS_DOCUMENT_SCHEMA = {
         targetSheetId: { type: 'string', minLength: 1, pattern: '\\S' },
         signal: { type: 'string', minLength: 1, pattern: '\\S' },
         targetRef: { type: 'string' },
+        interfacePortId: { type: 'string', minLength: 1, pattern: '\\S' },
+        linkId: { type: 'string', minLength: 1, pattern: '\\S' },
         direction: { type: 'string', enum: ['left', 'right', 'up', 'down'] },
         x: { type: 'number' },
         y: { type: 'number' },

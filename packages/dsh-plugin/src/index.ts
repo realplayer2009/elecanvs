@@ -21,12 +21,16 @@ import {
 } from '@elecanvs/dsh-utils'
 import {
   applyPatchAtomic,
+  detectSheetCycles,
   explainDevice,
   exportBomCsv,
   exportTerminalStripCsv,
   exportWireListCsv,
   exportWireVizYaml,
+  filterDocumentBySheet,
+  flattenSheetTree,
   generateTerminalStrips,
+  getDocumentSheets,
   runErc,
   summarizeDocument,
   traceConnectedComponent,
@@ -137,6 +141,79 @@ function writeFailureSuggestion(code: string): string {
 
 const OPEN_OBJECT_SCHEMA = { type: 'object', additionalProperties: true } as const
 
+interface SummarySheetTreeItem {
+  id: string
+  name: string
+  folioNumber?: string
+  parentId: string | null
+  depth: number
+  sheetKind?: string
+  itemCount: number
+  childSheetCount: number
+  pathNames: string[]
+}
+
+const SUMMARY_OUTPUT_SCHEMA = {
+  type: 'object',
+  additionalProperties: true,
+  properties: {
+    sheetTree: {
+      type: 'array',
+      items: {
+        type: 'object',
+        additionalProperties: false,
+        properties: {
+          id: { type: 'string' },
+          name: { type: 'string' },
+          folioNumber: { type: 'string' },
+          parentId: { type: ['string', 'null'] },
+          depth: { type: 'integer' },
+          sheetKind: { type: 'string' },
+          itemCount: { type: 'integer' },
+          childSheetCount: { type: 'integer' },
+          pathNames: {
+            type: 'array',
+            items: { type: 'string' },
+          },
+        },
+        required: ['id', 'name', 'parentId', 'depth', 'itemCount', 'childSheetCount', 'pathNames'],
+      },
+    },
+    hierarchyCycles: { type: 'integer' },
+  },
+  required: ['sheetTree', 'hierarchyCycles'],
+} as const
+
+function renderSummaryOutput(
+  args: Record<string, unknown>,
+  value: unknown,
+): DshToolOutputRenderBlock[] {
+  const jsonBlocks = renderJsonText(args, value)
+  if (typeof value !== 'object' || value === null) return jsonBlocks
+  const record = value as {
+    sheetTree?: SummarySheetTreeItem[]
+    hierarchyCycles?: number
+  }
+  const tree = Array.isArray(record.sheetTree) ? record.sheetTree : []
+  const hasHierarchy = tree.length > 1 || tree.some((node) => node.depth > 0)
+  if (!hasHierarchy) return jsonBlocks
+
+  const lines: string[] = [`图纸层级（${tree.length} 页）:`]
+  for (const node of tree) {
+    const indent = '  '.repeat(node.depth)
+    const folio = node.folioNumber ? ` #${node.folioNumber}` : ''
+    const kind = node.sheetKind ? ` [${node.sheetKind}]` : ''
+    const childSuffix = node.childSheetCount > 0 ? `, 子页 ${node.childSheetCount}` : ''
+    lines.push(
+      `${indent}- ${node.id}${folio} ${node.name}${kind} (${node.itemCount} 项${childSuffix})`,
+    )
+  }
+  if (typeof record.hierarchyCycles === 'number' && record.hierarchyCycles > 0) {
+    lines.push(`警告：检测到 ${record.hierarchyCycles} 处图纸层级循环`)
+  }
+  return [{ type: 'text', text: lines.join('\n') }, ...jsonBlocks]
+}
+
 export function createElecanvsTools(config: ElecanvsPluginConfig): DshToolDescriptor[] {
   const { rootDir } = config
 
@@ -144,21 +221,60 @@ export function createElecanvsTools(config: ElecanvsPluginConfig): DshToolDescri
     {
       name: 'elecanvs_summary',
       description:
-        '读取 .elecanvs.json 电气接线图的结构化摘要（设备、网络、引脚连接统计与导线列表采样）。',
+        '读取 .elecanvs.json 电气接线图的结构化摘要（设备、网络、引脚连接统计、导线列表采样、图纸层级树 sheetTree 与循环检测计数 hierarchyCycles）。可选传入 sheetId 仅汇总指定图纸页。',
       parameters: {
         path: {
           type: 'string',
           required: true,
           description: '相对工作区的 .elecanvs.json 文件路径',
         },
+        sheetId: {
+          type: 'string',
+          description: '可选：仅汇总指定图纸页 id（sheetTree 与 hierarchyCycles 仍基于整份文档）',
+        },
       },
       output: {
-        schema: OPEN_OBJECT_SCHEMA,
-        render: renderJsonText,
+        schema: SUMMARY_OUTPUT_SCHEMA,
+        render: renderSummaryOutput,
       },
       async execute(args) {
         const { doc } = await loadDoc(rootDir, String(args.path))
-        return toJsonValue(summarizeDocument(doc))
+        const requestedSheetId =
+          typeof args.sheetId === 'string' && args.sheetId.trim().length > 0
+            ? args.sheetId.trim()
+            : undefined
+        let targetDoc = doc
+        if (requestedSheetId !== undefined) {
+          const sheets = getDocumentSheets(doc)
+          if (!sheets.some((s) => s.id === requestedSheetId)) {
+            throw new DshToolError({
+              code: 'INVALID_ARGUMENT',
+              message: `未找到图纸页: ${requestedSheetId}`,
+              path: `${String(args.path)}#sheetId`,
+              expected: `已存在的图纸页 id（可选值: ${sheets.map((s) => s.id).join(', ')}）`,
+              actual: requestedSheetId,
+              suggestion:
+                '请先不传 sheetId 调用 elecanvs_summary 查看 sheetTree 中的有效页 id 后重试',
+            })
+          }
+          targetDoc = filterDocumentBySheet(doc, requestedSheetId)
+        }
+        const sheetTree: SummarySheetTreeItem[] = flattenSheetTree(doc).map((node) => ({
+          id: node.sheet.id,
+          name: node.sheet.name,
+          ...(node.sheet.folioNumber !== undefined ? { folioNumber: node.sheet.folioNumber } : {}),
+          parentId: node.parentId,
+          depth: node.depth,
+          ...(node.sheet.sheetKind !== undefined ? { sheetKind: node.sheet.sheetKind } : {}),
+          itemCount: node.itemCount,
+          childSheetCount: node.children.length,
+          pathNames: node.pathNames,
+        }))
+        return toJsonValue({
+          ...summarizeDocument(targetDoc),
+          sheetTree,
+          hierarchyCycles: detectSheetCycles(doc).length,
+        })
       },
     },
     {
