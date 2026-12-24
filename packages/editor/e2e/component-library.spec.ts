@@ -91,3 +91,55 @@ test('edits generic port position and electrical type without an intermediate ze
   await device.click()
   await expect(firstPort.getByLabel('电气类型')).toHaveValue('power_pos')
 })
+
+test('records symbols added by drag in recent', async ({ page }) => {
+  await page.addInitScript(() => window.localStorage.clear())
+  await page.goto('/')
+
+  const source = page.locator('[data-symbol-id="generic_component"] .symbol-card')
+  await source.dragTo(page.locator('.canvas-stage'))
+
+  await expect
+    .poll(() =>
+      page.evaluate(() => JSON.parse(window.localStorage.getItem('elecanvs.recent') ?? '[]')),
+    )
+    .toContain('generic_component')
+  await expect(page.getByRole('button', { name: '最近使用 (1)' })).toBeVisible()
+})
+
+test('drops deleted custom symbols from favorite and recent counts', async ({ page }) => {
+  await page.addInitScript(() => window.localStorage.clear())
+  await page.goto('/')
+  const symbol = {
+    id: 'test_sensor',
+    name: '测试传感器',
+    nameEn: 'Test Sensor',
+    defaultTagPrefix: 'TS',
+    category: '自定义符号',
+    domain: 'hybrid',
+    standard: 'CUSTOM',
+    width: 80,
+    height: 60,
+    accent: '#0f172a',
+    svgBody: '<rect x="4" y="4" width="72" height="52" rx="4" fill="white" stroke="#0f172a"/>',
+    ports: [{ id: 'A1', label: 'A1', side: 'left', offset: 0.5, electricalType: 'signal_io' }],
+  }
+  await page.locator('input[type="file"]').setInputFiles({
+    name: 'test-sensor.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify(symbol)),
+  })
+
+  const card = page.locator('[data-symbol-id="test_sensor"] .symbol-card')
+  await expect(card).toBeVisible()
+  await page.locator('[data-symbol-id="test_sensor"] .symbol-tool-btn').first().click()
+  await expect(page.getByRole('button', { name: '收藏 (1)' })).toBeVisible()
+  await card.click()
+  await expect(page.getByRole('button', { name: '最近使用 (1)' })).toBeVisible()
+
+  await page.getByRole('button', { name: '删除设备' }).click()
+  await page.locator('[data-symbol-id="test_sensor"] .symbol-remove-btn').click()
+  await expect(card).toHaveCount(0)
+  await expect(page.getByRole('button', { name: '收藏 (0)' })).toBeVisible()
+  await expect(page.getByRole('button', { name: '最近使用 (0)' })).toBeVisible()
+})

@@ -71,6 +71,12 @@ export function SymbolPalette({
   const library = useMemo(() => [...SYMBOL_LIBRARY, ...customSymbols], [customSymbols])
   const customIds = useMemo(() => new Set(customSymbols.map((s) => s.id)), [customSymbols])
   const favoriteSet = useMemo(() => new Set(favorites), [favorites])
+  const knownIds = useMemo(() => new Set(library.map((symbol) => symbol.id)), [library])
+  const activeFavorites = useMemo(
+    () => favorites.filter((id) => knownIds.has(id)),
+    [favorites, knownIds],
+  )
+  const activeRecent = useMemo(() => recent.filter((id) => knownIds.has(id)), [recent, knownIds])
 
   useEffect(() => {
     try {
@@ -88,9 +94,13 @@ export function SymbolPalette({
     }
   }, [recent])
 
+  const markRecent = (id: string) => {
+    setRecent((prev) => [id, ...prev.filter((item) => item !== id)].slice(0, RECENT_LIMIT))
+  }
+
   /** Add a symbol to the canvas and move it to the front of the recent list. */
   const addSymbol = (id: string) => {
-    setRecent((prev) => [id, ...prev.filter((item) => item !== id)].slice(0, RECENT_LIMIT))
+    markRecent(id)
     onAddSymbol(id)
   }
 
@@ -120,18 +130,28 @@ export function SymbolPalette({
       category: category || undefined,
       standard: standard || undefined,
       domain: domain || undefined,
-      onlyIds: favoritesOnly ? favorites : recentOnly ? recent : undefined,
+      onlyIds: favoritesOnly ? activeFavorites : recentOnly ? activeRecent : undefined,
       limit: 500,
     })
     // For an empty query the panel shows the recency order instead of A–Z.
     if (recentOnly && !favoritesOnly && !query.trim()) {
-      const order = new Map(recent.map((id, index) => [id, index]))
+      const order = new Map(activeRecent.map((id, index) => [id, index]))
       return [...list].sort(
         (a, b) => (order.get(a.symbol.id) ?? 999) - (order.get(b.symbol.id) ?? 999),
       )
     }
     return list
-  }, [library, query, category, standard, domain, favoritesOnly, favorites, recentOnly, recent])
+  }, [
+    library,
+    query,
+    category,
+    standard,
+    domain,
+    favoritesOnly,
+    activeFavorites,
+    recentOnly,
+    activeRecent,
+  ])
 
   const groupedSymbols = useMemo(() => {
     const map = new Map<string, SymbolDefinition[]>()
@@ -203,7 +223,10 @@ export function SymbolPalette({
               type="button"
               className="symbol-card"
               draggable
-              onDragStart={(e) => e.dataTransfer.setData('application/elecanvs-symbol', sym.id)}
+              onDragStart={(e) => {
+                e.dataTransfer.setData('application/elecanvs-symbol', sym.id)
+                markRecent(sym.id)
+              }}
               onClick={() => addSymbol(sym.id)}
               title={t('palette.cardTitle', { standard: sym.standard })}
             >
@@ -333,7 +356,7 @@ export function SymbolPalette({
             }}
           >
             <Star size={11} fill={favoritesOnly ? 'currentColor' : 'none'} />
-            {t('palette.favoritesOnly', { n: favorites.length })}
+            {t('palette.favoritesOnly', { n: activeFavorites.length })}
           </button>
           <button
             type="button"
@@ -346,7 +369,7 @@ export function SymbolPalette({
             }}
           >
             <History size={11} />
-            {t('palette.recentOnly', { n: recent.length })}
+            {t('palette.recentOnly', { n: activeRecent.length })}
           </button>
           <button
             type="button"
