@@ -50,7 +50,7 @@ Core ideas:
 | Document | Contents |
 | --- | --- |
 | [README](../README.md) | Project overview and quick start |
-| [Symbol catalogue](symbol-catalog.md) | All 68 symbols with ports and descriptions |
+| [Symbol catalogue](symbol-catalog.md) | All 94 symbols with ports and descriptions |
 | [Performance report](PERFORMANCE.md) | Benchmark method and results |
 | [Model E2E](MODEL_E2E.md) | Real `dsh` headless model test |
 | [Plan](PLAN.md) | Roadmap and design notes |
@@ -238,7 +238,7 @@ Select a regular device and use the **Device scale** area in Properties to resiz
 
 ## 6. Symbol library
 
-- **68 symbols**: 60 base symbols (breakers, contactors, relays, fuses, transformers, motors, switches, lamps, grounds, terminal blocks, etc.) plus 8 monochrome terminal-wiring symbols.
+- **94 symbols**: 68 base symbols (breakers, contactors, relays, fuses, transformers, motors, switches, lamps, grounds, terminal blocks, etc., including 8 monochrome terminal-wiring symbols and the generic configurable component) plus 26 expansion symbols (power primary equipment, process instrumentation & control, electronic components, robot safety & HMI).
 - Each symbol carries Chinese and English names, a bilingual description (`descriptionZh` / `descriptionEn`), usage notes, keywords and aliases, and port anchor metadata.
 - **Search** supports weighted Chinese/English matching. Use the category / standard / domain filters to narrow results.
 - **Favourites and recents** are stored locally in the browser.

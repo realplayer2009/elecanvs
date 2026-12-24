@@ -1,6 +1,6 @@
 # Bulk symbol import
 
-elecanvs ships 68 built-in IEC 60617 / GB/T 4728 and robotics harness symbols, but real projects often need company-owned symbols or symbols from other open libraries. This feature converts **QElectroTech `.elmt` elements, standalone SVG files, symblr v1 JSON packs and KiCad `.kicad_sym` / `.kicad_symdir` symbol libraries** into elecanvs custom symbols and bundles them into an `elecanvs-symbol-pack` JSON file that can be loaded directly through the editor's **Symbols → Import custom symbols** action.
+elecanvs ships 94 built-in IEC 60617 / GB/T 4728 and robotics harness symbols, but real projects often need company-owned symbols or symbols from other open libraries. This feature converts **QElectroTech `.elmt` elements, standalone SVG files, symblr v1 JSON packs and KiCad `.kicad_sym` / `.kicad_symdir` symbol libraries** into elecanvs custom symbols and bundles them into an `elecanvs-symbol-pack` JSON file that can be loaded directly through the editor's **Symbols → Import custom symbols** action.
 
 - Fully offline: the CLI only reads local files and never touches the network.
 - Open source only: it depends on the Node standard library and `@elecanvs/symbols`' own validation.

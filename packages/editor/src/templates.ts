@@ -1,7 +1,7 @@
-import type { ElecanvsDocument } from '@elecanvs/ir'
+import { DOMAIN_TEMPLATES, type DomainTemplateKey, type ElecanvsDocument } from '@elecanvs/ir'
 import { createBlankDocument } from './constants.js'
 
-export type TemplateKey = 'blank' | 'control-panel' | 'plc-io' | 'device-block'
+export type TemplateKey = 'blank' | 'control-panel' | 'plc-io' | 'device-block' | DomainTemplateKey
 
 export interface StarterTemplate {
   key: TemplateKey
@@ -767,4 +767,15 @@ export const STARTER_TEMPLATES: StarterTemplate[] = [
     stats: { sheets: 2, devices: 5, wires: 4 },
     build: (title) => buildDeviceBlockTemplate(title),
   },
+  ...DOMAIN_TEMPLATES.map((template): StarterTemplate => ({
+    key: template.key,
+    titleZh: template.titleZh,
+    titleEn: template.titleEn,
+    descZh: template.descZh,
+    descEn: template.descEn,
+    tagsZh: template.tagsZh,
+    tagsEn: template.tagsEn,
+    stats: template.stats,
+    build: (title) => template.build(title),
+  })),
 ]

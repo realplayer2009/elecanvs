@@ -1,6 +1,6 @@
 # 外部符号批量导入
 
-elecanvs 内置 68 个 IEC 60617 / GB/T 4728 与机器人线束符号，但真实项目常常还要用到企业自有符号或其他开源符号库。本功能把 **QElectroTech `.elmt` 元件、独立 SVG 文件、symblr v1 JSON 符号包、KiCad `.kicad_sym` / `.kicad_symdir` 符号库** 转换成 elecanvs 的自定义符号格式，并打包成一个 `elecanvs-symbol-pack` JSON，可直接在编辑器「符号库 → 导入自定义符号」中加载。
+elecanvs 内置 94 个 IEC 60617 / GB/T 4728 与机器人线束符号，但真实项目常常还要用到企业自有符号或其他开源符号库。本功能把 **QElectroTech `.elmt` 元件、独立 SVG 文件、symblr v1 JSON 符号包、KiCad `.kicad_sym` / `.kicad_symdir` 符号库** 转换成 elecanvs 的自定义符号格式，并打包成一个 `elecanvs-symbol-pack` JSON，可直接在编辑器「符号库 → 导入自定义符号」中加载。
 
 - 纯离线：CLI 只读本地文件，不访问网络。
 - 纯开源：仅使用 Node 标准库与 `@elecanvs/symbols` 自身的校验逻辑。

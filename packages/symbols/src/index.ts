@@ -1,5 +1,6 @@
 import type { Device, DevicePort, DiagramDomain } from '@elecanvs/ir'
 import { TERMINAL_WIRING_SYMBOLS } from './terminalWiringSymbols.js'
+import { EXPANSION_SYMBOLS } from './expansionSymbols.js'
 import {
   SYMBOL_DOCS,
   SYMBOL_CATEGORY_LABELS,
@@ -2236,6 +2237,7 @@ const BASE_SYMBOL_LIBRARY: SymbolDefinition[] = [
     ],
   },
   ...TERMINAL_WIRING_SYMBOLS,
+  ...EXPANSION_SYMBOLS,
 ]
 
 /**

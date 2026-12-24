@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Bulk external symbol import (3.3)**: `@elecanvs/symbols/bulk-import` converts QElectroTech `.elmt` (0.80/0.100), standalone SVG, symblr v1 packs and KiCad 6–10 `.kicad_sym` / `.kicad_symdir` libraries into validated custom symbols and bundles them into a versioned `elecanvs-symbol-pack` v1 with per-symbol provenance (source, SHA-256, license, source URL). New `pnpm run symbols:import` CLI (`scripts/import-symbols.mjs`), example sources and packs under `examples/symbols/` and `examples/symbol-packs/`, and bilingual guide [docs/SYMBOL_IMPORT.md](docs/SYMBOL_IMPORT.md) / [docs/SYMBOL_IMPORT.en.md](docs/SYMBOL_IMPORT.en.md). Real-world smoke: 70/70 QET elements, 531 KiCad library symbols → 721 units.
+- **KiCad interop (4.2)**: new `importKicadSchematic` (`@elecanvs/importers`) reads KiCad 6–10 `.kicad_sch` top-level schematics (embedded `lib_symbols`, multi-unit, same-file `extends`, hidden power pins, union-find connectivity, built-in symbol mapping with generic fallback) and new `exportKicadNetlist` (`@elecanvs/ir`) writes deterministic KiCad version E `.net` netlists reusing `buildNetlist`. Editor Import/Export panel accepts `.kicad_sch` and offers a "KiCad netlist (.net)" format with preview and download. Guide: [docs/KICAD_INTEROP.md](docs/KICAD_INTEROP.md) / [docs/KICAD_INTEROP.en.md](docs/KICAD_INTEROP.en.md).
+- **Domain template packs (3.4)**: `DOMAIN_TEMPLATES` in `@elecanvs/ir` (`domainTemplates.ts`) adds `10kv-feeder` (10 kV feeder protection, 2 sheets / 17 devices), `vfd-cabinet` (VFD servo cabinet, 19 devices) and `robot-cell` (robot work cell, 18 devices); the New Canvas dialog now lists 7 templates (4 starter + 3 domain) with bilingual descriptions.
+- **Symbol expansion (3.5)**: 26 new hand-drawn inline-SVG symbols (power transformers, surge arresters, capacitor banks, reactors, ATS, contactors, soft starters, brake resistors, signal isolators, safety relays, proximity/photoelectric sensors, float/pressure switches, diode, LED, NPN, MOSFET, op-amp, LDO, crystal, CAN/RS-485 transceivers, MCU module, teach pendant, safety scanner) with bilingual docs and aliases; the built-in library now has **94** symbols.
+- **Docs & verification**: regenerated `docs/symbol-catalog.md` (94 symbols); added `packages/editor/scripts/verify-kicad.mjs` (headless Chrome 23 checks); E2E suite expanded to 43 tests (KiCad import, netlist download, 7 templates, 94 symbols); unit tests now 418 across six packages.
+
 ## [0.3.0] - 2026-12-24
 
 ### Added

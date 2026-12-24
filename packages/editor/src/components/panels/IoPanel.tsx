@@ -1,7 +1,13 @@
 import { useEffect, useMemo, useState } from 'react'
-import { exportDxf, importQetXml, importWireVizYaml } from '@elecanvs/importers'
+import {
+  exportDxf,
+  importKicadSchematic,
+  importQetXml,
+  importWireVizYaml,
+} from '@elecanvs/importers'
 import {
   exportBomCsv,
+  exportKicadNetlist,
   exportTerminalStripCsv,
   exportWireListCsv,
   exportWireVizYaml,
@@ -35,6 +41,7 @@ const FORMAT_LABELS: Array<{ key: IoFormat; label: string }> = [
   { key: 'wirelist', label: '接线表 CSV' },
   { key: 'terminal', label: '端子排 CSV' },
   { key: 'dxf', label: 'DXF R12' },
+  { key: 'kicad-net', label: 'KiCad 网表 (.net)' },
   { key: 'json', label: 'IR JSON' },
 ]
 
@@ -81,6 +88,7 @@ export function IoPanel({
     if (ioFormat === 'terminal') return exportTerminalStripCsv(exportDoc)
     if (ioFormat === 'wireviz') return exportWireVizYaml(exportDoc)
     if (ioFormat === 'dxf') return exportDxf(exportDoc)
+    if (ioFormat === 'kicad-net') return exportKicadNetlist(exportDoc)
     return JSON.stringify(exportDoc, null, 2)
   }, [exportDoc, ioFormat])
 
@@ -206,17 +214,19 @@ export function IoPanel({
                   ? 'yml'
                   : ioFormat === 'dxf'
                     ? 'dxf'
-                    : 'csv'
+                    : ioFormat === 'kicad-net'
+                      ? 'net'
+                      : 'csv'
             downloadText(`${doc.id}${fileSuffix}.${ext}`, exportContent)
           }}
         >
           <Download size={13} /> {lt('下载当前文件')}
         </button>
-        <label className="btn" style={{ cursor: 'pointer' }}>
-          {lt('导入 JSON / YAML / QET')}
+        <label className="btn secondary io-file-button">
+          {lt('导入 JSON / YAML / QET / KiCad')}
           <input
             type="file"
-            accept=".json,.yml,.yaml,.qet,.xml,.elecanvs"
+            accept=".json,.yml,.yaml,.qet,.xml,.elecanvs,.kicad_sch"
             hidden
             onChange={async (e) => {
               const input = e.currentTarget
@@ -245,6 +255,23 @@ export function IoPanel({
                   imported = importWireVizYaml(text)
                 } else if (lower.endsWith('.qet') || lower.endsWith('.xml')) {
                   imported = importQetXml(text)
+                } else if (lower.endsWith('.kicad_sch')) {
+                  const result = importKicadSchematic(text)
+                  imported = result.document
+                  onImportDocument(imported)
+                  onStatusMsg(
+                    localize(
+                      '已导入 KiCad 原理图：{title}（{symbols} 个符号 / {wires} 根导线 / {nets} 个网络，{warnings} 条提示）',
+                      {
+                        title: imported.title,
+                        symbols: result.stats.symbols,
+                        wires: result.stats.wires,
+                        nets: result.stats.nets,
+                        warnings: result.warnings.length,
+                      },
+                    ),
+                  )
+                  return
                 } else {
                   const res = validateDocument(JSON.parse(text))
                   if (!res.valid || !res.document) {
@@ -266,6 +293,11 @@ export function IoPanel({
             }}
           />
         </label>
+        <span className="io-import-hint">
+          {lang === 'en'
+            ? 'Import: .json / .yml / .qet / .kicad_sch / .elecanvs'
+            : '可导入 .json / .yml / .qet / .kicad_sch / .elecanvs'}
+        </span>
         <button
           className="btn"
           onClick={async () => {

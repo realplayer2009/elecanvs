@@ -8,7 +8,7 @@ export type TabKey = 'props' | 'trace' | 'erc' | 'terminal' | 'ai' | 'io'
 export type SampleKey = '10kv' | 'cabinet' | 'robotics' | 'ld-b10-field' | 'nested-cabinet'
 export type DocumentSourceKey = SampleKey | 'custom'
 export type RouteMode = 'manhattan' | 'orth' | 'er'
-export type IoFormat = 'json' | 'wirelist' | 'bom' | 'terminal' | 'wireviz' | 'dxf'
+export type IoFormat = 'json' | 'wirelist' | 'bom' | 'terminal' | 'wireviz' | 'dxf' | 'kicad-net'
 
 export interface HighlightedTerminalUnit {
   stripDeviceId: string

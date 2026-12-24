@@ -437,6 +437,8 @@ const EN_PHRASES: Record<string, string> = {
   '已放弃 Diff 预览，恢复原图纸。': 'Diff preview discarded; the original drawing was restored.',
   '已导入图纸：{title}（{devices} 设备 / {wires} 导线）':
     'Imported drawing: {title} ({devices} devices / {wires} wires)',
+  '已导入 KiCad 原理图：{title}（{symbols} 个符号 / {wires} 根导线 / {nets} 个网络，{warnings} 条提示）':
+    'Imported KiCad schematic: {title} ({symbols} symbols / {wires} wires / {nets} nets, {warnings} notices)',
   '已切换到图纸页 {id} 并定位目标图元': 'Switched to sheet {id} and focused the target element',
   '已返回图纸页 {id} 并定位跨图引用 {signal}':
     'Returned to sheet {id} and focused cross-sheet reference {signal}',
@@ -687,8 +689,9 @@ const EN_PHRASES: Record<string, string> = {
   放弃: 'Discard',
   '接线表 CSV': 'Wire list CSV',
   '端子排 CSV': 'Terminal strip CSV',
+  'KiCad 网表 (.net)': 'KiCad netlist (.net)',
   下载当前文件: 'Download current file',
-  '导入 JSON / YAML / QET': 'Import JSON / YAML / QET',
+  '导入 JSON / YAML / QET / KiCad': 'Import JSON / YAML / QET / KiCad',
   '导入失败：{msg}': 'Import failed: {msg}',
   '正在生成 XLSX...': 'Generating XLSX...',
   '正在生成 PDF...': 'Generating PDF...',

@@ -39,6 +39,10 @@ export const SYMBOL_CATEGORY_LABELS: Record<string, { zh: string; en: string }> 
   传感与测量: { zh: '传感与测量', en: 'Sensing & Measurement' },
   辅助设备: { zh: '辅助设备', en: 'Auxiliary Equipment' },
   电气元件: { zh: '电气元件', en: 'Electrical Components' },
+  电力一次设备: { zh: '电力一次设备', en: 'Primary Power Equipment' },
+  过程仪表与控制: { zh: '过程仪表与控制', en: 'Process Instrumentation & Control' },
+  电子元件: { zh: '电子元件', en: 'Electronic Components' },
+  机器人安全与人机: { zh: '机器人安全与人机', en: 'Robot Safety & HMI' },
   端子接线图: { zh: '端子接线图', en: 'Terminal Wiring Diagrams' },
   自定义符号: { zh: '自定义符号', en: 'Custom Symbols' },
 }
@@ -604,6 +608,208 @@ export const SYMBOL_DOCS: Record<string, SymbolDoc> = {
     descriptionEn:
       'Capacitor used for filtering, decoupling, power-factor correction or energy storage.',
     aliases: ['C', '电容', '电容器', 'capacitor', 'dianrongqi'],
+  },
+
+  // ---- Phase 3.5 expansion: primary power equipment ----
+  power_transformer: {
+    nameEn: 'Two-Winding Power Transformer',
+    descriptionZh:
+      '双绕组电力变压器，在 10kV 高压侧与 0.4kV 低压侧之间变换电压，是配电系统的主设备。',
+    descriptionEn:
+      'Two-winding power transformer that transfers voltage between a 10 kV high-voltage side and a 0.4 kV low-voltage side in distribution systems.',
+    aliases: [
+      'T',
+      '变压器',
+      '配电变压器',
+      '电力变压器',
+      'power transformer',
+      'transformer',
+      'bianyaqi',
+    ],
+  },
+  surge_arrester: {
+    nameEn: 'Zinc Oxide Surge Arrester',
+    descriptionZh:
+      '氧化锌避雷器并接于线路或设备端，在雷击过电压时导通泄放能量，保护变压器和开关设备。',
+    descriptionEn:
+      'Zinc oxide surge arrester connected at lines or equipment terminals to divert lightning overvoltage energy and protect transformers and switchgear.',
+    aliases: ['F', '避雷器', '氧化锌避雷器', 'MOA', 'surge arrester', 'bileiqi'],
+  },
+  capacitor_bank: {
+    nameEn: 'Shunt Capacitor Bank',
+    descriptionZh: '并联电容器组用于配电网无功补偿，提高功率因数并降低线路损耗。',
+    descriptionEn:
+      'Shunt capacitor bank provides reactive power compensation, improves power factor and reduces distribution losses.',
+    aliases: ['C', '电容器组', '并联电容器', '无功补偿', 'capacitor bank', 'dianrongqizu'],
+  },
+  reactor: {
+    nameEn: 'Series Reactor',
+    descriptionZh: '串联电抗器用于限制主回路电流，或与电容器组配合构成滤波及无功补偿支路。',
+    descriptionEn:
+      'Series reactor limits main-circuit current or forms filtering and compensation branches together with capacitor banks.',
+    aliases: ['L', '电抗器', '限流电抗器', '串联电抗器', 'reactor', 'diankangqi'],
+  },
+  ats_transfer: {
+    nameEn: 'Automatic Transfer Switch (ATS)',
+    descriptionZh: '双电源自动切换装置监测两路供电，在一路失电时把重要负荷自动切换到另一路电源。',
+    descriptionEn:
+      'Automatic transfer switch monitors two supplies and transfers essential loads to the alternate source when the normal source fails.',
+    aliases: ['ATS', '双电源', '自动切换', '电源切换', 'transfer switch', 'shuangdianyuan'],
+  },
+  contactor_main: {
+    nameEn: 'AC Contactor Main Contacts',
+    descriptionZh: '交流接触器三极主触点，用于接通和分断电机、馈线等主回路。',
+    descriptionEn:
+      'Three-pole AC contactor main contacts used to make and break motor or feeder main circuits.',
+    aliases: ['KM', '接触器', '主触点', '交流接触器', 'contactor', 'jiechuqi'],
+  },
+  soft_starter: {
+    nameEn: 'Soft Starter',
+    descriptionZh: '软起动器通过逐步升压或限制启动电流，降低三相电动机启动时的机械与电网冲击。',
+    descriptionEn:
+      'Soft starter ramps voltage or limits starting current to reduce mechanical and supply stress during three-phase motor starting.',
+    aliases: ['SS', '软起动', '软启动', '电机启动器', 'soft starter', 'ruanqidong'],
+  },
+  brake_resistor: {
+    nameEn: 'Braking Resistor',
+    descriptionZh: '制动电阻接于变频器或伺服驱动器直流母线，将再生制动能量转化为热能。',
+    descriptionEn:
+      'Braking resistor connected to a drive DC bus converts regenerative braking energy into heat.',
+    aliases: ['R', '制动电阻', '刹车电阻', '负载电阻', 'brake resistor', 'zhidian dianzu'],
+  },
+
+  // ---- Process instrumentation & control ----
+  signal_isolator: {
+    nameEn: 'Signal Isolator',
+    descriptionZh:
+      '信号隔离器对输入与输出回路进行电气隔离，完成模拟量、开关量或通讯信号的安全转换。',
+    descriptionEn:
+      'Signal isolator provides galvanic separation between input and output circuits for safe analogue, digital or communication signal conversion.',
+    aliases: ['SI', '信号隔离器', '隔离器', '隔离栅', 'signal isolator', 'xinhao geliqi'],
+  },
+  safety_relay: {
+    nameEn: 'Safety Relay',
+    descriptionZh: '安全继电器监控急停和安全门等双通道输入，通过安全触点或允许信号控制机器停机。',
+    descriptionEn:
+      'Safety relay monitors dual-channel emergency-stop and guard inputs and controls machine shutdown through safety contacts or enable signals.',
+    aliases: ['KA', '安全继电器', '安全控制模块', 'safety relay', 'anquan jidianqi'],
+  },
+  proximity_sensor: {
+    nameEn: 'Proximity Sensor',
+    descriptionZh: '三线接近开关无接触检测金属目标，棕色接正电源、蓝色接 0V、黑色输出开关信号。',
+    descriptionEn:
+      'Three-wire proximity sensor detects metal targets without contact; brown is positive supply, blue is 0 V and black is the switching output.',
+    aliases: ['SQ', '接近开关', 'proximity sensor', 'NPN', 'PNP', 'jiejin kaiguan'],
+  },
+  photoelectric_sensor: {
+    nameEn: 'Photoelectric Sensor',
+    descriptionZh: '三线光电传感器通过红外或激光检测物体、反射标或槽口，输出开关量用于自动控制。',
+    descriptionEn:
+      'Three-wire photoelectric sensor detects objects, reflectors or slots using infrared or laser light and outputs a switching signal.',
+    aliases: ['SP', '光电传感器', '光电开关', 'photoelectric sensor', 'guangdian chuanganqi'],
+  },
+  float_switch: {
+    nameEn: 'Float Level Switch',
+    descriptionZh: '浮球液位开关随液位升降切换触点，用于水箱、水泵等高低液位控制和报警。',
+    descriptionEn:
+      'Float level switch changes contact state with liquid level for high/low level control and alarms in tanks and pumps.',
+    aliases: ['SL', '浮球开关', '液位开关', '水位开关', 'float switch', 'fuqiu'],
+  },
+  pressure_switch: {
+    nameEn: 'Pressure Switch',
+    descriptionZh: '压力开关在介质压力达到设定值时切换触点，用于泵、压缩机及管路的压力保护。',
+    descriptionEn:
+      'Pressure switch changes contacts when medium pressure reaches its setpoint, protecting pumps, compressors and piping.',
+    aliases: ['SP', '压力开关', '压力控制器', 'pressure switch', 'yali kaiguan'],
+  },
+
+  // ---- Electronic components ----
+  diode: {
+    nameEn: 'Diode',
+    descriptionZh: '二极管具有单向导电性，常用于整流、防反接、续流和信号隔离。',
+    descriptionEn:
+      'Diode conducts primarily in one direction and is used for rectification, reverse-polarity protection, freewheeling and signal isolation.',
+    aliases: ['D', '二极管', '整流二极管', '1N4007', 'diode', 'erjieguan'],
+  },
+  led: {
+    nameEn: 'Light-Emitting Diode (LED)',
+    descriptionZh: '发光二极管将电信号转换为光，常用于状态指示、信号显示或光电发射，使用时需限流。',
+    descriptionEn:
+      'Light-emitting diode converts electrical signals into light for status indication, displays or optical emission and requires current limiting.',
+    aliases: ['LED', '发光二极管', '指示灯', 'light emitting diode', 'faguang erjieguan'],
+  },
+  npn_transistor: {
+    nameEn: 'NPN Bipolar Transistor',
+    descriptionZh: 'NPN 双极型晶体管通过基极电流控制集电极电流，常用于数字开关、驱动和小信号放大。',
+    descriptionEn:
+      'NPN bipolar transistor controls collector current with base current and is commonly used for digital switching, driving and small-signal amplification.',
+    aliases: ['VT', '三极管', 'NPN', 'S8050', 'NPN transistor', 'sanjingtuan'],
+  },
+  mosfet_n: {
+    nameEn: 'N-Channel MOSFET',
+    descriptionZh: 'N 沟道 MOSFET 由栅极电压控制漏源导通，适合高效开关、电机驱动和负载控制。',
+    descriptionEn:
+      'N-channel MOSFET controls drain-source conduction with gate voltage and suits efficient switching, motor driving and load control.',
+    aliases: ['VF', 'MOSFET', '场效应管', 'IRF540', 'N-channel MOSFET', 'changxiaoying guan'],
+  },
+  opamp: {
+    nameEn: 'Operational Amplifier',
+    descriptionZh:
+      '运算放大器用于信号放大、滤波、比较和电压跟随，由同相端、反相端及输出端构成基本接口。',
+    descriptionEn:
+      'Operational amplifier is used for signal amplification, filtering, comparison and buffering through non-inverting, inverting and output terminals.',
+    aliases: ['U', '运放', '运算放大器', 'LM358', 'opamp', 'operational amplifier', 'yunfang'],
+  },
+  ldo_regulator: {
+    nameEn: 'LDO Voltage Regulator',
+    descriptionZh: '低压差线性稳压器将较高直流电压降为稳定低压输出，适合为传感器和控制器供电。',
+    descriptionEn:
+      'Low-dropout linear regulator converts a higher DC input into a stable low-voltage output for sensors and controllers.',
+    aliases: ['VR', '稳压器', '线性稳压器', 'AMS1117', 'LDO', 'regulator', 'wenyaqi'],
+  },
+  crystal: {
+    nameEn: 'Quartz Crystal',
+    descriptionZh: '石英晶振为控制器、通讯芯片和时钟电路提供稳定基准频率。',
+    descriptionEn:
+      'Quartz crystal provides a stable reference frequency for controllers, communication ICs and clock circuits.',
+    aliases: ['Y', '晶振', '石英晶体', '16MHz', 'crystal', 'jingzhen'],
+  },
+  can_transceiver: {
+    nameEn: 'CAN Transceiver',
+    descriptionZh: 'CAN 收发器在控制器 TXD/RXD 逻辑电平与 CAN_H/CAN_L 差分总线之间进行转换。',
+    descriptionEn:
+      'CAN transceiver converts controller TXD/RXD logic levels to and from the differential CAN_H/CAN_L bus.',
+    aliases: ['U', 'CAN', 'CAN 收发器', 'MCP2551', 'CAN transceiver', 'CAN shoufaqi'],
+  },
+  rs485_transceiver: {
+    nameEn: 'RS-485 Transceiver',
+    descriptionZh: 'RS-485 收发器实现 UART 与差分总线之间的半双工收发转换，并提供收发使能控制。',
+    descriptionEn:
+      'RS-485 transceiver provides half-duplex conversion between UART and the differential bus with direction control.',
+    aliases: ['U', 'RS485', 'RS-485', 'MAX485', 'RS485 transceiver', 'shoufaqi'],
+  },
+  mcu_module: {
+    nameEn: 'Microcontroller Module',
+    descriptionZh: '微控制器核心板采集传感器信号、输出 IO/PWM，并执行通讯和逻辑控制。',
+    descriptionEn:
+      'Microcontroller module acquires sensor signals, drives IO/PWM outputs and executes communication and control logic.',
+    aliases: ['MCU', '单片机', '微控制器', '核心板', 'STM32', 'microcontroller', 'weikongzhiqi'],
+  },
+
+  // ---- Robot safety & HMI ----
+  teach_pendant: {
+    nameEn: 'Robot Teach Pendant',
+    descriptionZh: '机器人示教器用于手动示教与点动，通常集成急停、使能开关和控制通讯接口。',
+    descriptionEn:
+      'Robot teach pendant supports manual teaching and jogging and typically integrates emergency stop, enabling device and control communication.',
+    aliases: ['TP', '示教器', '手持盒', 'teach pendant', 'shijiaoqi'],
+  },
+  safety_scanner: {
+    nameEn: 'Safety Laser Scanner',
+    descriptionZh: '安全激光扫描仪监测机器人工作区域，检测人员或障碍物并输出 OSSD 双通道安全信号。',
+    descriptionEn:
+      'Safety laser scanner monitors robot work areas, detects people or obstacles and outputs dual-channel OSSD safety signals.',
+    aliases: ['SS', '安全扫描仪', '激光扫描仪', 'OSSD', 'safety scanner', 'anquan saomiaoqi'],
   },
 
   // ---- Terminal wiring (LD-B10 field wiring) ----

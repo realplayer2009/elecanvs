@@ -24,7 +24,7 @@ page.on('console', (m) => {
 await page.goto(base)
 await page.locator('.canvas-host .x6-node').first().waitFor()
 await page.screenshot({ path: path.join(outDir, '01-zh-default.png') })
-check('默认中文界面加载 68 个内置符号', (await page.locator('.symbol-card').count()) === 68, `count=${await page.locator('.symbol-card').count()}`)
+check('默认中文界面加载 94 个内置符号', (await page.locator('.symbol-card').count()) === 94, `count=${await page.locator('.symbol-card').count()}`)
 check('默认语言为 zh', (await page.locator('.lang-btn').getAttribute('data-lang')) === 'zh')
 
 // --- language switch + persistence ---
@@ -132,7 +132,7 @@ await favToggle.click()
 check('仅看收藏时只显示 1 个符号', (await page.locator('.symbol-card').count()) === 1, `count=${await page.locator('.symbol-card').count()}`)
 await page.screenshot({ path: path.join(outDir, '05-favorites.png') })
 await favToggle.click()
-check('取消仅看收藏后恢复 68 个', (await page.locator('.symbol-card').count()) === 68)
+check('取消仅看收藏后恢复 94 个', (await page.locator('.symbol-card').count()) === 94)
 await page.locator('.symbol-card-wrap').first().locator('.symbol-tool-btn').first().click()
 check('取消收藏后星标为 0', (await page.locator('.symbol-tool-btn.active').count()) === 0)
 
