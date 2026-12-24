@@ -590,6 +590,12 @@ const EN_PHRASES: Record<string, string> = {
     'Terminal {unit} does not exist (available: {available})',
   '端子 {unit} 已在同侧其他短接组中，同一端子不能重复成组':
     'Terminal {unit} is already in another shorting group on the same side',
+  '端子号，如 1 2 或 3-5': 'Terminal numbers, e.g. 1 2 or 3-5',
+  内部插片短接: 'Internal shorting bar',
+  '内部插片短接：同一行的端子内部侧用短接片连在一起，如 1 2 表示内部 1 与 2 短接。':
+    'Internal shorting bar: terminals in one row are linked on their internal side — e.g. 1 2 shorts internal 1 to internal 2.',
+  '暂无短接组。点击「+ 新增一组」添加，如 1 2。':
+    'No shorting groups yet. Click "+ Add group" to add one, e.g. 1 2.',
   '短接类型无效（应为 shorting_bar 或 jumper）':
     'Invalid shorting kind (expected shorting_bar or jumper)',
   '短接侧无效（应为 internal 或 external）':

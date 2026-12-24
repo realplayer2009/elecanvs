@@ -368,21 +368,23 @@ Shorting is configured in the separate **Shorting** section below — see [9.4](
 
 ### 9.4 Shorting (multi-terminal groups)
 
-Use the **Shorting** section of the terminal strip panel to short several terminals into one group — e.g. 3, 4, 5 as a group (3-4-5) and 20, 21, 22 as another.
+A "short" on a terminal strip means linking several terminals on their **cabinet (internal) side with a shorting bar** — the same electrical effect as a wire between internal 1 and internal 2. Entering `1 2` makes internal ports `1L` and `2L` one equipotential net; entering `3 4 5` links internal 3, 4 and 5 together.
 
-1. Click **+ Add group** to add a row. Each row is one group, and you can add as many rows as you like (e.g. row 1 `3 4 5`, row 2 `20 21 22`).
+Use the **Shorting** section of the terminal strip panel to define these groups; several groups can coexist (e.g. 3-4-5 and 20-21-22).
+
+1. Click **+ Add group** to add a row. Each row is one **internal shorting bar**, and you can add as many rows as you like (e.g. row 1 `3 4 5`, row 2 `20 21 22`).
    - Inside a row, separate terminal numbers with spaces, commas, the Chinese enumeration comma `、` or `+`; ranges like `3-5` are supported. One row holds exactly one group (do not separate groups with semicolons inside a row).
-   - Each row independently picks **cabinet side / field side** and **shorting bar / jumper**, so one strip can carry several groups of different sides and kinds at once.
+   - The side is always cabinet side and the kind is always shorting bar; the panel offers no field-side or jumper choice.
    - Click `×` at the end of a row to drop that draft row (takes effect when you click **Apply shorting**).
-2. Click **Apply shorting** (or press Enter) — all rows **replace** the strip's shorting groups atomically.
-3. **Current shorting groups** lists each applied group: `3-4-5`, cabinet side / field side, shorting bar / jumper. Click `×` on a chip to remove that group immediately.
-4. **Clear all shorting** removes every shorting group on the strip (including field-side ones).
+2. Click **Apply shorting** (or press Enter) — all rows **replace** the strip's internal shorting groups atomically.
+3. **Current shorting groups** lists each applied group: `3-4-5 · Internal shorting bar`. Click `×` on a chip to remove that group immediately (other groups stay).
+4. **Clear all shorting** removes every shorting group on the strip.
 
 Rules and validation:
 
-- Each group needs at least 2 **distinct** and **existing** terminal numbers. A terminal can belong to at most one group on the same side. Any invalid group makes the whole apply fail atomically and the document is unchanged.
-- A group of n terminals creates n−1 adjacent bridges sharing one `groupId` (e.g. `sg:internal:3-4-5`). It participates in net merging, ERC and SVG/CSV rendering.
-- The editor handles multiple groups, both sides (cabinet / field) and both kinds (shorting bar / jumper). Use the `dsh` tools for labelled groups (`label`).
+- Each group needs at least 2 **distinct** and **existing** terminal numbers. A terminal can belong to at most one shorting group. Any invalid group makes the whole apply fail atomically and the document is unchanged.
+- A group of n terminals creates n−1 adjacent bridges (`1 2` → `1L↔2L`; `3 4 5` → `3L↔4L`, `4L↔5L`) with `kind: "shorting_bar"` sharing one `groupId` (e.g. `sg:internal:3-4-5`). It participates in net merging, ERC and SVG/CSV rendering: internal `1L` and `2L` end up in the same net, while field-side `1R` and `2R` stay separate.
+- Use the `dsh` tools for labelled groups (`label`). `terminal_shorting` keeps optional `side`/`kind` (`external`/`jumper`) as an advanced option; editing internal shorting bars in the panel preserves such non-internal bridges untouched.
 
 **Configuring via dsh tools** (cross-side, batch):
 
@@ -600,11 +602,11 @@ A: If a pin is allowed to be unconnected, set **optional** to `true` in the port
 **Q: ERC says duplicate wire label but I see only one.**
 A: The check is per label across distinct nets: the same wire label used in two different nets (for example on two sheets) triggers `WARN_DUPLICATE_WIRE_LABEL`. Rename one wire.
 
-**Q: How do I short terminals 3, 4, 5?**
-A: In the terminal strip panel's **Shorting** section, type `3 4 5` (or `3-5`) and click **Apply shorting**. The input manages the cabinet side; use `terminal_shorting` / `terminal_bridge` for field-side shorting or single jumpers.
+**Q: How do I short terminals 1 and 2, or terminals 3, 4, 5?**
+A: In the terminal strip panel's **Shorting** section, click **+ Add group**, type `1 2` or `3 4 5` (or `3-5`) and click **Apply shorting** — this links internal 1 to internal 2 (or internal 3, 4, 5) with a shorting bar on the cabinet side, exactly like a wire. Repeat **+ Add group** for more groups (e.g. 3-4-5 and 20-21-22). Use the `dsh` `terminal_shorting` tool for labelled groups.
 
 **Q: Applying shorting reports "terminal already in another group on the same side".**
-A: A terminal can be in only one group per side. Remove the old group (click `×` or change the input) and apply again.
+A: A terminal can be in only one internal shorting group. Remove the old group (click `×` or change the input) and apply again.
 
 **Q: The tag/name label overlaps the body after rotating.**
 A: Labels do not rotate with the device; they keep `Device.meta.*LabelDx/Dy` relative to the center. Drag the label to a better spot, or clear the meta offset to return to the default position.
@@ -618,7 +620,7 @@ A: The UI language only affects the editor chrome. The AI answers in the convers
 ### Known limitations
 
 - The built-in router is a lightweight orthogonal router; no full auto-routing.
-- The editor's shorting input edits the **cabinet side** only; field-side shorting, `jumper` kind and labels need `terminal_shorting`.
+- The panel's shorting input edits **internal shorting bars (cabinet side)** only; field-side shorting, `jumper` kind and labels are advanced `terminal_shorting` features and are not offered in the panel (existing bridges of those kinds are preserved when editing).
 - No PDF vector export, no multi-sheet Excel workbook, no KiCad import/export yet.
 - No document auto-save.
 - AI features need a DSH profile configured with the plugin and a model endpoint.

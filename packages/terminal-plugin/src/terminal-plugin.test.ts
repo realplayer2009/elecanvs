@@ -2,7 +2,7 @@ import { mkdtemp, readdir, readFile, rm, symlink, writeFile } from 'node:fs/prom
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { SAMPLE_10KV_SECONDARY, applyPatch } from '@elecanvs/ir'
+import { SAMPLE_10KV_SECONDARY, applyPatch, buildNetlist } from '@elecanvs/ir'
 import {
   addTerminalBridge,
   appendTerminals,
@@ -627,6 +627,29 @@ describe('@elecanvs/terminal-plugin', () => {
     const csv = renderTerminalStripCsv(view)
     expect(csv).toContain('短接组')
     expect(csv).toContain('20-21-22')
+  })
+
+  it('internal shorting bar 1-2 joins internal ports 1L and 2L into one net (like a wire)', () => {
+    const created = createTerminalStrip(SAMPLE_10KV_SECONDARY, { tag: 'X25', unitCount: 6 })
+    const res = setTerminalShortings(created.document, 'X25', [{ units: ['1', '2'] }])
+    expect(res.ok).toBe(true)
+    const dev = res.document.devices.find((d) => d.tag === 'X25')!
+    // One internal shorting_bar bridge between the internal ports (L = 柜内侧 / 内部).
+    expect(dev.bridges).toEqual([
+      { fromPortId: '1L', toPortId: '2L', kind: 'shorting_bar', groupId: 'sg:internal:1-2' },
+    ])
+    const before = buildNetlist(created.document)
+    const after = buildNetlist(res.document)
+    expect(before.portToNetId[`${dev.id}:1L`]).not.toBe(before.portToNetId[`${dev.id}:2L`])
+    const net1 = after.portToNetId[`${dev.id}:1L`]
+    expect(net1).toBe(after.portToNetId[`${dev.id}:2L`])
+    // The external side (R) stays separate: the short is internal only.
+    expect(net1).not.toBe(after.portToNetId[`${dev.id}:1R`])
+    expect(net1).not.toBe(after.portToNetId[`${dev.id}:2R`])
+    expect(after.portToNetId[`${dev.id}:1R`]).not.toBe(after.portToNetId[`${dev.id}:2R`])
+    const merged = after.nets.find((n) => n.id === net1)!
+    expect(merged.ports.map((p) => p.portId)).toEqual(expect.arrayContaining(['1L', '2L']))
+    expect(after.summary.netCount).toBe(before.summary.netCount - 1)
   })
 
   it('rejects conflicting, unknown, tiny and duplicated shorting groups atomically', () => {

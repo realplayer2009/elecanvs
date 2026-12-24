@@ -241,7 +241,7 @@ test.describe('elecanvs editor E2E', () => {
     await page.locator('.term-config-box').getByRole('button', { name: '应用参数' }).click()
     await expect(page.locator('.term-config-ok')).toBeVisible()
 
-    // Add one group: "1 2 3" and "1-3" are equivalent; spaces/dashes are both accepted.
+    // One row = one internal shorting bar: "1 2 3" shorts internal 1, 2 and 3 together.
     await page.locator('.term-shorting-add').click()
     await expect(rows).toHaveCount(1)
     await rows.nth(0).locator('.term-shorting-input').fill('1 2 3')
@@ -250,8 +250,8 @@ test.describe('elecanvs editor E2E', () => {
     await expect(page.locator('.term-shorting-ok')).toBeVisible()
     await expect(chips).toHaveCount(1)
     await expect(chips.first()).toContainText('1-2-3')
-    await expect(chips.first()).toContainText('柜内侧')
-    await expect(chips.first()).toContainText('短接片')
+    await expect(chips.first()).toContainText('内部插片短接')
+    await expect(chips.first()).toHaveAttribute('data-side', 'internal')
 
     // One row is one group: a semicolon inside a row is rejected instead of silently splitting.
     await rows.nth(0).locator('.term-shorting-input').fill('1 2; 4 5')
@@ -261,7 +261,10 @@ test.describe('elecanvs editor E2E', () => {
 
     // Out-of-range units are rejected by the IR engine with a readable message; existing groups stay.
     await rows.nth(0).locator('.term-shorting-input').fill('1 2 3 8 9')
+    await expect(page.locator('.term-shorting-hint')).toContainText('内部插片短接')
     await page.locator('.term-shorting-apply').click()
+    // Shorting here is always an internal shorting bar: no side / kind pickers.
+    await expect(page.locator('.term-shorting-box select')).toHaveCount(0)
     await expect(page.locator('.term-shorting-error')).toBeVisible()
     await expect(page.locator('.term-shorting-error')).toContainText('不存在')
     await expect(chips).toHaveCount(1)
@@ -271,30 +274,23 @@ test.describe('elecanvs editor E2E', () => {
     await expect(chips).toHaveCount(0)
     await expect(rows).toHaveCount(0)
     await expect(page.locator('.term-shorting-ok')).toContainText('已取消短接组 1-2-3')
-    await expect(rows).toHaveCount(0)
 
-    // Two different groups coexist: internal shorting bar + external jumper.
+    // Several internal shorting bars coexist: 1-2 and 4-5-6.
     await page.locator('.term-shorting-add').click()
     await page.locator('.term-shorting-add').click()
     await expect(rows).toHaveCount(2)
     await rows.nth(0).locator('.term-shorting-input').fill('1-2')
     await rows.nth(1).locator('.term-shorting-input').fill('4-6')
-    await rows.nth(1).locator('.term-shorting-row-side').selectOption('external')
-    await rows.nth(1).locator('.term-shorting-row-kind').selectOption('jumper')
     await page.locator('.term-shorting-apply').click()
     await expect(page.locator('.term-shorting-error')).toBeHidden()
     await expect(chips).toHaveCount(2)
     await expect(chips.nth(0)).toContainText('1-2')
-    await expect(chips.nth(0)).toContainText('柜内侧')
-    await expect(chips.nth(0)).toContainText('短接片')
+    await expect(chips.nth(0)).toContainText('内部插片短接')
     await expect(chips.nth(1)).toContainText('4-5-6')
-    await expect(chips.nth(1)).toContainText('柜外侧')
-    await expect(chips.nth(1)).toContainText('跳线')
+    await expect(chips.nth(1)).toContainText('内部插片短接')
     await expect(rows).toHaveCount(2)
-    await expect(rows.nth(1).locator('.term-shorting-row-side')).toHaveValue('external')
-    await expect(rows.nth(1).locator('.term-shorting-row-kind')).toHaveValue('jumper')
 
-    // Same-side overlap between two rows is a conflict; the previous groups stay.
+    // Overlap between two shorting bars is a conflict; the previous groups stay.
     await page.locator('.term-shorting-add').click()
     await rows.nth(2).locator('.term-shorting-input').fill('2 3')
     await page.locator('.term-shorting-apply').click()
@@ -303,14 +299,13 @@ test.describe('elecanvs editor E2E', () => {
     await rows.nth(2).locator('.term-shorting-row-remove').click()
     await expect(rows).toHaveCount(2)
 
-    // Switching to English localizes the shorting editor (groups, sides and kinds).
+    // Switching to English localizes the shorting editor.
     await page.locator('.lang-btn').click()
     await expect(page.locator('.lang-btn')).toHaveAttribute('data-lang', 'en')
     await expect(page.locator('.term-shorting-box summary')).toContainText('Shorting groups')
-    await expect(chips.nth(0)).toContainText('Internal side')
-    await expect(chips.nth(0)).toContainText('Shorting bar')
-    await expect(chips.nth(1)).toContainText('External side')
-    await expect(chips.nth(1)).toContainText('Jumper')
+    await expect(page.locator('.term-shorting-hint')).toContainText('Internal shorting bar')
+    await expect(chips.nth(0)).toContainText('Internal shorting bar')
+    await expect(chips.nth(1)).toContainText('Internal shorting bar')
     await expect(page.locator('.term-shorting-add')).toContainText('Add group')
     await page.locator('.lang-btn').click()
     await expect(page.locator('.lang-btn')).toHaveAttribute('data-lang', 'zh')
@@ -345,6 +340,7 @@ test.describe('elecanvs editor E2E', () => {
     await symbolCard.click()
 
     await expect(page.locator('.canvas-host .x6-node[data-shape="image"]')).toHaveCount(1)
+    await expect(rows).toHaveCount(0)
     await expect(page.locator('.empty-sheet-hint')).toBeHidden()
   })
 

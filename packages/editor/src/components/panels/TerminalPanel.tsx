@@ -19,11 +19,9 @@ import type {
   TerminalShortingGroupInput,
   SimpleTerminalKind,
   TerminalCheckIssue,
-  TerminalBridgeKind,
   TerminalOrientation,
   TerminalShortingError,
   TerminalShortingGroup,
-  TerminalShortingSide,
   TerminalStripSpec,
   TerminalStripSummary,
   TerminalStripView,
@@ -36,16 +34,22 @@ import { localize, useI18n } from '../../i18n.js'
 interface ShortingDraftRow {
   key: string
   unitsText: string
-  side: TerminalShortingSide
-  kind: TerminalBridgeKind
+  label?: string
+}
+
+/**
+ * 端子排短接 = 柜内侧用短接片（插片）把几个端子的内部侧连成等电位。
+ * 编辑器只编辑这种「内部插片短接」；经 dsh 工具写入的柜外侧/跳线桥保持原样。
+ */
+function isInternalShortingBar(g: TerminalShortingGroup): boolean {
+  return g.side === 'internal' && g.kind === 'shorting_bar'
 }
 
 function shortingDraftRows(groups: TerminalShortingGroup[]): ShortingDraftRow[] {
-  return groups.map((g) => ({
+  return groups.filter(isInternalShortingBar).map((g) => ({
     key: g.groupId,
     unitsText: g.units.join(' '),
-    side: g.side,
-    kind: g.kind,
+    ...(g.label !== undefined ? { label: g.label } : {}),
   }))
 }
 
@@ -169,8 +173,8 @@ export function TerminalPanel({
     }
   }, [highlightedTerminalUnit, activeStripView])
 
-  const updateShortingRow = (key: string, patch: Partial<ShortingDraftRow>) => {
-    setShortingRows((rows) => rows.map((r) => (r.key === key ? { ...r, ...patch } : r)))
+  const updateShortingRow = (key: string, unitsText: string) => {
+    setShortingRows((rows) => rows.map((r) => (r.key === key ? { ...r, unitsText } : r)))
     setShortingError('')
     setShortingOkMsg('')
   }
@@ -178,10 +182,7 @@ export function TerminalPanel({
   const addShortingRow = () => {
     shortingKeySeq.current += 1
     const key = `new-${shortingKeySeq.current}`
-    setShortingRows((rows) => [
-      ...rows,
-      { key, unitsText: '', side: 'internal', kind: 'shorting_bar' },
-    ])
+    setShortingRows((rows) => [...rows, { key, unitsText: '' }])
     setShortingError('')
     setShortingOkMsg('')
   }
@@ -212,8 +213,9 @@ export function TerminalPanel({
       }
       inputs.push({
         units: parsed.groups[0].units.map((u) => String(u)),
-        side: row.side,
-        kind: row.kind,
+        side: 'internal',
+        kind: 'shorting_bar',
+        ...(row.label !== undefined ? { label: row.label } : {}),
       })
     })
     if (parseErrors.length > 0) {
@@ -222,6 +224,17 @@ export function TerminalPanel({
       setShortingOkMsg('')
       onStatusMsg(msg)
       return
+    }
+    // setTerminalShortings replaces every bridge of the strip, so carry through
+    // any non-internal-shorting-bar groups (external / jumper, e.g. from dsh) untouched.
+    for (const g of shortingGroups) {
+      if (isInternalShortingBar(g)) continue
+      inputs.push({
+        units: g.units,
+        side: g.side,
+        kind: g.kind,
+        ...(g.label !== undefined ? { label: g.label } : {}),
+      })
     }
     const res = setTerminalShortings(doc, activeStripView.tag, inputs)
     if (!res.ok) {
@@ -547,28 +560,31 @@ export function TerminalPanel({
 
               <details className="term-shorting-box" open>
                 <summary>{lt('短接设定')}</summary>
+                <div className="term-shorting-hint">
+                  {lt(
+                    '内部插片短接：同一行的端子内部侧用短接片连在一起，如 1 2 表示内部 1 与 2 短接。',
+                  )}
+                </div>
                 <div className="term-shorting-rows">
                   {shortingRows.length === 0 ? (
                     <div className="term-shorting-empty">
-                      {lt('暂无短接组。点击「+ 新增一组」添加，如 3 4 5 或 3-5。')}
+                      {lt('暂无短接组。点击「+ 新增一组」添加，如 1 2。')}
                     </div>
                   ) : (
                     shortingRows.map((row, idx) => (
                       <div
                         key={row.key}
                         className="term-shorting-row"
-                        data-side={row.side}
-                        data-kind={row.kind}
+                        data-side="internal"
+                        data-kind="shorting_bar"
                       >
                         <input
                           className="term-shorting-input"
                           type="text"
                           aria-label={lt('第 {i} 组端子号', { i: idx + 1 })}
-                          placeholder={lt('端子号，如 3 4 5 或 3-5')}
+                          placeholder={lt('端子号，如 1 2 或 3-5')}
                           value={row.unitsText}
-                          onChange={(e) =>
-                            updateShortingRow(row.key, { unitsText: e.target.value })
-                          }
+                          onChange={(e) => updateShortingRow(row.key, e.target.value)}
                           onKeyDown={(e) => {
                             if (e.key === 'Enter') {
                               e.preventDefault()
@@ -576,43 +592,15 @@ export function TerminalPanel({
                             }
                           }}
                         />
-                        <div className="term-shorting-row-opts">
-                          <select
-                            className="term-shorting-row-side"
-                            aria-label={lt('短接侧')}
-                            value={row.side}
-                            onChange={(e) =>
-                              updateShortingRow(row.key, {
-                                side: e.target.value as TerminalShortingSide,
-                              })
-                            }
-                          >
-                            <option value="internal">{lt('柜内侧')}</option>
-                            <option value="external">{lt('柜外侧')}</option>
-                          </select>
-                          <select
-                            className="term-shorting-row-kind"
-                            aria-label={lt('短接类型')}
-                            value={row.kind}
-                            onChange={(e) =>
-                              updateShortingRow(row.key, {
-                                kind: e.target.value as TerminalBridgeKind,
-                              })
-                            }
-                          >
-                            <option value="shorting_bar">{lt('短接片')}</option>
-                            <option value="jumper">{lt('跳线')}</option>
-                          </select>
-                          <button
-                            type="button"
-                            className="term-shorting-row-remove"
-                            title={lt('移除第 {i} 组', { i: idx + 1 })}
-                            aria-label={lt('移除第 {i} 组', { i: idx + 1 })}
-                            onClick={() => removeShortingRow(row.key)}
-                          >
-                            ×
-                          </button>
-                        </div>
+                        <button
+                          type="button"
+                          className="term-shorting-row-remove"
+                          title={lt('移除第 {i} 组', { i: idx + 1 })}
+                          aria-label={lt('移除第 {i} 组', { i: idx + 1 })}
+                          onClick={() => removeShortingRow(row.key)}
+                        >
+                          ×
+                        </button>
                       </div>
                     ))
                   )}
@@ -647,7 +635,7 @@ export function TerminalPanel({
                   <div className="term-shorting-current-title">{lt('当前短接组')}</div>
                   {shortingGroups.length === 0 ? (
                     <div className="term-shorting-empty">
-                      {lt('暂无短接组。在上方输入端子号，空格或逗号分隔，分号分组。')}
+                      {lt('暂无短接组。点击「+ 新增一组」添加，如 1 2。')}
                     </div>
                   ) : (
                     <ul className="term-shorting-chips">
@@ -662,8 +650,9 @@ export function TerminalPanel({
                           >
                             <span className="term-shorting-chip-label">{label}</span>
                             <span className="term-shorting-chip-meta">
-                              {g.side === 'external' ? lt('柜外侧') : lt('柜内侧')} ·{' '}
-                              {g.kind === 'jumper' ? lt('跳线') : lt('短接片')}
+                              {isInternalShortingBar(g)
+                                ? lt('内部插片短接')
+                                : `${g.side === 'external' ? lt('柜外侧') : lt('柜内侧')} · ${g.kind === 'jumper' ? lt('跳线') : lt('短接片')}`}
                             </span>
                             <button
                               type="button"
