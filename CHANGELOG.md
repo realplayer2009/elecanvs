@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **Port label readability across all 68 symbols**: every port label now stays inside its component with a white background, and same-side or corner-adjacent labels automatically step aside instead of overlapping. Generic component titles no longer collide with top-port labels. Added a full-library Playwright regression and a repeatable port-label audit script.
+
 ## [0.3.0] - 2026-12-24
 
 ### Added

@@ -21,6 +21,156 @@ import {
 import { localize } from './i18n.js'
 import { Model, type Graph } from '@antv/x6'
 
+const PORT_LABEL_MARKUP = [
+  { tagName: 'rect', selector: 'labelBg' },
+  { tagName: 'text', selector: 'text', attrs: { fill: '#334155' } },
+]
+
+function getPortLabelSize(label: string, fontSize: number) {
+  const width = Math.max(
+    14,
+    [...label].reduce(
+      (sum, char) => sum + (char.charCodeAt(0) > 255 ? fontSize : fontSize * 0.62),
+      0,
+    ) + 8,
+  )
+  return { width, height: fontSize + 8 }
+}
+
+function getPortLabelBgAttrs(
+  label: string,
+  side: Device['ports'][number]['side'],
+  fontSize: number,
+) {
+  const { width, height } = getPortLabelSize(label, fontSize)
+  const x = side === 'left' ? -3 : side === 'right' ? -width + 3 : -width / 2
+  return {
+    x,
+    y: -8,
+    width,
+    height,
+    rx: 2,
+    fill: '#ffffff',
+    fillOpacity: 0.96,
+    stroke: '#cbd5e1',
+    strokeWidth: 0.5,
+    pointerEvents: 'none',
+  }
+}
+
+function getPortLabelShifts(
+  layouts: Array<{
+    id: string
+    side: Device['ports'][number]['side']
+    x: number
+    y: number
+    labelWidth: number
+    labelHeight: number
+  }>,
+  device: Pick<Device, 'width' | 'height'>,
+): Map<string, { x: number; y: number }> {
+  const shifts = new Map<string, { x: number; y: number }>()
+  for (const side of ['top', 'bottom', 'left', 'right'] as const) {
+    const horizontal = side === 'top' || side === 'bottom'
+    const axis = horizontal ? 'x' : 'y'
+    const sizeAxis = horizontal ? 'labelWidth' : 'labelHeight'
+    const dimension = horizontal ? device.width : device.height
+    const sideLayouts = layouts
+      .filter((layout) => layout.side === side)
+      .sort((a, b) => a[axis] - b[axis])
+    if (sideLayouts.length < 2) continue
+
+    const positions = sideLayouts.map((layout) => {
+      const half = layout[sizeAxis] / 2
+      return Math.min(dimension - half - 3, Math.max(half + 3, layout[axis]))
+    })
+    const requiredGap = (index: number) =>
+      (sideLayouts[index][sizeAxis] + sideLayouts[index + 1][sizeAxis]) / 2 + 2
+
+    for (let pass = 0; pass < 12; pass += 1) {
+      for (let index = 0; index < positions.length - 1; index += 1) {
+        const deficit = requiredGap(index) - (positions[index + 1] - positions[index])
+        if (deficit <= 0) continue
+        const leftMin = sideLayouts[index][sizeAxis] / 2 + 3
+        const rightMax = dimension - sideLayouts[index + 1][sizeAxis] / 2 - 3
+        const leftMove = Math.min(deficit / 2, positions[index] - leftMin)
+        const rightMove = Math.min(deficit / 2, rightMax - positions[index + 1])
+        positions[index] -= leftMove
+        positions[index + 1] += rightMove
+      }
+    }
+
+    for (let index = 1; index < positions.length; index += 1) {
+      positions[index] = Math.max(positions[index], positions[index - 1] + requiredGap(index - 1))
+    }
+    const last = positions.length - 1
+    const overflow = positions[last] - (dimension - sideLayouts[last][sizeAxis] / 2 - 3)
+    if (overflow > 0) {
+      for (let index = 0; index < positions.length; index += 1) positions[index] -= overflow
+    }
+
+    sideLayouts.forEach((layout, index) => {
+      shifts.set(layout.id, {
+        x: horizontal ? positions[index] - layout.x : 0,
+        y: horizontal ? 0 : positions[index] - layout.y,
+      })
+    })
+  }
+
+  const horizontalLayouts = layouts.filter(
+    (layout) => layout.side === 'top' || layout.side === 'bottom',
+  )
+  const verticalLayouts = layouts.filter(
+    (layout) => layout.side === 'left' || layout.side === 'right',
+  )
+  const labelRect = (layout: (typeof layouts)[number]) => {
+    const shift = shifts.get(layout.id) ?? { x: 0, y: 0 }
+    const horizontal = layout.side === 'top' || layout.side === 'bottom'
+    const centerX = horizontal
+      ? layout.x + shift.x
+      : layout.side === 'left'
+        ? 14 + layout.labelWidth / 2 - 3
+        : device.width - 14 - layout.labelWidth / 2 + 3
+    const centerY = horizontal
+      ? layout.side === 'top'
+        ? 14
+        : device.height - 14
+      : layout.y + shift.y
+    return {
+      x: centerX - layout.labelWidth / 2,
+      y: centerY - layout.labelHeight / 2,
+      width: layout.labelWidth,
+      height: layout.labelHeight,
+    }
+  }
+  const overlaps = (a: ReturnType<typeof labelRect>, b: ReturnType<typeof labelRect>) =>
+    a.x < b.x + b.width && a.x + a.width > b.x && a.y < b.y + b.height && a.y + a.height > b.y
+
+  for (let pass = 0; pass < 12; pass += 1) {
+    for (const vertical of verticalLayouts) {
+      for (const horizontal of horizontalLayouts) {
+        const verticalRect = labelRect(vertical)
+        const horizontalRect = labelRect(horizontal)
+        if (!overlaps(verticalRect, horizontalRect)) continue
+        const currentShift = shifts.get(vertical.id) ?? { x: 0, y: 0 }
+        const currentCenter = vertical.y + currentShift.y
+        const half = vertical.labelHeight / 2
+        const down = horizontalRect.y + horizontalRect.height + 2 + half
+        const up = horizontalRect.y - 2 - half
+        const min = half + 3
+        const max = device.height - half - 3
+        const candidates = [down, up].filter((value) => value >= min && value <= max)
+        candidates.sort((a, b) => Math.abs(a - currentCenter) - Math.abs(b - currentCenter))
+        if (candidates.length > 0) {
+          shifts.set(vertical.id, { x: 0, y: candidates[0] - vertical.y })
+        }
+      }
+    }
+  }
+
+  return shifts
+}
+
 export function roundVertices(points: Array<{ x: number; y: number }>): Point[] {
   return points.map((p) => ({ x: Math.round(p.x), y: Math.round(p.y) }))
 }
@@ -279,7 +429,10 @@ export function deviceToX6Node(device: Device): Record<string, unknown> {
                 textAnchor: 'middle',
               },
             },
-            label: { position: { name: 'inside', args: { offset: 8 } } },
+            label: {
+              markup: PORT_LABEL_MARKUP,
+              position: { name: 'inside', args: { offset: 14 } },
+            },
           },
           bottom: {
             position: { name: 'absolute' },
@@ -291,7 +444,10 @@ export function deviceToX6Node(device: Device): Record<string, unknown> {
                 textAnchor: 'middle',
               },
             },
-            label: { position: { name: 'inside', args: { offset: 8 } } },
+            label: {
+              markup: PORT_LABEL_MARKUP,
+              position: { name: 'inside', args: { offset: 14 } },
+            },
           },
           left: {
             position: { name: 'absolute' },
@@ -299,7 +455,10 @@ export function deviceToX6Node(device: Device): Record<string, unknown> {
               circle: { r: 4, magnet: true, stroke: '#2563eb', strokeWidth: 1.5, fill: '#fff' },
               text: { fontSize: 8.5, fill: '#334155', textAnchor: 'start' },
             },
-            label: { position: { name: 'inside', args: { offset: 8 } } },
+            label: {
+              markup: PORT_LABEL_MARKUP,
+              position: { name: 'inside', args: { offset: 14 } },
+            },
           },
           right: {
             position: { name: 'absolute' },
@@ -307,7 +466,10 @@ export function deviceToX6Node(device: Device): Record<string, unknown> {
               circle: { r: 4, magnet: true, stroke: '#2563eb', strokeWidth: 1.5, fill: '#fff' },
               text: { fontSize: 8.5, fill: '#334155', textAnchor: 'end' },
             },
-            label: { position: { name: 'inside', args: { offset: 8 } } },
+            label: {
+              markup: PORT_LABEL_MARKUP,
+              position: { name: 'inside', args: { offset: 14 } },
+            },
           },
         }
       : {
@@ -317,7 +479,10 @@ export function deviceToX6Node(device: Device): Record<string, unknown> {
               circle: { r: 4, magnet: true, stroke: '#2563eb', strokeWidth: 1.5, fill: '#fff' },
               text: { fontSize: 9, fill: '#475569', textAnchor: 'middle' },
             },
-            label: { position: { name: 'inside', args: { offset: 8 } } },
+            label: {
+              markup: PORT_LABEL_MARKUP,
+              position: { name: 'inside', args: { offset: 14 } },
+            },
           },
           bottom: {
             position: { name: 'absolute' },
@@ -325,7 +490,10 @@ export function deviceToX6Node(device: Device): Record<string, unknown> {
               circle: { r: 4, magnet: true, stroke: '#2563eb', strokeWidth: 1.5, fill: '#fff' },
               text: { fontSize: 9, fill: '#475569', textAnchor: 'middle' },
             },
-            label: { position: { name: 'inside', args: { offset: 8 } } },
+            label: {
+              markup: PORT_LABEL_MARKUP,
+              position: { name: 'inside', args: { offset: 14 } },
+            },
           },
           left: {
             position: { name: 'absolute' },
@@ -333,7 +501,10 @@ export function deviceToX6Node(device: Device): Record<string, unknown> {
               circle: { r: 4, magnet: true, stroke: '#2563eb', strokeWidth: 1.5, fill: '#fff' },
               text: { fontSize: 8.5, fill: '#334155', textAnchor: 'start' },
             },
-            label: { position: { name: 'inside', args: { offset: 8 } } },
+            label: {
+              markup: PORT_LABEL_MARKUP,
+              position: { name: 'inside', args: { offset: 14 } },
+            },
           },
           right: {
             position: { name: 'absolute' },
@@ -341,11 +512,14 @@ export function deviceToX6Node(device: Device): Record<string, unknown> {
               circle: { r: 4, magnet: true, stroke: '#2563eb', strokeWidth: 1.5, fill: '#fff' },
               text: { fontSize: 8.5, fill: '#334155', textAnchor: 'end' },
             },
-            label: { position: { name: 'inside', args: { offset: 8 } } },
+            label: {
+              markup: PORT_LABEL_MARKUP,
+              position: { name: 'inside', args: { offset: 14 } },
+            },
           },
         }
 
-  const items = device.ports.map((p) => {
+  const portLayouts = device.ports.map((p) => {
     const offset = isGeneric ? clampGenericOffset(p.offset) : getAlignedPortOffset(device, p)
     const x =
       p.side === 'left' ? 0 : p.side === 'right' ? device.width : Math.round(device.width * offset)
@@ -358,13 +532,38 @@ export function deviceToX6Node(device: Device): Record<string, unknown> {
     const displayLabel = isHorizontalStrip
       ? (p.label.match(/([LR]\d*)$/i)?.[1] ?? p.id.match(/([LR]\d*)$/i)?.[1] ?? p.label)
       : p.label
+    const labelSize = getPortLabelSize(displayLabel, isHorizontalStrip ? 7.5 : 8.5)
 
+    return {
+      port: p,
+      id: p.id,
+      side: p.side,
+      displayLabel,
+      x,
+      y,
+      labelWidth: labelSize.width,
+      labelHeight: labelSize.height,
+    }
+  })
+  const labelShifts = getPortLabelShifts(portLayouts, device)
+  const items = portLayouts.map(({ port: p, displayLabel, x, y }) => {
+    const shift = labelShifts.get(p.id) ?? { x: 0, y: 0 }
+    const horizontal = p.side === 'top' || p.side === 'bottom'
     return {
       id: p.id,
       group: p.side,
       args: { x, y },
+      label: {
+        position: {
+          name: 'inside',
+          args: horizontal
+            ? { x: shift.x, y: p.side === 'top' ? 14 : -14 }
+            : { x: p.side === 'left' ? 14 : -14, y: shift.y },
+        },
+      },
       attrs: {
         text: { text: displayLabel },
+        labelBg: getPortLabelBgAttrs(displayLabel, p.side, isHorizontalStrip ? 7.5 : 8.5),
         circle: {
           title: `${p.id} (${p.electricalType})`,
           stroke: p.optional
@@ -703,6 +902,7 @@ export function powerBusToX6Node(bus: PowerBus): Record<string, unknown> {
   const portGroups = {
     top: {
       position: { name: 'absolute' },
+      label: { markup: PORT_LABEL_MARKUP, position: { name: 'inside', args: { offset: 14 } } },
       attrs: {
         circle: { r: 4, magnet: true, stroke: '#b45309', fill: '#fff' },
         text: { fontSize: 9, fill: '#92400e' },
@@ -710,6 +910,7 @@ export function powerBusToX6Node(bus: PowerBus): Record<string, unknown> {
     },
     bottom: {
       position: { name: 'absolute' },
+      label: { markup: PORT_LABEL_MARKUP, position: { name: 'inside', args: { offset: 14 } } },
       attrs: {
         circle: { r: 4, magnet: true, stroke: '#b45309', fill: '#fff' },
         text: { fontSize: 9, fill: '#92400e' },
@@ -717,6 +918,7 @@ export function powerBusToX6Node(bus: PowerBus): Record<string, unknown> {
     },
     left: {
       position: { name: 'absolute' },
+      label: { markup: PORT_LABEL_MARKUP, position: { name: 'inside', args: { offset: 14 } } },
       attrs: {
         circle: { r: 4, magnet: true, stroke: '#b45309', fill: '#fff' },
         text: { fontSize: 9, fill: '#92400e' },
@@ -724,6 +926,7 @@ export function powerBusToX6Node(bus: PowerBus): Record<string, unknown> {
     },
     right: {
       position: { name: 'absolute' },
+      label: { markup: PORT_LABEL_MARKUP, position: { name: 'inside', args: { offset: 14 } } },
       attrs: {
         circle: { r: 4, magnet: true, stroke: '#b45309', fill: '#fff' },
         text: { fontSize: 9, fill: '#92400e' },
@@ -738,7 +941,7 @@ export function powerBusToX6Node(bus: PowerBus): Record<string, unknown> {
       y:
         p.side === 'top' ? 0 : p.side === 'bottom' ? bus.height : Math.round(bus.height * p.offset),
     },
-    attrs: { text: { text: p.label } },
+    attrs: { text: { text: p.label }, labelBg: getPortLabelBgAttrs(p.label, p.side, 9) },
   }))
   return {
     id: bus.id,

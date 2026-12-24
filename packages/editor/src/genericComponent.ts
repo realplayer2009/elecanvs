@@ -120,17 +120,11 @@ export function buildGenericComponentSvgBody(device: Device): string {
   const width = device.width
   const height = device.height
   const name = escapeXml((device.name || 'CUSTOM COMPONENT').slice(0, 40))
-  const spec = escapeXml((device.spec || 'CUSTOM COMPONENT').slice(0, 48))
   const titleSize = Math.max(11, Math.min(20, width / 12))
-  const specSize = Math.max(8, Math.min(12, width / 20))
-  const headerHeight = Math.min(34, Math.max(12, height * 0.28))
   return `
   <rect x="3" y="3" width="${Math.max(1, width - 6)}" height="${Math.max(1, height - 6)}" rx="8" fill="#f0fdfa" stroke="#0f766e" stroke-width="2"/>
-  <path d="M11 3 H${Math.max(12, width - 11)} Q${Math.max(12, width - 3)} 3 ${Math.max(12, width - 3)} 11 V${headerHeight} H3 V11 Q3 3 11 3 Z" fill="#ccfbf1"/>
-  <text x="${width / 2}" y="${headerHeight * 0.68}" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="${titleSize}" font-weight="700" fill="#115e59">${name}</text>
-  <text x="${width / 2}" y="${height * 0.55}" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="${specSize}" fill="#475569">${spec}</text>
-  <line x1="${Math.max(16, width * 0.18)}" y1="${height * 0.7}" x2="${Math.max(17, width * 0.82)}" y2="${height * 0.7}" stroke="#5eead4" stroke-width="1.5"/>
-  <text x="${width / 2}" y="${height * 0.86}" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="${Math.max(8, specSize - 1)}" fill="#64748b">CUSTOM PORTS</text>
+  <text x="${width / 2}" y="${height * 0.42}" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="${titleSize}" font-weight="700" fill="#115e59">${name}</text>
+  <text x="${width / 2}" y="${height * 0.86}" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="${Math.max(8, titleSize - 2)}" fill="#64748b">CUSTOM PORTS</text>
 `
 }
 
