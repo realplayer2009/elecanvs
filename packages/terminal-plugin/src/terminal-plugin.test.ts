@@ -149,7 +149,8 @@ describe('@elecanvs/terminal-plugin', () => {
     const svg = renderTerminalStripSvg(view)
     expect(svg).toContain('<svg')
     expect(svg).toContain('A411')
-    expect(svg).toContain('polyline')
+    expect(svg).toContain('class="term-short-group"')
+    expect(svg).toContain('stroke="#dc2626"')
     expect(svg).toContain('class="term-unit-row"')
     expect(svg).toContain(`data-strip-device-id="${view.deviceId}"`)
     expect(svg).toContain('data-unit-number="1"')
@@ -171,7 +172,9 @@ describe('@elecanvs/terminal-plugin', () => {
     expect(unit2Match![0]).not.toContain('data-highlighted="true"')
     expect(unit2Match![0]).not.toContain('#e0f2fe')
     // Bridges remain drawn after all unit rows so highlight fill never covers them
-    expect(highlightedSvg.indexOf('<polyline')).toBeGreaterThan(highlightedSvg.lastIndexOf('</g>'))
+    expect(highlightedSvg.indexOf('<g class="term-short-group"')).toBeGreaterThan(
+      highlightedSvg.lastIndexOf('</g>', highlightedSvg.indexOf('<g class="term-short-group"')),
+    )
 
     expect(renderTerminalStripHtml(view)).toContain('<!doctype html>')
     expect(renderTerminalStripMarkdown(view)).toContain('| 端子号 |')
@@ -650,6 +653,50 @@ describe('@elecanvs/terminal-plugin', () => {
     const merged = after.nets.find((n) => n.id === net1)!
     expect(merged.ports.map((p) => p.portId)).toEqual(expect.arrayContaining(['1L', '2L']))
     expect(after.summary.netCount).toBe(before.summary.netCount - 1)
+  })
+
+  it('draws shorting groups as red links through the bridged ports on the canvas SVG', () => {
+    const created = createTerminalStrip(SAMPLE_10KV_SECONDARY, { tag: 'X26', unitCount: 6 })
+    const res = setTerminalShortings(created.document, 'X26', [
+      { units: ['1', '2', '3'] },
+      { units: [5, 6] },
+    ])
+    expect(res.ok).toBe(true)
+    const dev = res.document.devices.find((d) => d.tag === 'X26')!
+    const svg = buildTerminalStripSvg(dev)
+    expect(svg).toContain(
+      '<g class="term-short-group" data-group-id="sg:internal:1-2-3" data-units="1,2,3" data-side="internal" data-kind="shorting_bar">',
+    )
+    expect(svg).toContain('data-group-id="sg:internal:5-6"')
+    const y = (id: string) =>
+      Number((dev.ports.find((p) => p.id === id)!.offset * dev.height).toFixed(2))
+    // Lane 0 runs through the internal hole column (x = 11) from terminal 1 to terminal 3.
+    expect(svg).toContain(`<line x1="11" y1="${y('1L')}" x2="11" y2="${y('3L')}" stroke="#dc2626"`)
+    // A second group gets its own parallel lane, stepping 4.5px inward, with stubs to its ports.
+    expect(svg).toContain(
+      `<line x1="15.5" y1="${y('5L')}" x2="15.5" y2="${y('6L')}" stroke="#dc2626"`,
+    )
+    expect(svg).toContain(
+      `<line x1="15.5" y1="${y('5L')}" x2="11" y2="${y('5L')}" stroke="#dc2626"`,
+    )
+    // Shorting is internal only: no link reaches the external (right) hole column.
+    expect(svg).not.toContain(`y2="${y('1R')}" stroke="#dc2626"`)
+    // Shorted terminal-number badges get a red border.
+    expect(svg).toMatch(/<rect[^>]*stroke="#dc2626"[^>]*stroke-width="1.1"/)
+
+    const createdH = createTerminalStrip(SAMPLE_10KV_SECONDARY, {
+      tag: 'X27',
+      unitCount: 6,
+      orientation: 'horizontal',
+    })
+    const resH = setTerminalShortings(createdH.document, 'X27', [{ units: ['1', '2'] }])
+    expect(resH.ok).toBe(true)
+    const devH = resH.document.devices.find((d) => d.tag === 'X27')!
+    const svgH = buildTerminalStripSvg(devH)
+    const x = (id: string) =>
+      Number((devH.ports.find((p) => p.id === id)!.offset * devH.width).toFixed(2))
+    expect(svgH).toContain(`<line x1="${x('1L')}" y1="11" x2="${x('2L')}" y2="11" stroke="#dc2626"`)
+    expect(svgH).not.toContain(`x2="${x('1R')}" y2="11" stroke="#dc2626"`)
   })
 
   it('rejects conflicting, unknown, tiny and duplicated shorting groups atomically', () => {

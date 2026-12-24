@@ -1,6 +1,15 @@
 import type { Device, DevicePort } from '@elecanvs/ir'
-import { getTerminalKindLabel, getTerminalStripSpec } from './engine.js'
-import type { SimpleTerminalKind, TerminalStripView } from './types.js'
+import {
+  deriveTerminalShortingGroups,
+  getTerminalKindLabel,
+  getTerminalStripSpec,
+} from './engine.js'
+import type {
+  SimpleTerminalKind,
+  TerminalShortingGroup,
+  TerminalStripView,
+  TerminalUnitView,
+} from './types.js'
 
 function esc(s: string | undefined): string {
   return (s ?? '')
@@ -54,6 +63,80 @@ function groupCanvasPorts(ports: DevicePort[]): CanvasUnitGroup[] {
 }
 
 /**
+ * Shorting overlay for the canvas terminal strip: a red link through the bridged ports,
+ * matching the schematic notation "shorting 1 2 3 = one red line through the three ports".
+ * An internal shorting bar only joins the internal (cabinet) ports; the external side stays
+ * untouched. Several groups on one side are drawn as parallel lanes stepping inward.
+ */
+function renderCanvasShortingOverlay(
+  groups: TerminalShortingGroup[],
+  portPos: Map<string, { x: number; y: number }>,
+  orientation: 'vertical' | 'horizontal',
+  width: number,
+  height: number,
+): string[] {
+  const out: string[] = []
+  if (groups.length === 0) return out
+  const isVertical = orientation === 'vertical'
+  const leftHoleX = 11
+  const rightHoleX = width - 11
+  const topHoleY = 11
+  const bottomHoleY = height - 11
+  const lanes: Record<'internal' | 'external', number> = { internal: 0, external: 0 }
+  const color = '#dc2626'
+  for (const group of groups) {
+    const pts = group.portIds
+      .map((pid) => portPos.get(pid))
+      .filter((p): p is { x: number; y: number } => p !== undefined)
+      .sort((a, b) => (isVertical ? a.y - b.y : a.x - b.x))
+    if (pts.length < 2) continue
+    const lane = lanes[group.side]++
+    const step = lane * 4.5
+    // Lane 0 runs through the bridged port centres; extra lanes step inward from the edge.
+    const axis = isVertical
+      ? group.side === 'internal'
+        ? leftHoleX + step
+        : rightHoleX - step
+      : group.side === 'internal'
+        ? topHoleY + step
+        : bottomHoleY - step
+    const strokeW = group.units.length > 2 ? 1.9 : 1.5
+    const seg: string[] = []
+    const first = pts[0]
+    const last = pts[pts.length - 1]
+    if (isVertical) {
+      seg.push(
+        `<line x1="${axis}" y1="${first.y}" x2="${axis}" y2="${last.y}" stroke="${color}" stroke-width="${strokeW}" stroke-linecap="round"/>`,
+      )
+      for (const p of pts) {
+        if (Math.abs(p.x - axis) > 0.01) {
+          seg.push(
+            `<line x1="${axis}" y1="${p.y}" x2="${p.x}" y2="${p.y}" stroke="${color}" stroke-width="${strokeW}" stroke-linecap="round"/>`,
+          )
+        }
+        seg.push(`<circle cx="${p.x}" cy="${p.y}" r="1.7" fill="${color}"/>`)
+      }
+    } else {
+      seg.push(
+        `<line x1="${first.x}" y1="${axis}" x2="${last.x}" y2="${axis}" stroke="${color}" stroke-width="${strokeW}" stroke-linecap="round"/>`,
+      )
+      for (const p of pts) {
+        if (Math.abs(p.y - axis) > 0.01) {
+          seg.push(
+            `<line x1="${p.x}" y1="${axis}" x2="${p.x}" y2="${p.y}" stroke="${color}" stroke-width="${strokeW}" stroke-linecap="round"/>`,
+          )
+        }
+        seg.push(`<circle cx="${p.x}" cy="${p.y}" r="1.7" fill="${color}"/>`)
+      }
+    }
+    out.push(
+      `<g class="term-short-group" data-group-id="${esc(group.groupId)}" data-units="${esc(group.units.join(','))}" data-side="${group.side}" data-kind="${group.kind}">${seg.join('')}</g>`,
+    )
+  }
+  return out
+}
+
+/**
  * Dynamically render the canvas-ready SVG for a parameterized terminal strip Device.
  * Hole circles strictly align 1:1 with each port's normalized `offset`.
  */
@@ -67,6 +150,20 @@ export function buildTerminalStripSvg(dev: Device): string {
   const height = Math.max(40, dev.height)
   const units = groupCanvasPorts(dev.ports)
   const subtitle = `${spec.unitCount}位 · ${spec.inCount}进${spec.outCount}出`
+  const unitViews: TerminalUnitView[] = units.map((u) => ({
+    number: u.number,
+    internalPortIds: u.internals.map((p) => p.id),
+    externalPortIds: u.externals.map((p) => p.id),
+    kind: 'feed_through',
+    internalWires: [],
+    externalWires: [],
+    isSpare: false,
+    bridged: false,
+  }))
+  const shortingGroups = deriveTerminalShortingGroups(dev, unitViews)
+  const shortedUnits = new Set(shortingGroups.flatMap((g) => g.units))
+  /** Bridged port centres, filled while the ports are drawn; consumed by the shorting overlay. */
+  const portPos = new Map<string, { x: number; y: number }>()
 
   const lines: string[] = [
     `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" font-family="-apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif">`,
@@ -155,6 +252,7 @@ export function buildTerminalStripSvg(dev: Device): string {
               : leftHoleX
         if (p.side === 'bottom') {
           const by = height - 8
+          portPos.set(p.id, { x: px, y: by })
           lines.push(
             `<line x1="${px}" y1="${height}" x2="${px}" y2="${by}" stroke="${palette.stroke}" stroke-width="1.2"/>`,
           )
@@ -162,6 +260,7 @@ export function buildTerminalStripSvg(dev: Device): string {
             `<circle cx="${px}" cy="${by}" r="3.4" fill="#ffffff" stroke="${palette.stroke}" stroke-width="1.4" data-port-id="${esc(p.id)}"/>`,
           )
         } else {
+          portPos.set(p.id, { x: px, y: py })
           lines.push(
             `<line x1="0" y1="${py}" x2="${px}" y2="${py}" stroke="${palette.stroke}" stroke-width="1.2"/>`,
           )
@@ -180,6 +279,7 @@ export function buildTerminalStripSvg(dev: Device): string {
       // Draw external ports
       u.externals.forEach((p, i) => {
         const py = externalYs[i]
+        portPos.set(p.id, { x: rightHoleX, y: py })
         lines.push(
           `<line x1="${rightHoleX - 12}" y1="${py}" x2="${rightHoleX}" y2="${py}" stroke="${palette.stroke}" stroke-width="1.2"/>`,
         )
@@ -196,8 +296,9 @@ export function buildTerminalStripSvg(dev: Device): string {
 
       // Centered terminal number pill
       const badgeW = Math.max(24, Math.min(48, u.number.length * 7 + 12))
+      const shorted = shortedUnits.has(u.number)
       lines.push(
-        `<rect x="${(centerX - badgeW / 2).toFixed(2)}" y="${(cy - 8).toFixed(2)}" width="${badgeW}" height="16" rx="3" fill="${palette.fill}" stroke="${palette.stroke}" stroke-opacity="0.35" stroke-width="0.8"/>`,
+        `<rect x="${(centerX - badgeW / 2).toFixed(2)}" y="${(cy - 8).toFixed(2)}" width="${badgeW}" height="16" rx="3" fill="${palette.fill}" stroke="${shorted ? '#dc2626' : palette.stroke}" stroke-opacity="${shorted ? '1' : '0.35'}" stroke-width="${shorted ? '1.1' : '0.8'}"/>`,
       )
       lines.push(
         `<text x="${centerX}" y="${(cy + 3.5).toFixed(2)}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0f172a">${esc(u.number)}</text>`,
@@ -276,6 +377,7 @@ export function buildTerminalStripSvg(dev: Device): string {
       // Draw internal (top) ports
       u.internals.forEach((p, i) => {
         const px = internalXs[i]
+        portPos.set(p.id, { x: px, y: topHoleY })
         lines.push(
           `<line x1="${px}" y1="0" x2="${px}" y2="${topHoleY}" stroke="${palette.stroke}" stroke-width="1.2"/>`,
         )
@@ -293,6 +395,7 @@ export function buildTerminalStripSvg(dev: Device): string {
       // Draw external (bottom) ports
       u.externals.forEach((p, i) => {
         const px = externalXs[i]
+        portPos.set(p.id, { x: px, y: bottomHoleY })
         lines.push(
           `<line x1="${px}" y1="${bottomHoleY - 12}" x2="${px}" y2="${bottomHoleY}" stroke="${palette.stroke}" stroke-width="1.2"/>`,
         )
@@ -309,14 +412,20 @@ export function buildTerminalStripSvg(dev: Device): string {
 
       // Centered terminal number pill
       const badgeW = Math.max(22, Math.min(colW - 6, u.number.length * 7 + 10))
+      const shorted = shortedUnits.has(u.number)
       lines.push(
-        `<rect x="${(cx - badgeW / 2).toFixed(2)}" y="${(centerY - 8).toFixed(2)}" width="${badgeW}" height="16" rx="3" fill="${palette.fill}" stroke="${palette.stroke}" stroke-opacity="0.35" stroke-width="0.8"/>`,
+        `<rect x="${(cx - badgeW / 2).toFixed(2)}" y="${(centerY - 8).toFixed(2)}" width="${badgeW}" height="16" rx="3" fill="${palette.fill}" stroke="${shorted ? '#dc2626' : palette.stroke}" stroke-opacity="${shorted ? '1' : '0.35'}" stroke-width="${shorted ? '1.1' : '0.8'}"/>`,
       )
       lines.push(
         `<text x="${cx.toFixed(2)}" y="${(centerY + 3.5).toFixed(2)}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0f172a">${esc(u.number)}</text>`,
       )
     })
   }
+
+  // Red shorting links through the bridged ports + red terminal-number badges for shorted units.
+  lines.push(
+    ...renderCanvasShortingOverlay(shortingGroups, portPos, spec.orientation, width, height),
+  )
 
   lines.push(`</svg>`)
   return lines.join('\n')
@@ -464,8 +573,8 @@ export function renderTerminalStripSvg(
     lines.push(`</g>`)
   })
 
-  // Draw shorting bars: one continuous busbar per logical group (3-4-5 → a single bar),
-  // on the internal (left) or external (right) side of the DIN rail body.
+  // Draw shorting links as red wires through the bridged screws (1 2 3 → one red line
+  // passing the internal-side screws of rows 1, 2, 3), mirroring the canvas rendering.
   const rowOfUnit = new Map<string, number>()
   strip.units.forEach((u, idx) => rowOfUnit.set(u.number, idx))
   const lanes: Record<'internal' | 'external', number> = { internal: 0, external: 0 }
@@ -476,23 +585,25 @@ export function renderTerminalStripSvg(
     if (rows.length === 0) continue
     const side = group.side
     const lane = lanes[side]++
-    const ax = side === 'internal' ? 342 : 418
-    const bx = side === 'internal' ? 328 - lane * 8 : 432 + lane * 8
-    const color = group.kind === 'shorting_bar' ? '#b45309' : bridgeColor
+    const baseX = side === 'internal' ? 352 : 408
+    const axisX = side === 'internal' ? baseX + lane * 5 : baseX - lane * 5
     const ys = rows.map((r) => topPad + r * rowH + rowH / 2).sort((a, b) => a - b)
-    const yTop = ys[0]
-    const yBottom = ys[ys.length - 1]
-    lines.push(
-      `<polyline class="term-short-group" data-group-id="${esc(group.groupId)}" data-units="${esc(group.units.join(','))}" data-side="${side}" data-kind="${group.kind}" points="${ax},${yTop} ${bx},${yTop} ${bx},${yBottom} ${ax},${yBottom}" fill="none" stroke="${color}" stroke-width="${group.units.length > 2 ? 3 : 2.4}" stroke-linejoin="round"/>`,
+    const strokeW = group.units.length > 2 ? 2.6 : 2
+    const seg: string[] = []
+    seg.push(
+      `<line x1="${axisX}" y1="${ys[0]}" x2="${axisX}" y2="${ys[ys.length - 1]}" stroke="${bridgeColor}" stroke-width="${strokeW}" stroke-linecap="round"/>`,
     )
     for (const y of ys) {
-      if (y !== yTop && y !== yBottom) {
-        lines.push(
-          `<line x1="${ax}" y1="${y}" x2="${bx}" y2="${y}" stroke="${color}" stroke-width="2.4"/>`,
+      if (Math.abs(axisX - baseX) > 0.01) {
+        seg.push(
+          `<line x1="${baseX}" y1="${y}" x2="${axisX}" y2="${y}" stroke="${bridgeColor}" stroke-width="${strokeW}" stroke-linecap="round"/>`,
         )
       }
-      lines.push(`<circle cx="${bx}" cy="${y}" r="2.8" fill="${color}"/>`)
+      seg.push(`<circle cx="${baseX}" cy="${y}" r="2.1" fill="${bridgeColor}"/>`)
     }
+    lines.push(
+      `<g class="term-short-group" data-group-id="${esc(group.groupId)}" data-units="${esc(group.units.join(','))}" data-side="${side}" data-kind="${group.kind}">${seg.join('')}</g>`,
+    )
   }
 
   lines.push(`</svg>`)

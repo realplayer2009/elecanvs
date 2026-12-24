@@ -373,6 +373,7 @@ Shorting is configured in the separate **Shorting** section below — see [9.4](
 ### 9.3 Strip view and two-way highlight
 
 - The panel renders the DIN-rail strip as SVG: each unit shows cabinet side (left), terminal number, field side (right), wired conductors and shorting bridges.
+- **Red shorting links**: shorted terminals are joined by a red line through their internal (cabinet-side) screw holes — `1 2 3` is one red line through internal holes 1, 2 and 3 — and the shorted terminal-number pills get a red outline. The canvas terminal strip and the right panel render the same way; only the internal side is drawn, never the field side.
 - **Click a terminal row** in the panel → the strip and its ports are highlighted on the canvas and scrolled into view.
 - **Click a port on the canvas strip** → the panel scrolls to and highlights the matching row.
 - Click again to clear the highlight.
@@ -395,6 +396,7 @@ Rules and validation:
 
 - Each group needs at least 2 **distinct** and **existing** terminal numbers. A terminal can belong to at most one shorting group. Any invalid group makes the whole apply fail atomically and the document is unchanged.
 - A group of n terminals creates n−1 adjacent bridges (`1 2` → `1L↔2L`; `3 4 5` → `3L↔4L`, `4L↔5L`) with `kind: "shorting_bar"` sharing one `groupId` (e.g. `sg:internal:3-4-5`). It participates in net merging, ERC and SVG/CSV rendering: internal `1L` and `2L` end up in the same net, while field-side `1R` and `2R` stay separate.
+- Both the canvas terminal strip and the panel drawing show a red link through the internal (left) screw holes of each group (`1 2 3` → one red line through internal holes 1, 2 and 3) and give the shorted terminal-number pills a red outline. Multiple groups get parallel red lanes that step inward; unshorted terminals are unchanged.
 - Use the `dsh` tools for labelled groups (`label`). `terminal_shorting` keeps optional `side`/`kind` (`external`/`jumper`) as an advanced option; editing internal shorting bars in the panel preserves such non-internal bridges untouched.
 
 **Configuring via dsh tools** (cross-side, batch):
