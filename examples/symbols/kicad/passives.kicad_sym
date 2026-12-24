@@ -1,0 +1,98 @@
+; Hand-written demo library in KiCad 9/10 .kicad_sym format (S-expression).
+; Not copied from the KiCad libraries — free to use under the repository's MIT licence.
+(kicad_symbol_lib
+	(version 20251024)
+	(generator "elecanvs-demo")
+	(symbol "Resistor"
+		(property "Reference" "R" (at 2.54 0 90) (effects (font (size 1.27 1.27))))
+		(property "Value" "Resistor" (at 0 0 90) (effects (font (size 1.27 1.27))))
+		(property "Description" "Fixed resistor" (at 0 0 0) (effects (font (size 1.27 1.27))))
+		(property "ki_keywords" "R resistor resistance" (at 0 0 0) (effects (font (size 1.27 1.27))))
+		(symbol "Resistor_0_1"
+			(rectangle
+				(start -1.016 -2.54)
+				(end 1.016 2.54)
+				(stroke (width 0.254) (type default))
+				(fill (type none))
+			)
+		)
+		(symbol "Resistor_1_1"
+			(pin passive line (at 0 3.81 270) (length 1.27)
+				(name "~" (effects (font (size 1.27 1.27))))
+				(number "1" (effects (font (size 1.27 1.27))))
+			)
+			(pin passive line (at 0 -3.81 90) (length 1.27)
+				(name "~" (effects (font (size 1.27 1.27))))
+				(number "2" (effects (font (size 1.27 1.27))))
+			)
+		)
+	)
+	(symbol "Capacitor_Polarized"
+		(property "Reference" "C" (at 0.635 2.54 0) (effects (font (size 1.27 1.27))))
+		(property "Value" "Capacitor_Polarized" (at 0.635 -2.54 0) (effects (font (size 1.27 1.27))))
+		(property "Description" "Polarized capacitor" (at 0 0 0) (effects (font (size 1.27 1.27))))
+		(property "ki_keywords" "cap capacitor electrolytic" (at 0 0 0) (effects (font (size 1.27 1.27))))
+		(symbol "Capacitor_Polarized_0_1"
+			(polyline
+				(pts (xy -2.032 0.762) (xy 2.032 0.762) (xy 2.032 1.27) (xy -2.032 1.27) (xy -2.032 0.762))
+				(stroke (width 0.254) (type default))
+				(fill (type none))
+			)
+			(polyline
+				(pts (xy -2.032 -0.762) (xy 2.032 -0.762) (xy 2.032 -1.27) (xy -2.032 -1.27) (xy -2.032 -0.762))
+				(stroke (width 0.254) (type default))
+				(fill (type outline))
+			)
+			(polyline
+				(pts (xy -1.778 2.286) (xy -0.762 2.286))
+				(stroke (width 0.254) (type default))
+				(fill (type none))
+			)
+			(polyline
+				(pts (xy -1.27 2.794) (xy -1.27 1.778))
+				(stroke (width 0.254) (type default))
+				(fill (type none))
+			)
+		)
+		(symbol "Capacitor_Polarized_1_1"
+			(pin passive line (at 0 3.81 270) (length 2.54)
+				(name "~" (effects (font (size 1.27 1.27))))
+				(number "1" (effects (font (size 1.27 1.27))))
+			)
+			(pin passive line (at 0 -3.81 90) (length 2.54)
+				(name "~" (effects (font (size 1.27 1.27))))
+				(number "2" (effects (font (size 1.27 1.27))))
+			)
+		)
+	)
+	(symbol "Thermistor_NTC"
+		(property "Reference" "TH" (at 2.54 0 90) (effects (font (size 1.27 1.27))))
+		(property "Value" "Thermistor_NTC" (at 0 0 90) (effects (font (size 1.27 1.27))))
+		(property "Description" "Negative temperature coefficient thermistor" (at 0 0 0) (effects (font (size 1.27 1.27))))
+		(property "ki_keywords" "thermistor NTC temperature sensor" (at 0 0 0) (effects (font (size 1.27 1.27))))
+		(symbol "Thermistor_NTC_0_1"
+			(rectangle
+				(start -1.016 -2.54)
+				(end 1.016 2.54)
+				(stroke (width 0.254) (type default))
+				(fill (type none))
+			)
+			(polyline
+				(pts (xy -1.778 -2.794) (xy -1.778 -1.778) (xy 1.778 1.778))
+				(stroke (width 0.2032) (type default))
+				(fill (type none))
+			)
+			(text "t°" (at 0 0 0) (effects (font (size 1.27 1.27))))
+		)
+		(symbol "Thermistor_NTC_1_1"
+			(pin passive line (at 0 3.81 270) (length 1.27)
+				(name "~" (effects (font (size 1.27 1.27))))
+				(number "1" (effects (font (size 1.27 1.27))))
+			)
+			(pin passive line (at 0 -3.81 90) (length 1.27)
+				(name "~" (effects (font (size 1.27 1.27))))
+				(number "2" (effects (font (size 1.27 1.27))))
+			)
+		)
+	)
+)

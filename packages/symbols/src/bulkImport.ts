@@ -5,6 +5,8 @@
  *  - QElectroTech element files (`.elmt`, versions 0.80 – 0.100+)
  *  - Standalone SVG files (`.svg`)
  *  - symblr symbol packs (`.json`, `schema_version.major === 1`)
+ *  - KiCad symbol libraries (`.kicad_sym`, S-expression format of KiCad 6 – 10,
+ *    including KiCad 10 `.kicad_symdir` folders holding one file per symbol)
  *
  * Every produced symbol is validated through `normalizeCustomSymbol` so the
  * editor can load the resulting `elecanvs-symbol-pack` JSON as-is (its
@@ -16,7 +18,7 @@ import { sha256Hex, type DevicePort } from '@elecanvs/ir'
 import type { SymbolDefinition } from './index.js'
 import { normalizeCustomSymbol } from './customSymbols.js'
 
-export type ExternalSymbolFormat = 'qet-elmt' | 'svg' | 'symblr-pack'
+export type ExternalSymbolFormat = 'qet-elmt' | 'svg' | 'symblr-pack' | 'kicad-sym'
 
 export interface ExternalSymbolFile {
   /** Logical path (relative path or file name); drives id derivation and provenance. */
@@ -50,6 +52,11 @@ export interface SymbolImportOptions {
   svgPorts?: SvgPortHint[]
   /** symblr only: keep just these disciplines (e.g. ['electrical']). */
   disciplines?: string[]
+  /**
+   * KiCad only: multi-unit symbols (e.g. quad logic gates, dual op-amps) can be imported as one
+   * symbol per unit (`all`, default) or just their first unit (`first`).
+   */
+  kicadUnits?: 'all' | 'first'
 }
 
 export interface SymbolProvenance {
@@ -1100,6 +1107,891 @@ export function importSymblrPack(
 }
 
 // ---------------------------------------------------------------------------
+// KiCad symbol libraries (`.kicad_sym`, S-expression format of KiCad 6 – 10)
+// ---------------------------------------------------------------------------
+
+type SExpr = string | SExpr[]
+
+interface KicadSub {
+  unit: number
+  style: number
+  nodes: SExpr[][]
+}
+
+interface KicadSymbolNode {
+  name: string
+  file: string
+  extendsName?: string
+  properties: Map<string, string>
+  subs: KicadSub[]
+  direct: SExpr[][]
+}
+
+interface KicadEffective {
+  name: string
+  file: string
+  properties: Map<string, string>
+  subs: KicadSub[]
+  direct: SExpr[][]
+}
+
+interface KicadPin {
+  x: number
+  y: number
+  dx: number
+  dy: number
+  length: number
+  number: string
+  name: string
+  hidden: boolean
+  inverted: boolean
+}
+
+interface KicadTextInfo {
+  text: string
+  x: number
+  y: number
+  angle: number
+  size: number
+  anchor: 'start' | 'middle' | 'end'
+  hidden: boolean
+}
+
+const KICAD_GRAPHICS = new Set(['rectangle', 'circle', 'arc', 'polyline', 'bezier', 'text'])
+const KICAD_BG_FILL = '#fef3c7'
+const KICAD_DEFAULT_LINE_MM = 0.254
+const KICAD_PIN_LINE_MM = 0.1524
+const KICAD_MIN_EXTENT_MM = 1.27
+const KICAD_MIN_SIDE_PX = 8
+const KICAD_MAX_DEPTH = 200
+
+/**
+ * Parse an S-expression document into nested arrays of atoms (strings).
+ * Quoted strings are unescaped (`\"`, `\\`, `\n`, `\t`, `\r`); `;` starts a line comment.
+ * Returns null on unbalanced parentheses or an unterminated string.
+ */
+export function parseSExpr(input: string): SExpr[] | null {
+  const text = input.replace(/^\uFEFF/, '')
+  const n = text.length
+  let i = 0
+  const skipSpace = (): void => {
+    while (i < n) {
+      const ch = text[i]!
+      if (ch === ' ' || ch === '\t' || ch === '\n' || ch === '\r') i++
+      else if (ch === ';') {
+        while (i < n && text[i] !== '\n') i++
+      } else break
+    }
+  }
+  const parseList = (depth: number): SExpr[] | null => {
+    if (depth > KICAD_MAX_DEPTH) return null
+    i++ // consume '('
+    const items: SExpr[] = []
+    for (;;) {
+      skipSpace()
+      if (i >= n) return null
+      const ch = text[i]!
+      if (ch === ')') {
+        i++
+        return items
+      }
+      if (ch === '(') {
+        const child = parseList(depth + 1)
+        if (!child) return null
+        items.push(child)
+        continue
+      }
+      if (ch === '"') {
+        i++
+        let buf = ''
+        let closed = false
+        while (i < n) {
+          const c = text[i]!
+          if (c === '\\') {
+            const next = text[i + 1]
+            if (next === undefined) {
+              i++
+              break
+            }
+            buf += next === 'n' ? '\n' : next === 't' ? '\t' : next === 'r' ? '\r' : next
+            i += 2
+            continue
+          }
+          if (c === '"') {
+            i++
+            closed = true
+            break
+          }
+          buf += c
+          i++
+        }
+        if (!closed) return null
+        items.push(buf)
+        continue
+      }
+      const start = i
+      while (i < n) {
+        const c = text[i]!
+        if (
+          c === ' ' ||
+          c === '\t' ||
+          c === '\n' ||
+          c === '\r' ||
+          c === '(' ||
+          c === ')' ||
+          c === ';' ||
+          c === '"'
+        )
+          break
+        i++
+      }
+      if (i === start) return null
+      items.push(text.slice(start, i))
+    }
+  }
+  skipSpace()
+  while (i < n && text[i] !== '(') i++
+  if (i >= n) return null
+  return parseList(0)
+}
+
+function sxString(node: SExpr | undefined): string | undefined {
+  return typeof node === 'string' ? node : undefined
+}
+
+function sxChild(node: SExpr[], name: string): SExpr[] | undefined {
+  for (const child of node) {
+    if (Array.isArray(child) && sxString(child[0]) === name) return child
+  }
+  return undefined
+}
+
+function sxChildren(node: SExpr[], name: string): SExpr[][] {
+  const out: SExpr[][] = []
+  for (const child of node) {
+    if (Array.isArray(child) && sxString(child[0]) === name) out.push(child)
+  }
+  return out
+}
+
+function sxNumber(node: SExpr | undefined): number | undefined {
+  const text = sxString(node)
+  if (text === undefined || text.trim() === '') return undefined
+  const value = Number(text)
+  return Number.isFinite(value) ? value : undefined
+}
+
+/** KiCad marks hidden items either as a bare `hide` atom or as `(hide yes)` (newer versions). */
+function sxHidden(node: SExpr[] | undefined): boolean {
+  if (!node) return false
+  if (node.some((item) => item === 'hide')) return true
+  const hide = sxChild(node, 'hide')
+  if (!hide) return false
+  return hide.length === 1 || hide[1] !== 'no'
+}
+
+function parseKicadNode(raw: SExpr[], file: string): KicadSymbolNode | null {
+  const name = sxString(raw[1])
+  if (!name) return null
+  const node: KicadSymbolNode = { name, file, properties: new Map(), subs: [], direct: [] }
+  for (const child of raw) {
+    if (!Array.isArray(child)) continue
+    const head = sxString(child[0])
+    if (head === 'property') {
+      const key = sxString(child[1])
+      const value = sxString(child[2])
+      if (key !== undefined && value !== undefined) node.properties.set(key, value)
+    } else if (head === 'extends') {
+      const base = sxString(child[1])
+      if (base) node.extendsName = base
+    } else if (head === 'symbol') {
+      const subName = sxString(child[1]) ?? ''
+      const match = /_(\d+)_(\d+)$/.exec(subName)
+      const nodes = child.filter((grand): grand is SExpr[] => Array.isArray(grand))
+      if (match) node.subs.push({ unit: Number(match[1]), style: Number(match[2]), nodes })
+      else node.direct.push(...nodes)
+    } else if (head && KICAD_GRAPHICS.has(head)) {
+      node.direct.push(child)
+    }
+  }
+  return node
+}
+
+function kicadPinDirection(angle: number): { dx: number; dy: number } {
+  const a = (((Math.round(angle / 90) * 90) % 360) + 360) % 360
+  if (a === 0) return { dx: 1, dy: 0 }
+  if (a === 90) return { dx: 0, dy: 1 }
+  if (a === 180) return { dx: -1, dy: 0 }
+  if (a === 270) return { dx: 0, dy: -1 }
+  return { dx: Math.cos((angle * Math.PI) / 180), dy: Math.sin((angle * Math.PI) / 180) }
+}
+
+function readKicadPin(node: SExpr[]): KicadPin | null {
+  // (pin <electrical-type> <graphic-style> (at x y angle) (length L) (hide yes)? (name "..") (number ".."))
+  const style = sxString(node[2]) ?? 'line'
+  const at = sxChild(node, 'at')
+  const x = sxNumber(at?.[1])
+  const y = sxNumber(at?.[2])
+  if (x === undefined || y === undefined) return null
+  const angle = sxNumber(at?.[3]) ?? 0
+  const length = sxNumber(sxChild(node, 'length')?.[1]) ?? 0
+  const dir = kicadPinDirection(angle)
+  return {
+    x,
+    y,
+    dx: dir.dx,
+    dy: dir.dy,
+    length,
+    number: (sxString(sxChild(node, 'number')?.[1]) ?? '').trim(),
+    name: (sxString(sxChild(node, 'name')?.[1]) ?? '').trim(),
+    hidden: sxHidden(node),
+    inverted: style === 'inverted' || style === 'inverted_clock',
+  }
+}
+
+function kicadTextInfo(node: SExpr[]): KicadTextInfo {
+  const text = sxString(node[1]) ?? ''
+  const at = sxChild(node, 'at')
+  const x = sxNumber(at?.[1]) ?? 0
+  const y = sxNumber(at?.[2]) ?? 0
+  const angle = sxNumber(at?.[3]) ?? 0
+  const effects = sxChild(node, 'effects')
+  const font = effects ? sxChild(effects, 'font') : undefined
+  const size = sxNumber(font ? sxChild(font, 'size')?.[1] : undefined) ?? 1.27
+  const justify = effects ? sxChild(effects, 'justify') : undefined
+  const words = justify ? justify.filter((v): v is string => typeof v === 'string') : []
+  const anchor: 'start' | 'middle' | 'end' = words.includes('left')
+    ? 'start'
+    : words.includes('right')
+      ? 'end'
+      : 'middle'
+  return { text, x, y, angle, size, anchor, hidden: sxHidden(effects) || sxHidden(node) }
+}
+
+/** Circumcircle of three points; null when the points are collinear. */
+function circleFrom3Points(
+  ax: number,
+  ay: number,
+  bx: number,
+  by: number,
+  cx: number,
+  cy: number,
+): { cx: number; cy: number; r: number } | null {
+  const d = 2 * (ax * (by - cy) + bx * (cy - ay) + cx * (ay - by))
+  if (Math.abs(d) < 1e-12) return null
+  const a2 = ax * ax + ay * ay
+  const b2 = bx * bx + by * by
+  const c2 = cx * cx + cy * cy
+  const ux = (a2 * (by - cy) + b2 * (cy - ay) + c2 * (ay - by)) / d
+  const uy = (a2 * (cx - bx) + b2 * (ax - cx) + c2 * (bx - ax)) / d
+  const r = Math.hypot(ax - ux, ay - uy)
+  return Number.isFinite(r) && r > 1e-9 ? { cx: ux, cy: uy, r } : null
+}
+
+/** Convert a KiCad three-point arc (start → mid → end) into SVG arc parameters. */
+function kicadArcGeometry(
+  a: [number, number],
+  m: [number, number],
+  b: [number, number],
+): { r: number; largeArc: 0 | 1; sweepFlag: 0 | 1; sweep: number } | null {
+  const circle = circleFrom3Points(a[0], a[1], m[0], m[1], b[0], b[1])
+  if (!circle) return null
+  const tau = Math.PI * 2
+  const norm = (v: number): number => ((v % tau) + tau) % tau
+  const a0 = Math.atan2(a[1] - circle.cy, a[0] - circle.cx)
+  const am = Math.atan2(m[1] - circle.cy, m[0] - circle.cx)
+  const a1 = Math.atan2(b[1] - circle.cy, b[0] - circle.cx)
+  const dMid = norm(am - a0)
+  const dEnd = norm(a1 - a0)
+  const ccw = dMid <= dEnd
+  const sweep = ccw ? dEnd : tau - dEnd
+  return { r: circle.r, largeArc: sweep > Math.PI ? 1 : 0, sweepFlag: ccw ? 1 : 0, sweep }
+}
+
+function kicadGraphicBounds(node: SExpr[], add: (x: number, y: number) => void): void {
+  const head = sxString(node[0])
+  if (head === 'rectangle') {
+    const a = sxChild(node, 'start')
+    const b = sxChild(node, 'end')
+    const ax = sxNumber(a?.[1])
+    const ay = sxNumber(a?.[2])
+    const bx = sxNumber(b?.[1])
+    const by = sxNumber(b?.[2])
+    if (ax !== undefined && ay !== undefined && bx !== undefined && by !== undefined) {
+      add(ax, ay)
+      add(bx, by)
+    }
+  } else if (head === 'circle') {
+    const c = sxChild(node, 'center')
+    const cx = sxNumber(c?.[1])
+    const cy = sxNumber(c?.[2])
+    const r = sxNumber(sxChild(node, 'radius')?.[1]) ?? 0
+    if (cx !== undefined && cy !== undefined) {
+      add(cx - r, cy - r)
+      add(cx + r, cy + r)
+    }
+  } else if (head === 'polyline' || head === 'bezier') {
+    for (const p of sxChildren(sxChild(node, 'pts') ?? [], 'xy')) {
+      const x = sxNumber(p[1])
+      const y = sxNumber(p[2])
+      if (x !== undefined && y !== undefined) add(x, y)
+    }
+  } else if (head === 'arc') {
+    const a = sxChild(node, 'start')
+    const m = sxChild(node, 'mid')
+    const b = sxChild(node, 'end')
+    const ax = sxNumber(a?.[1])
+    const ay = sxNumber(a?.[2])
+    const mx = sxNumber(m?.[1])
+    const my = sxNumber(m?.[2])
+    const bx = sxNumber(b?.[1])
+    const by = sxNumber(b?.[2])
+    if (
+      ax !== undefined &&
+      ay !== undefined &&
+      mx !== undefined &&
+      my !== undefined &&
+      bx !== undefined &&
+      by !== undefined
+    ) {
+      add(ax, ay)
+      add(mx, my)
+      add(bx, by)
+      const arc = kicadArcGeometry([ax, ay], [mx, my], [bx, by])
+      if (arc && arc.sweep > Math.PI) {
+        const circle = circleFrom3Points(ax, ay, mx, my, bx, by)
+        if (circle) {
+          add(circle.cx - circle.r, circle.cy - circle.r)
+          add(circle.cx + circle.r, circle.cy + circle.r)
+        }
+      }
+    }
+  } else if (head === 'text') {
+    const t = kicadTextInfo(node)
+    if (t.hidden) return
+    const w = Math.max(t.text.length, 1) * t.size * 0.8
+    const h = t.size * 1.3
+    const quarter = Math.round((((t.angle % 360) + 360) % 360) / 90) % 2 === 1
+    if (quarter) {
+      add(t.x - h / 2, t.y - w / 2)
+      add(t.x + h / 2, t.y + w / 2)
+    } else {
+      const x0 = t.anchor === 'start' ? t.x : t.anchor === 'end' ? t.x - w : t.x - w / 2
+      add(x0, t.y - h / 2)
+      add(x0 + w, t.y + h / 2)
+    }
+  }
+}
+
+function kicadDashPattern(type: string, width: number): string {
+  const dash = fmt(width * 4)
+  const gap = fmt(width * 2.5)
+  const dot = fmt(width)
+  if (type === 'dash') return `${dash} ${gap}`
+  if (type === 'dot') return `${dot} ${gap}`
+  if (type === 'dash_dot') return `${dash} ${gap} ${dot} ${gap}`
+  if (type === 'dash_dot_dot') return `${dash} ${gap} ${dot} ${gap} ${dot} ${gap}`
+  return ''
+}
+
+function kicadStrokeAttrs(node: SExpr[], minStroke: number, maxStroke: number): string {
+  const stroke = sxChild(node, 'stroke')
+  const rawWidth = stroke ? (sxNumber(sxChild(stroke, 'width')?.[1]) ?? 0) : 0
+  // Keep the KiCad relative weight but clamp the on-screen width into the elecanvs stroke range.
+  const width = clamp(rawWidth > 0 ? rawWidth : KICAD_DEFAULT_LINE_MM, minStroke, maxStroke)
+  const type = stroke ? (sxString(sxChild(stroke, 'type')?.[1]) ?? 'default') : 'default'
+  const pattern = kicadDashPattern(type, width)
+  return `stroke-width="${fmt(width)}"${pattern ? ` stroke-dasharray="${pattern}"` : ''}`
+}
+
+function kicadPaintAttrs(node: SExpr[], minStroke: number, maxStroke: number): string {
+  const fill = sxChild(node, 'fill')
+  const fillType = fill ? (sxString(sxChild(fill, 'type')?.[1]) ?? 'none') : 'none'
+  const fillColor =
+    fillType === 'outline' ? '#0f172a' : fillType === 'background' ? KICAD_BG_FILL : 'none'
+  return `fill="${fillColor}" ${kicadStrokeAttrs(node, minStroke, maxStroke)}`
+}
+
+function kicadPoints(node: SExpr[]): [number, number][] {
+  const points: [number, number][] = []
+  for (const p of sxChildren(sxChild(node, 'pts') ?? [], 'xy')) {
+    const x = sxNumber(p[1])
+    const y = sxNumber(p[2])
+    if (x !== undefined && y !== undefined) points.push([x, y])
+  }
+  return points
+}
+
+function kicadGraphicToSvg(node: SExpr[], minStroke: number, maxStroke: number): string | null {
+  const head = sxString(node[0])
+  if (head === 'rectangle') {
+    const a = sxChild(node, 'start')
+    const b = sxChild(node, 'end')
+    const ax = sxNumber(a?.[1])
+    const ay = sxNumber(a?.[2])
+    const bx = sxNumber(b?.[1])
+    const by = sxNumber(b?.[2])
+    if (ax === undefined || ay === undefined || bx === undefined || by === undefined) return null
+    return `<rect x="${fmt(Math.min(ax, bx))}" y="${fmt(Math.min(ay, by))}" width="${fmt(Math.abs(bx - ax))}" height="${fmt(Math.abs(by - ay))}" ${kicadPaintAttrs(node, minStroke, maxStroke)}/>`
+  }
+  if (head === 'circle') {
+    const c = sxChild(node, 'center')
+    const cx = sxNumber(c?.[1])
+    const cy = sxNumber(c?.[2])
+    const r = sxNumber(sxChild(node, 'radius')?.[1]) ?? 0
+    if (cx === undefined || cy === undefined || !(r > 0)) return null
+    return `<circle cx="${fmt(cx)}" cy="${fmt(cy)}" r="${fmt(r)}" ${kicadPaintAttrs(node, minStroke, maxStroke)}/>`
+  }
+  if (head === 'polyline') {
+    const points = kicadPoints(node)
+    if (points.length < 2) return null
+    const list = points.map((p) => `${fmt(p[0])},${fmt(p[1])}`).join(' ')
+    const fill = sxChild(node, 'fill')
+    const fillType = fill ? (sxString(sxChild(fill, 'type')?.[1]) ?? 'none') : 'none'
+    const tag = fillType !== 'none' ? 'polygon' : 'polyline'
+    return `<${tag} points="${list}" ${kicadPaintAttrs(node, minStroke, maxStroke)}/>`
+  }
+  if (head === 'bezier') {
+    const points = kicadPoints(node)
+    if (points.length !== 4) return null
+    const d = `M ${fmt(points[0]![0])} ${fmt(points[0]![1])} C ${fmt(points[1]![0])} ${fmt(points[1]![1])} ${fmt(points[2]![0])} ${fmt(points[2]![1])} ${fmt(points[3]![0])} ${fmt(points[3]![1])}`
+    return `<path d="${d}" fill="none" ${kicadStrokeAttrs(node, minStroke, maxStroke)}/>`
+  }
+  if (head === 'arc') {
+    const a = sxChild(node, 'start')
+    const m = sxChild(node, 'mid')
+    const b = sxChild(node, 'end')
+    const ax = sxNumber(a?.[1])
+    const ay = sxNumber(a?.[2])
+    const mx = sxNumber(m?.[1])
+    const my = sxNumber(m?.[2])
+    const bx = sxNumber(b?.[1])
+    const by = sxNumber(b?.[2])
+    if (
+      ax === undefined ||
+      ay === undefined ||
+      mx === undefined ||
+      my === undefined ||
+      bx === undefined ||
+      by === undefined
+    )
+      return null
+    const arc = kicadArcGeometry([ax, ay], [mx, my], [bx, by])
+    if (!arc)
+      return `<polyline points="${fmt(ax)},${fmt(ay)} ${fmt(mx)},${fmt(my)} ${fmt(bx)},${fmt(by)}" fill="none" ${kicadStrokeAttrs(node, minStroke, maxStroke)}/>`
+    const d = `M ${fmt(ax)} ${fmt(ay)} A ${fmt(arc.r)} ${fmt(arc.r)} 0 ${arc.largeArc} ${arc.sweepFlag} ${fmt(bx)} ${fmt(by)}`
+    return `<path d="${d}" fill="none" ${kicadStrokeAttrs(node, minStroke, maxStroke)}/>`
+  }
+  if (head === 'text') {
+    const t = kicadTextInfo(node)
+    if (t.hidden || !t.text) return null
+    return `<text transform="translate(${fmt(t.x)} ${fmt(t.y)}) scale(1 -1) rotate(${fmt(-t.angle)})" font-size="${fmt(t.size * 1.3)}" font-family="ui-sans-serif, system-ui, sans-serif" text-anchor="${t.anchor}" fill="#0f172a" stroke="none">${escapeXml(t.text)}</text>`
+  }
+  return null
+}
+
+function kicadTagPrefix(reference: string | undefined): string {
+  const cleaned = (reference ?? '')
+    .toUpperCase()
+    .replace(/[^A-Z0-9]+/g, '')
+    .replace(/^_+|_+$/g, '')
+  if (!cleaned) return 'U'
+  if (/^[0-9]/.test(cleaned)) return `X${cleaned}`.slice(0, 8)
+  return cleaned.slice(0, 8)
+}
+
+function kicadPortId(number: string, index: number): string {
+  const cleaned = number.replace(/[^A-Za-z0-9_]+/g, '_').replace(/^_+|_+$/g, '')
+  return `T${cleaned || String(index + 1)}`
+}
+
+function convertKicadSymbol(
+  eff: KicadEffective,
+  options: SymbolImportOptions,
+  sha256: string,
+  baseIdOverride?: string,
+): SymbolImportResult {
+  const result = emptyResult()
+  const file = eff.file
+  const symbolName = eff.name
+  const rawValue = (eff.properties.get('Value') ?? '').trim()
+  const value = rawValue || symbolName
+  const description = (
+    eff.properties.get('Description') ??
+    eff.properties.get('ki_description') ??
+    ''
+  ).trim()
+  const keywordsRaw = (eff.properties.get('ki_keywords') ?? '').trim()
+  const prefix = kicadTagPrefix(eff.properties.get('Reference'))
+  const unitSet = new Set<number>()
+  for (const sub of eff.subs) if (sub.unit > 0) unitSet.add(sub.unit)
+  const units = unitSet.size > 0 ? [...unitSet].sort((a, b) => a - b) : [0]
+  const multiUnit = units.length > 1
+  const maxUnit = multiUnit ? units[units.length - 1]! : 1
+  const selectedUnits = options.kicadUnits === 'first' ? units.slice(0, 1) : units
+  const baseId =
+    baseIdOverride ?? deriveSymbolId(options.idPrefix ?? 'kicad', symbolName.replace(/\./g, '_'))
+  const maxSize = maxSizeOf(options)
+  if (eff.subs.some((s) => s.style >= 2)) {
+    result.warnings.push(
+      `${file}#${symbolName}: alternate body style (De Morgan) graphics are not imported`,
+    )
+  }
+  if (multiUnit && options.kicadUnits === 'first') {
+    result.warnings.push(
+      `${file}#${symbolName}: multi-unit symbol — only unit ${units[0]} of ${maxUnit} imported (pass kicadUnits: 'all' to import every unit)`,
+    )
+  }
+  const provBase = {
+    format: 'kicad-sym' as const,
+    originalId: symbolName,
+    originalName: value,
+    sha256,
+    ...(options.license ? { license: options.license } : {}),
+    ...(options.sourceUrl ? { sourceUrl: options.sourceUrl } : {}),
+  }
+  for (const unit of selectedUnits) {
+    const nodes: SExpr[][] = [
+      ...eff.direct,
+      ...eff.subs
+        .filter((s) => (s.unit === 0 || s.unit === unit) && (s.style === 0 || s.style === 1))
+        .flatMap((s) => s.nodes),
+    ]
+    const allPins: KicadPin[] = []
+    for (const n of nodes) {
+      if (sxString(n[0]) === 'pin') {
+        const pin = readKicadPin(n)
+        if (pin) allPins.push(pin)
+      }
+    }
+    const visiblePins = allPins.filter((p) => !p.hidden)
+    const hiddenCount = allPins.length - visiblePins.length
+    const graphics = nodes.filter((n) => {
+      const h = sxString(n[0])
+      return h !== undefined && KICAD_GRAPHICS.has(h)
+    })
+    if (graphics.length === 0 && visiblePins.length === 0) {
+      result.rejected.push({
+        file,
+        originalId: symbolName,
+        code: 'KICAD_EMPTY_SYMBOL',
+        message: `Symbol unit ${unit} has no drawable graphics or visible pins`,
+      })
+      continue
+    }
+    let minX = Number.POSITIVE_INFINITY
+    let maxX = Number.NEGATIVE_INFINITY
+    let minY = Number.POSITIVE_INFINITY
+    let maxY = Number.NEGATIVE_INFINITY
+    const add = (x: number, y: number): void => {
+      if (x < minX) minX = x
+      if (x > maxX) maxX = x
+      if (y < minY) minY = y
+      if (y > maxY) maxY = y
+    }
+    for (const g of graphics) kicadGraphicBounds(g, add)
+    for (const pin of visiblePins) {
+      add(pin.x, pin.y)
+      add(pin.x + pin.dx * pin.length, pin.y + pin.dy * pin.length)
+      if (pin.inverted && pin.length >= 0.9) {
+        const bx = pin.x + pin.dx * (pin.length - 0.35)
+        const by = pin.y + pin.dy * (pin.length - 0.35)
+        add(bx - 0.35, by - 0.35)
+        add(bx + 0.35, by + 0.35)
+      }
+    }
+    if (
+      !Number.isFinite(minX) ||
+      !Number.isFinite(maxX) ||
+      !Number.isFinite(minY) ||
+      !Number.isFinite(maxY)
+    ) {
+      result.rejected.push({
+        file,
+        originalId: symbolName,
+        code: 'KICAD_EMPTY_SYMBOL',
+        message: `Symbol unit ${unit} has no measurable geometry`,
+      })
+      continue
+    }
+    // Pin-only symbols (power flags, op-amp supply units, …) can have a zero-extent box.
+    if (maxX - minX < KICAD_MIN_EXTENT_MM) {
+      const c = (minX + maxX) / 2
+      minX = c - KICAD_MIN_EXTENT_MM / 2
+      maxX = c + KICAD_MIN_EXTENT_MM / 2
+    }
+    if (maxY - minY < KICAD_MIN_EXTENT_MM) {
+      const c = (minY + maxY) / 2
+      minY = c - KICAD_MIN_EXTENT_MM / 2
+      maxY = c + KICAD_MIN_EXTENT_MM / 2
+    }
+    let widthMm = maxX - minX
+    let heightMm = maxY - minY
+    let scale = maxSize / Math.max(widthMm, heightMm)
+    if (widthMm * scale < KICAD_MIN_SIDE_PX) {
+      const extra = KICAD_MIN_SIDE_PX / scale - widthMm
+      minX -= extra / 2
+      maxX += extra / 2
+      widthMm = maxX - minX
+    }
+    if (heightMm * scale < KICAD_MIN_SIDE_PX) {
+      const extra = KICAD_MIN_SIDE_PX / scale - heightMm
+      minY -= extra / 2
+      maxY += extra / 2
+      heightMm = maxY - minY
+    }
+    scale = maxSize / Math.max(widthMm, heightMm)
+    const symbolWidth = Math.max(KICAD_MIN_SIDE_PX, Math.round(widthMm * scale))
+    const symbolHeight = Math.max(KICAD_MIN_SIDE_PX, Math.round(heightMm * scale))
+    const minStroke = 1.2 / scale
+    const maxStroke = 2.2 / scale
+    const parts: string[] = []
+    for (const g of graphics) {
+      const svg = kicadGraphicToSvg(g, minStroke, maxStroke)
+      if (svg) parts.push(svg)
+    }
+    const ports: DevicePort[] = []
+    const usedIds = new Set<string>()
+    const pinStroke = fmt(clamp(KICAD_PIN_LINE_MM, 1 / scale, 1.8 / scale))
+    visiblePins.forEach((pin, index) => {
+      const side: DevicePort['side'] =
+        pin.dx > 0 ? 'left' : pin.dx < 0 ? 'right' : pin.dy > 0 ? 'bottom' : 'top'
+      const rawOffset =
+        side === 'left' || side === 'right' ? (maxY - pin.y) / heightMm : (pin.x - minX) / widthMm
+      const offset = Math.round(clamp(rawOffset, 0, 1) * 10000) / 10000
+      const px = side === 'left' ? minX : side === 'right' ? maxX : minX + offset * widthMm
+      const py = side === 'top' ? maxY : side === 'bottom' ? minY : maxY - offset * heightMm
+      const innerX = pin.x + pin.dx * pin.length
+      const innerY = pin.y + pin.dy * pin.length
+      const rawNumber = pin.number
+      const basePortId = kicadPortId(rawNumber, index)
+      let portId = basePortId
+      let suffix = 2
+      while (usedIds.has(portId)) portId = `${basePortId}_${suffix++}`
+      usedIds.add(portId)
+      const label = pin.name && pin.name !== '~' ? pin.name : rawNumber || String(index + 1)
+      ports.push({
+        id: portId,
+        label,
+        side,
+        offset,
+        electricalType: 'generic',
+        ...(rawNumber ? { pinNumber: rawNumber } : {}),
+      })
+      let lineEndX = innerX
+      let lineEndY = innerY
+      if (pin.inverted && pin.length >= 0.9) {
+        const r = 0.35
+        const bubbleX = innerX - pin.dx * r
+        const bubbleY = innerY - pin.dy * r
+        lineEndX = innerX - pin.dx * 2 * r
+        lineEndY = innerY - pin.dy * 2 * r
+        parts.push(
+          `<circle cx="${fmt(bubbleX)}" cy="${fmt(bubbleY)}" r="${fmt(r)}" fill="none" stroke-width="${pinStroke}"/>`,
+        )
+      }
+      if (Math.hypot(lineEndX - px, lineEndY - py) > 1e-6) {
+        parts.push(
+          `<line x1="${fmt(px)}" y1="${fmt(py)}" x2="${fmt(lineEndX)}" y2="${fmt(lineEndY)}" stroke-width="${pinStroke}"/>`,
+        )
+      }
+    })
+    if (ports.length === 0) {
+      ports.push(
+        { id: 'P1', label: '1', side: 'left', offset: 0.5, electricalType: 'generic' },
+        { id: 'P2', label: '2', side: 'right', offset: 0.5, electricalType: 'generic' },
+      )
+      result.warnings.push(`${file}#${symbolName}: no visible pins — added two fallback side ports`)
+    }
+    if (hiddenCount > 0) {
+      result.warnings.push(`${file}#${symbolName}: skipped ${hiddenCount} hidden pin(s)`)
+    }
+    const svgBody = `<g transform="scale(${fmt(scale)}) translate(${fmt(-minX)} ${fmt(maxY)}) scale(1 -1)" fill="none" stroke="#0f172a" stroke-width="0.254" stroke-linecap="round" stroke-linejoin="round">${parts.join('')}</g>`
+    const unitSuffix = multiUnit ? ` (unit ${unit}/${maxUnit})` : ''
+    const displayName = `${value}${unitSuffix}`
+    const id = unit === units[0] ? baseId : `${baseId.slice(0, 60)}_u${unit}`
+    const nameTokens = value.split(/[^A-Za-z0-9]+/).filter((t) => t.length > 1)
+    const keywordTokens = keywordsRaw.split(/\s+/).filter(Boolean)
+    const candidate: Record<string, unknown> = {
+      id,
+      name: displayName,
+      nameEn: displayName,
+      defaultTagPrefix: prefix,
+      category: categoryOf(options),
+      domain: 'hybrid',
+      standard: 'CUSTOM',
+      width: symbolWidth,
+      height: symbolHeight,
+      accent: '#0f172a',
+      svgBody,
+      ports,
+      descriptionZh: `从 KiCad 符号库导入：${value}${unitSuffix}`,
+      descriptionEn: description
+        ? `${description}${unitSuffix}`
+        : `Imported from the KiCad symbol library: ${value}${unitSuffix}`,
+      keywords: uniq(['kicad', 'imported', ...keywordTokens, ...nameTokens]).slice(0, 16),
+      aliases: uniq([symbolName, value].filter((x) => x !== displayName)),
+    }
+    mergeResults(result, finalize(file, candidate, provBase))
+  }
+  return result
+}
+
+function kicadGroupKey(path: string): string | null {
+  if (!/\.kicad_sym$/i.test(path)) return null
+  const clean = path.replace(/\\/g, '/')
+  const slash = clean.lastIndexOf('/')
+  return slash >= 0 ? clean.slice(0, slash) : '.'
+}
+
+function importKicadGroup(
+  files: ExternalSymbolFile[],
+  options: SymbolImportOptions,
+): SymbolImportResult {
+  const result = emptyResult()
+  const nodes = new Map<string, KicadSymbolNode>()
+  const order: string[] = []
+  const shas = new Map<string, string>()
+  files.forEach((file, index) => {
+    const text = file.content.replace(/^\uFEFF/, '')
+    if (/^\s*EESchema-LIBRARY/i.test(text)) {
+      result.rejected.push({
+        file: file.path,
+        code: 'KICAD_LEGACY_FORMAT',
+        message:
+          'Legacy KiCad 5 .lib format is not supported; open and re-save the library with KiCad 6+ to get .kicad_sym',
+      })
+      return
+    }
+    const root = parseSExpr(text)
+    if (!root) {
+      result.rejected.push({
+        file: file.path,
+        code: 'KICAD_INVALID_SEXPR',
+        message:
+          'Not a valid S-expression document (unbalanced parentheses or unterminated string)',
+      })
+      return
+    }
+    const head = sxString(root[0])
+    let rawSymbols: SExpr[][]
+    if (head === 'kicad_symbol_lib') rawSymbols = sxChildren(root, 'symbol')
+    else if (head === 'symbol') rawSymbols = [root]
+    else {
+      result.rejected.push({
+        file: file.path,
+        code: 'KICAD_INVALID_LIBRARY',
+        message: `Expected a (kicad_symbol_lib ...) root, found (${head ?? '?'} ...)`,
+      })
+      return
+    }
+    if (rawSymbols.length === 0) {
+      result.rejected.push({
+        file: file.path,
+        code: 'KICAD_NO_SYMBOLS',
+        message: 'Library contains no (symbol ...) entries',
+      })
+      return
+    }
+    shas.set(file.path, sha256Hex(file.content))
+    for (const raw of rawSymbols) {
+      const parsed = parseKicadNode(raw, file.path)
+      if (!parsed) continue
+      let key = parsed.name
+      if (nodes.has(key)) key = `${parsed.name}#${index}`
+      nodes.set(key, parsed)
+      order.push(key)
+    }
+  })
+  // `extends` refers to a parent symbol, either fully qualified ("Device:R") or by short name.
+  const alias = new Map<string, string>()
+  for (const key of order) {
+    const node = nodes.get(key)!
+    if (!alias.has(node.name)) alias.set(node.name, key)
+    const idx = node.name.lastIndexOf(':')
+    if (idx >= 0) {
+      const short = node.name.slice(idx + 1)
+      if (!alias.has(short)) alias.set(short, key)
+    }
+  }
+  type Resolved =
+    KicadEffective | { error: 'KICAD_UNRESOLVED_EXTENDS' | 'KICAD_EXTENDS_CYCLE'; missing?: string }
+  const memo = new Map<string, Resolved>()
+  const resolve = (key: string, stack: string[]): Resolved => {
+    const cached = memo.get(key)
+    if (cached) return cached
+    const node = nodes.get(key)
+    if (!node) return { error: 'KICAD_UNRESOLVED_EXTENDS', missing: key }
+    if (stack.includes(key)) return { error: 'KICAD_EXTENDS_CYCLE' }
+    let base: KicadEffective | undefined
+    if (node.extendsName) {
+      const parentKey =
+        alias.get(node.extendsName) ?? alias.get(node.extendsName.replace(/^.*:/, ''))
+      if (!parentKey) {
+        const res: Resolved = { error: 'KICAD_UNRESOLVED_EXTENDS', missing: node.extendsName }
+        memo.set(key, res)
+        return res
+      }
+      const parent = resolve(parentKey, [...stack, key])
+      if ('error' in parent) {
+        memo.set(key, parent)
+        return parent
+      }
+      base = parent
+    }
+    const effective: KicadEffective = {
+      name: node.name,
+      file: node.file,
+      properties: new Map([...(base?.properties ?? []), ...node.properties]),
+      subs: [...(base?.subs ?? []), ...node.subs],
+      direct: [...(base?.direct ?? []), ...node.direct],
+    }
+    memo.set(key, effective)
+    return effective
+  }
+  // Some KiCad names differ only by characters the id slug drops (e.g. "D_Bridge_+AA-" vs
+  // "D_Bridge_-AA+"); give the later one a deterministic hash suffix instead of colliding.
+  const usedBaseIds = new Set<string>()
+  for (const key of order) {
+    const node = nodes.get(key)!
+    const resolved = resolve(key, [])
+    if ('error' in resolved) {
+      const inDir = /\.kicad_symdir[\\/]/i.test(node.file)
+      const message =
+        resolved.error === 'KICAD_EXTENDS_CYCLE'
+          ? `Circular extends chain detected for "${node.name}"`
+          : `Symbol "${node.name}" extends "${resolved.missing ?? '?'}", which is not available${inDir ? ' (import the whole .kicad_symdir directory)' : ''}`
+      result.rejected.push({
+        file: node.file,
+        originalId: node.name,
+        code: resolved.error,
+        message,
+      })
+      continue
+    }
+    const sha = shas.get(node.file) ?? ''
+    let baseId = deriveSymbolId(options.idPrefix ?? 'kicad', resolved.name.replace(/\./g, '_'))
+    if (usedBaseIds.has(baseId)) baseId = `${baseId.slice(0, 55)}_${shortHash(resolved.name)}`
+    usedBaseIds.add(baseId)
+    mergeResults(result, convertKicadSymbol(resolved, options, sha, baseId))
+  }
+  return result
+}
+
+/**
+ * Import a KiCad 6 – 10 symbol library (`.kicad_sym`): either a classic multi-symbol file
+ * or a single-symbol file from a KiCad 10 `.kicad_symdir` folder. Multi-unit symbols become
+ * one elecanvs symbol per unit unless `options.kicadUnits === 'first'`.
+ */
+export function importKicadSymbolLib(
+  content: string,
+  options: SymbolImportOptions = {},
+): SymbolImportResult {
+  const file = options.file ?? 'library.kicad_sym'
+  return importKicadGroup([{ path: file, content }], options)
+}
+
+// ---------------------------------------------------------------------------
 // Batch entry points
 // ---------------------------------------------------------------------------
 
@@ -1113,16 +2005,19 @@ export function importSymbolFile(
   if (ext === '.elmt') return importQetElement(file.content, opts)
   if (ext === '.svg') return importSvgSymbol(file.content, opts)
   if (ext === '.json') return importSymblrPack(file.content, opts)
+  if (ext === '.kicad_sym') return importKicadSymbolLib(file.content, opts)
   return reject(
     file.path,
     'UNSUPPORTED_FORMAT',
-    `Unsupported file extension "${ext || '(none)'}" (supported: .elmt, .svg, .json symblr pack)`,
+    `Unsupported file extension "${ext || '(none)'}" (supported: .elmt, .svg, .json symblr pack, .kicad_sym)`,
   )
 }
 
 /**
  * Import many files. Symbols whose derived id collides with an earlier symbol
- * are rejected with `DUPLICATE_ID` so the caller can rename and retry.
+ * are rejected with `DUPLICATE_ID` so the caller can rename and retry. KiCad
+ * files are resolved per directory so `extends` can cross files inside a
+ * KiCad 10 `.kicad_symdir` folder.
  */
 export function importSymbolFiles(
   files: ExternalSymbolFile[],
@@ -1130,8 +2025,7 @@ export function importSymbolFiles(
 ): SymbolImportResult {
   const result = emptyResult()
   const seen = new Map<string, string>()
-  for (const file of files) {
-    const one = importSymbolFile(file, options)
+  const absorb = (filePath: string, one: SymbolImportResult): void => {
     const accepted: SymbolImportResult = emptyResult()
     for (let i = 0; i < one.symbols.length; i++) {
       const symbol = one.symbols[i]!
@@ -1139,20 +2033,34 @@ export function importSymbolFiles(
       const previous = seen.get(symbol.id)
       if (previous !== undefined) {
         result.rejected.push({
-          file: file.path,
+          file: provenance?.file ?? filePath,
           originalId: provenance?.originalId,
           code: 'DUPLICATE_ID',
           message: `Symbol id "${symbol.id}" was already imported from ${previous}`,
         })
         continue
       }
-      seen.set(symbol.id, file.path)
+      seen.set(symbol.id, provenance?.file ?? filePath)
       accepted.symbols.push(symbol)
       if (provenance) accepted.provenance.push(provenance)
     }
     mergeResults(result, accepted)
     result.rejected.push(...one.rejected)
     result.warnings.push(...one.warnings)
+  }
+  const groups = new Map<string, ExternalSymbolFile[]>()
+  for (const file of files) {
+    const key = kicadGroupKey(file.path)
+    if (key === null) {
+      absorb(file.path, importSymbolFile(file, options))
+      continue
+    }
+    const list = groups.get(key)
+    if (list) list.push(file)
+    else groups.set(key, [file])
+  }
+  for (const group of groups.values()) {
+    absorb(group[0]!.path, importKicadGroup(group, options))
   }
   return result
 }

@@ -6,11 +6,13 @@ import {
   buildSymbolPack,
   decodeXmlEntities,
   deriveSymbolId,
+  importKicadSymbolLib,
   importQetElement,
   importSvgSymbol,
   importSymblrPack,
   importSymbolFile,
   importSymbolFiles,
+  parseSExpr,
   parseXml,
 } from './bulkImport.js'
 import { normalizeCustomSymbol } from './index.js'
@@ -450,5 +452,327 @@ describe('batch import and symbol packs', () => {
     const direct = importSymblrPack(symblr, { file: 'examples/symbols/symblr/demo-pack.json' })
     expect(direct.symbols).toHaveLength(2)
     expect(direct.rejected).toEqual([])
+  })
+})
+
+// ---------------------------------------------------------------------------
+// KiCad .kicad_sym
+// ---------------------------------------------------------------------------
+
+const KICAD_LIB = `(kicad_symbol_lib
+  (version 20241229)
+  (generator "elecanvs-test")
+  (symbol "Resistor"
+    (property "Reference" "R" (at 2.54 0 90) (effects (font (size 1.27 1.27))))
+    (property "Value" "Resistor" (at 0 0 90))
+    (property "Description" "Fixed resistor" (at 0 0 0))
+    (property "ki_keywords" "R resistor" (at 0 0 0))
+    (symbol "Resistor_0_1"
+      (rectangle (start -1.016 -2.54) (end 1.016 2.54) (stroke (width 0.254) (type default)) (fill (type none)))
+    )
+    (symbol "Resistor_1_1"
+      (pin passive line (at 0 3.81 270) (length 1.27) (name "~") (number "1"))
+      (pin passive line (at 0 -3.81 90) (length 1.27) (name "~") (number "2"))
+    )
+  )
+  (symbol "DualAmp"
+    (property "Reference" "U" (at 0 0 0))
+    (property "Value" "DualAmp" (at 0 0 0))
+    (property "Description" "Dual amplifier" (at 0 0 0))
+    (property "ki_keywords" "opamp dual" (at 0 0 0))
+    (symbol "DualAmp_0_1"
+      (rectangle (start -3 -3) (end 3 3) (stroke (width 0.254) (type default)) (fill (type background)))
+    )
+    (symbol "DualAmp_1_1"
+      (pin input inverted (at -6 2 0) (length 3) (name "+") (number "1"))
+      (pin input line (at -6 -2 0) (length 3) (name "-") (number "2"))
+      (pin output line (at 6 0 180) (length 3) (name "OUT") (number "3"))
+    )
+    (symbol "DualAmp_2_1"
+      (pin input line (at -6 0 0) (length 3) (name "IN") (number "5"))
+      (pin output line (at 6 0 180) (length 3) (name "OUT") (number "6"))
+    )
+    (symbol "DualAmp_3_1"
+      (pin power_in line (at 0 5.08 270) (length 2.54) (name "V+") (number "8"))
+      (pin power_in line (at 0 -5.08 90) (length 2.54) (name "V-") (number "4"))
+      (pin no_connect line (at 2.54 0 180) (length 1.27) (hide yes) (name "NC") (number "9"))
+    )
+  )
+  (symbol "Label&<Test>"
+    (property "Reference" "J" (at 0 0 0))
+    (property "Value" "A & <B>" (at 0 0 0))
+    (property "Description" "desc" (at 0 0 0))
+    (symbol "Label&<Test>_1_1"
+      (text "A & <B>" (at 0 0 90) (effects (font (size 1.27 1.27)) (justify left)))
+      (pin passive line (at -2.54 0 0) (length 2.54) (name "~") (number "1"))
+    )
+  )
+  (symbol "Base"
+    (property "Reference" "U" (at 0 0 0))
+    (property "Value" "Base" (at 0 0 0))
+    (property "Description" "Base description" (at 0 0 0))
+    (symbol "Base_0_1"
+      (circle (center 0 0) (radius 2) (stroke (width 0.5) (type dash)) (fill (type none)))
+    )
+    (symbol "Base_1_1"
+      (pin input line (at -5 0 0) (length 3) (name "IN") (number "1"))
+      (pin output line (at 5 0 180) (length 3) (name "OUT") (number "2"))
+    )
+  )
+  (symbol "Child"
+    (extends "Base")
+    (property "Value" "Child" (at 0 0 0))
+    (property "Description" "Child description" (at 0 0 0))
+    (symbol "Child_1_1"
+      (pin output line (at 5 2.54 180) (length 3) (name "OUT2") (number "3"))
+    )
+  )
+)`
+
+describe('KiCad .kicad_sym import', () => {
+  it('parses S-expressions with quotes, escapes and comments, and rejects malformed input', () => {
+    const parsed = parseSExpr('(a "x \\"y\\"" (b 1 2) ; comment\n (c "tab\\there"))')
+    expect(parsed).toEqual(['a', 'x "y"', ['b', '1', '2'], ['c', 'tab\there']])
+    expect(parseSExpr('(a (b 1)')).toBeNull()
+    expect(parseSExpr('(a "unterminated)')).toBeNull()
+    expect(parseSExpr('')).toBeNull()
+  })
+
+  it('imports a single-unit symbol with clamped strokes, ports and provenance', () => {
+    const r = importKicadSymbolLib(KICAD_LIB, {
+      file: 'demo.kicad_sym',
+      license: 'CC-BY-SA-4.0',
+      sourceUrl: 'https://example.test/kicad',
+    })
+    const resistor = r.symbols.find((s) => s.id === 'kicad_resistor')!
+    expect(resistor).toBeDefined()
+    expect(resistor.name).toBe('Resistor')
+    expect(resistor.nameEn).toBe('Resistor')
+    expect(resistor.defaultTagPrefix).toBe('R')
+    expect(resistor.category).toBe('导入符号')
+    expect(resistor.standard).toBe('CUSTOM')
+    expect(resistor.domain).toBe('hybrid')
+    expect(resistor.height).toBe(160)
+    expect(resistor.width).toBeLessThanOrEqual(160)
+    expect(resistor.ports.map((p) => `${p.id}:${p.side}:${p.offset}`)).toEqual([
+      'T1:top:0.5',
+      'T2:bottom:0.5',
+    ])
+    expect(resistor.ports[0]?.pinNumber).toBe('1')
+    expect(resistor.ports[0]?.electricalType).toBe('generic')
+    expect(resistor.svgBody).toContain('<rect')
+    expect(resistor.svgBody).toContain('<line')
+    expect(resistor.svgBody).toContain('scale(1 -1)')
+    // The 0.254 mm KiCad stroke would become ~5 px at this scale; it is clamped to 2.2 px.
+    const scale = Number(/^<g transform="scale\(([0-9.]+)\)/.exec(resistor.svgBody)?.[1])
+    const stroke = Number(/<rect [^>]*stroke-width="([0-9.]+)"/.exec(resistor.svgBody)?.[1])
+    expect(scale).toBeGreaterThan(10)
+    expect(stroke * scale).toBeLessThanOrEqual(2.21)
+    expect(stroke * scale).toBeGreaterThan(2.1)
+    expect(resistor.descriptionZh).toBe('从 KiCad 符号库导入：Resistor')
+    expect(resistor.descriptionEn).toBe('Fixed resistor')
+    expect(resistor.keywords).toEqual(expect.arrayContaining(['kicad', 'imported', 'resistor']))
+    expect(normalizeCustomSymbol(resistor).valid).toBe(true)
+    const prov = r.provenance.find((p) => p.symbolId === 'kicad_resistor')!
+    expect(prov.format).toBe('kicad-sym')
+    expect(prov.originalId).toBe('Resistor')
+    expect(prov.originalName).toBe('Resistor')
+    expect(prov.sha256).toMatch(/^[0-9a-f]{64}$/)
+    expect(prov.license).toBe('CC-BY-SA-4.0')
+    expect(prov.sourceUrl).toBe('https://example.test/kicad')
+    expect(r.rejected).toEqual([])
+    // The same fixture also holds DualAmp, whose hidden power pin is skipped with a warning.
+    expect(r.warnings).toEqual(['demo.kicad_sym#DualAmp: skipped 1 hidden pin(s)'])
+  })
+
+  it('splits multi-unit symbols into one symbol per unit and skips hidden pins', () => {
+    const r = importKicadSymbolLib(KICAD_LIB, { file: 'demo.kicad_sym' })
+    const units = r.symbols.filter((s) => s.id.startsWith('kicad_dualamp'))
+    expect(units.map((s) => s.id)).toEqual([
+      'kicad_dualamp',
+      'kicad_dualamp_u2',
+      'kicad_dualamp_u3',
+    ])
+    expect(units.map((s) => s.name)).toEqual([
+      'DualAmp (unit 1/3)',
+      'DualAmp (unit 2/3)',
+      'DualAmp (unit 3/3)',
+    ])
+    const [u1, u2, u3] = units
+    // Unit 1: inverted input gets a bubble and an inversion circle on the pin.
+    expect(u1!.ports.map((p) => `${p.id}:${p.side}:${p.offset}:${p.label}`)).toEqual([
+      'T1:left:0.1667:+',
+      'T2:left:0.8333:-',
+      'T3:right:0.5:OUT',
+    ])
+    expect(u1!.svgBody).toContain('<circle')
+    expect(u1!.svgBody).toContain('fill="none" stroke-width=')
+    // Shared unit-0 rectangle with background fill is inherited by every unit.
+    expect(u1!.svgBody).toContain('fill="#fef3c7"')
+    expect(u2!.svgBody).toContain('fill="#fef3c7"')
+    expect(u2!.ports.map((p) => `${p.id}:${p.side}:${p.offset}`)).toEqual([
+      'T5:left:0.5',
+      'T6:right:0.5',
+    ])
+    // Unit 3 is pin-only: the hidden NC pin is dropped and the other two stay on top/bottom.
+    expect(u3!.ports.map((p) => `${p.id}:${p.side}:${p.offset}`)).toEqual([
+      'T8:top:0.5',
+      'T4:bottom:0.5',
+    ])
+    expect(u3!.width).toBeLessThan(u3!.height)
+    expect(r.warnings).toContain('demo.kicad_sym#DualAmp: skipped 1 hidden pin(s)')
+    for (const s of units) expect(normalizeCustomSymbol(s).valid).toBe(true)
+
+    const firstOnly = importKicadSymbolLib(KICAD_LIB, {
+      file: 'demo.kicad_sym',
+      kicadUnits: 'first',
+    })
+    expect(
+      firstOnly.symbols.filter((s) => s.id.startsWith('kicad_dualamp')).map((s) => s.id),
+    ).toEqual(['kicad_dualamp'])
+    expect(firstOnly.warnings.some((w) => w.includes('multi-unit symbol'))).toBe(true)
+  })
+
+  it('escapes text primitives, rotates them with the symbol and honours justify', () => {
+    const r = importKicadSymbolLib(KICAD_LIB, { file: 'demo.kicad_sym' })
+    const label = r.symbols.find((s) => s.id === 'kicad_label_test')!
+    expect(label.name).toBe('A & <B>')
+    expect(label.defaultTagPrefix).toBe('J')
+    expect(label.svgBody).toContain('<text transform="translate(0 0) scale(1 -1) rotate(-90)"')
+    expect(label.svgBody).toContain('text-anchor="start"')
+    expect(label.svgBody).toContain('stroke="none">A &amp; &lt;B&gt;</text>')
+    // "~" pin names mean "no name" → the pin number becomes the label.
+    expect(label.ports[0]?.label).toBe('1')
+    expect(normalizeCustomSymbol(label).valid).toBe(true)
+  })
+
+  it('resolves extends: inherits properties, graphics and pins, child overrides win', () => {
+    const r = importKicadSymbolLib(KICAD_LIB, { file: 'demo.kicad_sym' })
+    const child = r.symbols.find((s) => s.id === 'kicad_child')!
+    expect(child).toBeDefined()
+    expect(child.name).toBe('Child')
+    expect(child.defaultTagPrefix).toBe('U')
+    expect(child.descriptionEn).toBe('Child description')
+    expect(child.ports.map((p) => `${p.id}:${p.side}:${p.offset}:${p.label}`)).toEqual([
+      // Child adds a pin at y=2.54, so the bbox spans y -2..2.54 and offsets are measured from it.
+      'T1:left:0.5595:IN',
+      'T2:right:0.5595:OUT',
+      'T3:right:0:OUT2',
+    ])
+    expect(child.svgBody).toContain('<circle')
+    expect(child.svgBody).toContain('stroke-dasharray=')
+    expect(r.symbols.find((s) => s.id === 'kicad_base')!.ports).toHaveLength(2)
+    expect(r.rejected).toEqual([])
+  })
+
+  it('rejects legacy, malformed, empty and unresolvable libraries with specific codes', () => {
+    const codes = (content: string) =>
+      importKicadSymbolLib(content, { file: 'bad.kicad_sym' }).rejected.map((x) => x.code)
+    expect(codes('EESchema-LIBRARY Version 2.4\n#encoding utf-8\n')).toEqual([
+      'KICAD_LEGACY_FORMAT',
+    ])
+    expect(codes('(kicad_symbol_lib (symbol "X"')).toEqual(['KICAD_INVALID_SEXPR'])
+    expect(codes('(not_a_lib (x))')).toEqual(['KICAD_INVALID_LIBRARY'])
+    expect(codes('(kicad_symbol_lib (version 1))')).toEqual(['KICAD_NO_SYMBOLS'])
+    expect(codes('(kicad_symbol_lib (symbol "Hollow" (property "Reference" "U")))')).toEqual([
+      'KICAD_EMPTY_SYMBOL',
+    ])
+    const unresolved = importKicadSymbolLib(
+      '(kicad_symbol_lib (symbol "Kid" (extends "Missing") (property "Value" "Kid")))',
+      { file: 'bad.kicad_sym' },
+    )
+    expect(unresolved.rejected[0]?.code).toBe('KICAD_UNRESOLVED_EXTENDS')
+    expect(unresolved.rejected[0]?.message).toContain('not available')
+    const cycle = importKicadSymbolLib(
+      '(kicad_symbol_lib (symbol "A" (extends "B")) (symbol "B" (extends "A")))',
+      { file: 'bad.kicad_sym' },
+    )
+    expect(cycle.rejected.map((x) => x.code)).toEqual([
+      'KICAD_EXTENDS_CYCLE',
+      'KICAD_EXTENDS_CYCLE',
+    ])
+  })
+
+  it('resolves extends across files of a KiCad 10 .kicad_symdir folder', () => {
+    const parent = `(kicad_symbol_lib (symbol "Parent"
+      (property "Reference" "U") (property "Value" "Parent") (property "Description" "Parent desc")
+      (symbol "Parent_1_1"
+        (rectangle (start -2 -2) (end 2 2) (stroke (width 0.254) (type default)) (fill (type none)))
+        (pin input line (at -4 0 0) (length 2) (name "A") (number "1"))
+      )))`
+    const kid = `(kicad_symbol_lib (symbol "Kid" (extends "Parent")
+      (property "Value" "Kid") (property "Description" "Kid desc")))`
+    const r = importSymbolFiles(
+      [
+        { path: 'Device.kicad_symdir/Parent.kicad_sym', content: parent },
+        { path: 'Device.kicad_symdir/Kid.kicad_sym', content: kid },
+      ],
+      { license: 'CC-BY-SA-4.0' },
+    )
+    expect(r.rejected).toEqual([])
+    expect(r.symbols.map((s) => s.id)).toEqual(['kicad_parent', 'kicad_kid'])
+    expect(r.symbols[1]?.descriptionEn).toBe('Kid desc')
+    expect(r.symbols[1]?.ports).toHaveLength(1)
+    expect(r.symbols[1]?.svgBody).toContain('<rect')
+    // Importing only the child cannot see its parent and explains how to fix it.
+    const alone = importSymbolFiles([{ path: 'Device.kicad_symdir/Kid.kicad_sym', content: kid }])
+    expect(alone.rejected[0]?.code).toBe('KICAD_UNRESOLVED_EXTENDS')
+    expect(alone.rejected[0]?.message).toContain('.kicad_symdir')
+  })
+
+  it('keeps ids unique when KiCad names differ only by punctuation and dispatches .kicad_sym', () => {
+    const lib = `(kicad_symbol_lib
+      (symbol "D_Bridge_+AA-" (property "Value" "D_Bridge_+AA-")
+        (symbol "D_Bridge_+AA-_1_1" (rectangle (start -1 -1) (end 1 1)) (pin passive line (at -2 0 0) (length 1) (name "1") (number "1"))))
+      (symbol "D_Bridge_-AA+" (property "Value" "D_Bridge_-AA+")
+        (symbol "D_Bridge_-AA+_1_1" (rectangle (start -1 -1) (end 1 1)) (pin passive line (at -2 0 0) (length 1) (name "1") (number "1"))))
+    )`
+    const one = importSymbolFile({ path: 'x/bridge.kicad_sym', content: lib })
+    expect(one.symbols).toHaveLength(2)
+    expect(one.rejected).toEqual([])
+    expect(one.symbols[0]?.id).toBe('kicad_d_bridge_aa')
+    expect(one.symbols[1]?.id).toMatch(/^kicad_d_bridge_aa_[0-9a-f]{8}$/)
+    expect(one.symbols[1]?.name).toBe('D_Bridge_-AA+')
+  })
+
+  it('imports every example KiCad library and ships a matching demo pack', () => {
+    const files = ['opamp-dual.kicad_sym', 'passives.kicad_sym'].map((name) => ({
+      path: `examples/symbols/kicad/${name}`,
+      content: readFileSync(resolve(EXAMPLES, 'kicad', name), 'utf8'),
+    }))
+    const r = importSymbolFiles(files)
+    expect(r.rejected).toEqual([])
+    expect(r.warnings).toEqual([])
+    expect(r.symbols.map((s) => s.id)).toEqual([
+      'kicad_opamp_dual',
+      'kicad_opamp_dual_u2',
+      'kicad_opamp_dual_u3',
+      'kicad_opamp_single',
+      'kicad_resistor',
+      'kicad_capacitor_polarized',
+      'kicad_thermistor_ntc',
+    ])
+    for (const s of r.symbols) expect(normalizeCustomSymbol(s).valid).toBe(true)
+    const raw = readFileSync(
+      resolve(HERE, '../../../examples/symbol-packs/kicad-demo-pack.json'),
+      'utf8',
+    )
+    const pack = JSON.parse(raw) as {
+      format: string
+      formatVersion: number
+      symbols: Array<{ id: string; svgBody: string; descriptionEn?: string }>
+      provenance: Array<{ format: string }>
+      rejected: unknown[]
+      warnings: unknown[]
+    }
+    expect(pack.format).toBe('elecanvs-symbol-pack')
+    expect(pack.formatVersion).toBe(1)
+    expect(pack.symbols.map((s) => s.id)).toEqual(r.symbols.map((s) => s.id))
+    expect(pack.symbols.map((s) => s.svgBody)).toEqual(r.symbols.map((s) => s.svgBody))
+    expect(pack.provenance).toHaveLength(7)
+    expect(pack.provenance.every((p) => p.format === 'kicad-sym')).toBe(true)
+    expect(pack.rejected).toEqual([])
+    expect(pack.warnings).toEqual([])
+    for (const s of pack.symbols) expect(normalizeCustomSymbol(s).valid).toBe(true)
   })
 })

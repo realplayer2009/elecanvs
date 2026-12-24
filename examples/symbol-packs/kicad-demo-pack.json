@@ -1,0 +1,441 @@
+{
+  "format": "elecanvs-symbol-pack",
+  "formatVersion": 1,
+  "generator": "elecanvs-symbol-import/0.3.0",
+  "generatedAt": "2026-12-24T15:25:20.331Z",
+  "license": "MIT (examples)",
+  "sourceUrl": "https://github.com/realplayer2009/elecanvs/tree/main/examples/symbols",
+  "symbols": [
+    {
+      "id": "kicad_opamp_dual",
+      "name": "OpAmp_Dual (unit 1/3)",
+      "nameEn": "OpAmp_Dual (unit 1/3)",
+      "defaultTagPrefix": "U",
+      "category": "KiCad 示例",
+      "domain": "hybrid",
+      "standard": "CUSTOM",
+      "width": 160,
+      "height": 107,
+      "accent": "#0f172a",
+      "svgBody": "<g transform=\"scale(10.499) translate(7.62 5.08) scale(1 -1)\" fill=\"none\" stroke=\"#0f172a\" stroke-width=\"0.254\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><polygon points=\"-5.08,5.08 5.08,0 -5.08,-5.08 -5.08,5.08\" fill=\"#fef3c7\" stroke-width=\"0.21\"/><text transform=\"translate(-4.064 2.54) scale(1 -1) rotate(0)\" font-size=\"1.651\" font-family=\"ui-sans-serif, system-ui, sans-serif\" text-anchor=\"middle\" fill=\"#0f172a\" stroke=\"none\">+</text><text transform=\"translate(-4.064 -2.54) scale(1 -1) rotate(0)\" font-size=\"1.651\" font-family=\"ui-sans-serif, system-ui, sans-serif\" text-anchor=\"middle\" fill=\"#0f172a\" stroke=\"none\">-</text><line x1=\"-7.62\" y1=\"2.54\" x2=\"-5.08\" y2=\"2.54\" stroke-width=\"0.152\"/><line x1=\"-7.62\" y1=\"-2.54\" x2=\"-5.08\" y2=\"-2.54\" stroke-width=\"0.152\"/><line x1=\"7.62\" y1=\"0\" x2=\"5.08\" y2=\"0\" stroke-width=\"0.152\"/></g>",
+      "ports": [
+        {
+          "id": "T1",
+          "label": "+",
+          "side": "left",
+          "offset": 0.25,
+          "electricalType": "generic",
+          "pinNumber": "1"
+        },
+        {
+          "id": "T2",
+          "label": "-",
+          "side": "left",
+          "offset": 0.75,
+          "electricalType": "generic",
+          "pinNumber": "2"
+        },
+        {
+          "id": "T3",
+          "label": "3",
+          "side": "right",
+          "offset": 0.5,
+          "electricalType": "generic",
+          "pinNumber": "3"
+        }
+      ],
+      "itemKind": "electrical",
+      "keywords": [
+        "kicad",
+        "imported",
+        "opamp",
+        "dual",
+        "operational",
+        "amplifier",
+        "OpAmp",
+        "Dual"
+      ],
+      "descriptionZh": "从 KiCad 符号库导入：OpAmp_Dual (unit 1/3)",
+      "descriptionEn": "Dual operational amplifier, three units (A, B, power) (unit 1/3)",
+      "aliases": [
+        "OpAmp_Dual"
+      ]
+    },
+    {
+      "id": "kicad_opamp_dual_u2",
+      "name": "OpAmp_Dual (unit 2/3)",
+      "nameEn": "OpAmp_Dual (unit 2/3)",
+      "defaultTagPrefix": "U",
+      "category": "KiCad 示例",
+      "domain": "hybrid",
+      "standard": "CUSTOM",
+      "width": 160,
+      "height": 107,
+      "accent": "#0f172a",
+      "svgBody": "<g transform=\"scale(10.499) translate(7.62 5.08) scale(1 -1)\" fill=\"none\" stroke=\"#0f172a\" stroke-width=\"0.254\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><polygon points=\"-5.08,5.08 5.08,0 -5.08,-5.08 -5.08,5.08\" fill=\"#fef3c7\" stroke-width=\"0.21\"/><text transform=\"translate(-4.064 2.54) scale(1 -1) rotate(0)\" font-size=\"1.651\" font-family=\"ui-sans-serif, system-ui, sans-serif\" text-anchor=\"middle\" fill=\"#0f172a\" stroke=\"none\">+</text><text transform=\"translate(-4.064 -2.54) scale(1 -1) rotate(0)\" font-size=\"1.651\" font-family=\"ui-sans-serif, system-ui, sans-serif\" text-anchor=\"middle\" fill=\"#0f172a\" stroke=\"none\">-</text><line x1=\"-7.62\" y1=\"2.54\" x2=\"-5.08\" y2=\"2.54\" stroke-width=\"0.152\"/><line x1=\"-7.62\" y1=\"-2.54\" x2=\"-5.08\" y2=\"-2.54\" stroke-width=\"0.152\"/><line x1=\"7.62\" y1=\"0\" x2=\"5.08\" y2=\"0\" stroke-width=\"0.152\"/></g>",
+      "ports": [
+        {
+          "id": "T5",
+          "label": "+",
+          "side": "left",
+          "offset": 0.25,
+          "electricalType": "generic",
+          "pinNumber": "5"
+        },
+        {
+          "id": "T6",
+          "label": "-",
+          "side": "left",
+          "offset": 0.75,
+          "electricalType": "generic",
+          "pinNumber": "6"
+        },
+        {
+          "id": "T7",
+          "label": "7",
+          "side": "right",
+          "offset": 0.5,
+          "electricalType": "generic",
+          "pinNumber": "7"
+        }
+      ],
+      "itemKind": "electrical",
+      "keywords": [
+        "kicad",
+        "imported",
+        "opamp",
+        "dual",
+        "operational",
+        "amplifier",
+        "OpAmp",
+        "Dual"
+      ],
+      "descriptionZh": "从 KiCad 符号库导入：OpAmp_Dual (unit 2/3)",
+      "descriptionEn": "Dual operational amplifier, three units (A, B, power) (unit 2/3)",
+      "aliases": [
+        "OpAmp_Dual"
+      ]
+    },
+    {
+      "id": "kicad_opamp_dual_u3",
+      "name": "OpAmp_Dual (unit 3/3)",
+      "nameEn": "OpAmp_Dual (unit 3/3)",
+      "defaultTagPrefix": "U",
+      "category": "KiCad 示例",
+      "domain": "hybrid",
+      "standard": "CUSTOM",
+      "width": 13,
+      "height": 160,
+      "accent": "#0f172a",
+      "svgBody": "<g transform=\"scale(10.499) translate(0.635 7.62) scale(1 -1)\" fill=\"none\" stroke=\"#0f172a\" stroke-width=\"0.254\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><line x1=\"0\" y1=\"7.62\" x2=\"0\" y2=\"3.81\" stroke-width=\"0.152\"/><line x1=\"0\" y1=\"-7.62\" x2=\"0\" y2=\"-3.81\" stroke-width=\"0.152\"/></g>",
+      "ports": [
+        {
+          "id": "T4",
+          "label": "V+",
+          "side": "top",
+          "offset": 0.5,
+          "electricalType": "generic",
+          "pinNumber": "4"
+        },
+        {
+          "id": "T8",
+          "label": "V-",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "generic",
+          "pinNumber": "8"
+        }
+      ],
+      "itemKind": "electrical",
+      "keywords": [
+        "kicad",
+        "imported",
+        "opamp",
+        "dual",
+        "operational",
+        "amplifier",
+        "OpAmp",
+        "Dual"
+      ],
+      "descriptionZh": "从 KiCad 符号库导入：OpAmp_Dual (unit 3/3)",
+      "descriptionEn": "Dual operational amplifier, three units (A, B, power) (unit 3/3)",
+      "aliases": [
+        "OpAmp_Dual"
+      ]
+    },
+    {
+      "id": "kicad_opamp_single",
+      "name": "OpAmp_Single",
+      "nameEn": "OpAmp_Single",
+      "defaultTagPrefix": "U",
+      "category": "KiCad 示例",
+      "domain": "hybrid",
+      "standard": "CUSTOM",
+      "width": 160,
+      "height": 160,
+      "accent": "#0f172a",
+      "svgBody": "<g transform=\"scale(10.499) translate(7.62 7.62) scale(1 -1)\" fill=\"none\" stroke=\"#0f172a\" stroke-width=\"0.254\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><polygon points=\"-5.08,5.08 5.08,0 -5.08,-5.08 -5.08,5.08\" fill=\"#fef3c7\" stroke-width=\"0.21\"/><text transform=\"translate(-4.064 2.54) scale(1 -1) rotate(0)\" font-size=\"1.651\" font-family=\"ui-sans-serif, system-ui, sans-serif\" text-anchor=\"middle\" fill=\"#0f172a\" stroke=\"none\">+</text><text transform=\"translate(-4.064 -2.54) scale(1 -1) rotate(0)\" font-size=\"1.651\" font-family=\"ui-sans-serif, system-ui, sans-serif\" text-anchor=\"middle\" fill=\"#0f172a\" stroke=\"none\">-</text><line x1=\"-7.62\" y1=\"2.541\" x2=\"-5.08\" y2=\"2.54\" stroke-width=\"0.152\"/><line x1=\"-7.62\" y1=\"-2.541\" x2=\"-5.08\" y2=\"-2.54\" stroke-width=\"0.152\"/><line x1=\"7.62\" y1=\"0\" x2=\"5.08\" y2=\"0\" stroke-width=\"0.152\"/><line x1=\"0\" y1=\"7.62\" x2=\"0\" y2=\"5.08\" stroke-width=\"0.152\"/><line x1=\"0\" y1=\"-7.62\" x2=\"0\" y2=\"-5.08\" stroke-width=\"0.152\"/></g>",
+      "ports": [
+        {
+          "id": "T3",
+          "label": "+",
+          "side": "left",
+          "offset": 0.3333,
+          "electricalType": "generic",
+          "pinNumber": "3"
+        },
+        {
+          "id": "T2",
+          "label": "-",
+          "side": "left",
+          "offset": 0.6667,
+          "electricalType": "generic",
+          "pinNumber": "2"
+        },
+        {
+          "id": "T6",
+          "label": "6",
+          "side": "right",
+          "offset": 0.5,
+          "electricalType": "generic",
+          "pinNumber": "6"
+        },
+        {
+          "id": "T7",
+          "label": "V+",
+          "side": "top",
+          "offset": 0.5,
+          "electricalType": "generic",
+          "pinNumber": "7"
+        },
+        {
+          "id": "T4",
+          "label": "V-",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "generic",
+          "pinNumber": "4"
+        }
+      ],
+      "itemKind": "electrical",
+      "keywords": [
+        "kicad",
+        "imported",
+        "opamp",
+        "single",
+        "operational",
+        "amplifier",
+        "OpAmp",
+        "Single"
+      ],
+      "descriptionZh": "从 KiCad 符号库导入：OpAmp_Single",
+      "descriptionEn": "Single operational amplifier with supply pins",
+      "aliases": []
+    },
+    {
+      "id": "kicad_resistor",
+      "name": "Resistor",
+      "nameEn": "Resistor",
+      "defaultTagPrefix": "R",
+      "category": "KiCad 示例",
+      "domain": "hybrid",
+      "standard": "CUSTOM",
+      "width": 43,
+      "height": 160,
+      "accent": "#0f172a",
+      "svgBody": "<g transform=\"scale(20.997) translate(1.016 3.81) scale(1 -1)\" fill=\"none\" stroke=\"#0f172a\" stroke-width=\"0.254\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"-1.016\" y=\"-2.54\" width=\"2.032\" height=\"5.08\" fill=\"none\" stroke-width=\"0.105\"/><line x1=\"0\" y1=\"3.81\" x2=\"0\" y2=\"2.54\" stroke-width=\"0.086\"/><line x1=\"0\" y1=\"-3.81\" x2=\"0\" y2=\"-2.54\" stroke-width=\"0.086\"/></g>",
+      "ports": [
+        {
+          "id": "T1",
+          "label": "1",
+          "side": "top",
+          "offset": 0.5,
+          "electricalType": "generic",
+          "pinNumber": "1"
+        },
+        {
+          "id": "T2",
+          "label": "2",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "generic",
+          "pinNumber": "2"
+        }
+      ],
+      "itemKind": "electrical",
+      "keywords": [
+        "kicad",
+        "imported",
+        "R",
+        "resistor",
+        "resistance",
+        "Resistor"
+      ],
+      "descriptionZh": "从 KiCad 符号库导入：Resistor",
+      "descriptionEn": "Fixed resistor",
+      "aliases": []
+    },
+    {
+      "id": "kicad_capacitor_polarized",
+      "name": "Capacitor_Polarized",
+      "nameEn": "Capacitor_Polarized",
+      "defaultTagPrefix": "C",
+      "category": "KiCad 示例",
+      "domain": "hybrid",
+      "standard": "CUSTOM",
+      "width": 85,
+      "height": 160,
+      "accent": "#0f172a",
+      "svgBody": "<g transform=\"scale(20.997) translate(2.032 3.81) scale(1 -1)\" fill=\"none\" stroke=\"#0f172a\" stroke-width=\"0.254\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><polyline points=\"-2.032,0.762 2.032,0.762 2.032,1.27 -2.032,1.27 -2.032,0.762\" fill=\"none\" stroke-width=\"0.105\"/><polygon points=\"-2.032,-0.762 2.032,-0.762 2.032,-1.27 -2.032,-1.27 -2.032,-0.762\" fill=\"#0f172a\" stroke-width=\"0.105\"/><polyline points=\"-1.778,2.286 -0.762,2.286\" fill=\"none\" stroke-width=\"0.105\"/><polyline points=\"-1.27,2.794 -1.27,1.778\" fill=\"none\" stroke-width=\"0.105\"/><line x1=\"0\" y1=\"3.81\" x2=\"0\" y2=\"1.27\" stroke-width=\"0.086\"/><line x1=\"0\" y1=\"-3.81\" x2=\"0\" y2=\"-1.27\" stroke-width=\"0.086\"/></g>",
+      "ports": [
+        {
+          "id": "T1",
+          "label": "1",
+          "side": "top",
+          "offset": 0.5,
+          "electricalType": "generic",
+          "pinNumber": "1"
+        },
+        {
+          "id": "T2",
+          "label": "2",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "generic",
+          "pinNumber": "2"
+        }
+      ],
+      "itemKind": "electrical",
+      "keywords": [
+        "kicad",
+        "imported",
+        "cap",
+        "capacitor",
+        "electrolytic",
+        "Capacitor",
+        "Polarized"
+      ],
+      "descriptionZh": "从 KiCad 符号库导入：Capacitor_Polarized",
+      "descriptionEn": "Polarized capacitor",
+      "aliases": []
+    },
+    {
+      "id": "kicad_thermistor_ntc",
+      "name": "Thermistor_NTC",
+      "nameEn": "Thermistor_NTC",
+      "defaultTagPrefix": "TH",
+      "category": "KiCad 示例",
+      "domain": "hybrid",
+      "standard": "CUSTOM",
+      "width": 75,
+      "height": 160,
+      "accent": "#0f172a",
+      "svgBody": "<g transform=\"scale(20.997) translate(1.778 3.81) scale(1 -1)\" fill=\"none\" stroke=\"#0f172a\" stroke-width=\"0.254\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"-1.016\" y=\"-2.54\" width=\"2.032\" height=\"5.08\" fill=\"none\" stroke-width=\"0.105\"/><polyline points=\"-1.778,-2.794 -1.778,-1.778 1.778,1.778\" fill=\"none\" stroke-width=\"0.105\"/><text transform=\"translate(0 0) scale(1 -1) rotate(0)\" font-size=\"1.651\" font-family=\"ui-sans-serif, system-ui, sans-serif\" text-anchor=\"middle\" fill=\"#0f172a\" stroke=\"none\">t°</text><line x1=\"0\" y1=\"3.81\" x2=\"0\" y2=\"2.54\" stroke-width=\"0.086\"/><line x1=\"0\" y1=\"-3.81\" x2=\"0\" y2=\"-2.54\" stroke-width=\"0.086\"/></g>",
+      "ports": [
+        {
+          "id": "T1",
+          "label": "1",
+          "side": "top",
+          "offset": 0.5,
+          "electricalType": "generic",
+          "pinNumber": "1"
+        },
+        {
+          "id": "T2",
+          "label": "2",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "generic",
+          "pinNumber": "2"
+        }
+      ],
+      "itemKind": "electrical",
+      "keywords": [
+        "kicad",
+        "imported",
+        "thermistor",
+        "NTC",
+        "temperature",
+        "sensor",
+        "Thermistor"
+      ],
+      "descriptionZh": "从 KiCad 符号库导入：Thermistor_NTC",
+      "descriptionEn": "Negative temperature coefficient thermistor",
+      "aliases": []
+    }
+  ],
+  "provenance": [
+    {
+      "symbolId": "kicad_opamp_dual",
+      "file": "examples/symbols/kicad/opamp-dual.kicad_sym",
+      "format": "kicad-sym",
+      "originalId": "OpAmp_Dual",
+      "originalName": "OpAmp_Dual",
+      "sha256": "2810e73d88542fbeedd27037aa4edeacfec9777de4f40384369e00fdfff401f9",
+      "license": "MIT (examples)",
+      "sourceUrl": "https://github.com/realplayer2009/elecanvs/tree/main/examples/symbols"
+    },
+    {
+      "symbolId": "kicad_opamp_dual_u2",
+      "file": "examples/symbols/kicad/opamp-dual.kicad_sym",
+      "format": "kicad-sym",
+      "originalId": "OpAmp_Dual",
+      "originalName": "OpAmp_Dual",
+      "sha256": "2810e73d88542fbeedd27037aa4edeacfec9777de4f40384369e00fdfff401f9",
+      "license": "MIT (examples)",
+      "sourceUrl": "https://github.com/realplayer2009/elecanvs/tree/main/examples/symbols"
+    },
+    {
+      "symbolId": "kicad_opamp_dual_u3",
+      "file": "examples/symbols/kicad/opamp-dual.kicad_sym",
+      "format": "kicad-sym",
+      "originalId": "OpAmp_Dual",
+      "originalName": "OpAmp_Dual",
+      "sha256": "2810e73d88542fbeedd27037aa4edeacfec9777de4f40384369e00fdfff401f9",
+      "license": "MIT (examples)",
+      "sourceUrl": "https://github.com/realplayer2009/elecanvs/tree/main/examples/symbols"
+    },
+    {
+      "symbolId": "kicad_opamp_single",
+      "file": "examples/symbols/kicad/opamp-dual.kicad_sym",
+      "format": "kicad-sym",
+      "originalId": "OpAmp_Single",
+      "originalName": "OpAmp_Single",
+      "sha256": "2810e73d88542fbeedd27037aa4edeacfec9777de4f40384369e00fdfff401f9",
+      "license": "MIT (examples)",
+      "sourceUrl": "https://github.com/realplayer2009/elecanvs/tree/main/examples/symbols"
+    },
+    {
+      "symbolId": "kicad_resistor",
+      "file": "examples/symbols/kicad/passives.kicad_sym",
+      "format": "kicad-sym",
+      "originalId": "Resistor",
+      "originalName": "Resistor",
+      "sha256": "3b2bb42c7baecf27ead53a13ffb0b913debd91691b8dd557c807cfa3f2b1b6cf",
+      "license": "MIT (examples)",
+      "sourceUrl": "https://github.com/realplayer2009/elecanvs/tree/main/examples/symbols"
+    },
+    {
+      "symbolId": "kicad_capacitor_polarized",
+      "file": "examples/symbols/kicad/passives.kicad_sym",
+      "format": "kicad-sym",
+      "originalId": "Capacitor_Polarized",
+      "originalName": "Capacitor_Polarized",
+      "sha256": "3b2bb42c7baecf27ead53a13ffb0b913debd91691b8dd557c807cfa3f2b1b6cf",
+      "license": "MIT (examples)",
+      "sourceUrl": "https://github.com/realplayer2009/elecanvs/tree/main/examples/symbols"
+    },
+    {
+      "symbolId": "kicad_thermistor_ntc",
+      "file": "examples/symbols/kicad/passives.kicad_sym",
+      "format": "kicad-sym",
+      "originalId": "Thermistor_NTC",
+      "originalName": "Thermistor_NTC",
+      "sha256": "3b2bb42c7baecf27ead53a13ffb0b913debd91691b8dd557c807cfa3f2b1b6cf",
+      "license": "MIT (examples)",
+      "sourceUrl": "https://github.com/realplayer2009/elecanvs/tree/main/examples/symbols"
+    }
+  ],
+  "rejected": [],
+  "warnings": []
+}

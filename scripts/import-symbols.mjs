@@ -4,7 +4,8 @@
  *
  *   node scripts/import-symbols.mjs <file-or-directory...> --out <pack.json> [options]
  *
- * Supported inputs: QElectroTech `.elmt`, standalone `.svg`, symblr v1 packs (`.json`).
+ * Supported inputs: QElectroTech `.elmt`, standalone `.svg`, symblr v1 packs (`.json`),
+ * KiCad 6–10 `.kicad_sym` libraries (classic files or a KiCad 10 `.kicad_symdir` folder).
  * The output file can be loaded in the editor: 符号库 → 导入自定义符号 → 选择该 JSON。
  * See docs/SYMBOL_IMPORT.md for the format, licensing notes and examples.
  */
@@ -16,6 +17,7 @@ import { buildSymbolPack, importSymbolFiles } from '../packages/symbols/dist/bul
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const VERSION = JSON.parse(readFileSync(resolve(ROOT, 'package.json'), 'utf8')).version
 const MAX_FILE_BYTES = 4 * 1024 * 1024
+const MAX_KICAD_BYTES = 32 * 1024 * 1024
 
 function usage() {
   console.log(`elecanvs 外部符号批量导入 ${VERSION}
@@ -32,6 +34,7 @@ function usage() {
       --max-size <n>      导入后最长边，默认 160，最小 16
       --discipline <a,b>  仅 symblr：只导入指定 discipline（如 electrical）
       --lang <zh|en>      QET 元件的首选名称语言（默认 zh，缺失时回退 en）
+      --kicad-units <all|first>  KiCad 多单元符号：all=每个单元一个符号（默认），first=只导首单元
       --limit <n>         最多读取 n 个文件（调试用）
       --merge <pack.json> 合并进已有 pack；已存在的同 id 符号跳过
       --strict            有任何文件被拒绝时以退出码 1 结束
@@ -43,6 +46,8 @@ function usage() {
   node scripts/import-symbols.mjs examples/symbols --out examples/symbol-packs/demo-symbol-pack.json
   node scripts/import-symbols.mjs ~/qelectrotech-elements/10_electric/91_en_60617 \\
       --out qet-iec.elecanvs-symbols.json --license CC-BY-3.0 --category "QET IEC 60617"
+  node scripts/import-symbols.mjs ~/kicad-symbols/Device.kicad_sym \
+      --out kicad-device.elecanvs-symbols.json --license CC-BY-SA-4.0 --prefix kicad
 `)
 }
 
@@ -57,6 +62,7 @@ function parseArgs(argv) {
     maxSize: undefined,
     disciplines: undefined,
     lang: undefined,
+    kicadUnits: undefined,
     limit: undefined,
     merge: null,
     strict: false,
@@ -107,6 +113,9 @@ function parseArgs(argv) {
       case '--lang':
         opts.lang = need(arg, argv[++i])
         break
+      case '--kicad-units':
+        opts.kicadUnits = need(arg, argv[++i])
+        break
       case '--limit':
         opts.limit = Number(need(arg, argv[++i]))
         break
@@ -133,7 +142,7 @@ function parseArgs(argv) {
   return opts
 }
 
-const SUPPORTED = new Set(['.elmt', '.svg', '.json'])
+const SUPPORTED = new Set(['.elmt', '.svg', '.json', '.kicad_sym'])
 
 function looksLikeSymblrPack(text) {
   try {
@@ -206,11 +215,15 @@ function main() {
     console.error('--lang 只能是 zh 或 en')
     process.exit(2)
   }
+  if (opts.kicadUnits !== undefined && opts.kicadUnits !== 'all' && opts.kicadUnits !== 'first') {
+    console.error('--kicad-units 只能是 all 或 first')
+    process.exit(2)
+  }
 
   let paths = collectFiles(opts.inputs)
   if (opts.limit !== undefined) paths = paths.slice(0, Math.max(0, opts.limit))
   if (paths.length === 0) {
-    console.error('未找到可导入的文件（.elmt / .svg / symblr pack .json）')
+    console.error('未找到可导入的文件（.elmt / .svg / symblr pack .json / .kicad_sym）')
     process.exit(1)
   }
   if (opts.list) {
@@ -224,8 +237,9 @@ function main() {
   for (const abs of paths) {
     const stat = statSync(abs)
     const display = relative(process.cwd(), abs).replace(/\\/g, '/')
-    if (stat.size > MAX_FILE_BYTES) {
-      skipped.push({ file: display, reason: `larger than ${MAX_FILE_BYTES} bytes` })
+    const limit = extname(abs).toLowerCase() === '.kicad_sym' ? MAX_KICAD_BYTES : MAX_FILE_BYTES
+    if (stat.size > limit) {
+      skipped.push({ file: display, reason: `larger than ${limit} bytes` })
       continue
     }
     files.push({ path: display, content: readFileSync(abs, 'utf8').replace(/^\uFEFF/, '') })
@@ -238,6 +252,7 @@ function main() {
   if (opts.license) options.license = opts.license
   if (opts.sourceUrl) options.sourceUrl = opts.sourceUrl
   if (opts.lang) options.preferLanguage = opts.lang
+  if (opts.kicadUnits) options.kicadUnits = opts.kicadUnits
   if (opts.disciplines && opts.disciplines.length > 0) options.disciplines = opts.disciplines
 
   const result = importSymbolFiles(files, options)
