@@ -50,7 +50,10 @@ export function validateDocument(input: unknown): {
   if (Array.isArray(input.devices)) {
     input.devices.forEach((rawDevice, idx) => {
       if (!isRecord(rawDevice)) return
-      const label = typeof rawDevice.tag === 'string' && rawDevice.tag ? rawDevice.tag : String(rawDevice.id ?? idx)
+      const label =
+        typeof rawDevice.tag === 'string' && rawDevice.tag
+          ? rawDevice.tag
+          : String(rawDevice.id ?? idx)
       claimCellId(rawDevice.id, `devices[${idx}].id`, '设备')
       if (!Array.isArray(rawDevice.ports)) {
         return
@@ -74,7 +77,10 @@ export function validateDocument(input: unknown): {
   if (Array.isArray(input.wires)) {
     input.wires.forEach((rawWire, idx) => {
       if (!isRecord(rawWire)) return
-      const wireLabel = typeof rawWire.label === 'string' && rawWire.label ? rawWire.label : String(rawWire.id ?? idx)
+      const wireLabel =
+        typeof rawWire.label === 'string' && rawWire.label
+          ? rawWire.label
+          : String(rawWire.id ?? idx)
       claimCellId(rawWire.id, `wires[${idx}].id`, '导线')
       if (rawWire.manualRoute !== undefined && typeof rawWire.manualRoute !== 'boolean') {
         pushIssue(`wires[${idx}].manualRoute`, `导线 ${wireLabel} manualRoute 必须是布尔值`)
@@ -89,12 +95,19 @@ export function validateDocument(input: unknown): {
       if (rawWire.labelPosition !== undefined) {
         const lp = rawWire.labelPosition
         if (!isRecord(lp) || !Number.isFinite(lp.distance)) {
-          pushIssue(`wires[${idx}].labelPosition`, `导线 ${wireLabel} labelPosition.distance 必须是有限数值`)
+          pushIssue(
+            `wires[${idx}].labelPosition`,
+            `导线 ${wireLabel} labelPosition.distance 必须是有限数值`,
+          )
         } else if (lp.offset !== undefined) {
           const validNum = typeof lp.offset === 'number' && Number.isFinite(lp.offset)
-          const validPt = isRecord(lp.offset) && Number.isFinite(lp.offset.x) && Number.isFinite(lp.offset.y)
+          const validPt =
+            isRecord(lp.offset) && Number.isFinite(lp.offset.x) && Number.isFinite(lp.offset.y)
           if (!validNum && !validPt) {
-            pushIssue(`wires[${idx}].labelPosition.offset`, `导线 ${wireLabel} labelPosition.offset 无效`)
+            pushIssue(
+              `wires[${idx}].labelPosition.offset`,
+              `导线 ${wireLabel} labelPosition.offset 无效`,
+            )
           }
         }
       }
@@ -145,7 +158,8 @@ export function validateDocument(input: unknown): {
   if (Array.isArray(input.powerBuses)) {
     input.powerBuses.forEach((rawBus, idx) => {
       if (!isRecord(rawBus)) return
-      const busLabel = typeof rawBus.tag === 'string' && rawBus.tag ? rawBus.tag : String(rawBus.id ?? idx)
+      const busLabel =
+        typeof rawBus.tag === 'string' && rawBus.tag ? rawBus.tag : String(rawBus.id ?? idx)
       claimCellId(rawBus.id, `powerBuses[${idx}].id`, '电源母线')
       if (
         typeof rawBus.tag !== 'string' ||

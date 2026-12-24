@@ -86,10 +86,7 @@ export interface BridgeErrorMessage {
   message: string
 }
 
-export type BridgeEditorMessage =
-  | BridgeReadyMessage
-  | BridgeResultMessage
-  | BridgeErrorMessage
+export type BridgeEditorMessage = BridgeReadyMessage | BridgeResultMessage | BridgeErrorMessage
 
 export type BridgeHostMessageValidationResult =
   | { ok: true; message: BridgeHostMessage }
@@ -127,7 +124,9 @@ export function isValidOrigin(origin: string): boolean {
   }
   try {
     const parsed = new URL(trimmed)
-    return (parsed.protocol === 'http:' || parsed.protocol === 'https:') && parsed.origin === trimmed
+    return (
+      (parsed.protocol === 'http:' || parsed.protocol === 'https:') && parsed.origin === trimmed
+    )
   } catch {
     return false
   }
@@ -149,15 +148,22 @@ export function resolveHostTargetOrigin(iframeSrc?: string, explicitOrigin?: str
   if (typeof iframeSrc === 'string' && iframeSrc.trim().length > 0) {
     try {
       const parsed = new URL(iframeSrc)
-      if ((parsed.protocol === 'http:' || parsed.protocol === 'https:') && isValidOrigin(parsed.origin)) {
+      if (
+        (parsed.protocol === 'http:' || parsed.protocol === 'https:') &&
+        isValidOrigin(parsed.origin)
+      ) {
         return parsed.origin
       }
     } catch {
       // fall through to unified error
     }
-    throw new Error(`Unable to resolve a valid http(s) targetOrigin from iframe src "${iframeSrc}".`)
+    throw new Error(
+      `Unable to resolve a valid http(s) targetOrigin from iframe src "${iframeSrc}".`,
+    )
   }
-  throw new Error('Unable to resolve targetOrigin: pass options.targetOrigin or an iframe with an http(s) src.')
+  throw new Error(
+    'Unable to resolve targetOrigin: pass options.targetOrigin or an iframe with an http(s) src.',
+  )
 }
 
 let requestCounter = 0
@@ -201,10 +207,23 @@ export function validateBridgeHostMessage(data: unknown): BridgeHostMessageValid
       }
     }
     if (data.documentId !== undefined && typeof data.documentId !== 'string') {
-      return { ok: false, code: 'INVALID_PAYLOAD', message: 'hello.documentId 必须是字符串', sessionId }
+      return {
+        ok: false,
+        code: 'INVALID_PAYLOAD',
+        message: 'hello.documentId 必须是字符串',
+        sessionId,
+      }
     }
-    if (data.revision !== undefined && (typeof data.revision !== 'number' || !Number.isFinite(data.revision))) {
-      return { ok: false, code: 'INVALID_PAYLOAD', message: 'hello.revision 必须是有限数字', sessionId }
+    if (
+      data.revision !== undefined &&
+      (typeof data.revision !== 'number' || !Number.isFinite(data.revision))
+    ) {
+      return {
+        ok: false,
+        code: 'INVALID_PAYLOAD',
+        message: 'hello.revision 必须是有限数字',
+        sessionId,
+      }
     }
     return {
       ok: true,
@@ -230,7 +249,13 @@ export function validateBridgeHostMessage(data: unknown): BridgeHostMessageValid
 
   if (type === 'load_document') {
     if (data.payload === undefined) {
-      return { ok: false, code: 'INVALID_PAYLOAD', message: 'load_document 缺少 payload', requestId, sessionId }
+      return {
+        ok: false,
+        code: 'INVALID_PAYLOAD',
+        message: 'load_document 缺少 payload',
+        requestId,
+        sessionId,
+      }
     }
     return {
       ok: true,
@@ -281,10 +306,22 @@ export function validateBridgeHostMessage(data: unknown): BridgeHostMessageValid
 
   if (type === 'trace') {
     if (!isPlainObject(data.payload) || !isNonEmptyString(data.payload.from)) {
-      return { ok: false, code: 'INVALID_PAYLOAD', message: 'trace.payload.from 必须是非空字符串', requestId, sessionId }
+      return {
+        ok: false,
+        code: 'INVALID_PAYLOAD',
+        message: 'trace.payload.from 必须是非空字符串',
+        requestId,
+        sessionId,
+      }
     }
     if (data.payload.to !== undefined && typeof data.payload.to !== 'string') {
-      return { ok: false, code: 'INVALID_PAYLOAD', message: 'trace.payload.to 必须是字符串', requestId, sessionId }
+      return {
+        ok: false,
+        code: 'INVALID_PAYLOAD',
+        message: 'trace.payload.to 必须是字符串',
+        requestId,
+        sessionId,
+      }
     }
     return {
       ok: true,

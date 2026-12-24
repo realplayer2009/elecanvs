@@ -25,7 +25,10 @@ export function getDefaultSheetId(doc: ElecanvsDocument): string {
   return getDocumentSheets(doc)[0].id
 }
 
-export function resolveItemSheetId(itemSheetId: string | undefined, defaultSheetId: string): string {
+export function resolveItemSheetId(
+  itemSheetId: string | undefined,
+  defaultSheetId: string,
+): string {
   return itemSheetId?.trim() || defaultSheetId
 }
 
@@ -33,10 +36,18 @@ export function filterDocumentBySheet(doc: ElecanvsDocument, sheetId: string): E
   const defaultSheetId = getDefaultSheetId(doc)
   const cloned = structuredClone(doc)
 
-  const devices = cloned.devices.filter((item) => resolveItemSheetId(item.sheetId, defaultSheetId) === sheetId)
-  const groups = cloned.groups?.filter((item) => resolveItemSheetId(item.sheetId, defaultSheetId) === sheetId)
-  const references = cloned.references?.filter((item) => resolveItemSheetId(item.sheetId, defaultSheetId) === sheetId)
-  const powerBuses = cloned.powerBuses?.filter((item) => resolveItemSheetId(item.sheetId, defaultSheetId) === sheetId)
+  const devices = cloned.devices.filter(
+    (item) => resolveItemSheetId(item.sheetId, defaultSheetId) === sheetId,
+  )
+  const groups = cloned.groups?.filter(
+    (item) => resolveItemSheetId(item.sheetId, defaultSheetId) === sheetId,
+  )
+  const references = cloned.references?.filter(
+    (item) => resolveItemSheetId(item.sheetId, defaultSheetId) === sheetId,
+  )
+  const powerBuses = cloned.powerBuses?.filter(
+    (item) => resolveItemSheetId(item.sheetId, defaultSheetId) === sheetId,
+  )
 
   const visibleNodeIds = new Set<string>([
     ...devices.map((device) => device.id),
@@ -64,8 +75,12 @@ export function filterDocumentBySheet(doc: ElecanvsDocument, sheetId: string): E
 
 export function countSheetItems(doc: ElecanvsDocument, sheetId: string): SheetItemCounts {
   const defaultSheetId = getDefaultSheetId(doc)
-  const devices = doc.devices.filter((item) => resolveItemSheetId(item.sheetId, defaultSheetId) === sheetId).length
-  const groups = (doc.groups ?? []).filter((item) => resolveItemSheetId(item.sheetId, defaultSheetId) === sheetId).length
+  const devices = doc.devices.filter(
+    (item) => resolveItemSheetId(item.sheetId, defaultSheetId) === sheetId,
+  ).length
+  const groups = (doc.groups ?? []).filter(
+    (item) => resolveItemSheetId(item.sheetId, defaultSheetId) === sheetId,
+  ).length
   const references = (doc.references ?? []).filter(
     (item) => resolveItemSheetId(item.sheetId, defaultSheetId) === sheetId,
   ).length
@@ -100,7 +115,8 @@ export function addSheet(
   input?: { name?: string; folioNumber?: string; description?: string },
 ): { document: ElecanvsDocument; sheet: Sheet } {
   const document = structuredClone(doc)
-  const sheets = document.sheets && document.sheets.length > 0 ? document.sheets : getDocumentSheets(doc)
+  const sheets =
+    document.sheets && document.sheets.length > 0 ? document.sheets : getDocumentSheets(doc)
   const existingIds = new Set(sheets.map((item) => item.id))
 
   let n = sheets.length + 1
@@ -125,7 +141,8 @@ export function updateSheet(
   patch: Partial<Pick<Sheet, 'name' | 'folioNumber' | 'description'>>,
 ): ElecanvsDocument {
   const document = structuredClone(doc)
-  const sheets = document.sheets && document.sheets.length > 0 ? document.sheets : getDocumentSheets(doc)
+  const sheets =
+    document.sheets && document.sheets.length > 0 ? document.sheets : getDocumentSheets(doc)
   const targetIndex = sheets.findIndex((item) => item.id === sheetId)
 
   if (targetIndex >= 0) {

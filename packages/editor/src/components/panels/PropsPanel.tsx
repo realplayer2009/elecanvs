@@ -36,7 +36,10 @@ interface PropsPanelProps {
   onUpdateBaseDoc: (updater: (current: ElecanvsDocument) => ElecanvsDocument) => void
   onDeleteSelected: () => void
   onTraceFromDevice: (device: Device) => void
-  onJumpToSheet: (targetSheetId: string, opts?: { focusCellId?: string; status?: string }) => boolean
+  onJumpToSheet: (
+    targetSheetId: string,
+    opts?: { focusCellId?: string; status?: string },
+  ) => boolean
   onStatusMsg: (msg: string) => void
 }
 
@@ -99,7 +102,10 @@ export function PropsPanel({
   const applyPortDefinitions = () => {
     if (!selectedDevice) return
     try {
-      const ports = mergeDevicePortMetadata(selectedDevice.ports, parseDevicePortDefinitions(portDraft))
+      const ports = mergeDevicePortMetadata(
+        selectedDevice.ports,
+        parseDevicePortDefinitions(portDraft),
+      )
       const portIds = new Set(ports.map((p) => p.id))
       const removedCount = selectedDevice.ports.filter((p) => !portIds.has(p.id)).length
       onCommitDoc({
@@ -111,7 +117,9 @@ export function PropsPanel({
             !(w.target.deviceId === selectedDevice.id && !portIds.has(w.target.portId)),
         ),
       })
-      setPortMsg(`已应用 ${ports.length} 个引脚${removedCount ? `，移除 ${removedCount} 个旧引脚及其导线` : ''}。`)
+      setPortMsg(
+        `已应用 ${ports.length} 个引脚${removedCount ? `，移除 ${removedCount} 个旧引脚及其导线` : ''}。`,
+      )
       onStatusMsg(`${selectedDevice.tag} 引脚配置已更新`)
     } catch (error) {
       setPortMsg(`引脚配置错误：${(error as Error).message}`)
@@ -165,7 +173,9 @@ export function PropsPanel({
             !(wire.target.deviceId === selectedPowerBus.id && !portIds.has(wire.target.portId)),
         ),
       }))
-      setBusPortMsg(`已应用 ${ports.length} 个母线端口${removedCount ? `，移除 ${removedCount} 个旧端口及其导线` : ''}。`)
+      setBusPortMsg(
+        `已应用 ${ports.length} 个母线端口${removedCount ? `，移除 ${removedCount} 个旧端口及其导线` : ''}。`,
+      )
       onStatusMsg(`${selectedPowerBus.tag} 母线端口已更新`)
     } catch (error) {
       setBusPortMsg(`母线端口配置错误：${(error as Error).message}`)
@@ -183,7 +193,9 @@ export function PropsPanel({
               onChange={(e) =>
                 onCommitDoc({
                   ...doc,
-                  devices: doc.devices.map((d) => (d.id === selectedDevice.id ? { ...d, tag: e.target.value } : d)),
+                  devices: doc.devices.map((d) =>
+                    d.id === selectedDevice.id ? { ...d, tag: e.target.value } : d,
+                  ),
                 })
               }
             />
@@ -195,7 +207,9 @@ export function PropsPanel({
               onChange={(e) =>
                 onCommitDoc({
                   ...doc,
-                  devices: doc.devices.map((d) => (d.id === selectedDevice.id ? { ...d, name: e.target.value } : d)),
+                  devices: doc.devices.map((d) =>
+                    d.id === selectedDevice.id ? { ...d, name: e.target.value } : d,
+                  ),
                 })
               }
             />
@@ -207,7 +221,9 @@ export function PropsPanel({
               onChange={(e) =>
                 onCommitDoc({
                   ...doc,
-                  devices: doc.devices.map((d) => (d.id === selectedDevice.id ? { ...d, spec: e.target.value } : d)),
+                  devices: doc.devices.map((d) =>
+                    d.id === selectedDevice.id ? { ...d, spec: e.target.value } : d,
+                  ),
                 })
               }
             />
@@ -219,13 +235,17 @@ export function PropsPanel({
               onChange={(e) =>
                 onCommitDoc({
                   ...doc,
-                  devices: doc.devices.map((d) => (d.id === selectedDevice.id ? { ...d, location: e.target.value } : d)),
+                  devices: doc.devices.map((d) =>
+                    d.id === selectedDevice.id ? { ...d, location: e.target.value } : d,
+                  ),
                 })
               }
             />
           </div>
           <details className="field" open>
-            <summary style={{ cursor: 'pointer', fontWeight: 600, marginBottom: 8 }}>引脚 / 端口配置</summary>
+            <summary style={{ cursor: 'pointer', fontWeight: 600, marginBottom: 8 }}>
+              引脚 / 端口配置
+            </summary>
             <textarea
               rows={9}
               value={portDraft}
@@ -273,7 +293,9 @@ export function PropsPanel({
               onChange={(e) =>
                 onCommitDoc({
                   ...doc,
-                  groups: doc.groups?.map((g) => (g.id === selectedGroup.id ? { ...g, label: e.target.value } : g)),
+                  groups: doc.groups?.map((g) =>
+                    g.id === selectedGroup.id ? { ...g, label: e.target.value } : g,
+                  ),
                 })
               }
             />
@@ -303,7 +325,9 @@ export function PropsPanel({
                 onCommitDoc({
                   ...doc,
                   groups: doc.groups?.map((g) =>
-                    g.id === selectedGroup.id ? { ...g, width: Math.max(80, Number(e.target.value)) } : g,
+                    g.id === selectedGroup.id
+                      ? { ...g, width: Math.max(80, Number(e.target.value)) }
+                      : g,
                   ),
                 })
               }
@@ -319,7 +343,9 @@ export function PropsPanel({
                 onCommitDoc({
                   ...doc,
                   groups: doc.groups?.map((g) =>
-                    g.id === selectedGroup.id ? { ...g, height: Math.max(60, Number(e.target.value)) } : g,
+                    g.id === selectedGroup.id
+                      ? { ...g, height: Math.max(60, Number(e.target.value)) }
+                      : g,
                   ),
                 })
               }
@@ -393,7 +419,8 @@ export function PropsPanel({
                 </button>
                 {!targetSheet && (
                   <div className="ref-missing-warning">
-                    目标图纸「{selectedReference.targetSheetId}」不存在，请重新选择目标图纸或新建对应页签。
+                    目标图纸「{selectedReference.targetSheetId}
+                    」不存在，请重新选择目标图纸或新建对应页签。
                   </div>
                 )}
               </div>
@@ -442,11 +469,17 @@ export function PropsPanel({
         <>
           <div className="field">
             <label>位号 (Tag)</label>
-            <input value={selectedPowerBus.tag} onChange={(e) => updatePowerBus({ tag: e.target.value })} />
+            <input
+              value={selectedPowerBus.tag}
+              onChange={(e) => updatePowerBus({ tag: e.target.value })}
+            />
           </div>
           <div className="field">
             <label>母线名称</label>
-            <input value={selectedPowerBus.name} onChange={(e) => updatePowerBus({ name: e.target.value })} />
+            <input
+              value={selectedPowerBus.name}
+              onChange={(e) => updatePowerBus({ name: e.target.value })}
+            />
           </div>
           <div className="field">
             <label>额定参数</label>
@@ -491,7 +524,9 @@ export function PropsPanel({
             </div>
           </div>
           <details className="field" open>
-            <summary style={{ cursor: 'pointer', fontWeight: 600, marginBottom: 8 }}>母线端口配置</summary>
+            <summary style={{ cursor: 'pointer', fontWeight: 600, marginBottom: 8 }}>
+              母线端口配置
+            </summary>
             <textarea
               rows={8}
               value={busPortDraft}
@@ -502,7 +537,11 @@ export function PropsPanel({
             <div className="hint-box" style={{ marginTop: 6 }}>
               每行一个：id|名称|侧别|电气类型|可选|电压。侧别：top / bottom / left / right。
             </div>
-            <button className="btn primary" style={{ marginTop: 6 }} onClick={applyBusPortDefinitions}>
+            <button
+              className="btn primary"
+              style={{ marginTop: 6 }}
+              onClick={applyBusPortDefinitions}
+            >
               应用母线端口配置
             </button>
             {busPortMsg && (
@@ -530,7 +569,9 @@ export function PropsPanel({
               onChange={(e) =>
                 onCommitDoc({
                   ...doc,
-                  wires: doc.wires.map((w) => (w.id === selectedWire.id ? { ...w, label: e.target.value } : w)),
+                  wires: doc.wires.map((w) =>
+                    w.id === selectedWire.id ? { ...w, label: e.target.value } : w,
+                  ),
                 })
               }
             />
@@ -543,7 +584,9 @@ export function PropsPanel({
                 onCommitDoc({
                   ...doc,
                   wires: doc.wires.map((w) =>
-                    w.id === selectedWire.id ? { ...w, signalType: e.target.value as SignalType } : w,
+                    w.id === selectedWire.id
+                      ? { ...w, signalType: e.target.value as SignalType }
+                      : w,
                   ),
                 })
               }
@@ -569,7 +612,9 @@ export function PropsPanel({
               onChange={(e) =>
                 onCommitDoc({
                   ...doc,
-                  wires: doc.wires.map((w) => (w.id === selectedWire.id ? { ...w, gauge: e.target.value } : w)),
+                  wires: doc.wires.map((w) =>
+                    w.id === selectedWire.id ? { ...w, gauge: e.target.value } : w,
+                  ),
                 })
               }
             />
@@ -582,7 +627,9 @@ export function PropsPanel({
               onChange={(e) =>
                 onCommitDoc({
                   ...doc,
-                  wires: doc.wires.map((w) => (w.id === selectedWire.id ? { ...w, color: e.target.value } : w)),
+                  wires: doc.wires.map((w) =>
+                    w.id === selectedWire.id ? { ...w, color: e.target.value } : w,
+                  ),
                 })
               }
             />
@@ -669,10 +716,12 @@ export function PropsPanel({
           <div className="hint-box" style={{ marginBottom: 10 }}>
             <strong>{summary.title}</strong>
             <br />
-            标准：{summary.standard} · 设备：{summary.deviceCount} · 导线：{summary.wireCount} · 网络：{summary.netCount}
+            标准：{summary.standard} · 设备：{summary.deviceCount} · 导线：{summary.wireCount} ·
+            网络：{summary.netCount}
             <br />
             <br />
-            点击画布上的任意设备或导线，即可编辑属性并查看 AI 引脚级解释。按住 <kbd>Space</kbd> 拖动画布，按住 <kbd>⌘/Ctrl</kbd> 滚轮缩放。
+            点击画布上的任意设备或导线，即可编辑属性并查看 AI 引脚级解释。按住 <kbd>Space</kbd>{' '}
+            拖动画布，按住 <kbd>⌘/Ctrl</kbd> 滚轮缩放。
           </div>
 
           <div className="field">

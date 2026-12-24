@@ -8,12 +8,7 @@ import {
   tracePath,
   validateDocument,
 } from '@elecanvs/ir'
-import type {
-  DocumentDiff,
-  ElecanvsDocument,
-  PatchOperation,
-  TraceResult,
-} from '@elecanvs/ir'
+import type { DocumentDiff, ElecanvsDocument, PatchOperation, TraceResult } from '@elecanvs/ir'
 import type { TabKey } from '../constants.js'
 
 interface UseDshBridgeOptions {
@@ -71,27 +66,43 @@ export function useDshBridge({
       if (!trimmed || trimmed !== value || trimmed === '*' || trimmed === 'null') return false
       try {
         const parsed = new URL(trimmed)
-        return (parsed.protocol === 'http:' || parsed.protocol === 'https:') && parsed.origin === trimmed
+        return (
+          (parsed.protocol === 'http:' || parsed.protocol === 'https:') && parsed.origin === trimmed
+        )
       } catch {
         return false
       }
     }
 
     const queryHostOrigin = new URLSearchParams(window.location.search).get('hostOrigin')
-    const allowedHostOrigin = isValidHttpOrigin(queryHostOrigin) ? queryHostOrigin : window.location.origin
+    const allowedHostOrigin = isValidHttpOrigin(queryHostOrigin)
+      ? queryHostOrigin
+      : window.location.origin
 
     const onMessage = (evt: MessageEvent) => {
       if (!isValidHttpOrigin(evt.origin) || evt.origin !== allowedHostOrigin) return
       const data = evt.data as Record<string, unknown> | null
-      if (!data || typeof data !== 'object' || Array.isArray(data) || data.source !== 'dsh-elecanvs-host') return
+      if (
+        !data ||
+        typeof data !== 'object' ||
+        Array.isArray(data) ||
+        data.source !== 'dsh-elecanvs-host'
+      )
+        return
 
       const reply = (msg: Record<string, unknown>) => {
         const sourceWin = evt.source as WindowProxy | null
-        const targetWin = sourceWin && typeof sourceWin.postMessage === 'function' ? sourceWin : window
+        const targetWin =
+          sourceWin && typeof sourceWin.postMessage === 'function' ? sourceWin : window
         targetWin.postMessage(msg, evt.origin)
       }
 
-      const replyError = (code: string, message: string, requestId?: string, sessionId?: string) => {
+      const replyError = (
+        code: string,
+        message: string,
+        requestId?: string,
+        sessionId?: string,
+      ) => {
         reply({
           source: 'dsh-elecanvs-editor',
           type: 'error',
@@ -104,8 +115,10 @@ export function useDshBridge({
       }
 
       const type = data.type
-      const sessionId = typeof data.sessionId === 'string' && data.sessionId.trim() ? data.sessionId : undefined
-      const requestId = typeof data.requestId === 'string' && data.requestId.trim() ? data.requestId : undefined
+      const sessionId =
+        typeof data.sessionId === 'string' && data.sessionId.trim() ? data.sessionId : undefined
+      const requestId =
+        typeof data.requestId === 'string' && data.requestId.trim() ? data.requestId : undefined
 
       if (type === 'hello') {
         if (!sessionId) {
@@ -207,7 +220,12 @@ export function useDshBridge({
         try {
           res = applyPatch(baseDocRef.current, ops)
         } catch (err) {
-          replyError('PATCH_ERROR', err instanceof Error ? err.message : String(err), requestId, sessionId)
+          replyError(
+            'PATCH_ERROR',
+            err instanceof Error ? err.message : String(err),
+            requestId,
+            sessionId,
+          )
           return
         }
         if (res.errors.length > 0) {
@@ -256,7 +274,9 @@ export function useDshBridge({
         }
         setTraceFrom(from)
         setTraceTo(to ?? '')
-        const tr = to ? tracePath(docRef.current, from, to) : traceConnectedComponent(docRef.current, from)
+        const tr = to
+          ? tracePath(docRef.current, from, to)
+          : traceConnectedComponent(docRef.current, from)
         setTraceResult(tr)
         setActiveTab('trace')
         reply({

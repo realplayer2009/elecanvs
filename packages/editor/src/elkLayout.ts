@@ -1,5 +1,10 @@
 import ELK from 'elkjs/lib/elk.bundled.js'
-import { listDiagramEntities, type DevicePort, type ElecanvsDocument, type PowerBus } from '@elecanvs/ir'
+import {
+  listDiagramEntities,
+  type DevicePort,
+  type ElecanvsDocument,
+  type PowerBus,
+} from '@elecanvs/ir'
 
 const elk = new ELK()
 
@@ -40,14 +45,16 @@ export async function runElkAutoLayout(doc: ElecanvsDocument): Promise<ElecanvsD
       id: entity.id,
       width: entity.source.width,
       height: entity.source.height,
-      ports: (entity.kind === 'powerBus' ? powerBusPorts.get(entity.id) ?? [] : entity.ports).map((p) => ({
-        id: `${entity.id}::${p.id}`,
-        width: 8,
-        height: 8,
-        layoutOptions: {
-          'elk.port.side': sideToElk(p.side),
-        },
-      })),
+      ports: (entity.kind === 'powerBus' ? (powerBusPorts.get(entity.id) ?? []) : entity.ports).map(
+        (p) => ({
+          id: `${entity.id}::${p.id}`,
+          width: 8,
+          height: 8,
+          layoutOptions: {
+            'elk.port.side': sideToElk(p.side),
+          },
+        }),
+      ),
     })),
     edges: doc.wires.map((w) => ({
       id: w.id,
@@ -73,7 +80,9 @@ export async function runElkAutoLayout(doc: ElecanvsDocument): Promise<ElecanvsD
 
   const nextGroups = doc.groups?.map((g) => {
     const memberIds = groupMemberIds.get(g.id) ?? []
-    const members = memberIds.map((id) => deviceById.get(id)).filter((d): d is NonNullable<typeof d> => Boolean(d))
+    const members = memberIds
+      .map((id) => deviceById.get(id))
+      .filter((d): d is NonNullable<typeof d> => Boolean(d))
     if (members.length === 0) return g
     const padSide = 28
     const padTop = 48
@@ -138,7 +147,10 @@ function powerBusLayoutPorts(bus: PowerBus): DevicePort[] {
       id,
       label,
       side: 'bottom',
-      offset: conductors.length === 1 ? 0.5 : Number((0.12 + (index / (conductors.length - 1)) * 0.76).toFixed(3)),
+      offset:
+        conductors.length === 1
+          ? 0.5
+          : Number((0.12 + (index / (conductors.length - 1)) * 0.76).toFixed(3)),
       electricalType: inferPowerBusElectricalType(label, bus),
     }
   })

@@ -26,7 +26,9 @@ describe('@elecanvs/dsh-plugin postMessage bridge security', () => {
   })
 
   it('resolves explicit targetOrigin and never returns wildcard', () => {
-    expect(resolveHostTargetOrigin('http://127.0.0.1:5178/editor?mode=1')).toBe('http://127.0.0.1:5178')
+    expect(resolveHostTargetOrigin('http://127.0.0.1:5178/editor?mode=1')).toBe(
+      'http://127.0.0.1:5178',
+    )
     expect(resolveHostTargetOrigin('http://127.0.0.1:5178', 'https://override.example.com')).toBe(
       'https://override.example.com',
     )
@@ -198,7 +200,10 @@ describe('@elecanvs/dsh-plugin postMessage bridge security', () => {
 
     // Wrong session
     expect(
-      checkBridgeSessionAndRevision(patchMsg.message, { ...baseState, activeSessionId: 'sess-other' }),
+      checkBridgeSessionAndRevision(patchMsg.message, {
+        ...baseState,
+        activeSessionId: 'sess-other',
+      }),
     ).toMatchObject({ ok: false, code: 'INVALID_SESSION' })
 
     // Revision mismatch
@@ -232,7 +237,10 @@ describe('@elecanvs/dsh-plugin postMessage bridge security', () => {
 
     bridge.hello('doc_10kv', 0)
     const loadReqId = bridge.loadDocument({ id: 'doc_10kv' })
-    const previewReqId = bridge.previewPatch([{ op: 'rename_wire_label', id: 'w1', label: 'A1' }], 1)
+    const previewReqId = bridge.previewPatch(
+      [{ op: 'rename_wire_label', id: 'w1', label: 'A1' }],
+      1,
+    )
     const applyReqId = bridge.applyPatch([{ op: 'rename_wire_label', id: 'w1', label: 'A2' }], 1)
     const traceReqId = bridge.highlightTrace('dev_pkm', 'dev_yt')
 

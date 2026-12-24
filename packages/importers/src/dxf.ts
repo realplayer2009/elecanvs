@@ -24,7 +24,10 @@ function pointAtPolylinePosition(points: Point[], pos?: WireLabelPosition): Poin
     if (pos.options?.absoluteDistance) {
       targetDist = pos.options.reverseDistance ? totalLength - pos.distance : pos.distance
     } else {
-      const ratio = pos.distance >= 0 && pos.distance <= 1 ? pos.distance : Math.min(1, Math.max(0, pos.distance))
+      const ratio =
+        pos.distance >= 0 && pos.distance <= 1
+          ? pos.distance
+          : Math.min(1, Math.max(0, pos.distance))
       targetDist = totalLength * ratio
     }
     targetDist = Math.min(totalLength, Math.max(0, targetDist))
@@ -62,7 +65,11 @@ function pointAtPolylinePosition(points: Point[], pos?: WireLabelPosition): Poin
   return { x: round2(anchor.x), y: round2(anchor.y) }
 }
 
-function portWorldPos(device: Device, port: DevicePort, flipY: (y: number) => number): { x: number; y: number } {
+function portWorldPos(
+  device: Device,
+  port: DevicePort,
+  flipY: (y: number) => number,
+): { x: number; y: number } {
   const px =
     port.side === 'left'
       ? device.x
@@ -81,27 +88,49 @@ function portWorldPos(device: Device, port: DevicePort, flipY: (y: number) => nu
 function dxfText(x: number, y: number, height: number, text: string, layer: string): string {
   const safe = text.replace(/\r?\n/g, ' ')
   return [
-    '0', 'TEXT',
-    '8', layer,
-    '10', x.toFixed(2),
-    '20', y.toFixed(2),
-    '30', '0.0',
-    '40', height.toFixed(2),
-    '1', safe,
+    '0',
+    'TEXT',
+    '8',
+    layer,
+    '10',
+    x.toFixed(2),
+    '20',
+    y.toFixed(2),
+    '30',
+    '0.0',
+    '40',
+    height.toFixed(2),
+    '1',
+    safe,
   ].join('\n')
 }
 
-function dxfLine(x1: number, y1: number, x2: number, y2: number, layer: string, color?: number): string {
+function dxfLine(
+  x1: number,
+  y1: number,
+  x2: number,
+  y2: number,
+  layer: string,
+  color?: number,
+): string {
   const base = [
-    '0', 'LINE',
-    '8', layer,
+    '0',
+    'LINE',
+    '8',
+    layer,
     ...(color !== undefined ? ['62', String(color)] : []),
-    '10', x1.toFixed(2),
-    '20', y1.toFixed(2),
-    '30', '0.0',
-    '11', x2.toFixed(2),
-    '21', y2.toFixed(2),
-    '31', '0.0',
+    '10',
+    x1.toFixed(2),
+    '20',
+    y1.toFixed(2),
+    '30',
+    '0.0',
+    '11',
+    x2.toFixed(2),
+    '21',
+    y2.toFixed(2),
+    '31',
+    '0.0',
   ]
   return base.join('\n')
 }
@@ -144,7 +173,22 @@ export function exportDxf(doc: ElecanvsDocument): string {
     for (const p of d.ports) {
       const pos = portWorldPos(d, p, flipY)
       entities.push(
-        ['0', 'CIRCLE', '8', 'PORTS', '62', '5', '10', pos.x.toFixed(2), '20', pos.y.toFixed(2), '30', '0.0', '40', '3.0'].join('\n'),
+        [
+          '0',
+          'CIRCLE',
+          '8',
+          'PORTS',
+          '62',
+          '5',
+          '10',
+          pos.x.toFixed(2),
+          '20',
+          pos.y.toFixed(2),
+          '30',
+          '0.0',
+          '40',
+          '3.0',
+        ].join('\n'),
       )
       entities.push(dxfText(pos.x + 4, pos.y + 2, 6, p.label, 'PORTS'))
     }
@@ -172,12 +216,7 @@ export function exportDxf(doc: ElecanvsDocument): string {
     const polyline: Point[] =
       w.vertices && w.vertices.length > 0
         ? [a, ...w.vertices.map((v) => ({ x: round2(v.x), y: round2(flipY(v.y)) })), b]
-        : [
-            a,
-            { x: round2((a.x + b.x) / 2), y: a.y },
-            { x: round2((a.x + b.x) / 2), y: b.y },
-            b,
-          ]
+        : [a, { x: round2((a.x + b.x) / 2), y: a.y }, { x: round2((a.x + b.x) / 2), y: b.y }, b]
 
     for (let i = 0; i < polyline.length - 1; i++) {
       const p1 = polyline[i]
@@ -206,28 +245,46 @@ export function exportDxf(doc: ElecanvsDocument): string {
     ['TAGS', 7],
     ['LABELS', 3],
   ]
-    .map(([name, color]) => ['0', 'LAYER', '2', name, '70', '0', '62', String(color), '6', 'CONTINUOUS'].join('\n'))
+    .map(([name, color]) =>
+      ['0', 'LAYER', '2', name, '70', '0', '62', String(color), '6', 'CONTINUOUS'].join('\n'),
+    )
     .join('\n')
 
   return [
-    '0', 'SECTION',
-    '2', 'HEADER',
-    '9', '$ACADVER',
-    '1', 'AC1009',
-    '0', 'ENDSEC',
-    '0', 'SECTION',
-    '2', 'TABLES',
-    '0', 'TABLE',
-    '2', 'LAYER',
-    '70', '5',
+    '0',
+    'SECTION',
+    '2',
+    'HEADER',
+    '9',
+    '$ACADVER',
+    '1',
+    'AC1009',
+    '0',
+    'ENDSEC',
+    '0',
+    'SECTION',
+    '2',
+    'TABLES',
+    '0',
+    'TABLE',
+    '2',
+    'LAYER',
+    '70',
+    '5',
     layers,
-    '0', 'ENDTAB',
-    '0', 'ENDSEC',
-    '0', 'SECTION',
-    '2', 'ENTITIES',
+    '0',
+    'ENDTAB',
+    '0',
+    'ENDSEC',
+    '0',
+    'SECTION',
+    '2',
+    'ENTITIES',
     entities.join('\n'),
-    '0', 'ENDSEC',
-    '0', 'EOF',
+    '0',
+    'ENDSEC',
+    '0',
+    'EOF',
     '',
   ].join('\n')
 }

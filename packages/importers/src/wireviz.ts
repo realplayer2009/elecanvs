@@ -1,5 +1,13 @@
 import { parse as parseYaml } from 'yaml'
-import type { Device, DevicePort, ElecanvsDocument, Harness, Net, SignalType, Wire } from '@elecanvs/ir'
+import type {
+  Device,
+  DevicePort,
+  ElecanvsDocument,
+  Harness,
+  Net,
+  SignalType,
+  Wire,
+} from '@elecanvs/ir'
 
 interface RawWireVizConnector {
   type?: string
@@ -43,7 +51,14 @@ function guessSignalType(label: string): SignalType {
   if (u.includes('ETH') || u.includes('ECAT')) return 'ethercat'
   if (u.includes('485')) return 'rs485'
   if (u.includes('GND') || u === '0V' || u.endsWith('-')) return 'power_gnd'
-  if (u.includes('24V') || u.includes('12V') || u.includes('5V') || u.includes('VCC') || u.endsWith('+')) return 'power_24v'
+  if (
+    u.includes('24V') ||
+    u.includes('12V') ||
+    u.includes('5V') ||
+    u.includes('VCC') ||
+    u.endsWith('+')
+  )
+    return 'power_24v'
   if (u.includes('ESTOP') || u.includes('SAFE')) return 'safety'
   if (u.includes('SHD') || u.includes('SHIELD')) return 'shield'
   if (u.includes('PE')) return 'ground'
@@ -163,7 +178,9 @@ export function importWireVizYaml(yamlText: string, id = `wv_${Date.now()}`): El
         const wireId = `w_${wireSeq++}`
         const coreIdx = Number(cablePins[i] ?? i + 1)
         const signalType = guessSignalType(`${sp.label} ${dp.label}`)
-        const color = Array.isArray(cableMeta?.colors) ? cableMeta.colors[(coreIdx - 1) % cableMeta.colors.length] : undefined
+        const color = Array.isArray(cableMeta?.colors)
+          ? cableMeta.colors[(coreIdx - 1) % cableMeta.colors.length]
+          : undefined
         const gauge = cableMeta?.gauge !== undefined ? String(cableMeta.gauge) : undefined
         const netName = sp.label || `${cableTag}_${coreIdx}`
         const netId = `net_${netName.replace(/[^a-zA-Z0-9_\u4e00-\u9fa5]/g, '_')}`
@@ -197,7 +214,9 @@ export function importWireVizYaml(yamlText: string, id = `wv_${Date.now()}`): El
       author: 'elecanvs WireViz importer',
       revision: parsed.metadata?.revision !== undefined ? String(parsed.metadata.revision) : '0.1',
       updatedAt: new Date().toISOString(),
-      description: parsed.metadata?.notes ? String(parsed.metadata.notes) : '从 WireViz YAML 导入生成。',
+      description: parsed.metadata?.notes
+        ? String(parsed.metadata.notes)
+        : '从 WireViz YAML 导入生成。',
     },
     devices,
     nets: Array.from(netsMap.values()),
@@ -209,10 +228,14 @@ export function importWireVizYaml(yamlText: string, id = `wv_${Date.now()}`): El
 function findPort(device: Device, pinRef: string | number): DevicePort | undefined {
   const s = String(pinRef)
   if (s.toLowerCase() === 's') {
-    const shd = device.ports.find((p) => p.label.toUpperCase().includes('SHD') || p.electricalType === 'shield')
+    const shd = device.ports.find(
+      (p) => p.label.toUpperCase().includes('SHD') || p.electricalType === 'shield',
+    )
     if (shd) return shd
   }
-  const byPin = device.ports.find((p) => p.pinNumber === s || p.id === s || p.id === `P${s}` || p.label === s)
+  const byPin = device.ports.find(
+    (p) => p.pinNumber === s || p.id === s || p.id === `P${s}` || p.label === s,
+  )
   if (byPin) return byPin
   const idx = Number(s)
   if (Number.isInteger(idx) && idx >= 1 && idx <= device.ports.length) {

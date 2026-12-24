@@ -55,7 +55,10 @@ interface InspectorProps {
   onUpdateBaseDoc: (updater: (current: ElecanvsDocument) => ElecanvsDocument) => void
   onDeleteSelected: () => void
   onTraceFromDevice: (device: Device) => void
-  onJumpToSheet: (targetSheetId: string, opts?: { focusCellId?: string; status?: string }) => boolean
+  onJumpToSheet: (
+    targetSheetId: string,
+    opts?: { focusCellId?: string; status?: string },
+  ) => boolean
   onChangeTraceFrom: (value: string) => void
   onChangeTraceTo: (value: string) => void
   onRunTrace: () => void
@@ -81,16 +84,42 @@ export function Inspector(props: InspectorProps) {
   return (
     <aside className="inspector">
       <div className="tab-bar">
-        <button className={`tab-btn ${activeTab === 'props' ? 'active' : ''}`} onClick={() => onChangeTab('props')}>属性</button>
-        <button className={`tab-btn ${activeTab === 'trace' ? 'active' : ''}`} onClick={() => onChangeTab('trace')}>追踪</button>
-        <button className={`tab-btn ${activeTab === 'erc' ? 'active' : ''}`} onClick={() => onChangeTab('erc')}>
+        <button
+          className={`tab-btn ${activeTab === 'props' ? 'active' : ''}`}
+          onClick={() => onChangeTab('props')}
+        >
+          属性
+        </button>
+        <button
+          className={`tab-btn ${activeTab === 'trace' ? 'active' : ''}`}
+          onClick={() => onChangeTab('trace')}
+        >
+          追踪
+        </button>
+        <button
+          className={`tab-btn ${activeTab === 'erc' ? 'active' : ''}`}
+          onClick={() => onChangeTab('erc')}
+        >
           ERC {ercIssues.length > 0 ? `(${ercIssues.length})` : ''}
         </button>
-        <button className={`tab-btn ${activeTab === 'terminal' ? 'active' : ''}`} onClick={() => onChangeTab('terminal')}>
+        <button
+          className={`tab-btn ${activeTab === 'terminal' ? 'active' : ''}`}
+          onClick={() => onChangeTab('terminal')}
+        >
           端子排 {terminalStrips.length > 0 ? `(${terminalStrips.length})` : ''}
         </button>
-        <button className={`tab-btn ${activeTab === 'ai' ? 'active' : ''}`} onClick={() => onChangeTab('ai')}>AI 补丁</button>
-        <button className={`tab-btn ${activeTab === 'io' ? 'active' : ''}`} onClick={() => onChangeTab('io')}>导入导出</button>
+        <button
+          className={`tab-btn ${activeTab === 'ai' ? 'active' : ''}`}
+          onClick={() => onChangeTab('ai')}
+        >
+          AI 补丁
+        </button>
+        <button
+          className={`tab-btn ${activeTab === 'io' ? 'active' : ''}`}
+          onClick={() => onChangeTab('io')}
+        >
+          导入导出
+        </button>
       </div>
 
       <div className="inspector-body">

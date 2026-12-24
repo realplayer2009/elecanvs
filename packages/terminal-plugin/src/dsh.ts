@@ -80,7 +80,9 @@ async function writeDocIfRequested(
   if (args.write !== true) return null
   return writeDocumentAtomic(absPath, doc, {
     ...(args.expectedHash !== undefined ? { expectedHash: String(args.expectedHash) } : {}),
-    ...(args.expectedRevision !== undefined ? { expectedRevision: String(args.expectedRevision) } : {}),
+    ...(args.expectedRevision !== undefined
+      ? { expectedRevision: String(args.expectedRevision) }
+      : {}),
   })
 }
 
@@ -91,7 +93,9 @@ function buildWriteConflictPayload(writeRes: Extract<WriteDocumentResult, { ok: 
     code: writeRes.code,
     message: writeRes.message,
     ...(writeRes.currentHash !== undefined ? { currentHash: writeRes.currentHash } : {}),
-    ...(writeRes.currentRevision !== undefined ? { currentRevision: writeRes.currentRevision } : {}),
+    ...(writeRes.currentRevision !== undefined
+      ? { currentRevision: writeRes.currentRevision }
+      : {}),
     written: false,
   }
 }
@@ -135,7 +139,8 @@ export function createTerminalTools(config: TerminalPluginConfig): DshToolDescri
     },
     {
       name: 'terminal_check',
-      description: '对端子排执行专项工程校核（单侧悬空、同孔压接>2根、CT 回路未用试验端子、混接不同网络、无效短接片）。',
+      description:
+        '对端子排执行专项工程校核（单侧悬空、同孔压接>2根、CT 回路未用试验端子、混接不同网络、无效短接片）。',
       parameters: {
         path: { type: 'string', required: true, description: '相对工作区的 .elecanvs.json 路径' },
         strip: { type: 'string', description: '可选：仅检查指定端子排' },
@@ -159,12 +164,18 @@ export function createTerminalTools(config: TerminalPluginConfig): DshToolDescri
         path: { type: 'string', required: true, description: '相对工作区的 .elecanvs.json 路径' },
         tag: { type: 'string', required: true, description: '端子排位号，如 XT1 / 2D' },
         unitCount: { type: 'integer', required: true, description: '端子位数（1-64）' },
-        kind: { type: 'string', description: '端子类型：feed_through/test/ground/fuse/disconnect/double_level' },
+        kind: {
+          type: 'string',
+          description: '端子类型：feed_through/test/ground/fuse/disconnect/double_level',
+        },
         spec: { type: 'string', description: '型号规格，如 UK-6N-TEST' },
         location: { type: 'string', description: '安装位置，如 =K01+TERM' },
         write: { type: 'boolean', description: '是否写回原文件' },
         expectedHash: { type: 'string', description: '可选：乐观并发校验的目标文件 SHA-256 哈希' },
-        expectedRevision: { type: 'string', description: '可选：乐观并发校验的文档 metadata.revision' },
+        expectedRevision: {
+          type: 'string',
+          description: '可选：乐观并发校验的文档 metadata.revision',
+        },
       },
       output: { schema: OPEN_OBJECT_SCHEMA, render: renderJson },
       async execute(args) {
@@ -189,7 +200,8 @@ export function createTerminalTools(config: TerminalPluginConfig): DshToolDescri
     },
     {
       name: 'terminal_configure',
-      description: '参数化配置端子排（位数、多进多出、横竖排方向、起始号/前缀/步长、类型）；若拟删端子孔仍有连线则阻断并返回 blockedPorts。',
+      description:
+        '参数化配置端子排（位数、多进多出、横竖排方向、起始号/前缀/步长、类型）；若拟删端子孔仍有连线则阻断并返回 blockedPorts。',
       parameters: {
         path: { type: 'string', required: true, description: '相对工作区的 .elecanvs.json 路径' },
         strip: { type: 'string', required: true, description: '端子排位号 tag 或设备 id' },
@@ -203,7 +215,10 @@ export function createTerminalTools(config: TerminalPluginConfig): DshToolDescri
         kind: { type: 'string', description: '端子类型：feed_through / test / ground' },
         write: { type: 'boolean', description: '是否写回原文件' },
         expectedHash: { type: 'string', description: '可选：乐观并发校验的目标文件 SHA-256 哈希' },
-        expectedRevision: { type: 'string', description: '可选：乐观并发校验的文档 metadata.revision' },
+        expectedRevision: {
+          type: 'string',
+          description: '可选：乐观并发校验的文档 metadata.revision',
+        },
       },
       output: { schema: OPEN_OBJECT_SCHEMA, render: renderJson },
       async execute(args) {
@@ -212,9 +227,14 @@ export function createTerminalTools(config: TerminalPluginConfig): DshToolDescri
         if (args.unitCount !== undefined) patch.unitCount = Number(args.unitCount)
         if (args.inCount !== undefined) patch.inCount = Number(args.inCount) as 1 | 2 | 3 | 4
         if (args.outCount !== undefined) patch.outCount = Number(args.outCount) as 1 | 2 | 3 | 4
-        if (args.orientation !== undefined) patch.orientation = String(args.orientation) as TerminalOrientation
+        if (args.orientation !== undefined)
+          patch.orientation = String(args.orientation) as TerminalOrientation
         if (args.kind !== undefined) patch.kind = String(args.kind) as SimpleTerminalKind
-        if (args.numberStart !== undefined || args.numberPrefix !== undefined || args.numberStep !== undefined) {
+        if (
+          args.numberStart !== undefined ||
+          args.numberPrefix !== undefined ||
+          args.numberStep !== undefined
+        ) {
           patch.numbering = {
             ...(args.numberStart !== undefined ? { start: Number(args.numberStart) } : {}),
             ...(args.numberPrefix !== undefined ? { prefix: String(args.numberPrefix) } : {}),
@@ -258,7 +278,10 @@ export function createTerminalTools(config: TerminalPluginConfig): DshToolDescri
         kind: { type: 'string', description: '端子类型' },
         write: { type: 'boolean', description: '是否写回原文件' },
         expectedHash: { type: 'string', description: '可选：乐观并发校验的目标文件 SHA-256 哈希' },
-        expectedRevision: { type: 'string', description: '可选：乐观并发校验的文档 metadata.revision' },
+        expectedRevision: {
+          type: 'string',
+          description: '可选：乐观并发校验的文档 metadata.revision',
+        },
       },
       output: { schema: OPEN_OBJECT_SCHEMA, render: renderJson },
       async execute(args) {
@@ -290,20 +313,28 @@ export function createTerminalTools(config: TerminalPluginConfig): DshToolDescri
         label: { type: 'string', description: '短接说明' },
         write: { type: 'boolean', description: '是否写回原文件' },
         expectedHash: { type: 'string', description: '可选：乐观并发校验的目标文件 SHA-256 哈希' },
-        expectedRevision: { type: 'string', description: '可选：乐观并发校验的文档 metadata.revision' },
+        expectedRevision: {
+          type: 'string',
+          description: '可选：乐观并发校验的文档 metadata.revision',
+        },
       },
       output: { schema: OPEN_OBJECT_SCHEMA, render: renderJson },
       async execute(args) {
         const { absPath, doc } = await loadDoc(rootDir, String(args.path))
         const next =
           String(args.action) === 'remove'
-            ? removeTerminalBridge(doc, String(args.strip), String(args.fromPortId), String(args.toPortId))
+            ? removeTerminalBridge(
+                doc,
+                String(args.strip),
+                String(args.fromPortId),
+                String(args.toPortId),
+              )
             : addTerminalBridge(
                 doc,
                 String(args.strip),
                 String(args.fromPortId),
                 String(args.toPortId),
-                (args.kind === 'shorting_bar' ? 'shorting_bar' : 'jumper'),
+                args.kind === 'shorting_bar' ? 'shorting_bar' : 'jumper',
                 args.label ? String(args.label) : undefined,
               )
         const writeRes = await writeDocIfRequested(absPath, next, args)
@@ -322,7 +353,10 @@ export function createTerminalTools(config: TerminalPluginConfig): DshToolDescri
         strip: { type: 'string', required: true, description: '端子排位号 tag 或设备 id' },
         write: { type: 'boolean', description: '是否写回原文件' },
         expectedHash: { type: 'string', description: '可选：乐观并发校验的目标文件 SHA-256 哈希' },
-        expectedRevision: { type: 'string', description: '可选：乐观并发校验的文档 metadata.revision' },
+        expectedRevision: {
+          type: 'string',
+          description: '可选：乐观并发校验的文档 metadata.revision',
+        },
       },
       output: { schema: OPEN_OBJECT_SCHEMA, render: renderJson },
       async execute(args) {
@@ -332,7 +366,10 @@ export function createTerminalTools(config: TerminalPluginConfig): DshToolDescri
         if (writeRes && !writeRes.ok) {
           return json(buildWriteConflictPayload(writeRes))
         }
-        return json({ strip: inspectTerminalStrip(next, String(args.strip)), written: args.write === true })
+        return json({
+          strip: inspectTerminalStrip(next, String(args.strip)),
+          written: args.write === true,
+        })
       },
     },
     {
@@ -385,7 +422,10 @@ export function createTerminalTools(config: TerminalPluginConfig): DshToolDescri
   }))
 }
 
-export function apply(ctx: { tools: { register(tool: DshToolDescriptor): unknown } }, config: TerminalPluginConfig): void {
+export function apply(
+  ctx: { tools: { register(tool: DshToolDescriptor): unknown } },
+  config: TerminalPluginConfig,
+): void {
   for (const tool of createTerminalTools(config)) {
     ctx.tools.register(tool)
   }

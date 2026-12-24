@@ -61,9 +61,17 @@ function formatSize(bytes: number): string {
  * Serialize the X6 graph to a compact standalone SVG without inlining computed CSS.
  * Returns null when the canvas has no visible content.
  */
-export async function generateGraphSvg(graph: Graph, padding = 40): Promise<GeneratedGraphSvg | null> {
+export async function generateGraphSvg(
+  graph: Graph,
+  padding = 40,
+): Promise<GeneratedGraphSvg | null> {
   const raw = graph.graphToLocal(graph.getContentBBox())
-  if (!Number.isFinite(raw.width) || !Number.isFinite(raw.height) || raw.width <= 0 || raw.height <= 0) {
+  if (
+    !Number.isFinite(raw.width) ||
+    !Number.isFinite(raw.height) ||
+    raw.width <= 0 ||
+    raw.height <= 0
+  ) {
     return null
   }
 
@@ -129,7 +137,10 @@ export async function generateGraphSvg(graph: Graph, padding = 40): Promise<Gene
   })
 }
 
-export async function exportGraphSvg(graph: Graph, fileBaseName: string): Promise<ImageExportResult> {
+export async function exportGraphSvg(
+  graph: Graph,
+  fileBaseName: string,
+): Promise<ImageExportResult> {
   try {
     const generated = await generateGraphSvg(graph)
     if (!generated) {

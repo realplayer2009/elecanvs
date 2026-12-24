@@ -29,7 +29,9 @@ function findMigrationPlan(fromVersion: string, toVersion: string): MigrationSte
   }
 
   // BFS over registered migration edges so multi-hop migrations work cleanly without cycles.
-  const queue: Array<{ version: string; path: MigrationStep[] }> = [{ version: fromVersion, path: [] }]
+  const queue: Array<{ version: string; path: MigrationStep[] }> = [
+    { version: fromVersion, path: [] },
+  ]
   const visited = new Set<string>([fromVersion])
 
   while (queue.length > 0) {
@@ -50,7 +52,10 @@ function findMigrationPlan(fromVersion: string, toVersion: string): MigrationSte
   return null
 }
 
-export function canMigrate(fromVersion: string, toVersion: string = ELECANVS_SCHEMA_VERSION): boolean {
+export function canMigrate(
+  fromVersion: string,
+  toVersion: string = ELECANVS_SCHEMA_VERSION,
+): boolean {
   if (typeof fromVersion !== 'string' || !fromVersion.trim()) {
     return false
   }

@@ -170,7 +170,10 @@ export async function writeDocumentAtomic(
 /**
  * Atomically write UTF-8 text content (e.g. SVG / HTML / CSV / Markdown exports).
  */
-export async function writeTextAtomic(filePath: string, content: string): Promise<{ ok: true; hash: string }> {
+export async function writeTextAtomic(
+  filePath: string,
+  content: string,
+): Promise<{ ok: true; hash: string }> {
   try {
     const hash = await atomicWriteFile(filePath, content)
     return { ok: true, hash }

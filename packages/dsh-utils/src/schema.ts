@@ -23,7 +23,9 @@ export interface StandardSchemaV1<T> {
  * Compile the author-friendly per-property DSL into the raw JSON Schema dsh sends to models.
  * Extracts `required` into the top-level array and validates/preserves array `items`.
  */
-export function compileParameterSchema(spec: Record<string, Record<string, unknown>>): Record<string, unknown> {
+export function compileParameterSchema(
+  spec: Record<string, Record<string, unknown>>,
+): Record<string, unknown> {
   const properties: Record<string, unknown> = {}
   const required: string[] = []
 

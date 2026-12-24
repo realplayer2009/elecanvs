@@ -42,7 +42,9 @@ export function applyPatch(doc: ElecanvsDocument, ops: PatchOperation[]): PatchR
           errors.push(`ops[${i}] remove_device: 未找到设备 (${op.id})`)
         } else {
           next.devices.splice(idx, 1)
-          next.wires = next.wires.filter((w) => w.source.deviceId !== op.id && w.target.deviceId !== op.id)
+          next.wires = next.wires.filter(
+            (w) => w.source.deviceId !== op.id && w.target.deviceId !== op.id,
+          )
           applied++
         }
         break
@@ -87,7 +89,11 @@ export function applyPatch(doc: ElecanvsDocument, ops: PatchOperation[]): PatchR
         const idx = next.references?.findIndex((r) => r.id === op.id) ?? -1
         if (idx === -1) errors.push(`ops[${i}] update_reference: 未找到跨图引用 (${op.id})`)
         else {
-          next.references![idx] = { ...next.references![idx], ...structuredClone(op.changes), id: op.id }
+          next.references![idx] = {
+            ...next.references![idx],
+            ...structuredClone(op.changes),
+            id: op.id,
+          }
           applied++
         }
         break
@@ -114,7 +120,11 @@ export function applyPatch(doc: ElecanvsDocument, ops: PatchOperation[]): PatchR
         const idx = next.powerBuses?.findIndex((b) => b.id === op.id) ?? -1
         if (idx === -1) errors.push(`ops[${i}] update_power_bus: 未找到电源母线 (${op.id})`)
         else {
-          next.powerBuses![idx] = { ...next.powerBuses![idx], ...structuredClone(op.changes), id: op.id }
+          next.powerBuses![idx] = {
+            ...next.powerBuses![idx],
+            ...structuredClone(op.changes),
+            id: op.id,
+          }
           applied++
         }
         break
@@ -124,7 +134,9 @@ export function applyPatch(doc: ElecanvsDocument, ops: PatchOperation[]): PatchR
         if (idx === -1) errors.push(`ops[${i}] remove_power_bus: 未找到电源母线 (${op.id})`)
         else {
           next.powerBuses!.splice(idx, 1)
-          next.wires = next.wires.filter((w) => w.source.deviceId !== op.id && w.target.deviceId !== op.id)
+          next.wires = next.wires.filter(
+            (w) => w.source.deviceId !== op.id && w.target.deviceId !== op.id,
+          )
           applied++
         }
         break
@@ -223,7 +235,11 @@ export function applyPatch(doc: ElecanvsDocument, ops: PatchOperation[]): PatchR
         if (idx === -1) {
           errors.push(`ops[${i}] update_harness: 未找到线束 (${op.id})`)
         } else {
-          next.harnesses[idx] = { ...next.harnesses[idx], ...structuredClone(op.changes), id: op.id }
+          next.harnesses[idx] = {
+            ...next.harnesses[idx],
+            ...structuredClone(op.changes),
+            id: op.id,
+          }
           applied++
         }
         break
@@ -328,10 +344,14 @@ export function diffDocuments(before: ElecanvsDocument, after: ElecanvsDocument)
     `图元: +${groupDiff.added.length + referenceDiff.added.length + powerBusDiff.added.length} / ~${groupDiff.modified.length + referenceDiff.modified.length + powerBusDiff.modified.length} / -${groupDiff.removed.length + referenceDiff.removed.length + powerBusDiff.removed.length}`,
   ]
   if (sheetDiff.added.length + sheetDiff.modified.length + sheetDiff.removed.length > 0) {
-    summaryParts.push(`图纸: +${sheetDiff.added.length} / ~${sheetDiff.modified.length} / -${sheetDiff.removed.length}`)
+    summaryParts.push(
+      `图纸: +${sheetDiff.added.length} / ~${sheetDiff.modified.length} / -${sheetDiff.removed.length}`,
+    )
   }
   if (harnessDiff.added.length + harnessDiff.modified.length + harnessDiff.removed.length > 0) {
-    summaryParts.push(`线束: +${harnessDiff.added.length} / ~${harnessDiff.modified.length} / -${harnessDiff.removed.length}`)
+    summaryParts.push(
+      `线束: +${harnessDiff.added.length} / ~${harnessDiff.modified.length} / -${harnessDiff.removed.length}`,
+    )
   }
   const summary = summaryParts.join('；')
 
@@ -361,7 +381,10 @@ export function diffDocuments(before: ElecanvsDocument, after: ElecanvsDocument)
   }
 }
 
-function diffEntityIds<T extends { id: string }>(before: T[], after: T[]): { added: string[]; modified: string[]; removed: string[] } {
+function diffEntityIds<T extends { id: string }>(
+  before: T[],
+  after: T[],
+): { added: string[]; modified: string[]; removed: string[] } {
   const b = new Map(before.map((item) => [item.id, JSON.stringify(item)]))
   const a = new Map(after.map((item) => [item.id, JSON.stringify(item)]))
   return {

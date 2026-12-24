@@ -45,7 +45,8 @@ export function SheetTabs({
       setSheetTabsOverflow(el.scrollWidth > el.clientWidth + 1)
     }
     checkOverflow()
-    const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(checkOverflow) : null
+    const observer =
+      typeof ResizeObserver !== 'undefined' ? new ResizeObserver(checkOverflow) : null
     observer?.observe(el)
     window.addEventListener('resize', checkOverflow)
     return () => {
@@ -167,12 +168,7 @@ export function SheetTabs({
           ›
         </button>
       )}
-      <button
-        type="button"
-        className="sheet-add-btn"
-        onClick={onAddSheet}
-        title="新建图纸页"
-      >
+      <button type="button" className="sheet-add-btn" onClick={onAddSheet} title="新建图纸页">
         <Plus size={12} /> 新建图纸页
       </button>
     </div>

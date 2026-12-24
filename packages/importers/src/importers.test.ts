@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { SAMPLE_10KV_SECONDARY, SAMPLE_ROBOTICS_HARNESS, exportWireVizYaml, runErc, validateDocument } from '@elecanvs/ir'
+import {
+  SAMPLE_10KV_SECONDARY,
+  SAMPLE_ROBOTICS_HARNESS,
+  exportWireVizYaml,
+  runErc,
+  validateDocument,
+} from '@elecanvs/ir'
 import { exportDxf, importQetXml, importWireVizYaml } from './index.js'
 
 describe('@elecanvs/importers', () => {

@@ -9,11 +9,17 @@ describe('elecanvs E2E AI agent workflow', () => {
   it('fixes 10kV CT ungrounded ERC warning via apply_patch and exports terminal strip + DXF', async () => {
     const dir = await mkdtemp(join(tmpdir(), 'elecanvs-e2e-'))
     try {
-      await writeFile(join(dir, '10kv.elecanvs.json'), JSON.stringify(SAMPLE_10KV_SECONDARY, null, 2), 'utf8')
+      await writeFile(
+        join(dir, '10kv.elecanvs.json'),
+        JSON.stringify(SAMPLE_10KV_SECONDARY, null, 2),
+        'utf8',
+      )
       const tools = new Map(createElecanvsTools({ rootDir: dir }).map((t) => [t.name, t]))
 
       // 1. Agent inspects ERC and discovers CT S2 ungrounded warning
-      const ercBefore = (await tools.get('elecanvs_erc')!.execute({ path: '10kv.elecanvs.json' })) as {
+      const ercBefore = (await tools
+        .get('elecanvs_erc')!
+        .execute({ path: '10kv.elecanvs.json' })) as {
         issues: Array<{ code: string }>
       }
       expect(ercBefore.issues.some((i) => i.code === 'WARN_CT_UNGROUNDED')).toBe(true)
@@ -58,20 +64,26 @@ describe('elecanvs E2E AI agent workflow', () => {
       expect(patchRes.applied).toBe(2)
 
       // 3. Re-run ERC — WARN_CT_UNGROUNDED must be resolved
-      const ercAfter = (await tools.get('elecanvs_erc')!.execute({ path: '10kv.elecanvs.json' })) as {
+      const ercAfter = (await tools
+        .get('elecanvs_erc')!
+        .execute({ path: '10kv.elecanvs.json' })) as {
         issues: Array<{ code: string }>
       }
       expect(ercAfter.issues.some((i) => i.code === 'WARN_CT_UNGROUNDED')).toBe(false)
 
       // 4. Generate terminal strip schedule containing the new PE1 ground jumper
-      const stripRes = (await tools.get('elecanvs_terminal_strip')!.execute({ path: '10kv.elecanvs.json' })) as {
+      const stripRes = (await tools
+        .get('elecanvs_terminal_strip')!
+        .execute({ path: '10kv.elecanvs.json' })) as {
         csv: string
       }
       expect(stripRes.csv).toContain('N411-PE')
       expect(stripRes.csv).toContain('PE1')
 
       // 5. Export DXF contains PE1
-      const dxfRes = (await tools.get('elecanvs_export_dxf')!.execute({ path: '10kv.elecanvs.json' })) as {
+      const dxfRes = (await tools
+        .get('elecanvs_export_dxf')!
+        .execute({ path: '10kv.elecanvs.json' })) as {
         dxf: string
       }
       expect(dxfRes.dxf).toContain('PE1')
@@ -87,10 +99,16 @@ describe('elecanvs E2E AI agent workflow', () => {
   it('fixes robotics CAN termination warning via apply_patch', async () => {
     const dir = await mkdtemp(join(tmpdir(), 'elecanvs-e2e-rb-'))
     try {
-      await writeFile(join(dir, 'robot.elecanvs.json'), JSON.stringify(SAMPLE_ROBOTICS_HARNESS, null, 2), 'utf8')
+      await writeFile(
+        join(dir, 'robot.elecanvs.json'),
+        JSON.stringify(SAMPLE_ROBOTICS_HARNESS, null, 2),
+        'utf8',
+      )
       const tools = new Map(createElecanvsTools({ rootDir: dir }).map((t) => [t.name, t]))
 
-      const before = (await tools.get('elecanvs_erc')!.execute({ path: 'robot.elecanvs.json' })) as {
+      const before = (await tools
+        .get('elecanvs_erc')!
+        .execute({ path: 'robot.elecanvs.json' })) as {
         issues: Array<{ code: string }>
       }
       expect(before.issues.some((i) => i.code === 'WARN_CAN_NO_TERMINATION')).toBe(true)

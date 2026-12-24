@@ -1,5 +1,10 @@
 import type { DocumentSummary, ElecanvsDocument, TraceHop, TraceResult, Wire } from './types.js'
-import { findDiagramEntity, listDiagramEntities, resolveWireEndpoint, type DiagramEntity } from './entities.js'
+import {
+  findDiagramEntity,
+  listDiagramEntities,
+  resolveWireEndpoint,
+  type DiagramEntity,
+} from './entities.js'
 
 export function buildPortConnectionMap(doc: ElecanvsDocument): Map<string, Wire[]> {
   const map = new Map<string, Wire[]>()
@@ -36,10 +41,14 @@ export function summarizeDocument(doc: ElecanvsDocument): DocumentSummary {
       signalType: bus.signalType,
       voltage: bus.voltage,
       portCount: bus.ports?.length ?? 0,
-      connectedPortCount: (bus.ports ?? []).filter((port) => (connMap.get(`${bus.id}:${port.id}`)?.length ?? 0) > 0).length,
+      connectedPortCount: (bus.ports ?? []).filter(
+        (port) => (connMap.get(`${bus.id}:${port.id}`)?.length ?? 0) > 0,
+      ).length,
     })),
     devices: doc.devices.map((d) => {
-      const connectedPortCount = d.ports.filter((p) => (connMap.get(`${d.id}:${p.id}`)?.length ?? 0) > 0).length
+      const connectedPortCount = d.ports.filter(
+        (p) => (connMap.get(`${d.id}:${p.id}`)?.length ?? 0) > 0,
+      ).length
       return {
         id: d.id,
         tag: d.tag,
@@ -78,10 +87,14 @@ export function explainDevice(doc: ElecanvsDocument, idOrTag: string): string {
   const lines: string[] = []
   if (entity.kind === 'powerBus' && 'conductors' in entity.source) {
     lines.push(`母线 ${entity.tag}（${entity.name}）`)
-    lines.push(`导体: ${entity.source.conductors.join(', ')}${entity.source.voltage ? ` | 电压: ${entity.source.voltage}` : ''}`)
+    lines.push(
+      `导体: ${entity.source.conductors.join(', ')}${entity.source.voltage ? ` | 电压: ${entity.source.voltage}` : ''}`,
+    )
   } else if ('symbolId' in entity.source) {
     lines.push(`设备 ${entity.tag}（${entity.name}）`)
-    lines.push(`符号: ${entity.source.symbolId}${entity.source.spec ? ` | 规格: ${entity.source.spec}` : ''}${entity.source.location ? ` | 位置: ${entity.source.location}` : ''}`)
+    lines.push(
+      `符号: ${entity.source.symbolId}${entity.source.spec ? ` | 规格: ${entity.source.spec}` : ''}${entity.source.location ? ` | 位置: ${entity.source.location}` : ''}`,
+    )
   } else {
     lines.push(`设备 ${entity.tag}（${entity.name}）`)
   }
@@ -95,9 +108,12 @@ export function explainDevice(doc: ElecanvsDocument, idOrTag: string): string {
     }
     const targets = wires.map((wire) => {
       const other =
-        wire.source.deviceId === entity.id && wire.source.portId === port.id ? wire.target : wire.source
+        wire.source.deviceId === entity.id && wire.source.portId === port.id
+          ? wire.target
+          : wire.source
       const resolvedOther = resolveWireEndpoint(doc, other)
-      const otherTag = resolvedOther?.tag ?? findDiagramEntity(doc, other.deviceId)?.tag ?? other.deviceId
+      const otherTag =
+        resolvedOther?.tag ?? findDiagramEntity(doc, other.deviceId)?.tag ?? other.deviceId
       return `线[${wire.label || wire.id}] → ${otherTag}.${other.portId}${wire.gauge ? ` (${wire.gauge})` : ''}`
     })
     lines.push(`  - ${port.id} (${port.label}, ${port.electricalType}): ${targets.join(' ; ')}`)
@@ -238,7 +254,11 @@ export function traceConnectedComponent(
   }
 }
 
-export function tracePath(doc: ElecanvsDocument, fromIdOrTag: string, toIdOrTag: string): TraceResult | null {
+export function tracePath(
+  doc: ElecanvsDocument,
+  fromIdOrTag: string,
+  toIdOrTag: string,
+): TraceResult | null {
   const entityMap = new Map(listDiagramEntities(doc).map((entity) => [entity.id, entity]))
   const start = findDiagramEntity(doc, fromIdOrTag)
   const end = findDiagramEntity(doc, toIdOrTag)

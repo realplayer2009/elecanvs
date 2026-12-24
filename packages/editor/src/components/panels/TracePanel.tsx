@@ -61,7 +61,8 @@ export function TracePanel({
           <br />
           {traceResult.hops.map((h, i) => (
             <div key={i}>
-              {i === 0 ? '起点' : `→ [${h.wireLabel ?? h.wireId}]`} <strong>{h.deviceTag}</strong>.{h.portId}
+              {i === 0 ? '起点' : `→ [${h.wireLabel ?? h.wireId}]`} <strong>{h.deviceTag}</strong>.
+              {h.portId}
             </div>
           ))}
         </div>

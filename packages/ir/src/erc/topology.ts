@@ -33,7 +33,8 @@ export function checkCanBusTopology(ctx: ErcContext): ErcIssue[] {
         code: 'WARN_CAN_NO_TERMINATION',
         severity: 'warning',
         message: `检测到 CAN 总线网络「${net.name}」（${net.wireIds.length} 根导线），但未连接 120Ω 终端电阻`,
-        suggestion: '高速 CAN 总线两端各需一个 120Ω 终端电阻（如 J_TERM1 / J_TERM2），否则易引起信号反射丢帧。',
+        suggestion:
+          '高速 CAN 总线两端各需一个 120Ω 终端电阻（如 J_TERM1 / J_TERM2），否则易引起信号反射丢帧。',
         deviceIds: [],
         wireIds: [...net.wireIds],
       })

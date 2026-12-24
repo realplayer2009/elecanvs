@@ -100,8 +100,23 @@ export const TERMINAL_WIRING_SYMBOLS: SymbolDefinition[] = [
       <line x1="40" y1="58" x2="40" y2="68" stroke="#111827" stroke-width="2"/>
     `,
     ports: [
-      { id: '1', label: '+', side: 'top', offset: 0.5, electricalType: 'power_pos', voltage: 'DC24V' },
-      { id: '2', label: '-', side: 'bottom', offset: 0.5, electricalType: 'power_neg', voltage: 'DC24V', optional: true },
+      {
+        id: '1',
+        label: '+',
+        side: 'top',
+        offset: 0.5,
+        electricalType: 'power_pos',
+        voltage: 'DC24V',
+      },
+      {
+        id: '2',
+        label: '-',
+        side: 'bottom',
+        offset: 0.5,
+        electricalType: 'power_neg',
+        voltage: 'DC24V',
+        optional: true,
+      },
     ],
   },
   {
@@ -148,8 +163,22 @@ export const TERMINAL_WIRING_SYMBOLS: SymbolDefinition[] = [
       <line x1="48" y1="76" x2="48" y2="94" stroke="#111827" stroke-width="2"/>
     `,
     ports: [
-      { id: 'L', label: 'L', side: 'left', offset: 0.35, electricalType: 'ac_phase', voltage: 'AC220V' },
-      { id: 'N', label: 'N', side: 'left', offset: 0.65, electricalType: 'ac_neutral', voltage: 'AC220V' },
+      {
+        id: 'L',
+        label: 'L',
+        side: 'left',
+        offset: 0.35,
+        electricalType: 'ac_phase',
+        voltage: 'AC220V',
+      },
+      {
+        id: 'N',
+        label: 'N',
+        side: 'left',
+        offset: 0.65,
+        electricalType: 'ac_neutral',
+        voltage: 'AC220V',
+      },
       { id: 'PE', label: 'PE', side: 'bottom', offset: 0.5, electricalType: 'ground' },
     ],
   },
@@ -173,8 +202,22 @@ export const TERMINAL_WIRING_SYMBOLS: SymbolDefinition[] = [
       <line x1="56" y1="18" x2="68" y2="30" stroke="#6b7280" stroke-width="1.5"/>
     `,
     ports: [
-      { id: '1', label: '1', side: 'top', offset: 0.5, electricalType: 'ac_phase', voltage: 'AC220V' },
-      { id: '2', label: '2', side: 'bottom', offset: 0.5, electricalType: 'ac_phase', voltage: 'AC220V' },
+      {
+        id: '1',
+        label: '1',
+        side: 'top',
+        offset: 0.5,
+        electricalType: 'ac_phase',
+        voltage: 'AC220V',
+      },
+      {
+        id: '2',
+        label: '2',
+        side: 'bottom',
+        offset: 0.5,
+        electricalType: 'ac_phase',
+        voltage: 'AC220V',
+      },
     ],
   },
   {
@@ -198,8 +241,22 @@ export const TERMINAL_WIRING_SYMBOLS: SymbolDefinition[] = [
       <line x1="8" y1="60" x2="2" y2="60" stroke="#111827" stroke-width="2"/>
     `,
     ports: [
-      { id: 'L', label: 'L', side: 'left', offset: 30 / 90, electricalType: 'ac_phase', voltage: 'AC220V' },
-      { id: 'N', label: 'N', side: 'left', offset: 60 / 90, electricalType: 'ac_neutral', voltage: 'AC220V' },
+      {
+        id: 'L',
+        label: 'L',
+        side: 'left',
+        offset: 30 / 90,
+        electricalType: 'ac_phase',
+        voltage: 'AC220V',
+      },
+      {
+        id: 'N',
+        label: 'N',
+        side: 'left',
+        offset: 60 / 90,
+        electricalType: 'ac_neutral',
+        voltage: 'AC220V',
+      },
     ],
   },
 ]

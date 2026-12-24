@@ -19,13 +19,21 @@ interface UseElecanvsGraphOptions {
   docRef: MutableRefObject<ElecanvsDocument>
   baseDocRef: MutableRefObject<ElecanvsDocument>
   selectedIdRef: MutableRefObject<string | null>
-  jumpToSheetRef: MutableRefObject<((targetSheetId: string, opts?: { focusCellId?: string; status?: string }) => boolean) | null>
+  jumpToSheetRef: MutableRefObject<
+    ((targetSheetId: string, opts?: { focusCellId?: string; status?: string }) => boolean) | null
+  >
   isDraggingEdgeToolRef: MutableRefObject<boolean>
   dirtyLabelEdgesRef: MutableRefObject<Set<string>>
-  attachEdgeToolsRef: MutableRefObject<((edge: ReturnType<Graph['getCellById']>, mode: 'hover' | 'selected') => void) | null>
+  attachEdgeToolsRef: MutableRefObject<
+    ((edge: ReturnType<Graph['getCellById']>, mode: 'hover' | 'selected') => void) | null
+  >
   previewDoc: ElecanvsDocument | null
   commitDoc: (next: ElecanvsDocument, recordHistory?: boolean) => void
-  commitWirePatchFromCanvas: (wireId: string, changes: Partial<Omit<Wire, 'id'>>, message?: string) => void
+  commitWirePatchFromCanvas: (
+    wireId: string,
+    changes: Partial<Omit<Wire, 'id'>>,
+    message?: string,
+  ) => void
   setSelectedId: (id: string | null) => void
   setActiveTab: (tab: TabKey) => void
   setSelectedStripTag: (tag: string) => void
@@ -126,7 +134,14 @@ export function useElecanvsGraph({
     })
 
     graph.use(new Snapline({ enabled: true, sharp: true }))
-    graph.use(new Selection({ enabled: true, multiple: true, rubberband: true, showNodeSelectionBox: true }))
+    graph.use(
+      new Selection({
+        enabled: true,
+        multiple: true,
+        rubberband: true,
+        showNodeSelectionBox: true,
+      }),
+    )
     graph.use(new Keyboard({ enabled: true }))
     graph.use(new Export())
     if (minimapRef.current) {
@@ -142,7 +157,10 @@ export function useElecanvsGraph({
       )
     }
 
-    const attachEdgeTools = (edgeCell: ReturnType<Graph['getCellById']>, mode: 'hover' | 'selected') => {
+    const attachEdgeTools = (
+      edgeCell: ReturnType<Graph['getCellById']>,
+      mode: 'hover' | 'selected',
+    ) => {
       if (!edgeCell || !edgeCell.isEdge()) return
       let dragState: {
         seeded: boolean
@@ -173,7 +191,11 @@ export function useElecanvsGraph({
               const ev = graph.findViewByCell(edgeCell) as unknown as {
                 routePoints?: Array<{ x: number; y: number }>
               } | null
-              if (edgeCell.getVertices().length === 0 && ev?.routePoints && ev.routePoints.length > 0) {
+              if (
+                edgeCell.getVertices().length === 0 &&
+                ev?.routePoints &&
+                ev.routePoints.length > 0
+              ) {
                 const seededPts = getNonCollinearRoutePoints(ev.routePoints)
                 if (seededPts.length > 0) {
                   dragState = {
@@ -268,7 +290,11 @@ export function useElecanvsGraph({
     attachEdgeToolsRef.current = attachEdgeTools
 
     let lastHandledPortEvent: Event | null = null
-    const handleTerminalPortSelect = (nodeId: string, portId: string, rawEvent?: Event | null): boolean => {
+    const handleTerminalPortSelect = (
+      nodeId: string,
+      portId: string,
+      rawEvent?: Event | null,
+    ): boolean => {
       const currentDoc = docRef.current
       const dev = currentDoc.devices.find((d) => d.id === nodeId)
       if (!dev || (dev.symbolId !== 'terminal_block' && dev.symbolId !== 'terminal_strip')) {
@@ -368,7 +394,9 @@ export function useElecanvsGraph({
         edge.prop('router', { name: 'orth', args: { padding: 16 } }, { silent: true })
       }
       const snapped = { x: Math.round(x / 10) * 10, y: Math.round(y / 10) * 10 }
-      const index = ev?.getVertexIndex ? ev.getVertexIndex(snapped.x, snapped.y) : edge.getVertices().length
+      const index = ev?.getVertexIndex
+        ? ev.getVertexIndex(snapped.x, snapped.y)
+        : edge.getVertices().length
       edge.insertVertex(snapped, index, { ui: true })
       setSelectedId(edge.id)
       setActiveTab('props')
@@ -380,7 +408,8 @@ export function useElecanvsGraph({
       const opts = options as { ui?: boolean; toolId?: string } | undefined
       if (opts?.ui && !opts?.toolId) {
         const verts = roundVertices(edge.getVertices())
-        const prevCount = baseDocRef.current.wires.find((w) => w.id === edge.id)?.vertices?.length ?? 0
+        const prevCount =
+          baseDocRef.current.wires.find((w) => w.id === edge.id)?.vertices?.length ?? 0
         if (verts.length > 0) {
           const action = verts.length > prevCount ? '已新增折点' : '已删除折点'
           commitWirePatchFromCanvas(
@@ -429,8 +458,12 @@ export function useElecanvsGraph({
         ...currentDoc,
         devices: currentDoc.devices.map((d) => (d.id === node.id ? { ...d, x: rx, y: ry } : d)),
         groups: currentDoc.groups?.map((g) => (g.id === node.id ? { ...g, x: rx, y: ry } : g)),
-        references: currentDoc.references?.map((r) => (r.id === node.id ? { ...r, x: rx, y: ry } : r)),
-        powerBuses: currentDoc.powerBuses?.map((b) => (b.id === node.id ? { ...b, x: rx, y: ry } : b)),
+        references: currentDoc.references?.map((r) =>
+          r.id === node.id ? { ...r, x: rx, y: ry } : r,
+        ),
+        powerBuses: currentDoc.powerBuses?.map((b) =>
+          b.id === node.id ? { ...b, x: rx, y: ry } : b,
+        ),
       })
     })
 
@@ -445,13 +478,18 @@ export function useElecanvsGraph({
       const size = node.getSize()
       const width = Math.max(40, Math.round(size.width / 10) * 10)
       const height = Math.max(30, Math.round(size.height / 10) * 10)
-      if (!currentEntity || (currentEntity.width === width && currentEntity.height === height)) return
+      if (!currentEntity || (currentEntity.width === width && currentEntity.height === height))
+        return
       commitDoc({
         ...currentDoc,
         devices: currentDoc.devices.map((d) => (d.id === node.id ? { ...d, width, height } : d)),
         groups: currentDoc.groups?.map((g) => (g.id === node.id ? { ...g, width, height } : g)),
-        references: currentDoc.references?.map((r) => (r.id === node.id ? { ...r, width, height } : r)),
-        powerBuses: currentDoc.powerBuses?.map((b) => (b.id === node.id ? { ...b, width, height } : b)),
+        references: currentDoc.references?.map((r) =>
+          r.id === node.id ? { ...r, width, height } : r,
+        ),
+        powerBuses: currentDoc.powerBuses?.map((b) =>
+          b.id === node.id ? { ...b, width, height } : b,
+        ),
       })
     })
 
@@ -489,7 +527,8 @@ export function useElecanvsGraph({
         currentDoc.references?.some((reference) => ids.has(reference.id)) ||
         currentDoc.powerBuses?.some((bus) => ids.has(bus.id)) ||
         currentDoc.wires.some(
-          (wire) => ids.has(wire.id) || ids.has(wire.source.deviceId) || ids.has(wire.target.deviceId),
+          (wire) =>
+            ids.has(wire.id) || ids.has(wire.source.deviceId) || ids.has(wire.target.deviceId),
         )
       if (!hasDeletableCell) return
       commitDoc({
@@ -498,7 +537,9 @@ export function useElecanvsGraph({
         groups: currentDoc.groups?.filter((g) => !ids.has(g.id)),
         references: currentDoc.references?.filter((r) => !ids.has(r.id)),
         powerBuses: currentDoc.powerBuses?.filter((b) => !ids.has(b.id)),
-        wires: currentDoc.wires.filter((w) => !ids.has(w.id) && !ids.has(w.source.deviceId) && !ids.has(w.target.deviceId)),
+        wires: currentDoc.wires.filter(
+          (w) => !ids.has(w.id) && !ids.has(w.source.deviceId) && !ids.has(w.target.deviceId),
+        ),
       })
       setSelectedId(null)
     })
@@ -506,7 +547,9 @@ export function useElecanvsGraph({
     graphRef.current = graph
     return () => {
       attachEdgeToolsRef.current = null
-      const schedule = (graph.renderer as unknown as { schedule?: { queue?: { clearJobs(): void } } }).schedule
+      const schedule = (
+        graph.renderer as unknown as { schedule?: { queue?: { clearJobs(): void } } }
+      ).schedule
       schedule?.queue?.clearJobs()
       graph.dispose()
       graphRef.current = null

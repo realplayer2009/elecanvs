@@ -54,7 +54,10 @@ function canReachSymbol(
         queue.push({ deviceId: next.deviceId, portId: next.portId, depth: curr.depth + 1 })
         // Pass through terminal blocks automatically
         const nextDev = deviceMap.get(next.deviceId)
-        if (nextDev && (nextDev.symbolId === 'terminal_block' || nextDev.symbolId === 'terminal_strip')) {
+        if (
+          nextDev &&
+          (nextDev.symbolId === 'terminal_block' || nextDev.symbolId === 'terminal_strip')
+        ) {
           for (const p of nextDev.ports) {
             const tpKey = `${nextDev.id}:${p.id}`
             if (!visitedPorts.has(tpKey)) {
@@ -220,7 +223,10 @@ export const BUILTIN_ERC_RULES: readonly ErcRule[] = [
       for (const dev of ctx.doc.devices) {
         for (const port of dev.ports) {
           const wires = ctx.connMap.get(`${dev.id}:${port.id}`) ?? []
-          if (wires.length === 0 && (port.electricalType === 'ct_s1' || port.electricalType === 'ct_s2')) {
+          if (
+            wires.length === 0 &&
+            (port.electricalType === 'ct_s1' || port.electricalType === 'ct_s2')
+          ) {
             issues.push({
               id: `ct-open-circuit_${issues.length + 1}`,
               code: 'WARN_CT_OPEN_CIRCUIT',

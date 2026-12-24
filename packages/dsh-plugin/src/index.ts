@@ -77,7 +77,10 @@ function toJsonValue<T>(value: T): T {
   return JSON.parse(JSON.stringify(value)) as T
 }
 
-function renderJsonText(_args: Record<string, unknown>, value: unknown): DshToolOutputRenderBlock[] {
+function renderJsonText(
+  _args: Record<string, unknown>,
+  value: unknown,
+): DshToolOutputRenderBlock[] {
   return [{ type: 'text', text: JSON.stringify(value, null, 2) }]
 }
 
@@ -89,9 +92,14 @@ export function createElecanvsTools(config: ElecanvsPluginConfig): DshToolDescri
   const tools: DshToolSpec[] = [
     {
       name: 'elecanvs_summary',
-      description: '读取 .elecanvs.json 电气接线图的结构化摘要（设备、网络、引脚连接统计与导线列表采样）。',
+      description:
+        '读取 .elecanvs.json 电气接线图的结构化摘要（设备、网络、引脚连接统计与导线列表采样）。',
       parameters: {
-        path: { type: 'string', required: true, description: '相对工作区的 .elecanvs.json 文件路径' },
+        path: {
+          type: 'string',
+          required: true,
+          description: '相对工作区的 .elecanvs.json 文件路径',
+        },
       },
       output: {
         schema: OPEN_OBJECT_SCHEMA,
@@ -106,7 +114,11 @@ export function createElecanvsTools(config: ElecanvsPluginConfig): DshToolDescri
       name: 'elecanvs_explain_device',
       description: '解释指定设备位号（如 YC、TA1、DRV1）的所有引脚及其连接对端。',
       parameters: {
-        path: { type: 'string', required: true, description: '相对工作区的 .elecanvs.json 文件路径' },
+        path: {
+          type: 'string',
+          required: true,
+          description: '相对工作区的 .elecanvs.json 文件路径',
+        },
         device: { type: 'string', required: true, description: '设备 id 或位号 tag' },
       },
       output: {
@@ -118,7 +130,9 @@ export function createElecanvsTools(config: ElecanvsPluginConfig): DshToolDescri
           },
           required: ['text'],
         },
-        render: (_args, value) => [{ type: 'text', text: String((value as { text: string }).text) }],
+        render: (_args, value) => [
+          { type: 'text', text: String((value as { text: string }).text) },
+        ],
       },
       async execute(args) {
         const { doc } = await loadDoc(rootDir, String(args.path))
@@ -127,9 +141,14 @@ export function createElecanvsTools(config: ElecanvsPluginConfig): DshToolDescri
     },
     {
       name: 'elecanvs_trace',
-      description: '电气回路追踪：传入 from（可选 port）追踪整个连通回路；传入 from 和 to 计算最短路径。',
+      description:
+        '电气回路追踪：传入 from（可选 port）追踪整个连通回路；传入 from 和 to 计算最短路径。',
       parameters: {
-        path: { type: 'string', required: true, description: '相对工作区的 .elecanvs.json 文件路径' },
+        path: {
+          type: 'string',
+          required: true,
+          description: '相对工作区的 .elecanvs.json 文件路径',
+        },
         from: { type: 'string', required: true, description: '起始设备 id 或位号 tag' },
         port: { type: 'string', description: '可选起始引脚 id' },
         to: { type: 'string', description: '可选目标设备 id 或位号 tag（传入则返回最短路径）' },
@@ -146,21 +165,33 @@ export function createElecanvsTools(config: ElecanvsPluginConfig): DshToolDescri
         if (args.to) {
           const path = tracePath(doc, String(args.from), String(args.to))
           if (!path) {
-            return { found: false, summary: `未找到从 ${String(args.from)} 到 ${String(args.to)} 的电气通路` }
+            return {
+              found: false,
+              summary: `未找到从 ${String(args.from)} 到 ${String(args.to)} 的电气通路`,
+            }
           }
           return toJsonValue({ found: true, ...path })
         }
         return toJsonValue({
           found: true,
-          ...traceConnectedComponent(doc, String(args.from), args.port ? String(args.port) : undefined),
+          ...traceConnectedComponent(
+            doc,
+            String(args.from),
+            args.port ? String(args.port) : undefined,
+          ),
         })
       },
     },
     {
       name: 'elecanvs_erc',
-      description: '对电气接线图执行确定性规则检查（DC 正负极直连短路、10kV CT 二次开路/未接地、悬空引脚、线号重复、CAN 缺终端电阻等）。',
+      description:
+        '对电气接线图执行确定性规则检查（DC 正负极直连短路、10kV CT 二次开路/未接地、悬空引脚、线号重复、CAN 缺终端电阻等）。',
       parameters: {
-        path: { type: 'string', required: true, description: '相对工作区的 .elecanvs.json 文件路径' },
+        path: {
+          type: 'string',
+          required: true,
+          description: '相对工作区的 .elecanvs.json 文件路径',
+        },
       },
       output: {
         schema: OPEN_OBJECT_SCHEMA,
@@ -179,9 +210,14 @@ export function createElecanvsTools(config: ElecanvsPluginConfig): DshToolDescri
     },
     {
       name: 'elecanvs_apply_patch',
-      description: '对 .elecanvs.json 应用结构化 Patch（增删改设备/导线/网络/重命名线号），可选 write=true 落盘并返回 Diff 摘要与最新 ERC 结果。',
+      description:
+        '对 .elecanvs.json 应用结构化 Patch（增删改设备/导线/网络/重命名线号），可选 write=true 落盘并返回 Diff 摘要与最新 ERC 结果。',
       parameters: {
-        path: { type: 'string', required: true, description: '相对工作区的 .elecanvs.json 文件路径' },
+        path: {
+          type: 'string',
+          required: true,
+          description: '相对工作区的 .elecanvs.json 文件路径',
+        },
         ops: {
           type: 'array',
           required: true,
@@ -190,7 +226,10 @@ export function createElecanvsTools(config: ElecanvsPluginConfig): DshToolDescri
         },
         write: { type: 'boolean', description: '是否写回原文件（默认 false，仅预览 diff）' },
         expectedHash: { type: 'string', description: '可选：乐观并发校验的目标文件 SHA-256 哈希' },
-        expectedRevision: { type: 'string', description: '可选：乐观并发校验的文档 metadata.revision' },
+        expectedRevision: {
+          type: 'string',
+          description: '可选：乐观并发校验的文档 metadata.revision',
+        },
       },
       output: {
         schema: OPEN_OBJECT_SCHEMA,
@@ -203,7 +242,9 @@ export function createElecanvsTools(config: ElecanvsPluginConfig): DshToolDescri
         if (args.write === true && result.errors.length === 0) {
           const writeRes = await writeDocumentAtomic(absPath, result.document, {
             ...(args.expectedHash !== undefined ? { expectedHash: String(args.expectedHash) } : {}),
-            ...(args.expectedRevision !== undefined ? { expectedRevision: String(args.expectedRevision) } : {}),
+            ...(args.expectedRevision !== undefined
+              ? { expectedRevision: String(args.expectedRevision) }
+              : {}),
           })
           if (!writeRes.ok) {
             return toJsonValue({
@@ -212,7 +253,9 @@ export function createElecanvsTools(config: ElecanvsPluginConfig): DshToolDescri
               written: false,
               code: writeRes.code,
               ...(writeRes.currentHash !== undefined ? { currentHash: writeRes.currentHash } : {}),
-              ...(writeRes.currentRevision !== undefined ? { currentRevision: writeRes.currentRevision } : {}),
+              ...(writeRes.currentRevision !== undefined
+                ? { currentRevision: writeRes.currentRevision }
+                : {}),
               diff: result.diff,
               ercCount: runErc(result.document).length,
             })
@@ -231,7 +274,11 @@ export function createElecanvsTools(config: ElecanvsPluginConfig): DshToolDescri
       name: 'elecanvs_export_bom',
       description: '导出 BOM 清单 CSV。',
       parameters: {
-        path: { type: 'string', required: true, description: '相对工作区的 .elecanvs.json 文件路径' },
+        path: {
+          type: 'string',
+          required: true,
+          description: '相对工作区的 .elecanvs.json 文件路径',
+        },
       },
       output: {
         schema: {
@@ -251,7 +298,11 @@ export function createElecanvsTools(config: ElecanvsPluginConfig): DshToolDescri
       name: 'elecanvs_export_wirelist',
       description: '导出 Pin-to-Pin 接线表 CSV。',
       parameters: {
-        path: { type: 'string', required: true, description: '相对工作区的 .elecanvs.json 文件路径' },
+        path: {
+          type: 'string',
+          required: true,
+          description: '相对工作区的 .elecanvs.json 文件路径',
+        },
       },
       output: {
         schema: {
@@ -271,7 +322,11 @@ export function createElecanvsTools(config: ElecanvsPluginConfig): DshToolDescri
       name: 'elecanvs_export_wireviz',
       description: '导出兼容 WireViz 的声明式线束 YAML。',
       parameters: {
-        path: { type: 'string', required: true, description: '相对工作区的 .elecanvs.json 文件路径' },
+        path: {
+          type: 'string',
+          required: true,
+          description: '相对工作区的 .elecanvs.json 文件路径',
+        },
       },
       output: {
         schema: {
@@ -280,7 +335,9 @@ export function createElecanvsTools(config: ElecanvsPluginConfig): DshToolDescri
           properties: { yaml: { type: 'string' } },
           required: ['yaml'],
         },
-        render: (_args, value) => [{ type: 'text', text: String((value as { yaml: string }).yaml) }],
+        render: (_args, value) => [
+          { type: 'text', text: String((value as { yaml: string }).yaml) },
+        ],
       },
       async execute(args) {
         const { doc } = await loadDoc(rootDir, String(args.path))
@@ -291,7 +348,11 @@ export function createElecanvsTools(config: ElecanvsPluginConfig): DshToolDescri
       name: 'elecanvs_export_dxf',
       description: '导出 AutoCAD / LibreCAD / 中望CAD 可直接打开的 DXF R12 ASCII 图纸。',
       parameters: {
-        path: { type: 'string', required: true, description: '相对工作区的 .elecanvs.json 文件路径' },
+        path: {
+          type: 'string',
+          required: true,
+          description: '相对工作区的 .elecanvs.json 文件路径',
+        },
       },
       output: {
         schema: {
@@ -309,9 +370,14 @@ export function createElecanvsTools(config: ElecanvsPluginConfig): DshToolDescri
     },
     {
       name: 'elecanvs_terminal_strip',
-      description: '生成 10kV 二次柜端子排接线表（结构化 JSON + CSV），列出每个端子的线号与对端设备/引脚。',
+      description:
+        '生成 10kV 二次柜端子排接线表（结构化 JSON + CSV），列出每个端子的线号与对端设备/引脚。',
       parameters: {
-        path: { type: 'string', required: true, description: '相对工作区的 .elecanvs.json 文件路径' },
+        path: {
+          type: 'string',
+          required: true,
+          description: '相对工作区的 .elecanvs.json 文件路径',
+        },
       },
       output: {
         schema: OPEN_OBJECT_SCHEMA,
@@ -329,7 +395,11 @@ export function createElecanvsTools(config: ElecanvsPluginConfig): DshToolDescri
       name: 'elecanvs_import_wireviz',
       description: '将 WireViz YAML 线束文件导入并转换为 .elecanvs.json。',
       parameters: {
-        yamlPath: { type: 'string', required: true, description: '相对工作区的 WireViz YAML 文件路径' },
+        yamlPath: {
+          type: 'string',
+          required: true,
+          description: '相对工作区的 WireViz YAML 文件路径',
+        },
         outPath: { type: 'string', description: '可选：保存转换后的 .elecanvs.json 路径' },
       },
       output: {

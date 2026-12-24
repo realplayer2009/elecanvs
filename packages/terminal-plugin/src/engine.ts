@@ -1,5 +1,11 @@
 import { buildPortConnectionMap, resolveWireEndpoint } from '@elecanvs/ir'
-import type { Device, DevicePort, ElecanvsDocument, TerminalBridge, TerminalKind } from '@elecanvs/ir'
+import type {
+  Device,
+  DevicePort,
+  ElecanvsDocument,
+  TerminalBridge,
+  TerminalKind,
+} from '@elecanvs/ir'
 import type {
   BlockedTerminalPort,
   ConfigureTerminalStripResult,
@@ -79,10 +85,12 @@ export function normalizeTerminalStripSpec(raw?: Partial<TerminalStripSpec>): Te
 
   const kind: SimpleTerminalKind = isSimpleTerminalKind(raw?.kind) ? raw.kind : 'feed_through'
 
-  const startRaw = typeof raw?.numbering?.start === 'number' ? raw.numbering.start : Number(raw?.numbering?.start)
+  const startRaw =
+    typeof raw?.numbering?.start === 'number' ? raw.numbering.start : Number(raw?.numbering?.start)
   const start = Number.isFinite(startRaw) ? Math.max(0, Math.floor(startRaw)) : 1
 
-  const stepRaw = typeof raw?.numbering?.step === 'number' ? raw.numbering.step : Number(raw?.numbering?.step)
+  const stepRaw =
+    typeof raw?.numbering?.step === 'number' ? raw.numbering.step : Number(raw?.numbering?.step)
   const step = Number.isFinite(stepRaw) ? Math.max(1, Math.floor(stepRaw)) : 1
 
   const prefix = typeof raw?.numbering?.prefix === 'string' ? raw.numbering.prefix.trim() : ''
@@ -123,7 +131,11 @@ function groupPortsByUnit(ports: DevicePort[]): GroupedUnitPorts[] {
   return order
 }
 
-function inferNumberingFromUnits(units: GroupedUnitPorts[]): { start: number; prefix: string; step: number } {
+function inferNumberingFromUnits(units: GroupedUnitPorts[]): {
+  start: number
+  prefix: string
+  step: number
+} {
   if (units.length === 0) return { start: 1, prefix: '', step: 1 }
   const firstMatch = units[0].number.match(/^(.*?)(\d+)$/)
   if (!firstMatch) return { start: 1, prefix: '', step: 1 }
@@ -166,7 +178,8 @@ function inferSpecKind(dev: Device): SimpleTerminalKind {
 
   if (counts.test > counts.feed_through && counts.test >= counts.ground) return 'test'
   if (counts.ground > counts.feed_through && counts.ground > counts.test) return 'ground'
-  if (counts.feed_through > counts.test && counts.feed_through > counts.ground) return 'feed_through'
+  if (counts.feed_through > counts.test && counts.feed_through > counts.ground)
+    return 'feed_through'
   return fallback
 }
 
@@ -190,27 +203,29 @@ export function getTerminalStripSpec(dev: Device): TerminalStripSpec {
     if (p.side === 'top' || p.side === 'bottom') horizPorts += 1
     else vertPorts += 1
   }
-  const inferredOrientation: TerminalOrientation = horizPorts > vertPorts ? 'horizontal' : 'vertical'
+  const inferredOrientation: TerminalOrientation =
+    horizPorts > vertPorts ? 'horizontal' : 'vertical'
   const inferredNumbering = inferNumberingFromUnits(groups)
   const inferredKind = inferSpecKind(dev)
 
   return normalizeTerminalStripSpec({
-    unitCount:
-      typeof meta.term_unitCount === 'number' ? meta.term_unitCount : inferredUnitCount,
+    unitCount: typeof meta.term_unitCount === 'number' ? meta.term_unitCount : inferredUnitCount,
     inCount:
-      typeof meta.term_inCount === 'number' ? clampHoleCount(meta.term_inCount, inferredInCount) : inferredInCount,
+      typeof meta.term_inCount === 'number'
+        ? clampHoleCount(meta.term_inCount, inferredInCount)
+        : inferredInCount,
     outCount:
-      typeof meta.term_outCount === 'number' ? clampHoleCount(meta.term_outCount, inferredOutCount) : inferredOutCount,
+      typeof meta.term_outCount === 'number'
+        ? clampHoleCount(meta.term_outCount, inferredOutCount)
+        : inferredOutCount,
     orientation: isTerminalOrientation(meta.term_orientation)
       ? meta.term_orientation
       : inferredOrientation,
     numbering: {
-      start:
-        typeof meta.term_numStart === 'number' ? meta.term_numStart : inferredNumbering.start,
+      start: typeof meta.term_numStart === 'number' ? meta.term_numStart : inferredNumbering.start,
       prefix:
         typeof meta.term_numPrefix === 'string' ? meta.term_numPrefix : inferredNumbering.prefix,
-      step:
-        typeof meta.term_numStep === 'number' ? meta.term_numStep : inferredNumbering.step,
+      step: typeof meta.term_numStep === 'number' ? meta.term_numStep : inferredNumbering.step,
     },
     kind: isSimpleTerminalKind(meta.term_kind) ? meta.term_kind : inferredKind,
   })
@@ -230,17 +245,18 @@ function specToMeta(spec: TerminalStripSpec): Record<string, string | number> {
 }
 
 function formatTerminalSpecText(spec: TerminalStripSpec): string {
-  const base =
-    spec.kind === 'test' ? 'UK-6N-TEST' : spec.kind === 'ground' ? 'USLKG-6N' : 'UK-6N'
+  const base = spec.kind === 'test' ? 'UK-6N-TEST' : spec.kind === 'ground' ? 'USLKG-6N' : 'UK-6N'
   if (spec.inCount > 1 || spec.outCount > 1) {
     return `${base} ${spec.inCount}进${spec.outCount}出`
   }
   return base
 }
 
-export function computeTerminalStripLayout(
-  spec: TerminalStripSpec,
-): { width: number; height: number; ports: DevicePort[] } {
+export function computeTerminalStripLayout(spec: TerminalStripSpec): {
+  width: number
+  height: number
+  ports: DevicePort[]
+} {
   const s = normalizeTerminalStripSpec(spec)
   const ports: DevicePort[] = []
 
@@ -369,7 +385,12 @@ export function configureTerminalStrip(
   oldGroups.forEach((oldUnit, uIdx) => {
     const newUnit = uIdx < nextSpec.unitCount ? newGroups[uIdx] : undefined
 
-    const handleSide = (oldPorts: DevicePort[], newPorts: DevicePort[], side: 'internal' | 'external', limit: number) => {
+    const handleSide = (
+      oldPorts: DevicePort[],
+      newPorts: DevicePort[],
+      side: 'internal' | 'external',
+      limit: number,
+    ) => {
       oldPorts.forEach((oldPort, hIdx) => {
         if (newUnit && hIdx < limit && newPorts[hIdx]) {
           portIdMap.set(oldPort.id, newPorts[hIdx].id)
@@ -393,9 +414,7 @@ export function configureTerminalStrip(
   })
 
   if (blockedPorts.length > 0) {
-    const detail = blockedPorts
-      .map((p) => `${p.portId}（${p.wireLabels.join('、')}）`)
-      .join('；')
+    const detail = blockedPorts.map((p) => `${p.portId}（${p.wireLabels.join('、')}）`).join('；')
     return {
       ok: false,
       document: doc,
@@ -449,7 +468,10 @@ function isTerminalDevice(dev: Device): boolean {
   return dev.symbolId === 'terminal_block' || dev.symbolId === 'terminal_strip'
 }
 
-export function inspectTerminalStrip(doc: ElecanvsDocument, stripIdOrTag: string): TerminalStripView | null {
+export function inspectTerminalStrip(
+  doc: ElecanvsDocument,
+  stripIdOrTag: string,
+): TerminalStripView | null {
   const dev = doc.devices.find(
     (d) => isTerminalDevice(d) && (d.id === stripIdOrTag || d.tag === stripIdOrTag),
   )
@@ -491,8 +513,7 @@ export function inspectTerminalStrip(doc: ElecanvsDocument, stripIdOrTag: string
 
     const wires = connMap.get(`${dev.id}:${port.id}`) ?? []
     for (const w of wires) {
-      const peer =
-        w.source.deviceId === dev.id && w.source.portId === port.id ? w.target : w.source
+      const peer = w.source.deviceId === dev.id && w.source.portId === port.id ? w.target : w.source
       const resolvedPeer = resolveWireEndpoint(doc, peer)
       const end: TerminalWireEnd = {
         wireId: w.id,
@@ -555,13 +576,17 @@ export function listTerminalStrips(doc: ElecanvsDocument): TerminalStripSummary[
 /**
  * Terminal-strip-specific Electrical Rule Check (ERC).
  */
-export function checkTerminalStrips(doc: ElecanvsDocument, stripIdOrTag?: string): TerminalCheckIssue[] {
+export function checkTerminalStrips(
+  doc: ElecanvsDocument,
+  stripIdOrTag?: string,
+): TerminalCheckIssue[] {
   const issues: TerminalCheckIssue[] = []
   let seq = 1
   const nextId = () => `term_erc_${seq++}`
 
   const targetDevs = doc.devices.filter(
-    (d) => isTerminalDevice(d) && (!stripIdOrTag || d.id === stripIdOrTag || d.tag === stripIdOrTag),
+    (d) =>
+      isTerminalDevice(d) && (!stripIdOrTag || d.id === stripIdOrTag || d.tag === stripIdOrTag),
   )
 
   for (const dev of targetDevs) {
@@ -636,7 +661,8 @@ export function checkTerminalStrips(doc: ElecanvsDocument, stripIdOrTag?: string
           stripDeviceId: view.deviceId,
           terminalNumber: u.number,
           message: `端子 ${view.tag}:${u.number} 接入了 CT 电流回路，但当前类型为「${getTerminalKindLabel(u.kind)}」`,
-          suggestion: '按 10kV 二次规范，CT 回路应使用试验/可断开型端子（如 UK-6N-TEST）以便带电校验。',
+          suggestion:
+            '按 10kV 二次规范，CT 回路应使用试验/可断开型端子（如 UK-6N-TEST）以便带电校验。',
         })
       }
 
@@ -669,7 +695,8 @@ function layoutTerminalPorts(ports: DevicePort[]): { ports: DevicePort[]; height
   const spread = (list: DevicePort[], side: 'left' | 'right') => {
     list.forEach((p, idx) => {
       p.side = side
-      p.offset = list.length === 1 ? 0.5 : Number((0.18 + (idx / (list.length - 1)) * 0.64).toFixed(3))
+      p.offset =
+        list.length === 1 ? 0.5 : Number((0.18 + (idx / (list.length - 1)) * 0.64).toFixed(3))
     })
   }
   spread(internals, 'left')
@@ -692,7 +719,10 @@ export interface CreateTerminalStripOptions {
   y?: number
 }
 
-export function createTerminalStrip(doc: ElecanvsDocument, opts: CreateTerminalStripOptions): { document: ElecanvsDocument; stripDevice: Device } {
+export function createTerminalStrip(
+  doc: ElecanvsDocument,
+  opts: CreateTerminalStripOptions,
+): { document: ElecanvsDocument; stripDevice: Device } {
   const next = structuredClone(doc)
   const rawKind = opts.kind ?? 'feed_through'
   const normalizedSpec = normalizeTerminalStripSpec({
@@ -736,7 +766,9 @@ export function appendTerminals(
   kind: TerminalKind = 'feed_through',
 ): ElecanvsDocument {
   const next = structuredClone(doc)
-  const dev = next.devices.find((d) => isTerminalDevice(d) && (d.id === stripIdOrTag || d.tag === stripIdOrTag))
+  const dev = next.devices.find(
+    (d) => isTerminalDevice(d) && (d.id === stripIdOrTag || d.tag === stripIdOrTag),
+  )
   if (!dev) throw new Error(`未找到端子排: ${stripIdOrTag}`)
 
   const currentMax = dev.ports.reduce((max, p, idx) => {
@@ -791,7 +823,9 @@ export function addTerminalBridge(
   label?: string,
 ): ElecanvsDocument {
   const next = structuredClone(doc)
-  const dev = next.devices.find((d) => isTerminalDevice(d) && (d.id === stripIdOrTag || d.tag === stripIdOrTag))
+  const dev = next.devices.find(
+    (d) => isTerminalDevice(d) && (d.id === stripIdOrTag || d.tag === stripIdOrTag),
+  )
   if (!dev) throw new Error(`未找到端子排: ${stripIdOrTag}`)
   if (!dev.ports.some((p) => p.id === fromPortId) || !dev.ports.some((p) => p.id === toPortId)) {
     throw new Error(`端子排 ${dev.tag} 不存在引脚 ${fromPortId} 或 ${toPortId}`)
@@ -816,7 +850,9 @@ export function removeTerminalBridge(
   toPortId: string,
 ): ElecanvsDocument {
   const next = structuredClone(doc)
-  const dev = next.devices.find((d) => isTerminalDevice(d) && (d.id === stripIdOrTag || d.tag === stripIdOrTag))
+  const dev = next.devices.find(
+    (d) => isTerminalDevice(d) && (d.id === stripIdOrTag || d.tag === stripIdOrTag),
+  )
   if (!dev) throw new Error(`未找到端子排: ${stripIdOrTag}`)
   dev.bridges = (dev.bridges ?? []).filter(
     (b) =>
@@ -828,9 +864,14 @@ export function removeTerminalBridge(
   return next
 }
 
-export function autoRenumberTerminals(doc: ElecanvsDocument, stripIdOrTag: string): ElecanvsDocument {
+export function autoRenumberTerminals(
+  doc: ElecanvsDocument,
+  stripIdOrTag: string,
+): ElecanvsDocument {
   const next = structuredClone(doc)
-  const dev = next.devices.find((d) => isTerminalDevice(d) && (d.id === stripIdOrTag || d.tag === stripIdOrTag))
+  const dev = next.devices.find(
+    (d) => isTerminalDevice(d) && (d.id === stripIdOrTag || d.tag === stripIdOrTag),
+  )
   if (!dev) throw new Error(`未找到端子排: ${stripIdOrTag}`)
 
   const numMap = new Map<string, string>()

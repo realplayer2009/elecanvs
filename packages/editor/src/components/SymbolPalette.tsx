@@ -12,7 +12,8 @@ export function SymbolPalette({ onAddSymbol }: SymbolPaletteProps) {
     const q = symbolFilter.trim().toLowerCase()
     const map = new Map<string, typeof SYMBOL_LIBRARY>()
     for (const s of SYMBOL_LIBRARY) {
-      if (q && !`${s.name} ${s.category} ${s.id} ${s.defaultTagPrefix}`.toLowerCase().includes(q)) continue
+      if (q && !`${s.name} ${s.category} ${s.id} ${s.defaultTagPrefix}`.toLowerCase().includes(q))
+        continue
       const list = map.get(s.category) ?? []
       list.push(s)
       map.set(s.category, list)
@@ -50,7 +51,9 @@ export function SymbolPalette({ onAddSymbol }: SymbolPaletteProps) {
                     key={sym.id}
                     className="symbol-card"
                     draggable
-                    onDragStart={(e) => e.dataTransfer.setData('application/elecanvs-symbol', sym.id)}
+                    onDragStart={(e) =>
+                      e.dataTransfer.setData('application/elecanvs-symbol', sym.id)
+                    }
                     onClick={() => onAddSymbol(sym.id)}
                     title={`点击或拖拽到画布 (${sym.standard})`}
                   >

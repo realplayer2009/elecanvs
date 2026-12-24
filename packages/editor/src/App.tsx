@@ -71,14 +71,20 @@ export default function App() {
   const selectedIdRef = useRef<string | null>(null)
   const activeSheetIdRef = useRef<string>(getDefaultSheetId(SAMPLE_CABINET_WIRING))
   const pendingFocusIdRef = useRef<string | null>(null)
-  const jumpToSheetRef = useRef<((targetSheetId: string, opts?: { focusCellId?: string; status?: string }) => boolean) | null>(null)
+  const jumpToSheetRef = useRef<
+    ((targetSheetId: string, opts?: { focusCellId?: string; status?: string }) => boolean) | null
+  >(null)
   const isDraggingEdgeToolRef = useRef(false)
   const dirtyLabelEdgesRef = useRef<Set<string>>(new Set())
-  const attachEdgeToolsRef = useRef<((edge: ReturnType<Graph['getCellById']>, mode: 'hover' | 'selected') => void) | null>(null)
+  const attachEdgeToolsRef = useRef<
+    ((edge: ReturnType<Graph['getCellById']>, mode: 'hover' | 'selected') => void) | null
+  >(null)
 
   const [sampleKey, setSampleKey] = useState<DocumentSourceKey>('cabinet')
   const [doc, setDoc] = useState<ElecanvsDocument>(() => structuredClone(SAMPLE_CABINET_WIRING))
-  const [activeSheetId, setActiveSheetId] = useState<string>(() => getDefaultSheetId(SAMPLE_CABINET_WIRING))
+  const [activeSheetId, setActiveSheetId] = useState<string>(() =>
+    getDefaultSheetId(SAMPLE_CABINET_WIRING),
+  )
   const [sheetEditingResetKey, setSheetEditingResetKey] = useState(0)
   const [past, setPast] = useState<ElecanvsDocument[]>([])
   const [future, setFuture] = useState<ElecanvsDocument[]>([])
@@ -86,7 +92,8 @@ export default function App() {
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [activeTab, setActiveTab] = useState<TabKey>('erc')
   const [selectedStripTag, setSelectedStripTag] = useState<string>('1D')
-  const [highlightedTerminalUnit, setHighlightedTerminalUnit] = useState<HighlightedTerminalUnit | null>(null)
+  const [highlightedTerminalUnit, setHighlightedTerminalUnit] =
+    useState<HighlightedTerminalUnit | null>(null)
   const [routeMode, setRouteMode] = useState<RouteMode>('manhattan')
 
   // Trace state
@@ -95,12 +102,16 @@ export default function App() {
   const [traceResult, setTraceResult] = useState<TraceResult | null>(null)
 
   // AI Patch preview / diff state
-  const [patchJson, setPatchJson] = useState(() => JSON.stringify(DEFAULT_PATCH_PRESETS[0].ops, null, 2))
+  const [patchJson, setPatchJson] = useState(() =>
+    JSON.stringify(DEFAULT_PATCH_PRESETS[0].ops, null, 2),
+  )
   const [previewDiff, setPreviewDiff] = useState<DocumentDiff | null>(null)
   const [previewDoc, setPreviewDoc] = useState<ElecanvsDocument | null>(null)
   const [patchMsg, setPatchMsg] = useState('')
 
-  const [statusMsg, setStatusMsg] = useState('就绪：点击或拖拽左侧符号到画布，拖拽蓝点端口可直接正交接线。')
+  const [statusMsg, setStatusMsg] = useState(
+    '就绪：点击或拖拽左侧符号到画布，拖拽蓝点端口可直接正交接线。',
+  )
 
   const effectiveDoc = previewDoc ?? doc
   docRef.current = effectiveDoc
@@ -109,7 +120,9 @@ export default function App() {
   selectedIdRef.current = selectedId
 
   const sheets = useMemo(() => getDocumentSheets(effectiveDoc), [effectiveDoc])
-  const resolvedActiveSheetId = sheets.some((s) => s.id === activeSheetId) ? activeSheetId : sheets[0].id
+  const resolvedActiveSheetId = sheets.some((s) => s.id === activeSheetId)
+    ? activeSheetId
+    : sheets[0].id
   const activeSheet = sheets.find((s) => s.id === resolvedActiveSheetId) ?? sheets[0]
   const sheetDoc = useMemo(
     () => filterDocumentBySheet(effectiveDoc, resolvedActiveSheetId),
@@ -135,13 +148,16 @@ export default function App() {
   const terminalStrips = useMemo(() => listTerminalStrips(effectiveDoc), [effectiveDoc])
   const activeStripTag = terminalStrips.some((s) => s.tag === selectedStripTag)
     ? selectedStripTag
-    : terminalStrips[0]?.tag ?? ''
+    : (terminalStrips[0]?.tag ?? '')
   const activeStripView = useMemo(
     () => (activeStripTag ? inspectTerminalStrip(effectiveDoc, activeStripTag) : null),
     [effectiveDoc, activeStripTag],
   )
   const activeStripDevice = useMemo(
-    () => (activeStripView ? effectiveDoc.devices.find((d) => d.id === activeStripView.deviceId) : undefined),
+    () =>
+      activeStripView
+        ? effectiveDoc.devices.find((d) => d.id === activeStripView.deviceId)
+        : undefined,
     [effectiveDoc.devices, activeStripView],
   )
   const terminalIssues = useMemo(
@@ -279,7 +295,10 @@ export default function App() {
     if (sheetChanged) {
       if (!pendingId) setSelectedId(null)
       if (!isSheetEmpty) {
-        const timer = setTimeout(() => graphRef.current?.zoomToFit({ padding: 48, maxScale: 1 }), 30)
+        const timer = setTimeout(
+          () => graphRef.current?.zoomToFit({ padding: 48, maxScale: 1 }),
+          30,
+        )
         return () => clearTimeout(timer)
       }
     }
@@ -340,7 +359,10 @@ export default function App() {
           setDoc(prev)
           return p.slice(0, -1)
         })
-      } else if (mod && ((e.key.toLowerCase() === 'z' && e.shiftKey) || e.key.toLowerCase() === 'y')) {
+      } else if (
+        mod &&
+        ((e.key.toLowerCase() === 'z' && e.shiftKey) || e.key.toLowerCase() === 'y')
+      ) {
         e.preventDefault()
         setFuture((f) => {
           if (f.length === 0) return f
@@ -403,7 +425,16 @@ export default function App() {
         ? new Set(highlightedTerminalUnit.portIds)
         : undefined,
     })
-  }, [effectiveDoc, sheetDoc, routeMode, selectedId, traceResult, ercIssues, previewDiff, highlightedTerminalUnit])
+  }, [
+    effectiveDoc,
+    sheetDoc,
+    routeMode,
+    selectedId,
+    traceResult,
+    ercIssues,
+    previewDiff,
+    highlightedTerminalUnit,
+  ])
 
   const jumpToSheet = useCallback(
     (targetSheetId: string, opts?: { focusCellId?: string; status?: string }): boolean => {
@@ -472,10 +503,10 @@ export default function App() {
       sheetId === resolvedActiveSheetId
         ? idx > 0 && prevSheets[idx - 1] && remaining.some((s) => s.id === prevSheets[idx - 1].id)
           ? prevSheets[idx - 1].id
-          : remaining[0]?.id ?? getDefaultSheetId(res.document)
+          : (remaining[0]?.id ?? getDefaultSheetId(res.document))
         : remaining.some((s) => s.id === resolvedActiveSheetId)
           ? resolvedActiveSheetId
-          : remaining[0]?.id ?? getDefaultSheetId(res.document)
+          : (remaining[0]?.id ?? getDefaultSheetId(res.document))
     pendingFocusIdRef.current = null
     setSelectedId(null)
     setHighlightedTerminalUnit(null)
@@ -667,7 +698,12 @@ export default function App() {
       groups: doc.groups?.filter((g) => g.id !== selectedId),
       references: doc.references?.filter((r) => r.id !== selectedId),
       powerBuses: doc.powerBuses?.filter((b) => b.id !== selectedId),
-      wires: doc.wires.filter((w) => w.id !== selectedId && w.source.deviceId !== selectedId && w.target.deviceId !== selectedId),
+      wires: doc.wires.filter(
+        (w) =>
+          w.id !== selectedId &&
+          w.source.deviceId !== selectedId &&
+          w.target.deviceId !== selectedId,
+      ),
     })
     setSelectedId(null)
   }
@@ -724,7 +760,9 @@ export default function App() {
     pendingFocusIdRef.current = null
     setTraceResult(null)
     setTimeout(() => graphRef.current?.zoomToFit({ padding: 48, maxScale: 1 }), 40)
-    setStatusMsg(`已导入图纸：${imported.title}（${imported.devices.length} 设备 / ${imported.wires.length} 导线）`)
+    setStatusMsg(
+      `已导入图纸：${imported.title}（${imported.devices.length} 设备 / ${imported.wires.length} 导线）`,
+    )
   }
 
   const ensureNodeVisible = (stripDeviceId: string) => {
@@ -791,8 +829,12 @@ export default function App() {
   const selectedDevice: Device | undefined = effectiveDoc.devices.find((d) => d.id === selectedId)
   const selectedWire: Wire | undefined = effectiveDoc.wires.find((w) => w.id === selectedId)
   const selectedGroup: GroupBox | undefined = effectiveDoc.groups?.find((g) => g.id === selectedId)
-  const selectedReference: CrossSheetReference | undefined = effectiveDoc.references?.find((r) => r.id === selectedId)
-  const selectedPowerBus: PowerBus | undefined = effectiveDoc.powerBuses?.find((b) => b.id === selectedId)
+  const selectedReference: CrossSheetReference | undefined = effectiveDoc.references?.find(
+    (r) => r.id === selectedId,
+  )
+  const selectedPowerBus: PowerBus | undefined = effectiveDoc.powerBuses?.find(
+    (b) => b.id === selectedId,
+  )
 
   const summary = useMemo(() => summarizeDocument(effectiveDoc), [effectiveDoc])
 
@@ -836,15 +878,21 @@ export default function App() {
             <div ref={containerRef} className="canvas-host" />
             {isSheetEmpty && (
               <div className="empty-sheet-hint">
-                当前图纸页（{activeSheet.id} · {activeSheet.name}）为空，可从左侧符号库点击或拖拽图元到此页
+                当前图纸页（{activeSheet.id} · {activeSheet.name}
+                ）为空，可从左侧符号库点击或拖拽图元到此页
               </div>
             )}
             <div className="canvas-overlay">
               {traceResult && (
                 <div className="pill info">
                   <Route size={13} />
-                  <span>追踪高亮：{traceResult.deviceIds.length} 设备 / {traceResult.wireIds.length} 导线</span>
-                  <button onClick={() => setTraceResult(null)} title="清除高亮">×</button>
+                  <span>
+                    追踪高亮：{traceResult.deviceIds.length} 设备 / {traceResult.wireIds.length}{' '}
+                    导线
+                  </span>
+                  <button onClick={() => setTraceResult(null)} title="清除高亮">
+                    ×
+                  </button>
                 </div>
               )}
               {previewDiff && (

@@ -44,12 +44,16 @@ describe('@elecanvs/ir', () => {
     expect(summary.referenceCount).toBe(1)
     expect(summary.deviceCount).toBe(8)
     expect(summary.wireCount).toBe(18)
-    expect(runErc(SAMPLE_CABINET_WIRING).some((issue) => issue.code === 'WARN_REFERENCE_TARGET_SHEET')).toBe(false)
+    expect(
+      runErc(SAMPLE_CABINET_WIRING).some((issue) => issue.code === 'WARN_REFERENCE_TARGET_SHEET'),
+    ).toBe(false)
 
     const patched = applyPatch(SAMPLE_CABINET_WIRING, [
       { op: 'update_reference', id: 'ref1', changes: { targetSheetId: 'MISSING' } },
     ])
-    expect(runErc(patched.document).some((issue) => issue.code === 'WARN_REFERENCE_TARGET_SHEET')).toBe(true)
+    expect(
+      runErc(patched.document).some((issue) => issue.code === 'WARN_REFERENCE_TARGET_SHEET'),
+    ).toBe(true)
   })
 
   it('supports group, reference and power-bus patch operations', () => {
@@ -83,18 +87,30 @@ describe('@elecanvs/ir', () => {
       { op: 'update_power_bus', id: 'bus_test', changes: { voltage: 'AC380V' } },
     ])
     expect(updated.document.groups?.find((group) => group.id === 'g_test')?.label).toBe('已修改')
-    expect(updated.document.powerBuses?.find((bus) => bus.id === 'bus_test')?.voltage).toBe('AC380V')
+    expect(updated.document.powerBuses?.find((bus) => bus.id === 'bus_test')?.voltage).toBe(
+      'AC380V',
+    )
   })
 
   it('parses editable module port definitions and rejects invalid rows', () => {
-    const ports = parseDevicePortDefinitions('1|+24V|left|power_pos||24V\n2|0V|left|power_neg\n3|CAN_H|right|can_h|true')
+    const ports = parseDevicePortDefinitions(
+      '1|+24V|left|power_pos||24V\n2|0V|left|power_neg\n3|CAN_H|right|can_h|true',
+    )
     expect(ports).toHaveLength(3)
-    expect(ports[0]).toMatchObject({ id: '1', label: '+24V', side: 'left', electricalType: 'power_pos', voltage: '24V' })
+    expect(ports[0]).toMatchObject({
+      id: '1',
+      label: '+24V',
+      side: 'left',
+      electricalType: 'power_pos',
+      voltage: '24V',
+    })
     expect(ports[1].offset).toBeGreaterThan(ports[0].offset)
     expect(ports[2].optional).toBe(true)
     expect(serializeDevicePortDefinitions(ports)).toContain('3|CAN_H|right|can_h|true|')
     expect(() => parseDevicePortDefinitions('1|坏端口|middle|power_pos')).toThrow('侧别非法')
-    expect(() => parseDevicePortDefinitions('1|重复|left|power_pos\n1|重复|right|power_pos')).toThrow('重复')
+    expect(() =>
+      parseDevicePortDefinitions('1|重复|left|power_pos\n1|重复|right|power_pos'),
+    ).toThrow('重复')
   })
 
   it('detects expected ERC warnings on 10kV and robotics samples', () => {
@@ -222,7 +238,14 @@ describe('@elecanvs/ir', () => {
           height: 60,
           ports: [
             { id: 'L1', label: 'L1', side: 'bottom', offset: 0.3, electricalType: 'ac_phase' },
-            { id: 'N', label: 'N', side: 'bottom', offset: 0.7, electricalType: 'ac_neutral', optional: true },
+            {
+              id: 'N',
+              label: 'N',
+              side: 'bottom',
+              offset: 0.7,
+              electricalType: 'ac_neutral',
+              optional: true,
+            },
           ],
         },
       },
@@ -240,13 +263,17 @@ describe('@elecanvs/ir', () => {
     ])
     expect(patched.errors).toEqual([])
     expect(validateDocument(patched.document).valid).toBe(true)
-    expect(resolveWireEndpoint(SAMPLE_CABINET_WIRING, { deviceId: 'u1', portId: '1' })).toMatchObject({
+    expect(
+      resolveWireEndpoint(SAMPLE_CABINET_WIRING, { deviceId: 'u1', portId: '1' }),
+    ).toMatchObject({
       kind: 'device',
       id: 'u1',
       tag: 'U1',
       port: { id: '1' },
     })
-    expect(resolveWireEndpoint(patched.document, { deviceId: 'wb_test', portId: 'L1' })).toMatchObject({
+    expect(
+      resolveWireEndpoint(patched.document, { deviceId: 'wb_test', portId: 'L1' }),
+    ).toMatchObject({
       kind: 'powerBus',
       id: 'wb_test',
       tag: 'WB2',
@@ -254,13 +281,18 @@ describe('@elecanvs/ir', () => {
     })
     const tagCollisionDoc = structuredClone(patched.document)
     tagCollisionDoc.devices.find((device) => device.id === 'u1')!.tag = 'wb_test'
-    expect(resolveWireEndpoint(tagCollisionDoc, { deviceId: 'wb_test', portId: 'L1' })).toMatchObject({
+    expect(
+      resolveWireEndpoint(tagCollisionDoc, { deviceId: 'wb_test', portId: 'L1' }),
+    ).toMatchObject({
       kind: 'powerBus',
       id: 'wb_test',
       tag: 'WB2',
     })
     tagCollisionDoc.wires.find((wire) => wire.id === 'w_bus_test')!.source.portId = 'N'
-    tagCollisionDoc.wires.find((wire) => wire.id === 'w_bus_test')!.target = { deviceId: 'x1', portId: '1L' }
+    tagCollisionDoc.wires.find((wire) => wire.id === 'w_bus_test')!.target = {
+      deviceId: 'x1',
+      portId: '1L',
+    }
     expect(validateDocument(tagCollisionDoc).valid).toBe(true)
     expect(exportWireListCsv(tagCollisionDoc)).toContain('WB2,N')
     expect(exportWireListCsv(tagCollisionDoc)).not.toContain('wb_test,N')
@@ -268,14 +300,21 @@ describe('@elecanvs/ir', () => {
     const collisionTerminal = generateTerminalStrips(tagCollisionDoc)
       .find((strip) => strip.deviceId === 'x1')
       ?.rows.find((row) => row.portId === '1L')
-    expect(collisionTerminal?.connections.find((connection) => connection.wireId === 'w_bus_test')?.peerTag).toBe('WB2')
-    expect(runErc(patched.document).some((issue) => issue.code === 'ERR_INVALID_ENDPOINT')).toBe(false)
+    expect(
+      collisionTerminal?.connections.find((connection) => connection.wireId === 'w_bus_test')
+        ?.peerTag,
+    ).toBe('WB2')
+    expect(runErc(patched.document).some((issue) => issue.code === 'ERR_INVALID_ENDPOINT')).toBe(
+      false,
+    )
     expect(explainDevice(patched.document, 'WB2')).toContain('母线 WB2')
     expect(explainDevice(patched.document, 'WB2')).toContain('U1.1')
     expect(summarizeDocument(patched.document).powerBuses).toEqual([
       expect.objectContaining({ id: 'wb_test', tag: 'WB2', portCount: 2, connectedPortCount: 1 }),
     ])
-    expect(summarizeDocument(patched.document).wireSample.find((wire) => wire.id === 'w_bus_test')?.from).toBe('WB2.L1')
+    expect(
+      summarizeDocument(patched.document).wireSample.find((wire) => wire.id === 'w_bus_test')?.from,
+    ).toBe('WB2.L1')
     expect(exportWireListCsv(patched.document)).toContain('WB2,L1')
     expect(exportWireVizYaml(patched.document)).toContain('WB2:')
     expect(exportWireVizYaml(patched.document)).toContain('WB2: [1]')
@@ -286,7 +325,12 @@ describe('@elecanvs/ir', () => {
     expect(component.deviceIds).not.toContain('wb_test')
     expect(component.powerBusIds).toEqual(['wb_test'])
     expect(component.endpointIds).toEqual(expect.arrayContaining(['wb_test', 'u1']))
-    expect(component.hops[0]).toMatchObject({ kind: 'powerBus', id: 'wb_test', tag: 'WB2', portId: '*' })
+    expect(component.hops[0]).toMatchObject({
+      kind: 'powerBus',
+      id: 'wb_test',
+      tag: 'WB2',
+      portId: '*',
+    })
 
     const path = tracePath(patched.document, 'WB2', 'U1')
     expect(path).toMatchObject({ startKind: 'powerBus', startId: 'wb_test', startTag: 'WB2' })
@@ -348,10 +392,19 @@ describe('@elecanvs/ir', () => {
     const groupCollision = applyPatch(SAMPLE_CABINET_WIRING, [
       {
         op: 'add_group',
-        group: { id: SAMPLE_CABINET_WIRING.wires[0].id, label: '冲突分组', x: 0, y: 0, width: 100, height: 40 },
+        group: {
+          id: SAMPLE_CABINET_WIRING.wires[0].id,
+          label: '冲突分组',
+          x: 0,
+          y: 0,
+          width: 100,
+          height: 40,
+        },
       },
     ])
-    expect(groupCollision.errors.join('\n')).toContain(`id 已存在 (${SAMPLE_CABINET_WIRING.wires[0].id})`)
+    expect(groupCollision.errors.join('\n')).toContain(
+      `id 已存在 (${SAMPLE_CABINET_WIRING.wires[0].id})`,
+    )
 
     const referenceCollision = applyPatch(SAMPLE_CABINET_WIRING, [
       {
@@ -431,8 +484,20 @@ describe('@elecanvs/ir', () => {
       width: 200,
       height: 50,
       ports: [
-        { id: 'L1', label: 'L1', side: 'bottom' as const, offset: 0.3, electricalType: 'ac_phase' as const },
-        { id: 'N', label: 'N', side: 'bottom' as const, offset: 0.7, electricalType: 'ac_neutral' as const },
+        {
+          id: 'L1',
+          label: 'L1',
+          side: 'bottom' as const,
+          offset: 0.3,
+          electricalType: 'ac_phase' as const,
+        },
+        {
+          id: 'N',
+          label: 'N',
+          side: 'bottom' as const,
+          offset: 0.7,
+          electricalType: 'ac_neutral' as const,
+        },
       ],
     }
 
@@ -449,7 +514,16 @@ describe('@elecanvs/ir', () => {
     ]
     doc.references = [
       { id: 'r1', targetSheetId: 'S2', signal: 'A411', x: 0, y: 0, width: 80, height: 30 },
-      { id: 'r2', sheetId: 'S2', targetSheetId: 'S1', signal: 'N411', x: 0, y: 40, width: 80, height: 30 },
+      {
+        id: 'r2',
+        sheetId: 'S2',
+        targetSheetId: 'S1',
+        signal: 'N411',
+        x: 0,
+        y: 40,
+        width: 80,
+        height: 30,
+      },
     ]
     doc.powerBuses = [bus]
     doc.wires = [
@@ -511,14 +585,44 @@ describe('@elecanvs/ir', () => {
       { id: 'S3', name: '信号', folioNumber: '03' },
     ]
     doc.references = [
-      { id: 'ref_from_default', targetSheetId: 'S2', signal: 'A411', x: 0, y: 0, width: 80, height: 30 },
-      { id: 'ref_from_s3', sheetId: 'S3', targetSheetId: 'S2', signal: 'B411', x: 0, y: 40, width: 80, height: 30 },
-      { id: 'ref_other', sheetId: 'S2', targetSheetId: 'S3', signal: 'C411', x: 0, y: 80, width: 80, height: 30 },
+      {
+        id: 'ref_from_default',
+        targetSheetId: 'S2',
+        signal: 'A411',
+        x: 0,
+        y: 0,
+        width: 80,
+        height: 30,
+      },
+      {
+        id: 'ref_from_s3',
+        sheetId: 'S3',
+        targetSheetId: 'S2',
+        signal: 'B411',
+        x: 0,
+        y: 40,
+        width: 80,
+        height: 30,
+      },
+      {
+        id: 'ref_other',
+        sheetId: 'S2',
+        targetSheetId: 'S3',
+        signal: 'C411',
+        x: 0,
+        y: 80,
+        width: 80,
+        height: 30,
+      },
     ]
 
     const incoming = findIncomingReferences(doc, 'S2')
     expect(incoming).toHaveLength(2)
-    expect(incoming[0]).toMatchObject({ id: 'ref_from_default', sourceSheetId: 'S1', signal: 'A411' })
+    expect(incoming[0]).toMatchObject({
+      id: 'ref_from_default',
+      sourceSheetId: 'S1',
+      signal: 'A411',
+    })
     expect(incoming[1]).toMatchObject({ id: 'ref_from_s3', sourceSheetId: 'S3', signal: 'B411' })
   })
 
@@ -545,7 +649,12 @@ describe('@elecanvs/ir', () => {
       { id: 'S3', name: '已占3', folioNumber: '03' },
     ]
     const addedNext = addSheet(withGap, { name: '电源页', description: 'DC24V' })
-    expect(addedNext.sheet).toEqual({ id: 'S4', name: '电源页', folioNumber: '04', description: 'DC24V' })
+    expect(addedNext.sheet).toEqual({
+      id: 'S4',
+      name: '电源页',
+      folioNumber: '04',
+      description: 'DC24V',
+    })
 
     // updateSheet updates fields and ignores empty name
     const updated = updateSheet(addedNext.document, 'S4', {

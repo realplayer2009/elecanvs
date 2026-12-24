@@ -48,11 +48,7 @@ export const en = {
   tooltip: 'elecanvs — AI Electrical Wiring Editor (10kV Secondary & Robotics Harness)',
 }
 
-import {
-  BRIDGE_HOST_SOURCE,
-  createBridgeRequestId,
-  resolveHostTargetOrigin,
-} from './bridge.js'
+import { BRIDGE_HOST_SOURCE, createBridgeRequestId, resolveHostTargetOrigin } from './bridge.js'
 import type {
   BridgeApplyPatchMessage,
   BridgeHelloMessage,
@@ -171,7 +167,10 @@ export function apply(ctx: DshClientContextLike, options: ElecanvsClientOptions 
       ctx.slots.inject('sidebar.right.pane.tab', () =>
         ctx.slots.register(
           { name: 'sidebar.right.pane.tab', key: ELECANVS_TAB_ID, locale: NS, editorUrl },
-          () => ({ tag: 'iframe', props: { src: editorUrl, title: t('title'), style: 'width:100%;height:100%;border:0;' } }),
+          () => ({
+            tag: 'iframe',
+            props: { src: editorUrl, title: t('title'), style: 'width:100%;height:100%;border:0;' },
+          }),
         ),
       ),
     'dsh-elecanvs: tab body',
@@ -179,7 +178,9 @@ export function apply(ctx: DshClientContextLike, options: ElecanvsClientOptions 
   ctx.effect(
     () =>
       ctx.slots.inject('sidebar.right.pane.tab.title', () =>
-        ctx.slots.register({ name: 'sidebar.right.pane.tab.title', key: ELECANVS_TAB_ID }, () => t('title')),
+        ctx.slots.register({ name: 'sidebar.right.pane.tab.title', key: ELECANVS_TAB_ID }, () =>
+          t('title'),
+        ),
       ),
     'dsh-elecanvs: tab title',
   )

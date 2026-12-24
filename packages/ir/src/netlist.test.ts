@@ -80,7 +80,14 @@ describe('buildNetlist', () => {
         height: 40,
         ports: [
           { id: 'L1', label: 'L1', side: 'bottom', offset: 0.3, electricalType: 'ac_phase' },
-          { id: 'N', label: 'N', side: 'bottom', offset: 0.7, electricalType: 'ac_neutral', optional: true },
+          {
+            id: 'N',
+            label: 'N',
+            side: 'bottom',
+            offset: 0.7,
+            electricalType: 'ac_neutral',
+            optional: true,
+          },
         ],
       },
     ]
@@ -100,11 +107,17 @@ describe('buildNetlist', () => {
     expect(busNet.hasBus).toBe(true)
     expect(busNet.isCrossSheet).toBe(true)
     expect(busNet.sheetIds).toEqual(['S1', 'S2'])
-    expect(busNet.ports.some((p) => p.entityKind === 'power_bus' && p.entityId === 'wb_ext')).toBe(true)
+    expect(busNet.ports.some((p) => p.entityKind === 'power_bus' && p.entityId === 'wb_ext')).toBe(
+      true,
+    )
     expect(netlist.summary.crossSheetNetCount).toBeGreaterThanOrEqual(1)
     expect(netlist.summary.busNetCount).toBeGreaterThanOrEqual(1)
 
     // Unconnected N tap on wb_ext should appear in danglingPorts
-    expect(netlist.danglingPorts.some((p) => p.entityKind === 'power_bus' && p.entityId === 'wb_ext' && p.portId === 'N')).toBe(true)
+    expect(
+      netlist.danglingPorts.some(
+        (p) => p.entityKind === 'power_bus' && p.entityId === 'wb_ext' && p.portId === 'N',
+      ),
+    ).toBe(true)
   })
 })

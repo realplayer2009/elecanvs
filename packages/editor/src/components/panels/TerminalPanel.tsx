@@ -63,12 +63,17 @@ export function TerminalPanel({
   const [specDraft, setSpecDraft] = useState<TerminalStripSpec | null>(() =>
     activeStripDevice ? getTerminalStripSpec(activeStripDevice) : null,
   )
-  const [specError, setSpecError] = useState<{ message: string; blockedPorts?: BlockedTerminalPort[] } | null>(null)
+  const [specError, setSpecError] = useState<{
+    message: string
+    blockedPorts?: BlockedTerminalPort[]
+  } | null>(null)
   const [specOkMsg, setSpecOkMsg] = useState('')
 
   // Sync spec draft when active strip device changes
   const [prevStripDevice, setPrevStripDevice] = useState<Device | undefined>(activeStripDevice)
-  const [prevStripDeviceId, setPrevStripDeviceId] = useState<string | undefined>(activeStripDevice?.id)
+  const [prevStripDeviceId, setPrevStripDeviceId] = useState<string | undefined>(
+    activeStripDevice?.id,
+  )
   if (prevStripDeviceId !== activeStripDevice?.id) {
     setPrevStripDeviceId(activeStripDevice?.id)
     setSpecOkMsg('')
@@ -115,7 +120,14 @@ export function TerminalPanel({
             <button
               className="btn"
               onClick={() => {
-                onCommitDoc(appendTerminals(doc, activeStripView.tag, 1, activeStripView.units[0]?.kind ?? 'feed_through'))
+                onCommitDoc(
+                  appendTerminals(
+                    doc,
+                    activeStripView.tag,
+                    1,
+                    activeStripView.units[0]?.kind ?? 'feed_through',
+                  ),
+                )
                 onStatusMsg(`已向 ${activeStripView.tag} 追加 1 位端子`)
               }}
             >
@@ -127,7 +139,9 @@ export function TerminalPanel({
                 const u1 = activeStripView.units[0]?.internalPortIds[0]
                 const u2 = activeStripView.units[1]?.internalPortIds[0]
                 if (!u1 || !u2) return
-                onCommitDoc(addTerminalBridge(doc, activeStripView.tag, u1, u2, 'shorting_bar', '短接'))
+                onCommitDoc(
+                  addTerminalBridge(doc, activeStripView.tag, u1, u2, 'shorting_bar', '短接'),
+                )
                 onStatusMsg(`已在 ${activeStripView.tag} 添加短接片 ${u1}↔${u2}`)
               }}
             >
@@ -188,7 +202,10 @@ export function TerminalPanel({
                           setSpecOkMsg('')
                           setSpecDraft({
                             ...specDraft,
-                            unitCount: Math.max(1, Math.min(128, Math.floor(Number(e.target.value) || 1))),
+                            unitCount: Math.max(
+                              1,
+                              Math.min(128, Math.floor(Number(e.target.value) || 1)),
+                            ),
                           })
                         }}
                       />
@@ -419,7 +436,10 @@ export function TerminalPanel({
                 <button
                   className="btn"
                   onClick={() =>
-                    downloadText(`${doc.id}-${activeStripView.tag}.csv`, renderTerminalStripCsv(activeStripView))
+                    downloadText(
+                      `${doc.id}-${activeStripView.tag}.csv`,
+                      renderTerminalStripCsv(activeStripView),
+                    )
                   }
                 >
                   <Download size={12} /> CSV 表
@@ -430,8 +450,13 @@ export function TerminalPanel({
                 <label>端子排专项校核（{terminalIssues.length}）</label>
                 {terminalIssues.length === 0 ? (
                   <div className="hint-box">
-                    <CheckCircle2 size={13} color="#16a34a" style={{ verticalAlign: -2, marginRight: 4 }} />
-                    端子排 {activeStripView.tag} 校核通过（无单侧悬空 / 过压接 / 混接网络 / CT 端子类型异常）。
+                    <CheckCircle2
+                      size={13}
+                      color="#16a34a"
+                      style={{ verticalAlign: -2, marginRight: 4 }}
+                    />
+                    端子排 {activeStripView.tag} 校核通过（无单侧悬空 / 过压接 / 混接网络 / CT
+                    端子类型异常）。
                   </div>
                 ) : (
                   terminalIssues.map((ti) => (

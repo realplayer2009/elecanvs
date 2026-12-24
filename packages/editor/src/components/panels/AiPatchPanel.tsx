@@ -27,8 +27,8 @@ export function AiPatchPanel({
     <div>
       <div className="hint-box" style={{ marginBottom: 10 }}>
         <strong>AI 结构化补丁 (Patch + Diff 预览)</strong>
-        <br />
-        在 <code>dsh</code> 中 Agent 调用 <code>elecanvs_apply_patch</code> 会生成如下 JSON 操作。先点击「预览 Diff」在画布上高亮审阅，再决定是否应用。
+        <br />在 <code>dsh</code> 中 Agent 调用 <code>elecanvs_apply_patch</code> 会生成如下 JSON
+        操作。先点击「预览 Diff」在画布上高亮审阅，再决定是否应用。
       </div>
       <div className="btn-row" style={{ marginBottom: 8 }}>
         {DEFAULT_PATCH_PRESETS.map((p) => (

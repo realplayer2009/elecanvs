@@ -50,7 +50,8 @@ export function parseDevicePortDefinitions(input: string): DevicePort[] {
     const side = sideRaw as PortSide
     if (!PORT_SIDES.has(side)) throw new Error(`第 ${i + 1} 行侧别非法: ${sideRaw}`)
     const electricalType = typeRaw as ElectricalType
-    if (!ELECTRICAL_TYPES.has(electricalType)) throw new Error(`第 ${i + 1} 行电气类型非法: ${typeRaw}`)
+    if (!ELECTRICAL_TYPES.has(electricalType))
+      throw new Error(`第 ${i + 1} 行电气类型非法: ${typeRaw}`)
     ids.add(id)
     sideCounts.set(side, (sideCounts.get(side) ?? 0) + 1)
     ports.push({
@@ -77,7 +78,16 @@ export function parseDevicePortDefinitions(input: string): DevicePort[] {
 
 export function serializeDevicePortDefinitions(ports: DevicePort[]): string {
   return ports
-    .map((port) => [port.id, port.label, port.side, port.electricalType, port.optional ? 'true' : '', port.voltage ?? ''].join('|'))
+    .map((port) =>
+      [
+        port.id,
+        port.label,
+        port.side,
+        port.electricalType,
+        port.optional ? 'true' : '',
+        port.voltage ?? '',
+      ].join('|'),
+    )
     .join('\n')
 }
 

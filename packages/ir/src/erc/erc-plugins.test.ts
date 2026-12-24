@@ -81,7 +81,9 @@ describe('ERC plugin registry & CAN topology', () => {
     expect(kvWithRobotProfile.some((i) => i.code === 'WARN_CT_OPEN_CIRCUIT')).toBe(false)
 
     // runErc equals default profile
-    expect(runErc(SAMPLE_ROBOTICS_HARNESS)).toEqual(runErcWithProfile(SAMPLE_ROBOTICS_HARNESS, 'default'))
+    expect(runErc(SAMPLE_ROBOTICS_HARNESS)).toEqual(
+      runErcWithProfile(SAMPLE_ROBOTICS_HARNESS, 'default'),
+    )
   })
 
   it('supports custom rule registration, domain scoping, disabledRules, and severityOverrides', () => {
@@ -138,14 +140,18 @@ describe('ERC plugin registry & CAN topology', () => {
   it('evaluates CAN bus termination topology for 0, 1, 2, and 3 terminators', () => {
     // 0 terminators -> WARN_CAN_NO_TERMINATION
     const issues0 = runErcWithProfile(attachTerminators(0), 'robotics-harness')
-    expect(issues0.some((i) => i.code === 'WARN_CAN_NO_TERMINATION' && i.severity === 'warning')).toBe(true)
+    expect(
+      issues0.some((i) => i.code === 'WARN_CAN_NO_TERMINATION' && i.severity === 'warning'),
+    ).toBe(true)
     expect(issues0.some((i) => i.code === 'INFO_CAN_SINGLE_TERMINATION')).toBe(false)
     expect(issues0.some((i) => i.code === 'WARN_CAN_EXCESS_TERMINATION')).toBe(false)
 
     // 1 terminator -> INFO_CAN_SINGLE_TERMINATION (no WARN_CAN_NO_TERMINATION for legacy compatibility)
     const issues1 = runErcWithProfile(attachTerminators(1), 'robotics-harness')
     expect(issues1.some((i) => i.code === 'WARN_CAN_NO_TERMINATION')).toBe(false)
-    expect(issues1.some((i) => i.code === 'INFO_CAN_SINGLE_TERMINATION' && i.severity === 'info')).toBe(true)
+    expect(
+      issues1.some((i) => i.code === 'INFO_CAN_SINGLE_TERMINATION' && i.severity === 'info'),
+    ).toBe(true)
     expect(issues1.some((i) => i.code === 'WARN_CAN_EXCESS_TERMINATION')).toBe(false)
 
     // 2 terminators -> clean
@@ -158,6 +164,8 @@ describe('ERC plugin registry & CAN topology', () => {
     const issues3 = runErcWithProfile(attachTerminators(3), 'robotics-harness')
     expect(issues3.some((i) => i.code === 'WARN_CAN_NO_TERMINATION')).toBe(false)
     expect(issues3.some((i) => i.code === 'INFO_CAN_SINGLE_TERMINATION')).toBe(false)
-    expect(issues3.some((i) => i.code === 'WARN_CAN_EXCESS_TERMINATION' && i.severity === 'warning')).toBe(true)
+    expect(
+      issues3.some((i) => i.code === 'WARN_CAN_EXCESS_TERMINATION' && i.severity === 'warning'),
+    ).toBe(true)
   })
 })

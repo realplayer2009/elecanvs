@@ -1,8 +1,4 @@
-import {
-  SAMPLE_10KV_SECONDARY,
-  SAMPLE_CABINET_WIRING,
-  SAMPLE_ROBOTICS_HARNESS,
-} from '@elecanvs/ir'
+import { SAMPLE_10KV_SECONDARY, SAMPLE_CABINET_WIRING, SAMPLE_ROBOTICS_HARNESS } from '@elecanvs/ir'
 import type { ElecanvsDocument, PatchOperation } from '@elecanvs/ir'
 
 export type TabKey = 'props' | 'trace' | 'erc' | 'terminal' | 'ai' | 'io'
@@ -23,7 +19,11 @@ export const SAMPLE_DOCS: Record<SampleKey, ElecanvsDocument> = {
   robotics: SAMPLE_ROBOTICS_HARNESS,
 }
 
-export const DEFAULT_PATCH_PRESETS: Array<{ label: string; domain: string; ops: PatchOperation[] }> = [
+export const DEFAULT_PATCH_PRESETS: Array<{
+  label: string
+  domain: string
+  ops: PatchOperation[]
+}> = [
   {
     label: '10kV：补齐 CT S2 一点接地',
     domain: '10kv',

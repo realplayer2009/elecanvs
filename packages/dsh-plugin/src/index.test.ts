@@ -9,8 +9,16 @@ describe('@elecanvs/dsh-plugin', () => {
   it('runs summary, trace, erc, patch preview, and path traversal guard', async () => {
     const dir = await mkdtemp(join(tmpdir(), 'elecanvs-plugin-'))
     try {
-      await writeFile(join(dir, '10kv.elecanvs.json'), JSON.stringify(SAMPLE_10KV_SECONDARY), 'utf8')
-      await writeFile(join(dir, 'robot.elecanvs.json'), JSON.stringify(SAMPLE_ROBOTICS_HARNESS), 'utf8')
+      await writeFile(
+        join(dir, '10kv.elecanvs.json'),
+        JSON.stringify(SAMPLE_10KV_SECONDARY),
+        'utf8',
+      )
+      await writeFile(
+        join(dir, 'robot.elecanvs.json'),
+        JSON.stringify(SAMPLE_ROBOTICS_HARNESS),
+        'utf8',
+      )
 
       const tools = new Map(createElecanvsTools({ rootDir: dir }).map((t) => [t.name, t]))
 
@@ -23,10 +31,14 @@ describe('@elecanvs/dsh-plugin', () => {
       }
       expect(tools.get('elecanvs_summary')!.parameters.required).toEqual(['path'])
 
-      const summary = (await tools.get('elecanvs_summary')!.execute({ path: '10kv.elecanvs.json' })) as { deviceCount: number }
+      const summary = (await tools
+        .get('elecanvs_summary')!
+        .execute({ path: '10kv.elecanvs.json' })) as { deviceCount: number }
       expect(summary.deviceCount).toBe(SAMPLE_10KV_SECONDARY.devices.length)
 
-      const erc = (await tools.get('elecanvs_erc')!.execute({ path: 'robot.elecanvs.json' })) as { warnings: number }
+      const erc = (await tools.get('elecanvs_erc')!.execute({ path: 'robot.elecanvs.json' })) as {
+        warnings: number
+      }
       expect(erc.warnings).toBeGreaterThanOrEqual(1)
 
       const patchRes = (await tools.get('elecanvs_apply_patch')!.execute({
@@ -42,10 +54,14 @@ describe('@elecanvs/dsh-plugin', () => {
         tools.get('elecanvs_summary')!.execute({ path: '../../etc/passwd' }),
       ).rejects.toThrow(/路径越界/)
 
-      const dxf = (await tools.get('elecanvs_export_dxf')!.execute({ path: '10kv.elecanvs.json' })) as { dxf: string }
+      const dxf = (await tools
+        .get('elecanvs_export_dxf')!
+        .execute({ path: '10kv.elecanvs.json' })) as { dxf: string }
       expect(dxf.dxf).toContain('AC1009')
 
-      const wv = (await tools.get('elecanvs_export_wireviz')!.execute({ path: 'robot.elecanvs.json' })) as { yaml: string }
+      const wv = (await tools
+        .get('elecanvs_export_wireviz')!
+        .execute({ path: 'robot.elecanvs.json' })) as { yaml: string }
       await writeFile(join(dir, 'robot.yml'), wv.yaml, 'utf8')
       const imported = (await tools.get('elecanvs_import_wireviz')!.execute({
         yamlPath: 'robot.yml',

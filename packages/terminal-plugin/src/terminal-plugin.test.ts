@@ -62,12 +62,18 @@ describe('@elecanvs/terminal-plugin', () => {
 
   it('detects terminal-specific ERC rules', () => {
     // Remove external wire w14 so unit 1 becomes single-sided
-    const singleSided = applyPatch(SAMPLE_10KV_SECONDARY, [{ op: 'remove_wire', id: 'w14' }]).document
+    const singleSided = applyPatch(SAMPLE_10KV_SECONDARY, [
+      { op: 'remove_wire', id: 'w14' },
+    ]).document
     const issues = checkTerminalStrips(singleSided, '1D')
     expect(issues.some((i) => i.code === 'TERM_SINGLE_SIDED')).toBe(true)
 
     // Create a plain feed-through strip with CT wire -> should warn TERM_CT_NOT_TEST_TYPE
-    const bad = createTerminalStrip(SAMPLE_10KV_SECONDARY, { tag: 'X9', unitCount: 1, kind: 'feed_through' })
+    const bad = createTerminalStrip(SAMPLE_10KV_SECONDARY, {
+      tag: 'X9',
+      unitCount: 1,
+      kind: 'feed_through',
+    })
     const badWithCt = applyPatch(bad.document, [
       {
         op: 'add_wire',
@@ -146,8 +152,12 @@ describe('@elecanvs/terminal-plugin', () => {
     expect(svg).not.toContain('data-highlighted="true"')
 
     const highlightedSvg = renderTerminalStripSvg(view, { highlightedUnitNumber: '1' })
-    const unit1Match = highlightedSvg.match(/<g class="term-unit-row"[^>]*data-unit-number="1"[^>]*>[\s\S]*?<\/g>/)
-    const unit2Match = highlightedSvg.match(/<g class="term-unit-row"[^>]*data-unit-number="2"[^>]*>[\s\S]*?<\/g>/)
+    const unit1Match = highlightedSvg.match(
+      /<g class="term-unit-row"[^>]*data-unit-number="1"[^>]*>[\s\S]*?<\/g>/,
+    )
+    const unit2Match = highlightedSvg.match(
+      /<g class="term-unit-row"[^>]*data-unit-number="2"[^>]*>[\s\S]*?<\/g>/,
+    )
     expect(unit1Match).not.toBeNull()
     expect(unit2Match).not.toBeNull()
     expect(unit1Match![0]).toContain('data-highlighted="true"')
@@ -166,7 +176,11 @@ describe('@elecanvs/terminal-plugin', () => {
   it('executes dsh terminal tools with path guard', async () => {
     const dir = await mkdtemp(join(tmpdir(), 'elecanvs-term-'))
     try {
-      await writeFile(join(dir, '10kv.elecanvs.json'), JSON.stringify(SAMPLE_10KV_SECONDARY), 'utf8')
+      await writeFile(
+        join(dir, '10kv.elecanvs.json'),
+        JSON.stringify(SAMPLE_10KV_SECONDARY),
+        'utf8',
+      )
       const tools = new Map(createTerminalTools({ rootDir: dir }).map((t) => [t.name, t]))
       expect(tools.size).toBe(9)
 
@@ -180,7 +194,9 @@ describe('@elecanvs/terminal-plugin', () => {
       expect(tools.get('terminal_export')!.parameters.required).toEqual(['path', 'strip', 'format'])
       expect(tools.get('terminal_configure')!.parameters.required).toEqual(['path', 'strip'])
 
-      const list = (await tools.get('terminal_list')!.execute({ path: '10kv.elecanvs.json' })) as { strips: unknown[] }
+      const list = (await tools.get('terminal_list')!.execute({ path: '10kv.elecanvs.json' })) as {
+        strips: unknown[]
+      }
       expect(list.strips).toHaveLength(1)
 
       // Blocked shrink via dsh tool must NOT overwrite the file
@@ -341,7 +357,9 @@ describe('@elecanvs/terminal-plugin', () => {
     // 1 and 128 exact layout boundaries
     const l1 = computeTerminalStripLayout(normalizeTerminalStripSpec({ unitCount: 1 }))
     expect(l1.ports).toHaveLength(2)
-    const l128 = computeTerminalStripLayout(normalizeTerminalStripSpec({ unitCount: 128, inCount: 2, outCount: 3 }))
+    const l128 = computeTerminalStripLayout(
+      normalizeTerminalStripSpec({ unitCount: 128, inCount: 2, outCount: 3 }),
+    )
     expect(l128.ports).toHaveLength(128 * 5)
   })
 
@@ -357,7 +375,14 @@ describe('@elecanvs/terminal-plugin', () => {
   })
 
   it('remaps wires and bridges losslessly on expand, multi-in/out, renumber, and orientation change', () => {
-    const withBridge = addTerminalBridge(SAMPLE_10KV_SECONDARY, '1D', '1L', '2L', 'shorting_bar', 'CT短接')
+    const withBridge = addTerminalBridge(
+      SAMPLE_10KV_SECONDARY,
+      '1D',
+      '1L',
+      '2L',
+      'shorting_bar',
+      'CT短接',
+    )
     const res = configureTerminalStrip(withBridge, '1D', {
       unitCount: 4,
       inCount: 2,
@@ -392,11 +417,23 @@ describe('@elecanvs/terminal-plugin', () => {
     ])
 
     // Verify all ports are top/bottom in horizontal orientation
-    expect(res.stripDevice!.ports.filter((p) => p.terminalSide === 'internal').every((p) => p.side === 'top')).toBe(true)
-    expect(res.stripDevice!.ports.filter((p) => p.terminalSide === 'external').every((p) => p.side === 'bottom')).toBe(true)
+    expect(
+      res
+        .stripDevice!.ports.filter((p) => p.terminalSide === 'internal')
+        .every((p) => p.side === 'top'),
+    ).toBe(true)
+    expect(
+      res
+        .stripDevice!.ports.filter((p) => p.terminalSide === 'external')
+        .every((p) => p.side === 'bottom'),
+    ).toBe(true)
 
     // Shrinking back to 2 units (unwired 3 & 4) succeeds
-    const shrunk = configureTerminalStrip(res.document, '1D', { unitCount: 2, inCount: 1, outCount: 1 })
+    const shrunk = configureTerminalStrip(res.document, '1D', {
+      unitCount: 2,
+      inCount: 1,
+      outCount: 1,
+    })
     expect(shrunk.ok).toBe(true)
     expect(shrunk.stripDevice!.ports).toHaveLength(4)
     expect(shrunk.stripDevice!.bridges).toEqual([
@@ -474,7 +511,11 @@ describe('@elecanvs/terminal-plugin', () => {
 
     // Original document untouched
     expect(inspectTerminalStrip(wired, 'X2')!.units[0].internalPortIds).toEqual(['1L1', '1L2'])
-    expect(inspectTerminalStrip(wired, 'X2')!.units[0].externalPortIds).toEqual(['1R1', '1R2', '1R3'])
+    expect(inspectTerminalStrip(wired, 'X2')!.units[0].externalPortIds).toEqual([
+      '1R1',
+      '1R2',
+      '1R3',
+    ])
   })
 
   it('drops bridges referencing removed empty ports when shrinking', () => {
@@ -486,7 +527,11 @@ describe('@elecanvs/terminal-plugin', () => {
   })
 
   it('generates canvas SVG and data URL aligned with ports, orientation, and kind palette', () => {
-    const cases: Array<{ kind: 'feed_through' | 'test' | 'ground'; color: string; orientation: 'vertical' | 'horizontal' }> = [
+    const cases: Array<{
+      kind: 'feed_through' | 'test' | 'ground'
+      color: string
+      orientation: 'vertical' | 'horizontal'
+    }> = [
       { kind: 'feed_through', color: '#475569', orientation: 'vertical' },
       { kind: 'test', color: '#d97706', orientation: 'horizontal' },
       { kind: 'ground', color: '#15803d', orientation: 'vertical' },

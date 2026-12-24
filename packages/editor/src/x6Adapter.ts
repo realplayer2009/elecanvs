@@ -60,7 +60,12 @@ export function normalizeWireLabelPosition(pos: unknown): WireLabelPosition | un
     out.offset = Number(raw.offset.toFixed(1))
   } else if (raw.offset && typeof raw.offset === 'object') {
     const off = raw.offset as Record<string, unknown>
-    if (typeof off.x === 'number' && Number.isFinite(off.x) && typeof off.y === 'number' && Number.isFinite(off.y)) {
+    if (
+      typeof off.x === 'number' &&
+      Number.isFinite(off.x) &&
+      typeof off.y === 'number' &&
+      Number.isFinite(off.y)
+    ) {
       out.offset = { x: Number(off.x.toFixed(1)), y: Number(off.y.toFixed(1)) }
     }
   }
@@ -70,7 +75,13 @@ export function normalizeWireLabelPosition(pos: unknown): WireLabelPosition | un
   if (raw.options && typeof raw.options === 'object') {
     const opt = raw.options as Record<string, unknown>
     const cleanOpt: NonNullable<WireLabelPosition['options']> = {}
-    for (const key of ['absoluteDistance', 'reverseDistance', 'absoluteOffset', 'keepGradient', 'ensureLegibility'] as const) {
+    for (const key of [
+      'absoluteDistance',
+      'reverseDistance',
+      'absoluteOffset',
+      'keepGradient',
+      'ensureLegibility',
+    ] as const) {
       if (typeof opt[key] === 'boolean') cleanOpt[key] = opt[key]
     }
     if (Object.keys(cleanOpt).length > 0) out.options = cleanOpt
@@ -107,7 +118,10 @@ export function getWireColor(wire: Wire): string {
 }
 
 export function deviceToX6Node(device: Device): Record<string, unknown> {
-  if (device.symbolId === 'group_box' || device.itemKind === 'annotation' && device.symbolId === 'group_box') {
+  if (
+    device.symbolId === 'group_box' ||
+    (device.itemKind === 'annotation' && device.symbolId === 'group_box')
+  ) {
     return groupBoxToX6Node({
       id: device.id,
       label: device.meta?.label ? String(device.meta.label) : device.name,
@@ -133,7 +147,8 @@ export function deviceToX6Node(device: Device): Record<string, unknown> {
       color: device.meta?.color ? String(device.meta.color) : undefined,
     })
   }
-  const isTerminalStrip = device.symbolId === 'terminal_block' || device.symbolId === 'terminal_strip'
+  const isTerminalStrip =
+    device.symbolId === 'terminal_block' || device.symbolId === 'terminal_strip'
   const terminalSpec = isTerminalStrip ? getTerminalStripSpec(device) : undefined
   const isHorizontalStrip = terminalSpec?.orientation === 'horizontal'
   const sym = isTerminalStrip ? undefined : getSymbol(device.symbolId)
@@ -149,7 +164,11 @@ export function deviceToX6Node(device: Device): Record<string, unknown> {
           position: { name: 'absolute' },
           attrs: {
             circle: { r: 4, magnet: true, stroke: '#2563eb', strokeWidth: 1.5, fill: '#fff' },
-            text: { fontSize: isHorizontalStrip ? 7.5 : 8.5, fill: '#475569', textAnchor: 'middle' },
+            text: {
+              fontSize: isHorizontalStrip ? 7.5 : 8.5,
+              fill: '#475569',
+              textAnchor: 'middle',
+            },
           },
           label: { position: { name: 'top', args: { x: 0, y: isHorizontalStrip ? -8 : -7 } } },
         },
@@ -157,7 +176,11 @@ export function deviceToX6Node(device: Device): Record<string, unknown> {
           position: { name: 'absolute' },
           attrs: {
             circle: { r: 4, magnet: true, stroke: '#2563eb', strokeWidth: 1.5, fill: '#fff' },
-            text: { fontSize: isHorizontalStrip ? 7.5 : 8.5, fill: '#475569', textAnchor: 'middle' },
+            text: {
+              fontSize: isHorizontalStrip ? 7.5 : 8.5,
+              fill: '#475569',
+              textAnchor: 'middle',
+            },
           },
           label: { position: { name: 'bottom', args: { x: 0, y: isHorizontalStrip ? 8 : 7 } } },
         },
@@ -238,7 +261,13 @@ export function deviceToX6Node(device: Device): Record<string, unknown> {
         text: { text: displayLabel },
         circle: {
           title: `${p.id} (${p.electricalType})`,
-          stroke: p.optional ? '#94a3b8' : p.electricalType === 'power_pos' ? '#dc2626' : p.electricalType === 'power_neg' ? '#2563eb' : '#0f172a',
+          stroke: p.optional
+            ? '#94a3b8'
+            : p.electricalType === 'power_pos'
+              ? '#dc2626'
+              : p.electricalType === 'power_neg'
+                ? '#2563eb'
+                : '#0f172a',
         },
       },
     }
@@ -294,7 +323,10 @@ export function getManhattanExcludeNodes(doc: ElecanvsDocument): string[] {
   return Array.from(ids).sort()
 }
 
-export function wireToX6Edge(wire: Wire, options?: { excludeNodes?: string[] }): Record<string, unknown> {
+export function wireToX6Edge(
+  wire: Wire,
+  options?: { excludeNodes?: string[] },
+): Record<string, unknown> {
   const color = getWireColor(wire)
   const hasManualVertices = Boolean(wire.vertices && wire.vertices.length > 0)
   const useManualOrth = Boolean(wire.manualRoute && hasManualVertices)
@@ -390,11 +422,14 @@ export function renderDocumentToGraph(graph: Graph, doc: ElecanvsDocument): void
   const nodes = doc.devices.map(deviceToX6Node)
   const excludeNodes = getManhattanExcludeNodes(doc)
   const edges = doc.wires.map((wire) => wireToX6Edge(wire, { excludeNodes }))
-  const schedule = (graph.renderer as unknown as { schedule?: { queue?: { clearJobs(): void } } }).schedule
+  const schedule = (graph.renderer as unknown as { schedule?: { queue?: { clearJobs(): void } } })
+    .schedule
   schedule?.queue?.clearJobs()
   graph.removeCells(graph.getEdges())
   graph.removeCells(graph.getNodes())
-  const nextCells = Model.fromJSON({ cells: [...groups, ...buses, ...references, ...nodes, ...edges] })
+  const nextCells = Model.fromJSON({
+    cells: [...groups, ...buses, ...references, ...nodes, ...edges],
+  })
   nextCells.forEach((cell) => graph.addCell(cell))
 }
 
@@ -462,17 +497,42 @@ export function crossSheetReferenceToX6Node(ref: CrossSheetReference): Record<st
 
 export function powerBusToX6Node(bus: PowerBus): Record<string, unknown> {
   const portGroups = {
-    top: { position: { name: 'absolute' }, attrs: { circle: { r: 4, magnet: true, stroke: '#b45309', fill: '#fff' }, text: { fontSize: 9, fill: '#92400e' } } },
-    bottom: { position: { name: 'absolute' }, attrs: { circle: { r: 4, magnet: true, stroke: '#b45309', fill: '#fff' }, text: { fontSize: 9, fill: '#92400e' } } },
-    left: { position: { name: 'absolute' }, attrs: { circle: { r: 4, magnet: true, stroke: '#b45309', fill: '#fff' }, text: { fontSize: 9, fill: '#92400e' } } },
-    right: { position: { name: 'absolute' }, attrs: { circle: { r: 4, magnet: true, stroke: '#b45309', fill: '#fff' }, text: { fontSize: 9, fill: '#92400e' } } },
+    top: {
+      position: { name: 'absolute' },
+      attrs: {
+        circle: { r: 4, magnet: true, stroke: '#b45309', fill: '#fff' },
+        text: { fontSize: 9, fill: '#92400e' },
+      },
+    },
+    bottom: {
+      position: { name: 'absolute' },
+      attrs: {
+        circle: { r: 4, magnet: true, stroke: '#b45309', fill: '#fff' },
+        text: { fontSize: 9, fill: '#92400e' },
+      },
+    },
+    left: {
+      position: { name: 'absolute' },
+      attrs: {
+        circle: { r: 4, magnet: true, stroke: '#b45309', fill: '#fff' },
+        text: { fontSize: 9, fill: '#92400e' },
+      },
+    },
+    right: {
+      position: { name: 'absolute' },
+      attrs: {
+        circle: { r: 4, magnet: true, stroke: '#b45309', fill: '#fff' },
+        text: { fontSize: 9, fill: '#92400e' },
+      },
+    },
   }
   const items = (bus.ports ?? []).map((p) => ({
     id: p.id,
     group: p.side,
     args: {
       x: p.side === 'left' ? 0 : p.side === 'right' ? bus.width : Math.round(bus.width * p.offset),
-      y: p.side === 'top' ? 0 : p.side === 'bottom' ? bus.height : Math.round(bus.height * p.offset),
+      y:
+        p.side === 'top' ? 0 : p.side === 'bottom' ? bus.height : Math.round(bus.height * p.offset),
     },
     attrs: { text: { text: p.label } },
   }))
@@ -505,14 +565,21 @@ export function powerBusToX6Node(bus: PowerBus): Record<string, unknown> {
 }
 
 function normalizeDirection(value: unknown): CrossSheetReference['direction'] {
-  return value === 'left' || value === 'right' || value === 'up' || value === 'down' ? value : 'right'
+  return value === 'left' || value === 'right' || value === 'up' || value === 'down'
+    ? value
+    : 'right'
 }
 
-function referenceArrowPoints(direction: NonNullable<CrossSheetReference['direction']>, w: number, h: number): string {
+function referenceArrowPoints(
+  direction: NonNullable<CrossSheetReference['direction']>,
+  w: number,
+  h: number,
+): string {
   const tip = Math.min(18, w * 0.18)
   if (direction === 'left') return `M ${w} 0 L ${tip} 0 L 0 ${h / 2} L ${tip} ${h} L ${w} ${h} Z`
   if (direction === 'up') return `M 0 ${h} L 0 ${tip} L ${w / 2} 0 L ${w} ${tip} L ${w} ${h} Z`
-  if (direction === 'down') return `M 0 0 L ${w / 2} ${h} L ${w} 0 L ${w} ${h - tip} L 0 ${h - tip} Z`
+  if (direction === 'down')
+    return `M 0 0 L ${w / 2} ${h} L ${w} 0 L ${w} ${h - tip} L 0 ${h - tip} Z`
   return `M 0 0 L ${w - tip} 0 L ${w} ${h / 2} L ${w - tip} ${h} L 0 ${h} Z`
 }
 
@@ -603,7 +670,15 @@ export function applyHighlights(graph: Graph, doc: ElecanvsDocument, hl: Overlay
     node.attr(`${visualSelector}/filter`, filter)
     node.attr(
       'label/fill',
-      isDiffAdd ? '#15803d' : isErr ? '#dc2626' : isSelected ? '#2563eb' : isCrossRef ? '#9333ea' : baseLabelColor,
+      isDiffAdd
+        ? '#15803d'
+        : isErr
+          ? '#dc2626'
+          : isSelected
+            ? '#2563eb'
+            : isCrossRef
+              ? '#9333ea'
+              : baseLabelColor,
     )
   }
 

@@ -59,10 +59,16 @@ export function importQetXml(xmlText: string, id = `qet_${Date.now()}`): Elecanv
     const y = Math.round(Number(getAttr(attrs, 'y') ?? 160))
 
     // Try extracting label from <elementInformation name="label">...</elementInformation>
-    const labelMatch = body.match(/<elementInformation[^>]*name="label"[^>]*>([^<]*)<\/elementInformation>/)
-    const commentMatch = body.match(/<elementInformation[^>]*name="comment"[^>]*>([^<]*)<\/elementInformation>/)
+    const labelMatch = body.match(
+      /<elementInformation[^>]*name="label"[^>]*>([^<]*)<\/elementInformation>/,
+    )
+    const commentMatch = body.match(
+      /<elementInformation[^>]*name="comment"[^>]*>([^<]*)<\/elementInformation>/,
+    )
     const tag = labelMatch ? decodeXml(labelMatch[1]).trim() || `E${elemIdx}` : `E${elemIdx}`
-    const name = commentMatch ? decodeXml(commentMatch[1]).trim() || tag : typePath.split('/').pop()?.replace('.elmt', '') || tag
+    const name = commentMatch
+      ? decodeXml(commentMatch[1]).trim() || tag
+      : typePath.split('/').pop()?.replace('.elmt', '') || tag
 
     const ports: DevicePort[] = []
     const termRegex = /<terminal\b([^>]*)\/?>/g
@@ -74,7 +80,13 @@ export function importQetXml(xmlText: string, id = `qet_${Date.now()}`): Elecanv
       const tName = getAttr(tAttrs, 'name') ?? `${tIdx}`
       const orientation = getAttr(tAttrs, 'orientation')
       const side: 'top' | 'bottom' | 'left' | 'right' =
-        orientation === '0' ? 'top' : orientation === '2' ? 'bottom' : orientation === '3' ? 'left' : 'right'
+        orientation === '0'
+          ? 'top'
+          : orientation === '2'
+            ? 'bottom'
+            : orientation === '3'
+              ? 'left'
+              : 'right'
       const portId = `T${tIdx}`
       ports.push({
         id: portId,
@@ -90,8 +102,22 @@ export function importQetXml(xmlText: string, id = `qet_${Date.now()}`): Elecanv
 
     if (ports.length === 0) {
       ports.push(
-        { id: 'T1', label: '1', side: 'top', offset: 0.5, electricalType: 'terminal', optional: true },
-        { id: 'T2', label: '2', side: 'bottom', offset: 0.5, electricalType: 'terminal', optional: true },
+        {
+          id: 'T1',
+          label: '1',
+          side: 'top',
+          offset: 0.5,
+          electricalType: 'terminal',
+          optional: true,
+        },
+        {
+          id: 'T2',
+          label: '2',
+          side: 'bottom',
+          offset: 0.5,
+          electricalType: 'terminal',
+          optional: true,
+        },
       )
     }
 
@@ -99,7 +125,10 @@ export function importQetXml(xmlText: string, id = `qet_${Date.now()}`): Elecanv
     for (const side of ['top', 'bottom', 'left', 'right'] as const) {
       const sameSide = ports.filter((p) => p.side === side)
       sameSide.forEach((p, idx) => {
-        p.offset = sameSide.length === 1 ? 0.5 : Number((0.2 + (idx / (sameSide.length - 1)) * 0.6).toFixed(3))
+        p.offset =
+          sameSide.length === 1
+            ? 0.5
+            : Number((0.2 + (idx / (sameSide.length - 1)) * 0.6).toFixed(3))
       })
     }
 

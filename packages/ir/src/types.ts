@@ -47,7 +47,8 @@ export interface Point {
   y: number
 }
 
-export type TerminalKind = 'feed_through' | 'test' | 'ground' | 'fuse' | 'disconnect' | 'double_level'
+export type TerminalKind =
+  'feed_through' | 'test' | 'ground' | 'fuse' | 'disconnect' | 'double_level'
 
 export interface TerminalBridge {
   fromPortId: string
@@ -423,5 +424,12 @@ export interface DocumentSummary {
     connectedPortCount: number
   }>
   nets: Array<{ id: string; name: string; signalType: SignalType; voltage?: string }>
-  wireSample: Array<{ id: string; label: string; from: string; to: string; signalType: SignalType; gauge?: string }>
+  wireSample: Array<{
+    id: string
+    label: string
+    from: string
+    to: string
+    signalType: SignalType
+    gauge?: string
+  }>
 }

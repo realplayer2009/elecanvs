@@ -313,30 +313,33 @@ describe('JSON Schema (v0.1.0)', () => {
     },
   ]
 
-  it.each(invalidCases)('rejects invalid input: $name', ({ build, expectedPath, expectedKeyword }) => {
-    const input = build()
-    const snapshot =
-      input && typeof input === 'object' ? Object.keys(input as Record<string, unknown>) : input
-    const result = validateDocument(input)
-    expect(result.valid).toBe(false)
-    expect(result.document).toBeUndefined()
-    expect(result.issues.some((issue) => issue.path.includes(expectedPath))).toBe(true)
+  it.each(invalidCases)(
+    'rejects invalid input: $name',
+    ({ build, expectedPath, expectedKeyword }) => {
+      const input = build()
+      const snapshot =
+        input && typeof input === 'object' ? Object.keys(input as Record<string, unknown>) : input
+      const result = validateDocument(input)
+      expect(result.valid).toBe(false)
+      expect(result.document).toBeUndefined()
+      expect(result.issues.some((issue) => issue.path.includes(expectedPath))).toBe(true)
 
-    if (expectedKeyword) {
-      const schemaRes = validateDocumentSchema(input)
-      expect(schemaRes.valid).toBe(false)
-      expect(
-        schemaRes.issues.some(
-          (issue) => issue.path.includes(expectedPath) && issue.keyword === expectedKeyword,
-        ),
-      ).toBe(true)
-    }
+      if (expectedKeyword) {
+        const schemaRes = validateDocumentSchema(input)
+        expect(schemaRes.valid).toBe(false)
+        expect(
+          schemaRes.issues.some(
+            (issue) => issue.path.includes(expectedPath) && issue.keyword === expectedKeyword,
+          ),
+        ).toBe(true)
+      }
 
-    // Ensure validator never silently modifies input keys
-    if (input && typeof input === 'object') {
-      expect(Object.keys(input as Record<string, unknown>)).toEqual(snapshot)
-    }
-  })
+      // Ensure validator never silently modifies input keys
+      if (input && typeof input === 'object') {
+        expect(Object.keys(input as Record<string, unknown>)).toEqual(snapshot)
+      }
+    },
+  )
 
   it('validates checked-in example JSON files against the schema', () => {
     const examplesDir = resolve(import.meta.dirname, '../../../examples')

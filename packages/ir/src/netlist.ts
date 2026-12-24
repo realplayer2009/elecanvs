@@ -269,23 +269,24 @@ export function buildNetlist(doc: ElecanvsDocument): NetlistDocument {
     const firstWire = wires[0]
     const nonGenericWire = wires.find((w) => w.signalType !== 'generic')
     const signalType: SignalType =
-      netDef?.signalType ?? nonGenericWire?.signalType ?? inferSignalTypeFromPort(ports[0].electricalType)
+      netDef?.signalType ??
+      nonGenericWire?.signalType ??
+      inferSignalTypeFromPort(ports[0].electricalType)
 
     const wireIds = wires.map((w) => w.id)
     const harnessIds = Array.from(
       new Set(wires.map((w) => w.harnessId).filter((id): id is string => Boolean(id))),
     ).sort((a, b) => a.localeCompare(b))
-    const sheetIds = Array.from(new Set(ports.map((p) => p.sheetId))).sort((a, b) => a.localeCompare(b))
+    const sheetIds = Array.from(new Set(ports.map((p) => p.sheetId))).sort((a, b) =>
+      a.localeCompare(b),
+    )
     const hasBus = ports.some((p) => p.entityKind === 'power_bus' || busDeviceIds.has(p.entityId))
     const isDangling = ports.length === 1 && wireIds.length === 0
     const isCrossSheet = sheetIds.length > 1
 
     const resolvedVoltage = resolveNetVoltage(doc, netDef?.voltage, wires, ports)
 
-    const name =
-      netDef?.name ??
-      firstWire?.label?.trim() ??
-      `${ports[0].tag}.${ports[0].portId}`
+    const name = netDef?.name ?? firstWire?.label?.trim() ?? `${ports[0].tag}.${ports[0].portId}`
 
     const net: NetlistNet = {
       id: netId,

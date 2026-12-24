@@ -96,7 +96,9 @@ export function validateSymbolDefinition(symbol: SymbolDefinition): SymbolValida
   if (!symbol || typeof symbol !== 'object') {
     return {
       valid: false,
-      issues: [{ code: 'INVALID_SYMBOL', path: '', message: 'Symbol definition must be an object' }],
+      issues: [
+        { code: 'INVALID_SYMBOL', path: '', message: 'Symbol definition must be an object' },
+      ],
     }
   }
 
@@ -107,13 +109,21 @@ export function validateSymbolDefinition(symbol: SymbolDefinition): SymbolValida
     push('INVALID_NAME', 'name', 'Symbol name must be a non-empty string')
   }
   if (!isNonEmptyString(symbol.defaultTagPrefix)) {
-    push('INVALID_TAG_PREFIX', 'defaultTagPrefix', 'Symbol defaultTagPrefix must be a non-empty string')
+    push(
+      'INVALID_TAG_PREFIX',
+      'defaultTagPrefix',
+      'Symbol defaultTagPrefix must be a non-empty string',
+    )
   }
   if (!isNonEmptyString(symbol.category)) {
     push('INVALID_CATEGORY', 'category', 'Symbol category must be a non-empty string')
   }
   if (typeof symbol.domain !== 'string' || !VALID_DOMAINS.has(symbol.domain)) {
-    push('INVALID_DOMAIN', 'domain', `Symbol domain must be one of: ${[...VALID_DOMAINS].join(', ')}`)
+    push(
+      'INVALID_DOMAIN',
+      'domain',
+      `Symbol domain must be one of: ${[...VALID_DOMAINS].join(', ')}`,
+    )
   }
   if (typeof symbol.standard !== 'string' || !VALID_STANDARDS.has(symbol.standard)) {
     push(
@@ -167,20 +177,43 @@ export function validateSymbolDefinition(symbol: SymbolDefinition): SymbolValida
         push('INVALID_PORT_LABEL', `${portPath}.label`, 'Port label must be a string')
       }
       if (typeof port.side !== 'string' || !VALID_SIDES.has(port.side)) {
-        push('INVALID_PORT_SIDE', `${portPath}.side`, `Port side must be one of: ${[...VALID_SIDES].join(', ')}`)
+        push(
+          'INVALID_PORT_SIDE',
+          `${portPath}.side`,
+          `Port side must be one of: ${[...VALID_SIDES].join(', ')}`,
+        )
       }
-      if (typeof port.offset !== 'number' || !Number.isFinite(port.offset) || port.offset < 0 || port.offset > 1) {
-        push('INVALID_PORT_OFFSET', `${portPath}.offset`, 'Port offset must be a finite number in [0, 1]')
+      if (
+        typeof port.offset !== 'number' ||
+        !Number.isFinite(port.offset) ||
+        port.offset < 0 ||
+        port.offset > 1
+      ) {
+        push(
+          'INVALID_PORT_OFFSET',
+          `${portPath}.offset`,
+          'Port offset must be a finite number in [0, 1]',
+        )
       }
-      if (typeof port.electricalType !== 'string' || !VALID_ELECTRICAL_TYPES.has(port.electricalType)) {
+      if (
+        typeof port.electricalType !== 'string' ||
+        !VALID_ELECTRICAL_TYPES.has(port.electricalType)
+      ) {
         push(
           'INVALID_PORT_ELECTRICAL_TYPE',
           `${portPath}.electricalType`,
           `Port electricalType "${String(port.electricalType)}" is not valid`,
         )
       }
-      if (port.maxCurrentA !== undefined && (typeof port.maxCurrentA !== 'number' || !Number.isFinite(port.maxCurrentA))) {
-        push('INVALID_PORT_MAX_CURRENT', `${portPath}.maxCurrentA`, 'Port maxCurrentA must be a finite number')
+      if (
+        port.maxCurrentA !== undefined &&
+        (typeof port.maxCurrentA !== 'number' || !Number.isFinite(port.maxCurrentA))
+      ) {
+        push(
+          'INVALID_PORT_MAX_CURRENT',
+          `${portPath}.maxCurrentA`,
+          'Port maxCurrentA must be a finite number',
+        )
       }
       if (port.terminalKind !== undefined && !VALID_TERMINAL_KINDS.has(port.terminalKind)) {
         push(
@@ -206,7 +239,9 @@ export function validateSymbolDefinition(symbol: SymbolDefinition): SymbolValida
  * Validate a symbol library array, enforcing per-symbol rules and library-wide unique IDs.
  * Pure isomorphic TypeScript with zero Node.js built-in dependencies.
  */
-export function validateSymbolLibrary(symbols: readonly SymbolDefinition[]): SymbolValidationResult {
+export function validateSymbolLibrary(
+  symbols: readonly SymbolDefinition[],
+): SymbolValidationResult {
   if (!Array.isArray(symbols)) {
     return {
       valid: false,

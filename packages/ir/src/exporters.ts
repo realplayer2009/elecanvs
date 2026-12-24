@@ -11,7 +11,22 @@ function csvEscape(v: string | number | boolean | undefined): string {
 export function exportWireListCsv(doc: ElecanvsDocument): string {
   const netMap = new Map(doc.nets.map((n) => [n.id, n]))
   const harnessMap = new Map(doc.harnesses.map((h) => [h.id, h]))
-  const header = ['线号', '导线ID', '源设备', '源引脚', '目标设备', '目标引脚', '网络', '信号类型', '电压', '线径', '线色', '屏蔽', '线束', '备注']
+  const header = [
+    '线号',
+    '导线ID',
+    '源设备',
+    '源引脚',
+    '目标设备',
+    '目标引脚',
+    '网络',
+    '信号类型',
+    '电压',
+    '线径',
+    '线色',
+    '屏蔽',
+    '线束',
+    '备注',
+  ]
   const rows = doc.wires.map((w) => {
     const src = resolveWireEndpoint(doc, w.source)
     const dst = resolveWireEndpoint(doc, w.target)
@@ -40,9 +55,16 @@ export function exportWireListCsv(doc: ElecanvsDocument): string {
 }
 
 export function exportBomCsv(doc: ElecanvsDocument): string {
-  const groups = new Map<string, { name: string; symbolId: string; spec: string; manufacturer: string; tags: string[] }>()
+  const groups = new Map<
+    string,
+    { name: string; symbolId: string; spec: string; manufacturer: string; tags: string[] }
+  >()
   for (const d of doc.devices) {
-    if (d.symbolId === 'dc_bus_pos' || d.symbolId === 'dc_bus_neg' || d.symbolId === 'ground_symbol') {
+    if (
+      d.symbolId === 'dc_bus_pos' ||
+      d.symbolId === 'dc_bus_neg' ||
+      d.symbolId === 'ground_symbol'
+    ) {
       continue
     }
     const key = `${d.symbolId}||${d.spec ?? ''}||${d.manufacturer ?? ''}`
@@ -96,7 +118,9 @@ export function exportWireVizYaml(doc: ElecanvsDocument): string {
     lines.push(`  ${sanitizeYamlKey(bus.tag)}:`)
     lines.push(`    type: ${JSON.stringify(bus.name)}`)
     if (bus.voltage) lines.push(`    subtype: ${JSON.stringify(bus.voltage)}`)
-    lines.push(`    pinlabels: [${bus.ports!.map((p) => JSON.stringify(p.label || p.id)).join(', ')}]`)
+    lines.push(
+      `    pinlabels: [${bus.ports!.map((p) => JSON.stringify(p.label || p.id)).join(', ')}]`,
+    )
   }
 
   lines.push('', 'cables:')
@@ -123,8 +147,14 @@ export function exportWireVizYaml(doc: ElecanvsDocument): string {
     const src = resolveWireEndpoint(doc, w.source)
     const dst = resolveWireEndpoint(doc, w.target)
     if (!src || !dst) continue
-    const srcPin = Math.max(1, (src.source.ports ?? []).findIndex((p) => p.id === w.source.portId) + 1)
-    const dstPin = Math.max(1, (dst.source.ports ?? []).findIndex((p) => p.id === w.target.portId) + 1)
+    const srcPin = Math.max(
+      1,
+      (src.source.ports ?? []).findIndex((p) => p.id === w.source.portId) + 1,
+    )
+    const dstPin = Math.max(
+      1,
+      (dst.source.ports ?? []).findIndex((p) => p.id === w.target.portId) + 1,
+    )
     const cableKey = w.harnessId
       ? sanitizeYamlKey(doc.harnesses.find((h) => h.id === w.harnessId)?.tag ?? w.harnessId)
       : sanitizeYamlKey(w.label || w.id)
@@ -190,16 +220,40 @@ export function generateTerminalStrips(doc: ElecanvsDocument): TerminalStrip[] {
 
 export function exportTerminalStripCsv(doc: ElecanvsDocument): string {
   const strips = generateTerminalStrips(doc)
-  const header = ['端子排', '位置', '端子号', '侧别', '线号', '对端设备', '对端引脚', '线径', '线色']
+  const header = [
+    '端子排',
+    '位置',
+    '端子号',
+    '侧别',
+    '线号',
+    '对端设备',
+    '对端引脚',
+    '线径',
+    '线色',
+  ]
   const lines: string[] = [header.join(',')]
   for (const strip of strips) {
     for (const row of strip.rows) {
       if (row.connections.length === 0) {
-        lines.push([strip.tag, strip.location ?? '', row.portLabel, row.side, '', '(备用/空)', '', '', ''].map(csvEscape).join(','))
+        lines.push(
+          [strip.tag, strip.location ?? '', row.portLabel, row.side, '', '(备用/空)', '', '', '']
+            .map(csvEscape)
+            .join(','),
+        )
       } else {
         for (const c of row.connections) {
           lines.push(
-            [strip.tag, strip.location ?? '', row.portLabel, row.side, c.wireLabel, c.peerTag, c.peerPortId, c.gauge ?? '', c.color ?? '']
+            [
+              strip.tag,
+              strip.location ?? '',
+              row.portLabel,
+              row.side,
+              c.wireLabel,
+              c.peerTag,
+              c.peerPortId,
+              c.gauge ?? '',
+              c.color ?? '',
+            ]
               .map(csvEscape)
               .join(','),
           )
