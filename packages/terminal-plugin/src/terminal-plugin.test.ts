@@ -150,7 +150,8 @@ describe('@elecanvs/terminal-plugin', () => {
     expect(svg).toContain('<svg')
     expect(svg).toContain('A411')
     expect(svg).toContain('class="term-short-group"')
-    expect(svg).toContain('stroke="#dc2626"')
+    expect(svg).toContain('stroke="#0f172a"')
+    expect(svg).not.toContain('#dc2626')
     expect(svg).toContain('class="term-unit-row"')
     expect(svg).toContain(`data-strip-device-id="${view.deviceId}"`)
     expect(svg).toContain('data-unit-number="1"')
@@ -671,18 +672,18 @@ describe('@elecanvs/terminal-plugin', () => {
     const y = (id: string) =>
       Number((dev.ports.find((p) => p.id === id)!.offset * dev.height).toFixed(2))
     // Lane 0 runs through the internal hole column (x = 11) from terminal 1 to terminal 3.
-    expect(svg).toContain(`<line x1="11" y1="${y('1L')}" x2="11" y2="${y('3L')}" stroke="#dc2626"`)
+    expect(svg).toContain(`<line x1="11" y1="${y('1L')}" x2="11" y2="${y('3L')}" stroke="#0f172a"`)
     // A second group gets its own parallel lane, stepping 4.5px inward, with stubs to its ports.
     expect(svg).toContain(
-      `<line x1="15.5" y1="${y('5L')}" x2="15.5" y2="${y('6L')}" stroke="#dc2626"`,
+      `<line x1="15.5" y1="${y('5L')}" x2="15.5" y2="${y('6L')}" stroke="#0f172a"`,
     )
     expect(svg).toContain(
-      `<line x1="15.5" y1="${y('5L')}" x2="11" y2="${y('5L')}" stroke="#dc2626"`,
+      `<line x1="15.5" y1="${y('5L')}" x2="11" y2="${y('5L')}" stroke="#0f172a"`,
     )
     // Shorting is internal only: no link reaches the external (right) hole column.
-    expect(svg).not.toContain(`y2="${y('1R')}" stroke="#dc2626"`)
-    // Shorted terminal-number badges get a red border.
-    expect(svg).toMatch(/<rect[^>]*stroke="#dc2626"[^>]*stroke-width="1.1"/)
+    expect(svg).not.toContain(`y2="${y('1R')}" stroke="#0f172a"`)
+    // Shorting links are black (like a wire), with no red accents anywhere.
+    expect(svg).not.toContain('#dc2626')
 
     const createdH = createTerminalStrip(SAMPLE_10KV_SECONDARY, {
       tag: 'X27',
@@ -695,8 +696,8 @@ describe('@elecanvs/terminal-plugin', () => {
     const svgH = buildTerminalStripSvg(devH)
     const x = (id: string) =>
       Number((devH.ports.find((p) => p.id === id)!.offset * devH.width).toFixed(2))
-    expect(svgH).toContain(`<line x1="${x('1L')}" y1="11" x2="${x('2L')}" y2="11" stroke="#dc2626"`)
-    expect(svgH).not.toContain(`x2="${x('1R')}" y2="11" stroke="#dc2626"`)
+    expect(svgH).toContain(`<line x1="${x('1L')}" y1="11" x2="${x('2L')}" y2="11" stroke="#0f172a"`)
+    expect(svgH).not.toContain(`x2="${x('1R')}" y2="11" stroke="#0f172a"`)
   })
 
   it('rejects conflicting, unknown, tiny and duplicated shorting groups atomically', () => {

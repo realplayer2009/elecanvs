@@ -62,9 +62,12 @@ function groupCanvasPorts(ports: DevicePort[]): CanvasUnitGroup[] {
   return order
 }
 
+/** Shorting links are black, like a wire drawn between the shorted terminals. */
+const SHORTING_LINK_COLOR = '#0f172a'
+
 /**
- * Shorting overlay for the canvas terminal strip: a red link through the bridged ports,
- * matching the schematic notation "shorting 1 2 3 = one red line through the three ports".
+ * Shorting overlay for the canvas terminal strip: a black link through the bridged ports,
+ * matching the schematic notation "shorting 1 2 3 = one line through the three ports".
  * An internal shorting bar only joins the internal (cabinet) ports; the external side stays
  * untouched. Several groups on one side are drawn as parallel lanes stepping inward.
  */
@@ -83,7 +86,7 @@ function renderCanvasShortingOverlay(
   const topHoleY = 11
   const bottomHoleY = height - 11
   const lanes: Record<'internal' | 'external', number> = { internal: 0, external: 0 }
-  const color = '#dc2626'
+  const color = SHORTING_LINK_COLOR
   for (const group of groups) {
     const pts = group.portIds
       .map((pid) => portPos.get(pid))
@@ -161,7 +164,6 @@ export function buildTerminalStripSvg(dev: Device): string {
     bridged: false,
   }))
   const shortingGroups = deriveTerminalShortingGroups(dev, unitViews)
-  const shortedUnits = new Set(shortingGroups.flatMap((g) => g.units))
   /** Bridged port centres, filled while the ports are drawn; consumed by the shorting overlay. */
   const portPos = new Map<string, { x: number; y: number }>()
 
@@ -296,9 +298,8 @@ export function buildTerminalStripSvg(dev: Device): string {
 
       // Centered terminal number pill
       const badgeW = Math.max(24, Math.min(48, u.number.length * 7 + 12))
-      const shorted = shortedUnits.has(u.number)
       lines.push(
-        `<rect x="${(centerX - badgeW / 2).toFixed(2)}" y="${(cy - 8).toFixed(2)}" width="${badgeW}" height="16" rx="3" fill="${palette.fill}" stroke="${shorted ? '#dc2626' : palette.stroke}" stroke-opacity="${shorted ? '1' : '0.35'}" stroke-width="${shorted ? '1.1' : '0.8'}"/>`,
+        `<rect x="${(centerX - badgeW / 2).toFixed(2)}" y="${(cy - 8).toFixed(2)}" width="${badgeW}" height="16" rx="3" fill="${palette.fill}" stroke="${palette.stroke}" stroke-opacity="0.35" stroke-width="0.8"/>`,
       )
       lines.push(
         `<text x="${centerX}" y="${(cy + 3.5).toFixed(2)}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0f172a">${esc(u.number)}</text>`,
@@ -412,9 +413,8 @@ export function buildTerminalStripSvg(dev: Device): string {
 
       // Centered terminal number pill
       const badgeW = Math.max(22, Math.min(colW - 6, u.number.length * 7 + 10))
-      const shorted = shortedUnits.has(u.number)
       lines.push(
-        `<rect x="${(cx - badgeW / 2).toFixed(2)}" y="${(centerY - 8).toFixed(2)}" width="${badgeW}" height="16" rx="3" fill="${palette.fill}" stroke="${shorted ? '#dc2626' : palette.stroke}" stroke-opacity="${shorted ? '1' : '0.35'}" stroke-width="${shorted ? '1.1' : '0.8'}"/>`,
+        `<rect x="${(cx - badgeW / 2).toFixed(2)}" y="${(centerY - 8).toFixed(2)}" width="${badgeW}" height="16" rx="3" fill="${palette.fill}" stroke="${palette.stroke}" stroke-opacity="0.35" stroke-width="0.8"/>`,
       )
       lines.push(
         `<text x="${cx.toFixed(2)}" y="${(centerY + 3.5).toFixed(2)}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0f172a">${esc(u.number)}</text>`,
@@ -422,7 +422,7 @@ export function buildTerminalStripSvg(dev: Device): string {
     })
   }
 
-  // Red shorting links through the bridged ports + red terminal-number badges for shorted units.
+  // Black shorting links through the bridged ports (drawn like a wire between the terminals).
   lines.push(
     ...renderCanvasShortingOverlay(shortingGroups, portPos, spec.orientation, width, height),
   )
@@ -450,7 +450,7 @@ export function renderTerminalStripSvg(
   const height = topPad + Math.max(strip.units.length, 1) * rowH + botPad
   const highlightedUnitNumber = options?.highlightedUnitNumber
 
-  const bridgeColor = '#dc2626'
+  const bridgeColor = SHORTING_LINK_COLOR
   const lines: string[] = [
     `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" font-family="-apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif">`,
     `<style>.term-unit-row:hover .term-unit-bg{fill:#f0f9ff}</style>`,
@@ -573,7 +573,7 @@ export function renderTerminalStripSvg(
     lines.push(`</g>`)
   })
 
-  // Draw shorting links as red wires through the bridged screws (1 2 3 → one red line
+  // Draw shorting links as black wires through the bridged screws (1 2 3 → one black line
   // passing the internal-side screws of rows 1, 2, 3), mirroring the canvas rendering.
   const rowOfUnit = new Map<string, number>()
   strip.units.forEach((u, idx) => rowOfUnit.set(u.number, idx))
