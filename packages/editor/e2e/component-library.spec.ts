@@ -1,0 +1,93 @@
+import { expect, test } from '@playwright/test'
+
+const genericDeviceSelector =
+  '.x6-node[data-cell-id^="dev_generic_component_"]:not([data-cell-id*="__label_"])'
+
+test('localizes the generic component name and keeps its SVG language-neutral', async ({
+  page,
+}) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'EN' }).click()
+  await page.locator('[data-symbol-id="generic_component"] .symbol-card').click()
+
+  const graph = page.locator('.x6-graph').first()
+  const nameLabel = graph
+    .locator('.x6-node[data-cell-id^="dev_generic_component_"][data-cell-id$="__label_name"]')
+    .first()
+  await expect(nameLabel).toHaveText('Configurable Custom Component')
+
+  const href = await graph
+    .locator(`${genericDeviceSelector} image`)
+    .first()
+    .getAttribute('xlink:href')
+  const svg = decodeURIComponent(href ?? '')
+  expect(svg).toContain('CUSTOM PORTS')
+  expect(svg).not.toContain('可配置端口')
+})
+
+test('blocks removing a custom symbol while a device still uses it', async ({ page }) => {
+  await page.goto('/')
+  const symbol = {
+    id: 'test_sensor',
+    name: '测试传感器',
+    nameEn: 'Test Sensor',
+    defaultTagPrefix: 'TS',
+    category: '自定义符号',
+    domain: 'hybrid',
+    standard: 'CUSTOM',
+    width: 80,
+    height: 60,
+    accent: '#0f172a',
+    svgBody: '<rect x="4" y="4" width="72" height="52" rx="4" fill="white" stroke="#0f172a"/>',
+    ports: [{ id: 'A1', label: 'A1', side: 'left', offset: 0.5, electricalType: 'signal_io' }],
+  }
+  await page.locator('input[type="file"]').setInputFiles({
+    name: 'test-sensor.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify(symbol)),
+  })
+
+  const card = page.locator('[data-symbol-id="test_sensor"] .symbol-card')
+  await expect(card).toBeVisible()
+  await card.click()
+  const graph = page.locator('.x6-graph').first()
+  const device = graph
+    .locator('.x6-node[data-cell-id^="dev_test_sensor_"]:not([data-cell-id*="__label_"])')
+    .first()
+  await expect(device).toBeVisible()
+
+  await page.locator('[data-symbol-id="test_sensor"] .symbol-remove-btn').click()
+  await expect(card).toBeVisible()
+  await expect(page.locator('.statusbar')).toContainText('仍被 1 个设备使用')
+  await expect(device.locator('image')).toBeVisible()
+
+  await page.getByRole('button', { name: '删除设备' }).click()
+  await page.locator('[data-symbol-id="test_sensor"] .symbol-remove-btn').click()
+  await expect(card).toHaveCount(0)
+})
+
+test('edits generic port position and electrical type without an intermediate zero', async ({
+  page,
+}) => {
+  await page.goto('/')
+  await page.locator('[data-symbol-id="generic_component"] .symbol-card').click()
+
+  const graph = page.locator('.x6-graph').first()
+  const device = graph.locator(genericDeviceSelector).first()
+  const panel = page.locator('.generic-component-panel')
+  const firstPort = panel.locator('.generic-port-card').first()
+  const position = firstPort.locator('input[type="number"]')
+
+  await position.fill('')
+  await expect(position).toHaveValue('')
+  await position.fill('25')
+  await position.press('Enter')
+  await expect(position).toHaveValue('25')
+
+  const electricalType = firstPort.getByLabel('电气类型')
+  await expect(electricalType).toBeVisible()
+  await electricalType.selectOption('power_pos')
+  await graph.locator('[data-cell-id="km1"]').click()
+  await device.click()
+  await expect(firstPort.getByLabel('电气类型')).toHaveValue('power_pos')
+})

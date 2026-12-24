@@ -77,6 +77,8 @@ const zh = {
   'palette.importError': '自定义符号导入失败：{reason}',
   'palette.importMany': '已导入 {n} 个自定义符号',
   'palette.removeCustom': '删除自定义符号 {name}',
+  'palette.removeCustomInUse':
+    '无法删除：该自定义符号仍被 {n} 个设备使用，请先删除或替换这些设备。',
   'palette.noFavorites': '还没有收藏。点击符号卡片右上角的星标即可收藏。',
   'palette.resultCount': '匹配 {n} 个符号',
   'palette.hint': '点击添加 · 拖拽到画布 · 点击右上角 ⓘ 查看说明',
@@ -258,6 +260,8 @@ const en: Record<MessageKey, string> = {
   'palette.importError': 'Custom symbol import failed: {reason}',
   'palette.importMany': 'Imported {n} custom symbols',
   'palette.removeCustom': 'Remove custom symbol {name}',
+  'palette.removeCustomInUse':
+    'Cannot remove: this custom symbol is still used by {n} device(s). Remove or replace them first.',
   'palette.noFavorites': 'No favorites yet. Click the star on a symbol card to save it here.',
   'palette.resultCount': '{n} symbols',
   'palette.hint': 'Click to add · drag to canvas · ⓘ for details',
@@ -461,6 +465,7 @@ const EN_PHRASES: Record<string, string> = {
   删除端口: 'Delete port',
   侧别: 'Side',
   端口名称: 'Port label',
+  电气类型: 'Electrical type',
   位置: 'Position',
   '暂无端口，请选择侧别后添加。': 'No ports yet. Choose a side and add one.',
   按侧均分端口: 'Distribute ports evenly by side',

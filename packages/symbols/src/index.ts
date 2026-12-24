@@ -1028,10 +1028,10 @@ const BASE_SYMBOL_LIBRARY: SymbolDefinition[] = [
     svgBody: `
       <rect x="4" y="4" width="212" height="152" rx="8" fill="#f0fdfa" stroke="#0f766e" stroke-width="2"/>
       <path d="M12 4 H208 Q216 4 216 12 V34 H4 V12 Q4 4 12 4 Z" fill="#ccfbf1"/>
-      <text x="110" y="24" text-anchor="middle" font-size="13" font-weight="700" fill="#115e59">通用可配置元件</text>
+      <text x="110" y="24" text-anchor="middle" font-size="13" font-weight="700" fill="#115e59">CUSTOM COMPONENT</text>
       <text x="110" y="80" text-anchor="middle" font-size="11" fill="#475569">CUSTOM COMPONENT</text>
       <line x1="40" y1="102" x2="180" y2="102" stroke="#5eead4" stroke-width="1.5"/>
-      <text x="110" y="128" text-anchor="middle" font-size="10" fill="#64748b">四边端口可增删改</text>
+      <text x="110" y="128" text-anchor="middle" font-size="10" fill="#64748b">CUSTOM PORTS</text>
     `,
     ports: [
       { id: 'L1', label: 'IN1', side: 'left', offset: 0.3, electricalType: 'signal_io' },
@@ -2282,6 +2282,7 @@ export function instantiateDeviceFromSymbol(
   index: number,
   x: number,
   y: number,
+  locale: 'zh' | 'en' = 'zh',
 ): Device {
   const sym = resolveSymbol(symbolId)
   if (!sym) {
@@ -2292,7 +2293,7 @@ export function instantiateDeviceFromSymbol(
     id: `dev_${symbolId}_${Date.now()}_${index}`,
     tag,
     symbolId: sym.id,
-    name: sym.name,
+    name: locale === 'en' ? (sym.nameEn ?? sym.name) : sym.name,
     category: sym.category,
     width: sym.width,
     height: sym.height,

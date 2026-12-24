@@ -175,6 +175,11 @@ describe('symbol helpers', () => {
     }
   })
 
+  it('uses the English symbol name when an English locale is requested', () => {
+    const dev = instantiateDeviceFromSymbol('generic_component', 1, 0, 0, 'en')
+    expect(dev.name).toBe('Configurable Custom Component')
+  })
+
   it('throws for unknown symbol id', () => {
     expect(() => instantiateDeviceFromSymbol('does_not_exist', 1, 0, 0)).toThrow(
       /Unknown symbol: does_not_exist/,

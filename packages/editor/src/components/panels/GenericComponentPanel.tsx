@@ -1,6 +1,6 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Plus, Trash2 } from 'lucide-react'
-import type { Device, DevicePort, PortSide } from '@elecanvs/ir'
+import type { Device, DevicePort, ElectricalType, PortSide } from '@elecanvs/ir'
 import {
   createGenericPort,
   distributeGenericPorts,
@@ -23,12 +23,76 @@ const SIDE_LABELS: Record<PortSide, string> = {
   right: '右边',
 }
 
+const ELECTRICAL_TYPE_LABELS: Record<ElectricalType, { zh: string; en: string }> = {
+  power_pos: { zh: '电源正极', en: 'Power positive' },
+  power_neg: { zh: '电源负极', en: 'Power negative' },
+  ac_phase: { zh: '交流相线', en: 'AC phase' },
+  ac_neutral: { zh: '交流中性线', en: 'AC neutral' },
+  ct_s1: { zh: 'CT S1', en: 'CT S1' },
+  ct_s2: { zh: 'CT S2', en: 'CT S2' },
+  vt_sec: { zh: 'PT 二次', en: 'PT secondary' },
+  coil: { zh: '线圈', en: 'Coil' },
+  contact_no: { zh: '常开触点', en: 'NO contact' },
+  contact_nc: { zh: '常闭触点', en: 'NC contact' },
+  signal_io: { zh: '信号 IO', en: 'Signal I/O' },
+  can_h: { zh: 'CAN H', en: 'CAN H' },
+  can_l: { zh: 'CAN L', en: 'CAN L' },
+  ethercat: { zh: 'EtherCAT', en: 'EtherCAT' },
+  rs485: { zh: 'RS485', en: 'RS485' },
+  shield: { zh: '屏蔽', en: 'Shield' },
+  ground: { zh: '接地', en: 'Ground' },
+  terminal: { zh: '端子', en: 'Terminal' },
+  generic: { zh: '通用', en: 'Generic' },
+}
+
+function PortPositionInput({
+  port,
+  onCommit,
+}: {
+  port: DevicePort
+  onCommit: (offset: number) => void
+}) {
+  const value = String(Math.round(port.offset * 100))
+  const [draft, setDraft] = useState(value)
+
+  useEffect(() => {
+    setDraft(value)
+  }, [value])
+
+  const commit = () => {
+    const parsed = Number(draft)
+    if (draft.trim() === '' || !Number.isFinite(parsed)) {
+      setDraft(value)
+      return
+    }
+    const percent = Math.min(100, Math.max(0, Math.round(parsed)))
+    setDraft(String(percent))
+    if (percent / 100 !== port.offset) onCommit(percent / 100)
+  }
+
+  return (
+    <input
+      type="number"
+      min={0}
+      max={100}
+      step={1}
+      value={draft}
+      onChange={(event) => setDraft(event.target.value)}
+      onBlur={commit}
+      onKeyDown={(event) => {
+        if (event.key === 'Enter') commit()
+        if (event.key === 'Escape') setDraft(value)
+      }}
+    />
+  )
+}
+
 export function GenericComponentPanel({
   device,
   onChange,
   onStatusMsg,
 }: GenericComponentPanelProps) {
-  const { lt } = useI18n()
+  const { lt, lang } = useI18n()
   const [newPortSide, setNewPortSide] = useState<PortSide>('left')
 
   const updatePort = (portId: string, changes: Partial<DevicePort>) => {
@@ -158,6 +222,21 @@ export function GenericComponentPanel({
                 />
               </label>
             </div>
+            <label className="generic-port-electrical-type">
+              {lt('电气类型')}
+              <select
+                value={port.electricalType}
+                onChange={(event) =>
+                  updatePort(port.id, { electricalType: event.target.value as ElectricalType })
+                }
+              >
+                {(Object.keys(ELECTRICAL_TYPE_LABELS) as ElectricalType[]).map((type) => (
+                  <option key={type} value={type}>
+                    {ELECTRICAL_TYPE_LABELS[type][lang]}
+                  </option>
+                ))}
+              </select>
+            </label>
             <label className="generic-port-position">
               <span>
                 {lt('位置')} {Math.round(port.offset * 100)}%
@@ -173,17 +252,9 @@ export function GenericComponentPanel({
                     updatePort(port.id, { offset: Number(event.target.value) / 100 })
                   }
                 />
-                <input
-                  type="number"
-                  min={0}
-                  max={100}
-                  step={1}
-                  value={Math.round(port.offset * 100)}
-                  onChange={(event) =>
-                    updatePort(port.id, {
-                      offset: Math.min(1, Math.max(0, Number(event.target.value) / 100)),
-                    })
-                  }
+                <PortPositionInput
+                  port={port}
+                  onCommit={(offset) => updatePort(port.id, { offset })}
                 />
               </div>
             </label>

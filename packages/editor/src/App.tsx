@@ -731,6 +731,11 @@ function EditorApp() {
   }
 
   const handleRemoveCustomSymbol = (id: string) => {
+    const inUseCount = docRef.current.devices.filter((device) => device.symbolId === id).length
+    if (inUseCount > 0) {
+      setStatusMsg(t('palette.removeCustomInUse', { n: inUseCount }))
+      return
+    }
     if (!unregisterCustomSymbol(id)) return
     persistCustomSymbols()
     setCustomSymbols(getCustomSymbols())
@@ -889,7 +894,7 @@ function EditorApp() {
     }
     const idx = doc.devices.filter((d) => d.symbolId === symbolId).length + 1
     const device = {
-      ...instantiateDeviceFromSymbol(symbolId, idx, px, py),
+      ...instantiateDeviceFromSymbol(symbolId, idx, px, py, lang),
       sheetId: resolvedActiveSheetId,
     }
     commitDoc({ ...doc, devices: [...doc.devices, device] })
