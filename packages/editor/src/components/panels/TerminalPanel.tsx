@@ -1,21 +1,26 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Device, ElecanvsDocument } from '@elecanvs/ir'
 import {
-  addTerminalBridge,
   appendTerminals,
   autoRenumberTerminals,
+  clearTerminalShortings,
   configureTerminalStrip,
   createTerminalStrip,
   getTerminalStripSpec,
+  parseTerminalShortingText,
+  removeTerminalShorting,
   renderTerminalStripCsv,
   renderTerminalStripHtml,
   renderTerminalStripSvg,
+  setTerminalShortings,
 } from '@elecanvs/terminal-plugin'
 import type {
   BlockedTerminalPort,
   SimpleTerminalKind,
   TerminalCheckIssue,
   TerminalOrientation,
+  TerminalShortingError,
+  TerminalShortingGroup,
   TerminalStripSpec,
   TerminalStripSummary,
   TerminalStripView,
@@ -24,6 +29,41 @@ import { CheckCircle2, Download, Plus } from 'lucide-react'
 import { downloadText } from '../../constants.js'
 import type { HighlightedTerminalUnit } from '../../constants.js'
 import { localize, useI18n } from '../../i18n.js'
+
+function shortingDraftText(groups: TerminalShortingGroup[]): string {
+  return groups
+    .filter((g) => g.side === 'internal')
+    .map((g) => g.units.join(' '))
+    .join('; ')
+}
+
+function describeShortingErrors(errors: TerminalShortingError[]): string {
+  return errors
+    .map((e) => {
+      switch (e.code) {
+        case 'GROUP_TOO_SMALL':
+          return localize('第 {i} 组至少需要 2 个端子', { i: e.groupIndex + 1 })
+        case 'DUPLICATE_UNIT':
+          return localize('端子 {unit} 在同一短接组中重复出现', { unit: e.unit ?? '' })
+        case 'UNKNOWN_UNIT':
+          return localize('端子 {unit} 不存在（可用端子号：{available}）', {
+            unit: e.unit ?? '',
+            available: (e.availableUnits ?? []).join(', '),
+          })
+        case 'UNIT_CONFLICT':
+          return localize('端子 {unit} 已在同侧其他短接组中，同一端子不能重复成组', {
+            unit: e.unit ?? '',
+          })
+        case 'BAD_KIND':
+          return localize('短接类型无效（应为 shorting_bar 或 jumper）')
+        case 'BAD_SIDE':
+          return localize('短接侧无效（应为 internal 或 external）')
+        default:
+          return e.message
+      }
+    })
+    .join(' | ')
+}
 
 interface TerminalPanelProps {
   doc: ElecanvsDocument
@@ -70,6 +110,27 @@ export function TerminalPanel({
     blockedPorts?: BlockedTerminalPort[]
   } | null>(null)
   const [specOkMsg, setSpecOkMsg] = useState('')
+  const [shortingText, setShortingText] = useState('')
+  const [shortingError, setShortingError] = useState('')
+  const [shortingOkMsg, setShortingOkMsg] = useState('')
+  const shortingGroups = activeStripView?.shortingGroups ?? []
+  const shortingSignature = shortingGroups
+    .map((g) => `${g.groupId}:${g.kind}:${g.side}:${g.units.join(',')}`)
+    .join('|')
+  const [prevShortingSignature, setPrevShortingSignature] = useState<string | null>(null)
+  if (prevShortingSignature !== shortingSignature) {
+    setPrevShortingSignature(shortingSignature)
+    setShortingText(shortingDraftText(shortingGroups))
+    setShortingError('')
+  }
+  const [prevShortingStripId, setPrevShortingStripId] = useState<string | undefined>(
+    activeStripView?.deviceId,
+  )
+  if (prevShortingStripId !== activeStripView?.deviceId) {
+    setPrevShortingStripId(activeStripView?.deviceId)
+    setShortingOkMsg('')
+    setShortingError('')
+  }
 
   // Sync spec draft when active strip device changes
   const [prevStripDevice, setPrevStripDevice] = useState<Device | undefined>(activeStripDevice)
@@ -94,6 +155,73 @@ export function TerminalPanel({
       el.scrollIntoView({ block: 'nearest' })
     }
   }, [highlightedTerminalUnit, activeStripView])
+
+  const applyShorting = () => {
+    if (!activeStripView) return
+    const parsed = parseTerminalShortingText(shortingText)
+    if (parsed.errors.length > 0) {
+      const msg = parsed.errors.join(' | ')
+      setShortingError(msg)
+      setShortingOkMsg('')
+      onStatusMsg(msg)
+      return
+    }
+    // Text editor manages the internal (cabinet) side; external-side groups are preserved.
+    const external = shortingGroups
+      .filter((g) => g.side === 'external')
+      .map((g) => ({ units: g.units, kind: g.kind, side: g.side, label: g.label }))
+    const internal = parsed.groups.map((g) => ({ ...g, side: 'internal' as const }))
+    const res = setTerminalShortings(doc, activeStripView.tag, [...internal, ...external])
+    if (!res.ok) {
+      const msg = describeShortingErrors(res.errors)
+      setShortingError(msg)
+      setShortingOkMsg('')
+      onStatusMsg(msg)
+      return
+    }
+    onCommitDoc(res.document)
+    setShortingError('')
+    const okMsg = localize('已应用 {tag} 的短接设定：{n} 组短接', {
+      tag: activeStripView.tag,
+      n: res.groups.length,
+    })
+    setShortingOkMsg(okMsg)
+    onStatusMsg(okMsg)
+  }
+
+  const cancelShortingGroup = (g: TerminalShortingGroup) => {
+    if (!activeStripView) return
+    const res = removeTerminalShorting(doc, activeStripView.tag, {
+      groupId: g.groupId,
+      units: g.units,
+      side: g.side,
+    })
+    if (!res.ok) {
+      setShortingError(res.message)
+      setShortingOkMsg('')
+      onStatusMsg(res.message)
+      return
+    }
+    onCommitDoc(res.document)
+    setShortingError('')
+    const label = g.units.join('-')
+    const okMsg = localize('已取消短接组 {label}（移除 {n} 个短接桥）', {
+      label,
+      n: res.removedBridgeCount,
+    })
+    setShortingOkMsg(okMsg)
+    onStatusMsg(okMsg)
+  }
+
+  const clearAllShortings = () => {
+    if (!activeStripView) return
+    onCommitDoc(clearTerminalShortings(doc, activeStripView.tag))
+    setShortingText('')
+    setShortingError('')
+    const okMsg = localize('已取消 {tag} 的全部短接', { tag: activeStripView.tag })
+    setShortingOkMsg(okMsg)
+    onStatusMsg(okMsg)
+  }
 
   return (
     <div>
@@ -134,33 +262,6 @@ export function TerminalPanel({
               }}
             >
               {lt('+1 端子位')}
-            </button>
-            <button
-              className="btn"
-              onClick={() => {
-                const u1 = activeStripView.units[0]?.internalPortIds[0]
-                const u2 = activeStripView.units[1]?.internalPortIds[0]
-                if (!u1 || !u2) return
-                onCommitDoc(
-                  addTerminalBridge(
-                    doc,
-                    activeStripView.tag,
-                    u1,
-                    u2,
-                    'shorting_bar',
-                    localize('短接'),
-                  ),
-                )
-                onStatusMsg(
-                  localize('已在 {tag} 添加短接片 {a}↔{b}', {
-                    tag: activeStripView.tag,
-                    a: u1,
-                    b: u2,
-                  }),
-                )
-              }}
-            >
-              {lt('短接 1↔2')}
             </button>
             <button
               className="btn"
@@ -390,6 +491,86 @@ export function TerminalPanel({
                   {specOkMsg && <div className="term-config-ok">{specOkMsg}</div>}
                 </details>
               )}
+
+              <details className="term-shorting-box" open>
+                <summary>{lt('短接设定')}</summary>
+                <div className="field">
+                  <label htmlFor="term-shorting-input">{lt('短接组（柜内侧）')}</label>
+                  <input
+                    id="term-shorting-input"
+                    className="term-shorting-input"
+                    type="text"
+                    placeholder={lt('如 3 4 5; 20 21 22 或 3-5, 20-22')}
+                    value={shortingText}
+                    onChange={(e) => {
+                      setShortingText(e.target.value)
+                      setShortingError('')
+                      setShortingOkMsg('')
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault()
+                        applyShorting()
+                      }
+                    }}
+                  />
+                </div>
+                <div className="btn-row">
+                  <button className="btn primary term-shorting-apply" onClick={applyShorting}>
+                    {lt('应用短接设定')}
+                  </button>
+                  <button
+                    className="btn term-shorting-clear"
+                    disabled={shortingGroups.length === 0}
+                    onClick={clearAllShortings}
+                  >
+                    {lt('取消全部短接')}
+                  </button>
+                </div>
+                {shortingError && (
+                  <div className="term-shorting-error">
+                    <div className="term-config-error-title">{shortingError}</div>
+                  </div>
+                )}
+                {shortingOkMsg && <div className="term-shorting-ok">{shortingOkMsg}</div>}
+                <div className="term-shorting-current">
+                  <div className="term-shorting-current-title">{lt('当前短接组')}</div>
+                  {shortingGroups.length === 0 ? (
+                    <div className="term-shorting-empty">
+                      {lt('暂无短接组。在上方输入端子号，空格或逗号分隔，分号分组。')}
+                    </div>
+                  ) : (
+                    <ul className="term-shorting-chips">
+                      {shortingGroups.map((g) => {
+                        const label = g.units.join('-')
+                        return (
+                          <li
+                            key={g.groupId}
+                            className="term-shorting-chip"
+                            data-group-id={g.groupId}
+                            data-side={g.side}
+                          >
+                            <span className="term-shorting-chip-label">{label}</span>
+                            <span className="term-shorting-chip-meta">
+                              {g.side === 'external' ? lt('柜外侧') : lt('柜内侧')} ·{' '}
+                              {g.kind === 'jumper' ? lt('跳线') : lt('短接片')}
+                            </span>
+                            <button
+                              type="button"
+                              className="term-shorting-chip-remove"
+                              title={lt('取消 {label}', { label })}
+                              aria-label={lt('取消 {label}', { label })}
+                              onClick={() => cancelShortingGroup(g)}
+                            >
+                              ×
+                            </button>
+                          </li>
+                        )
+                      })}
+                    </ul>
+                  )}
+                </div>
+              </details>
 
               <div
                 ref={terminalSvgBoxRef}

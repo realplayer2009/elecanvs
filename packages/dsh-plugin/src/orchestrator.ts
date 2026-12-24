@@ -45,6 +45,7 @@ const TERMINAL_TOOLS = [
   'terminal_configure',
   'terminal_append',
   'terminal_bridge',
+  'terminal_shorting',
   'terminal_auto_renumber',
   'terminal_export',
 ] as const
@@ -220,15 +221,16 @@ function terminalPlan(text: string): WorkflowPlan {
     { tool: 'terminal_check', purpose: '执行端子排专项校核，记录基线问题' },
   ]
   let requiresConfirmation = false
-  if (/短接|桥接|bridge|jumper/i.test(text)) {
+  if (/短接|桥接|bridge|jumper|shorting/i.test(text)) {
     steps.push({
-      tool: 'terminal_bridge',
-      purpose: '预览添加/移除短接片（write=false），确认两端 portId 后 write=true',
+      tool: 'terminal_shorting',
+      purpose:
+        '预览短接组设定（write=false）：用 groups 或 text（如 "3 4 5; 20 21 22"）声明成组短接；取消时 action=remove 指定 groupIds 或 units',
       write: false,
     })
     steps.push({
-      tool: 'terminal_bridge',
-      purpose: '用户确认后应用短接片变更（write=true）',
+      tool: 'terminal_shorting',
+      purpose: '用户确认后应用相同的短接组变更（write=true）',
       write: true,
     })
     requiresConfirmation = true

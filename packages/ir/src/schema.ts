@@ -223,6 +223,7 @@ export const ELECANVS_DOCUMENT_SCHEMA = {
         toPortId: { type: 'string', minLength: 1 },
         label: { type: 'string' },
         kind: { type: 'string', enum: ['jumper', 'shorting_bar'] },
+        groupId: { type: 'string', minLength: 1 },
       },
     },
     devicePort: {

@@ -136,8 +136,23 @@ describe('planWorkflow', () => {
     expect(JSON.stringify(context)).toBe(snapshot)
   })
 
-  it('lists all 21 real tools without duplicates', () => {
-    expect(listToolNames()).toHaveLength(21)
-    expect(new Set(listToolNames()).size).toBe(21)
+  it('lists all 22 real tools without duplicates', () => {
+    expect(listToolNames()).toHaveLength(22)
+    expect(new Set(listToolNames()).size).toBe(22)
+    expect(listToolNames()).toContain('terminal_shorting')
+  })
+
+  it('routes grouped shorting requests to terminal_shorting with preview and confirmation', () => {
+    const plan = planWorkflow(
+      '把 a.elecanvs.json 端子排 X1 的 3 4 5 短接成一组，20 21 22 短接成一组',
+    )
+    expect(plan.id).toBe('terminal')
+    expect(plan.requiresConfirmation).toBe(true)
+    const tools = plan.steps.map((step) => step.tool)
+    expect(tools).toContain('terminal_shorting')
+    expect(tools).not.toContain('terminal_bridge')
+    expect(
+      plan.steps.filter((step) => step.tool === 'terminal_shorting').map((step) => step.write),
+    ).toEqual([false, true])
   })
 })

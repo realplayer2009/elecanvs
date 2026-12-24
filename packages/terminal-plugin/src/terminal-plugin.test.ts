@@ -8,20 +8,25 @@ import {
   appendTerminals,
   autoRenumberTerminals,
   buildTerminalStripSvg,
+  clearTerminalShortings,
   buildTerminalStripSvgDataUrl,
   checkTerminalStrips,
   computeTerminalStripLayout,
   configureTerminalStrip,
   createTerminalStrip,
+  getTerminalShortingGroups,
   getTerminalStripSpec,
   inspectTerminalStrip,
   listTerminalStrips,
   normalizeTerminalStripSpec,
+  parseTerminalShortingText,
   removeTerminalBridge,
+  removeTerminalShorting,
   renderTerminalStripCsv,
   renderTerminalStripHtml,
   renderTerminalStripMarkdown,
   renderTerminalStripSvg,
+  setTerminalShortings,
 } from './index.js'
 import { Config, createTerminalTools } from './dsh.js'
 
@@ -182,7 +187,7 @@ describe('@elecanvs/terminal-plugin', () => {
         'utf8',
       )
       const tools = new Map(createTerminalTools({ rootDir: dir }).map((t) => [t.name, t]))
-      expect(tools.size).toBe(9)
+      expect(tools.size).toBe(10)
 
       for (const tool of tools.values()) {
         expect(tool.parameters.type).toBe('object')
@@ -575,6 +580,255 @@ describe('@elecanvs/terminal-plugin', () => {
       const dataUrl = buildTerminalStripSvgDataUrl(dev)
       expect(dataUrl.startsWith('data:image/svg+xml;charset=utf-8,')).toBe(true)
       expect(decodeURIComponent(dataUrl.replace('data:image/svg+xml;charset=utf-8,', ''))).toBe(svg)
+    }
+  })
+  it('parameterizes shorting groups per strip and round-trips through renderers', () => {
+    const created = createTerminalStrip(SAMPLE_10KV_SECONDARY, { tag: 'X22', unitCount: 22 })
+    const res = setTerminalShortings(created.document, 'X22', [
+      { units: [3, 4, 5] },
+      { units: ['20', '21', '22'] },
+    ])
+    expect(res.ok).toBe(true)
+    expect(res.errors).toEqual([])
+    expect(res.addedBridgeCount).toBe(4)
+    expect(res.removedBridgeCount).toBe(0)
+    expect(res.message).toContain('3-4-5')
+    const view = inspectTerminalStrip(res.document, 'X22')!
+    expect(view.bridgeCount).toBe(4)
+    expect(view.shortingGroupCount).toBe(2)
+    expect(view.shortingGroups.map((g) => g.groupId)).toEqual([
+      'sg:internal:3-4-5',
+      'sg:internal:20-21-22',
+    ])
+    expect(view.shortingGroups[0].portIds).toEqual(['3L', '4L', '5L'])
+    expect(view.shortingGroups[0].bridges.map((b) => [b.fromPortId, b.toPortId])).toEqual([
+      ['3L', '4L'],
+      ['4L', '5L'],
+    ])
+    expect(
+      view.units
+        .filter((u) => u.bridged)
+        .map((u) => u.number)
+        .join(','),
+    ).toBe('3,4,5,20,21,22')
+    expect(listTerminalStrips(res.document).find((s) => s.tag === 'X22')!.shortingGroupCount).toBe(
+      2,
+    )
+
+    const svg = renderTerminalStripSvg(view)
+    expect(svg).toContain('data-group-id="sg:internal:3-4-5"')
+    expect(svg).toContain('data-units="20,21,22"')
+    expect(svg.match(/class="term-short-group"/g)).toHaveLength(2)
+    expect(svg).toContain('短接 2 组')
+    const md = renderTerminalStripMarkdown(view)
+    expect(md).toContain('短接 2 组')
+    expect(md).toContain('**短接设定**')
+    expect(md).toContain('- 3-4-5（柜内侧')
+    const csv = renderTerminalStripCsv(view)
+    expect(csv).toContain('短接组')
+    expect(csv).toContain('20-21-22')
+  })
+
+  it('rejects conflicting, unknown, tiny and duplicated shorting groups atomically', () => {
+    const created = createTerminalStrip(SAMPLE_10KV_SECONDARY, { tag: 'X23', unitCount: 10 })
+    const conflict = setTerminalShortings(created.document, 'X23', [
+      { units: [3, 4] },
+      { units: [4, 5] },
+    ])
+    expect(conflict.ok).toBe(false)
+    expect(conflict.errors.map((e) => e.code)).toContain('UNIT_CONFLICT')
+    expect(conflict.document).toBe(created.document)
+    expect(conflict.addedBridgeCount).toBe(0)
+    expect(conflict.message).toBeTruthy()
+
+    const unknown = setTerminalShortings(created.document, 'X23', [{ units: [9, 99] }])
+    expect(unknown.ok).toBe(false)
+    expect(unknown.errors[0].code).toBe('UNKNOWN_UNIT')
+    expect(unknown.errors[0].availableUnits).toContain('10')
+
+    const tiny = setTerminalShortings(created.document, 'X23', [{ units: [3] }])
+    expect(tiny.ok).toBe(false)
+    expect(tiny.errors[0].code).toBe('GROUP_TOO_SMALL')
+
+    const dup = setTerminalShortings(created.document, 'X23', [{ units: [3, 3] }])
+    expect(dup.ok).toBe(false)
+    expect(dup.errors[0].code).toBe('DUPLICATE_UNIT')
+
+    const badKind = setTerminalShortings(created.document, 'X23', [
+      { units: [3, 4], kind: 'wire' as never },
+    ])
+    expect(badKind.ok).toBe(false)
+    expect(badKind.errors[0].code).toBe('BAD_KIND')
+    expect(inspectTerminalStrip(created.document, 'X23')!.bridgeCount).toBe(0)
+  })
+
+  it('removes, clears and parses shorting groups on either side', () => {
+    const created = createTerminalStrip(SAMPLE_10KV_SECONDARY, { tag: 'X24', unitCount: 12 })
+    const parsed = parseTerminalShortingText('3 4 5; 20-22; XT6-XT8')
+    expect(parsed.errors).toEqual([])
+    expect(parsed.groups.map((g) => g.units)).toEqual([
+      ['3', '4', '5'],
+      ['20', '21', '22'],
+      ['XT6', 'XT7', 'XT8'],
+    ])
+    expect(parseTerminalShortingText('abc-def').errors.length).toBeGreaterThan(0)
+
+    const set1 = setTerminalShortings(
+      created.document,
+      'X24',
+      parseTerminalShortingText('3 4 5').groups,
+    )
+    expect(set1.ok).toBe(true)
+    const merged = setTerminalShortings(set1.document, 'X24', [
+      ...getTerminalShortingGroups(set1.document, 'X24').map((g) => ({
+        units: g.units,
+        kind: g.kind,
+        side: g.side,
+        label: g.label,
+      })),
+      { units: [7, 8], side: 'external', kind: 'jumper', label: 'N短接' },
+    ])
+    expect(merged.ok).toBe(true)
+    const view = inspectTerminalStrip(merged.document, 'X24')!
+    expect(view.shortingGroups.map((g) => [g.groupId, g.side, g.kind])).toEqual([
+      ['sg:internal:3-4-5', 'internal', 'shorting_bar'],
+      ['sg:external:7-8', 'external', 'jumper'],
+    ])
+    expect(view.shortingGroups[1].portIds).toEqual(['7R', '8R'])
+    expect(view.shortingGroups[1].label).toBe('N短接')
+    expect(view.bridgeCount).toBe(3)
+    expect(renderTerminalStripSvg(view)).toContain('data-side="external"')
+
+    const removed = removeTerminalShorting(merged.document, 'X24', { units: ['5', '3', '4'] })
+    expect(removed.ok).toBe(true)
+    expect(removed.removedBridgeCount).toBe(2)
+    expect(getTerminalShortingGroups(removed.document, 'X24').map((g) => g.groupId)).toEqual([
+      'sg:external:7-8',
+    ])
+    const missing = removeTerminalShorting(removed.document, 'X24', {
+      groupId: 'sg:internal:3-4-5',
+    })
+    expect(missing.ok).toBe(false)
+    expect(missing.code).toBe('SHORTING_NOT_FOUND')
+    const cleared = clearTerminalShortings(removed.document, 'X24')
+    expect(cleared.devices.find((d) => d.tag === 'X24')!.bridges).toEqual([])
+  })
+
+  it('drives parameterized shorting through dsh tools with write guard', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'elecanvs-short-'))
+    try {
+      const file = join(dir, '10kv.elecanvs.json')
+      await writeFile(file, JSON.stringify(SAMPLE_10KV_SECONDARY), 'utf8')
+      const tools = new Map(createTerminalTools({ rootDir: dir }).map((t) => [t.name, t]))
+      const shorting = tools.get('terminal_shorting')!
+      expect(shorting.parameters.required).toEqual(['path', 'strip'])
+
+      const created = (await tools.get('terminal_create')!.execute({
+        path: '10kv.elecanvs.json',
+        tag: 'X22',
+        unitCount: 22,
+        write: true,
+      })) as { tag: string; written: boolean }
+      expect(created.written).toBe(true)
+
+      const setRes = (await shorting.execute({
+        path: '10kv.elecanvs.json',
+        strip: 'X22',
+        action: 'set',
+        text: '3 4 5; 20-22',
+        write: true,
+      })) as {
+        ok: boolean
+        written: boolean
+        bridgeCount: number
+        shortingGroupCount: number
+        shortingGroups: Array<{ groupId: string; units: string[] }>
+      }
+      expect(setRes.ok).toBe(true)
+      expect(setRes.written).toBe(true)
+      expect(setRes.bridgeCount).toBe(4)
+      expect(setRes.shortingGroupCount).toBe(2)
+      expect(setRes.shortingGroups.map((g) => g.units.join('-'))).toEqual(['3-4-5', '20-21-22'])
+      const persisted = JSON.parse(await readFile(file, 'utf8'))
+      expect(inspectTerminalStrip(persisted, 'X22')!.shortingGroupCount).toBe(2)
+
+      // Invalid update must not touch the file
+      const before = await readFile(file, 'utf8')
+      const invalid = (await shorting.execute({
+        path: '10kv.elecanvs.json',
+        strip: 'X22',
+        action: 'set',
+        groups: [{ units: ['3', '4'] }, { units: ['4', '5'] }],
+        write: true,
+      })) as { ok: boolean; written: boolean; code: string; errors: Array<{ code: string }> }
+      expect(invalid).toMatchObject({ ok: false, written: false, code: 'SHORTING_INVALID' })
+      expect(invalid.errors.map((e) => e.code)).toContain('UNIT_CONFLICT')
+      expect(await readFile(file, 'utf8')).toBe(before)
+
+      const added = (await shorting.execute({
+        path: '10kv.elecanvs.json',
+        strip: 'X22',
+        action: 'add',
+        groups: [{ units: ['10', '11'], side: 'external', kind: 'jumper' }],
+      })) as { ok: boolean; written: boolean; shortingGroupCount: number }
+      expect(added.ok).toBe(true)
+      expect(added.written).toBe(false)
+      expect(added.shortingGroupCount).toBe(3)
+
+      const removed = (await shorting.execute({
+        path: '10kv.elecanvs.json',
+        strip: 'X22',
+        action: 'remove',
+        units: ['5', '4', '3'],
+        write: true,
+      })) as { ok: boolean; shortingGroupCount: number; removedBridgeCount: number }
+      expect(removed.ok).toBe(true)
+      expect(removed.removedBridgeCount).toBe(2)
+      expect(removed.shortingGroupCount).toBe(1)
+
+      const cleared = (await shorting.execute({
+        path: '10kv.elecanvs.json',
+        strip: 'X22',
+        action: 'clear',
+        write: true,
+      })) as { ok: boolean; bridgeCount: number; shortingGroupCount: number }
+      expect(cleared).toMatchObject({ ok: true, bridgeCount: 0, shortingGroupCount: 0 })
+
+      // terminal_configure can set shorting together with the spec, atomically
+      const configured = (await tools.get('terminal_configure')!.execute({
+        path: '10kv.elecanvs.json',
+        strip: '1D',
+        unitCount: 6,
+        shorting: [{ units: ['1', '2', '3'] }],
+        write: true,
+      })) as { ok: boolean; written: boolean; shortingGroupCount?: number }
+      expect(configured.ok).toBe(true)
+      expect(configured.written).toBe(true)
+      const afterCfg = JSON.parse(await readFile(file, 'utf8'))
+      expect(
+        inspectTerminalStrip(afterCfg, '1D')!.shortingGroups.map((g) => g.units.join('-')),
+      ).toEqual(['1-2-3'])
+
+      const badCfg = (await tools.get('terminal_configure')!.execute({
+        path: '10kv.elecanvs.json',
+        strip: '1D',
+        unitCount: 8,
+        shorting: [{ units: ['1', '2'] }, { units: ['2', '3'] }],
+        write: true,
+      })) as { ok: boolean; written: boolean; code: string }
+      expect(badCfg).toMatchObject({ ok: false, written: false, code: 'SHORTING_INVALID' })
+      const afterBad = JSON.parse(await readFile(file, 'utf8'))
+      expect(inspectTerminalStrip(afterBad, '1D')!.totalUnits).toBe(6)
+
+      const missing = (await shorting.execute({
+        path: '10kv.elecanvs.json',
+        strip: 'NOPE',
+        action: 'set',
+        groups: [{ units: ['1', '2'] }],
+      })) as { ok: boolean; code: string }
+      expect(missing).toMatchObject({ ok: false, code: 'STRIP_NOT_FOUND' })
+    } finally {
+      await rm(dir, { recursive: true, force: true })
     }
   })
 })

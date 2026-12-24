@@ -19,6 +19,72 @@ export interface TerminalStripSpec {
   kind: SimpleTerminalKind
 }
 
+export type TerminalBridgeKind = 'jumper' | 'shorting_bar'
+
+export type TerminalShortingSide = 'internal' | 'external'
+
+/**
+ * A parameterized equipotential shorting group spanning two or more terminal units,
+ * e.g. units 3-4-5 on the internal side are realized by bridges 3L↔4L and 4L↔5L
+ * that share one `groupId`.
+ */
+export interface TerminalShortingGroup {
+  /** Stable id shared by every pairwise bridge of this group. */
+  groupId: string
+  /** Terminal unit numbers in chain order, e.g. ["3", "4", "5"]. */
+  units: string[]
+  /** Port id used on each unit (aligned with `units`). */
+  portIds: string[]
+  /** Which side of the terminal is shorted: internal (柜内侧) or external (柜外侧). */
+  side: TerminalShortingSide
+  kind: TerminalBridgeKind
+  label?: string
+  /** Pairwise bridges that realize this group (`units.length - 1` items). */
+  bridges: TerminalBridge[]
+}
+
+/** Declarative input accepted by `setTerminalShortings` and the `terminal_shorting` tool. */
+export interface TerminalShortingGroupInput {
+  /** Terminal unit numbers, e.g. ["3", "4", "5"] or [3, 4, 5]; order is preserved. */
+  units: Array<string | number>
+  kind?: TerminalBridgeKind
+  side?: TerminalShortingSide
+  label?: string
+}
+
+export type TerminalShortingErrorCode =
+  | 'GROUP_TOO_SMALL'
+  | 'DUPLICATE_UNIT'
+  | 'UNKNOWN_UNIT'
+  | 'UNIT_CONFLICT'
+  | 'BAD_KIND'
+  | 'BAD_SIDE'
+  | 'BAD_INPUT'
+
+export interface TerminalShortingError {
+  code: TerminalShortingErrorCode
+  message: string
+  /** Index of the offending group in the submitted list. */
+  groupIndex: number
+  unit?: string
+  units?: string[]
+  availableUnits?: string[]
+  suggestion?: string
+}
+
+export interface SetTerminalShortingsResult {
+  ok: boolean
+  /** New document when ok; the untouched input document when validation failed. */
+  document: ElecanvsDocument
+  /** Normalized groups after applying (empty on failure). */
+  groups: TerminalShortingGroup[]
+  /** Pairwise bridges replaced / created. */
+  removedBridgeCount: number
+  addedBridgeCount: number
+  errors: TerminalShortingError[]
+  message: string
+}
+
 export interface BlockedTerminalPort {
   portId: string
   unitNumber: string
@@ -74,8 +140,12 @@ export interface TerminalStripView {
   usedUnits: number
   spareUnits: number
   bridgeCount: number
+  /** Number of logical shorting groups (a 3-unit bar counts as one group). */
+  shortingGroupCount: number
   units: TerminalUnitView[]
   bridges: TerminalBridge[]
+  /** Shorting groups derived from `bridges` (legacy ungrouped pairs become 2-unit groups). */
+  shortingGroups: TerminalShortingGroup[]
 }
 
 export interface TerminalStripSummary {
@@ -88,6 +158,7 @@ export interface TerminalStripSummary {
   usedUnits: number
   spareUnits: number
   bridgeCount: number
+  shortingGroupCount: number
 }
 
 export type TerminalCheckCode =

@@ -789,6 +789,148 @@ body,
   line-height: 1.4;
 }
 
+.term-shorting-box {
+  background: #f8fafc;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 10px;
+  margin-bottom: 10px;
+}
+
+.term-shorting-box summary {
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text);
+  user-select: none;
+}
+
+.term-shorting-box[open] summary {
+  margin-bottom: 8px;
+}
+
+.term-shorting-box .field {
+  margin-bottom: 0;
+}
+
+.term-shorting-box .field label {
+  font-size: 11px;
+  margin-bottom: 3px;
+}
+
+.term-shorting-error {
+  margin-top: 8px;
+  padding: 7px 9px;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  border-left: 3px solid var(--danger);
+  border-radius: 6px;
+  color: #991b1b;
+  font-size: 11.5px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.term-shorting-ok {
+  margin-top: 8px;
+  padding: 5px 8px;
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  border-radius: 6px;
+  color: #15803d;
+  font-size: 11.5px;
+  line-height: 1.4;
+}
+
+.term-shorting-box .field input {
+  width: 100%;
+  height: 28px;
+  padding: 3px 8px;
+  font-size: 12px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  letter-spacing: 0.02em;
+}
+
+.term-shorting-box .btn-row {
+  margin-top: 6px;
+}
+
+.term-shorting-box .btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.term-shorting-current {
+  margin-top: 8px;
+}
+
+.term-shorting-current-title {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+  margin-bottom: 4px;
+}
+
+.term-shorting-empty {
+  font-size: 11px;
+  color: var(--muted);
+  line-height: 1.45;
+}
+
+.term-shorting-chips {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.term-shorting-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 4px 3px 7px;
+  background: #fff7ed;
+  border: 1px solid #fdba74;
+  border-radius: 999px;
+  font-size: 11px;
+  color: #9a3412;
+}
+
+.term-shorting-chip[data-side='external'] {
+  background: #eff6ff;
+  border-color: #93c5fd;
+  color: #1d4ed8;
+}
+
+.term-shorting-chip-label {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-weight: 700;
+}
+
+.term-shorting-chip-meta {
+  font-size: 10px;
+  opacity: 0.8;
+}
+
+.term-shorting-chip-remove {
+  border: none;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  width: 18px;
+  height: 18px;
+  line-height: 1;
+  border-radius: 50%;
+  font-size: 13px;
+  padding: 0;
+}
+
+.term-shorting-chip-remove:hover {
+  background: rgba(154, 52, 18, 0.14);
+}
+
 .tab-btn {
   border: none;
   background: transparent;

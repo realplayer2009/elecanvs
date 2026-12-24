@@ -1,6 +1,6 @@
 # Session Handoff — elecanvs
 
-> 转移时间：2026-12-23 · 最近更新：2026-12-24（Phase 2 完成 + Sprint 4 AI 真实闭环完成）
+> 转移时间：2026-12-23 · 最近更新：2026-12-24（Phase 2 完成 + Sprint 4 AI 真实闭环完成 + 端子排参数化短接组）
 > 原会话 ID：`532c41b8-8397-4376-a1a5-f8bb4f9176d4`
 > 目标工作区：`/Users/han24-m5air/gitw/elecanvs`
 
@@ -27,12 +27,12 @@
 | `packages/ir` | ✅ 已完成 | `ElecanvsDocument` IR、多页 `Sheet`/`sheetId`、`TerminalKind`/`TerminalBridge`、校验、引脚解读、回路追踪/最短路径、ERC、Patch/Diff、BOM/接线表/端子排 CSV/WireViz YAML 导出、10kV/机器人/柜内端子三示例；母线端点贯穿校验、追踪、汇总、导出与 Patch，五类图元共享全局 ID 空间 |
 | `packages/symbols` | ✅ 已完成 | **67 个** IEC 60617 / GB/T 4728 与机器人 SVG 符号（59 基础 + 8 端子接线单色符号）及精确 Port 元数据；每个符号含中英文名称、双语说明（`descriptionZh`/`descriptionEn`）、`usage`、`keywords`、`aliases`（`symbolDocs.ts`）；`searchSymbols` 加权中英文搜索、`validateSymbols`、`customSymbols` 自定义校验/持久化 |
 | `packages/importers` | ✅ 已完成 | 零 GPL：WireViz YAML 导入、QElectroTech `.qet` XML 导入、AutoCAD DXF R12 ASCII 导出 |
-| `packages/terminal-plugin` | ✅ 已完成 | 同构核心 `.` + `dsh` 插件 `./dsh`（**9 个 `terminal_*` 工具**，含第 2 轮新增 `terminal_configure`）：DIN 导轨 SVG / 打印级 HTML / CSV / Markdown、参数化孔位配置、短接片、追加端子、自动重排号、端子排专项 ERC |
-| `packages/dsh-plugin` | ✅ 已完成 | **12 个 `elecanvs_*` 工具**（已对齐真实 `dsh` `ToolDefinition` + Standard Schema v1 `Config`）+ `src/client.ts` 右侧栏 Tab 桥接；**Sprint 4**：`prompts/elecanvs-assistant.md`、`src/prompts.ts`（中英文系统提示词 + 5 条 few-shot）、`src/orchestrator.ts`（`planWorkflow` 9 种工作流 / `listToolNames` 21 工具）、`eval/instructions.json`（10 条双语评测指令）；结构化错误统一 `normalizeToolError`，`apply_patch` 原子失败返回 `issues[]` 与恢复建议 |
+| `packages/terminal-plugin` | ✅ 已完成 | 同构核心 `.` + `dsh` 插件 `./dsh`（**10 个 `terminal_*` 工具**，含 `terminal_configure` 与参数化短接组 `terminal_shorting`）：DIN 导轨 SVG / 打印级 HTML / CSV / Markdown、参数化孔位配置、参数化短接组（`shortingGroups` 持久化在 `bridges`）、单对短接片、追加端子、自动重排号、端子排专项 ERC |
+| `packages/dsh-plugin` | ✅ 已完成 | **12 个 `elecanvs_*` 工具**（已对齐真实 `dsh` `ToolDefinition` + Standard Schema v1 `Config`）+ `src/client.ts` 右侧栏 Tab 桥接；**Sprint 4**：`prompts/elecanvs-assistant.md`、`src/prompts.ts`（中英文系统提示词 + 5 条 few-shot）、`src/orchestrator.ts`（`planWorkflow` 9 种工作流 / `listToolNames` 22 工具）、`eval/instructions.json`（10 条双语评测指令）；结构化错误统一 `normalizeToolError`，`apply_patch` 原子失败返回 `issues[]` 与恢复建议 |
 | `packages/editor` | ✅ 已完成 | 类 Visio 交互画布、拖拽符号库、**中英文双语界面**（右上角 EN/中文，`i18n.tsx` + 211 条短语映射）、**符号搜索/过滤/收藏/最近使用/自定义导入/双语说明卡**、独立文字注释、MiniMap、正交避障 + 跳弧、导线线段/折点/标签独立移动与持久化、参数化端子排与动态孔位 SVG、端子孔双向高亮、CAN 标签避让、**多页复制/拖拽排序/页属性/级联删除确认+Undo/跨图引用**、对齐/分布/微调/网格/`?` 快捷键、`Ctrl+S` 下载 IR JSON、`Ctrl+F` 聚焦搜索、**ELK 布局 Web Worker**、AI Patch/Diff 预览、6 标签页、`dsh` `postMessage` 桥接 |
-| `cordis.patch.yml` | ✅ 已完成 | 一键挂载全部 **21 个 `dsh` 工具**（12 `elecanvs_*` + 9 `terminal_*`），不修改 `~/.dsh` 默认配置 |
+| `cordis.patch.yml` | ✅ 已完成 | 一键挂载全部 **22 个 `dsh` 工具**（12 `elecanvs_*` + 10 `terminal_*`），不修改 `~/.dsh` 默认配置 |
 | `examples/` | ✅ 已完成 | `10kv-secondary.elecanvs.json`、`robotics-harness.elecanvs.json`、`cabinet-wiring.elecanvs.json`、`ld-b10-field-wiring.json`（45 设备 / 137 导线）、`robotics-harness.yml`、`10kv-terminal-strip.csv`；柜内端子 TypeScript 示例位于 `packages/ir/src/cabinetSample.ts` |
-| `docs/` | ✅ 已更新 | `PLAN.md`（Sprint 4 完成记录与统计）、`MODEL_E2E.md`（真实模型 E2E 记录）、`PERFORMANCE.md`、`DEPENDENCIES.md`、`symbol-catalog.md`、`open-source-analysis.md`；本文件 |
+| `docs/` | ✅ 已更新 | `USER_GUIDE.md`（中文使用说明书）、`USER_GUIDE.en.md`（English User Guide）、`PLAN.md`（Sprint 4 完成记录与统计）、`MODEL_E2E.md`（真实模型 E2E 记录）、`PERFORMANCE.md`、`DEPENDENCIES.md`、`symbol-catalog.md`、`open-source-analysis.md`；本文件 |
 | `docs/screenshots/` | ✅ 已归档 | `elecanvs-10kv.png`、`elecanvs-10kv-diff.png`、`elecanvs-robotics.png`、`elecanvs-robotics-labels.png`、`elecanvs-terminal-tab.png`、`elecanvs-terminal-horizontal.png`、`elecanvs-terminal-vertical.png`、`elecanvs-terminal-blocked.png`、`elecanvs-terminal-linked.png`、`elecanvs-wire-drag.png` |
 | `scripts/` / `packages/editor/scripts/` | ✅ 已归档 | 根：`smoke-test.mjs`、`verify-terminal.mjs`、`verify-wire-drag.mjs`、`verify-terminal-config.mjs`、`verify-round3.mjs`、`verify-sheets.mjs`、`verify-dsh-bridge.mjs`、`verify-model-e2e.mjs`（真实模型 E2E，`--dry-run`/`--instruction`/`--timeout`/`DSH_REPO`）、`standalone-server.mjs`；编辑器：`verify-phase2-ui.mjs`（53 项无头 Chrome 核验）、`benchmark.mjs`（500/1000/2000 图元基准） |
 
@@ -54,8 +54,8 @@
 
 ## 四、已验证结果
 
-- `pnpm run build`：全部 6 个包构建通过，0 TS 错误。
-- `pnpm run test`：**213/213 通过**（`dsh-utils` 25/25、`symbols` 27/27、`ir` 79/79、`importers` 4/4、`terminal-plugin` 12/12、`dsh-plugin` 66/66）；`pnpm run format:check` 通过；`pnpm run lint` 0 error / 13 warning（均为 editor 既有 react-hooks 警告）。
+- `pnpm run build`：全部 7 个 workspace 包构建通过，0 TS 错误。
+- `pnpm run test`：**218/218 通过**（`dsh-utils` 25/25、`symbols` 27/27、`ir` 79/79、`importers` 4/4、`terminal-plugin` 16/16、`dsh-plugin` 67/67）；`pnpm run format:check` 通过；`pnpm run lint` 0 error / 13 warning（均为 editor 既有 react-hooks 警告）。
 - `pnpm run test:coverage`（V8，2026-12-24）：六包全部达标——`dsh-utils` 93.33%（阈值85）、`ir` 92.40%（85）、`symbols` 97.02%（70）、`importers` 89.93%（70）、`terminal-plugin` 88.08%（70）、`dsh-plugin` 81.63%（70）；报告输出到 `coverage/<pkg>/`（已 gitignore）。
 - **Sprint 4 真实模型 E2E**：`node scripts/verify-model-e2e.mjs` → PASS，4.51 s，dsh 0.1.5-rc.2 headless / deepseek-official deepseek-flash，真实调用 `elecanvs_summary` 返回 `{deviceCount:3, wireCount:2, netCount:1}`（会话日志 seq=18 tool/call、seq=19 tool/result）；只读闭环，写路径尚未由真实模型驱动。详见 [MODEL_E2E.md](MODEL_E2E.md)。
 - `env -u CI pnpm run test:e2e`：**13/13 通过**（多页级联删除+Undo、端子排扩缩容、新建/重命名、SVG/PNG 导出、dsh 桥接握手，以及英文界面/双语元件说明/最近使用/Ctrl+F/Ctrl+S/ELK Worker 布局）。
@@ -65,9 +65,14 @@
   - 第 1 轮：导线线段 / 折点 / 标签独立拖拽移动与 IR 持久化（`scripts/verify-wire-drag.mjs`）。
   - 第 2 轮：简单参数化端子排与动态孔位 SVG，并新增 `terminal_configure` 工具（`scripts/verify-terminal-config.mjs`）。
   - 第 3 轮：画布端子孔 ↔ 右侧端子排面板双向高亮、机器人 CAN 总线标签避让（`scripts/verify-round3.mjs`）。
+- **端子排参数化短接组（2026-12-24）**：
+  - IR：`TerminalShortingGroup { groupId, units, portIds, side: internal|external, kind: shorting_bar|jumper, label?, bridges }`；短接组以共享 `groupId` 的 `bridges` 持久化在设备上，`getTerminalShortingGroups` 从 bridges 重建分组（兼容旧的无 groupId 单桥），网络合并/ERC/端子排视图/渲染均自动感知。`setTerminalShortings / addTerminalShortings / removeTerminalShorting / clearTerminalShortings / parseTerminalShortingText` 支持 `3 4 5; 20 21 22` 与 `3-5, 20-22` 简写；错误码 `GROUP_TOO_SMALL / DUPLICATE_UNIT / UNKNOWN_UNIT / UNIT_CONFLICT / BAD_KIND / BAD_SIDE / BAD_UNITS`，同侧同一端子只能属于一个短接组；失败不写入文档。
+  - dsh：新增第 10 个端子工具 `terminal_shorting(path, strip, action: set|add|remove|clear, groups?, text?, groupIds?, units?, side?, kind?, label?, write?)`；`terminal_create` / `terminal_configure` 新增 `shorting` 参数与配置原子生效；`terminal_inspect` 返回 `shortingGroupCount / shortingGroups`；`terminal_bridge` 保留单对桥并提示多端子用 `terminal_shorting`。提示词（中英文 Markdown + `prompts.ts`）、`orchestrator.ts`（`TERMINAL_TOOLS` 10 个、短接意图优先 `terminal_shorting` 预览→确认写入）与测试同步；共 22 个 dsh 工具。
+  - 编辑器：端子排面板新增独立「短接设定」区（`.term-shorting-box`）：输入 `3 4 5; 20 21 22` / `3-5, 20-22` → 「应用短接设定」整体替换柜内侧分组（柜外侧分组保留）；组芯片显示 `1-2-3`、柜内侧/柜外侧、短接片/跳线，点 `×` 取消单个组；「取消全部短接」清空；错误信息本地化、成功提示；中英文词条齐全；Undo/Redo 与 Diff 走 `onCommitDoc`。E2E 新增 `terminal shorting groups can be parameterized, rejected, and cancelled`。
+  - 文档：新增 [中文用户指南](USER_GUIDE.md) / [English User Guide](USER_GUIDE.en.md)（安装、界面、端子排与短接组、dsh 工具、FAQ）。
 - **真实 `deepseek-harness` 联调**：
   - `pnpm dsh --profile headless --patch /Users/han24-m5air/gitw/elecanvs/cordis.patch.yml --dump-config` 正常合成。
-  - 当前工具面已扩展至 **21 个工具**（12 `elecanvs_*` + 9 `terminal_*`，含新增 `terminal_configure`）；历史 Cordis `Loader` 挂载核验为 20 工具基线，第 4 轮待完成 21 工具实机复验。
+  - 当前工具面已扩展至 **22 个工具**（12 `elecanvs_*` + 10 `terminal_*`，含 `terminal_configure` 与 `terminal_shorting`）；历史 Cordis `Loader` 挂载核验为 20/21 工具基线，`terminal_shorting` 的 dsh 实机挂载需在真实 dsh 会话中复验。
 - **无头 Chrome CDP 核验**：10kV、10kV Diff 预览（ERC 1→0）、机器人示例、ELK 自动布局、端子排 Tab（添加短接片 1↔2）均 `0 console error / 0 page error`。
 - **柜内端子示例核验**：59 个符号卡、默认柜内示例、功能模块引脚增删改、分组框/跨图引用/母线添加与属性面板、10kV/机器人示例切换均通过，`0 page error`；截图见 `test-results/editor-cabinet.png`。
 - **母线修复浏览器回归**：10kV/机器人/柜内示例切换、AI Patch Diff 预览、确认应用、撤销均通过；主图与 MiniMap 单元格同步，无残留 `QTEST`，`0 console error / 0 page error`。

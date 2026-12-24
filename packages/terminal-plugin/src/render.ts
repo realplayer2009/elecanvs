@@ -348,7 +348,7 @@ export function renderTerminalStripSvg(
     `<rect x="0" y="0" width="${width}" height="${height}" fill="#ffffff"/>`,
     `<rect x="12" y="10" width="${width - 24}" height="50" rx="6" fill="#0f172a"/>`,
     `<text x="26" y="31" font-size="14" font-weight="700" fill="#f8fafc">端子排 ${esc(strip.tag)} — ${esc(strip.name)}</text>`,
-    `<text x="26" y="49" font-size="10.5" fill="#94a3b8">${esc(strip.location)} · ${esc(strip.spec)} · 共 ${strip.totalUnits} 位（已用 ${strip.usedUnits} / 备用 ${strip.spareUnits} / 短接 ${strip.bridgeCount}）</text>`,
+    `<text x="26" y="49" font-size="10.5" fill="#94a3b8">${esc(strip.location)} · ${esc(strip.spec)} · 共 ${strip.totalUnits} 位（已用 ${strip.usedUnits} / 备用 ${strip.spareUnits} / 短接 ${strip.shortingGroupCount} 组）</text>`,
     // Column headers
     `<text x="160" y="${topPad - 7}" text-anchor="middle" font-size="11" font-weight="700" fill="#334155">柜内侧 (Internal)</text>`,
     `<text x="380" y="${topPad - 7}" text-anchor="middle" font-size="11" font-weight="700" fill="#0f172a">DIN 导轨端子</text>`,
@@ -464,21 +464,36 @@ export function renderTerminalStripSvg(
     lines.push(`</g>`)
   })
 
-  // Draw jumper / shorting bar bridges
-  strip.bridges.forEach((b, bi) => {
-    const r1 = portRow.get(b.fromPortId)
-    const r2 = portRow.get(b.toPortId)
-    if (r1 === undefined || r2 === undefined) return
-    const y1 = topPad + r1 * rowH + rowH / 2
-    const y2 = topPad + r2 * rowH + rowH / 2
-    const bx = 328 - bi * 8
-    const color = b.kind === 'shorting_bar' ? '#b45309' : bridgeColor
+  // Draw shorting bars: one continuous busbar per logical group (3-4-5 → a single bar),
+  // on the internal (left) or external (right) side of the DIN rail body.
+  const rowOfUnit = new Map<string, number>()
+  strip.units.forEach((u, idx) => rowOfUnit.set(u.number, idx))
+  const lanes: Record<'internal' | 'external', number> = { internal: 0, external: 0 }
+  for (const group of strip.shortingGroups) {
+    const rows = group.units
+      .map((unit) => rowOfUnit.get(unit))
+      .filter((r): r is number => r !== undefined)
+    if (rows.length === 0) continue
+    const side = group.side
+    const lane = lanes[side]++
+    const ax = side === 'internal' ? 342 : 418
+    const bx = side === 'internal' ? 328 - lane * 8 : 432 + lane * 8
+    const color = group.kind === 'shorting_bar' ? '#b45309' : bridgeColor
+    const ys = rows.map((r) => topPad + r * rowH + rowH / 2).sort((a, b) => a - b)
+    const yTop = ys[0]
+    const yBottom = ys[ys.length - 1]
     lines.push(
-      `<polyline points="342,${y1} ${bx},${y1} ${bx},${y2} 342,${y2}" fill="none" stroke="${color}" stroke-width="2.4"/>`,
+      `<polyline class="term-short-group" data-group-id="${esc(group.groupId)}" data-units="${esc(group.units.join(','))}" data-side="${side}" data-kind="${group.kind}" points="${ax},${yTop} ${bx},${yTop} ${bx},${yBottom} ${ax},${yBottom}" fill="none" stroke="${color}" stroke-width="${group.units.length > 2 ? 3 : 2.4}" stroke-linejoin="round"/>`,
     )
-    lines.push(`<circle cx="${bx}" cy="${y1}" r="2.8" fill="${color}"/>`)
-    lines.push(`<circle cx="${bx}" cy="${y2}" r="2.8" fill="${color}"/>`)
-  })
+    for (const y of ys) {
+      if (y !== yTop && y !== yBottom) {
+        lines.push(
+          `<line x1="${ax}" y1="${y}" x2="${bx}" y2="${y}" stroke="${color}" stroke-width="2.4"/>`,
+        )
+      }
+      lines.push(`<circle cx="${bx}" cy="${y}" r="2.8" fill="${color}"/>`)
+    }
+  }
 
   lines.push(`</svg>`)
   return lines.join('\n')
@@ -487,7 +502,7 @@ export function renderTerminalStripSvg(
 export function renderTerminalStripMarkdown(strip: TerminalStripView): string {
   const header = [
     `### 端子排 ${strip.tag} — ${strip.name}`,
-    `> 位置：${strip.location ?? '-'} | 规格：${strip.spec ?? '-'} | 共 ${strip.totalUnits} 位（已用 ${strip.usedUnits} / 备用 ${strip.spareUnits} / 短接 ${strip.bridgeCount}）`,
+    `> 位置：${strip.location ?? '-'} | 规格：${strip.spec ?? '-'} | 共 ${strip.totalUnits} 位（已用 ${strip.usedUnits} / 备用 ${strip.spareUnits} / 短接 ${strip.shortingGroupCount} 组）`,
     '',
     '| 端子号 | 类型 | 柜内侧（线号 / 对端 / 线径） | 短接 | 柜外侧（线号 / 对端 / 线径） |',
     '| :---: | :---: | :--- | :---: | :--- |',
@@ -505,7 +520,18 @@ export function renderTerminalStripMarkdown(strip: TerminalStripView): string {
     (u) =>
       `| **${u.number}** | ${u.isSpare ? '备用' : getTerminalKindLabel(u.kind)} | ${fmt(u.internalWires)} | ${u.bridged ? '⚡' : ''} | ${fmt(u.externalWires)} |`,
   )
-  return [...header, ...rows].join('\n')
+  const groups =
+    strip.shortingGroups.length === 0
+      ? []
+      : [
+          '',
+          '**短接设定**',
+          ...strip.shortingGroups.map(
+            (g) =>
+              `- ${g.units.join('-')}（${g.side === 'external' ? '柜外侧' : '柜内侧'}，${g.kind === 'shorting_bar' ? '短接片' : '跳线'}${g.label ? `，${g.label}` : ''}）`,
+          ),
+        ]
+  return [...header, ...rows, ...groups].join('\n')
 }
 
 export function renderTerminalStripCsv(strip: TerminalStripView): string {
@@ -514,7 +540,15 @@ export function renderTerminalStripCsv(strip: TerminalStripView): string {
     wires
       .map((w) => `${w.wireLabel}:${w.peerTag}.${w.peerPortId}${w.gauge ? `(${w.gauge})` : ''}`)
       .join(' ; ')
-  const lines = ['端子排,端子号,类型,短接,柜内侧接线,柜外侧接线,状态']
+  const groupOfUnit = new Map<string, string>()
+  for (const g of strip.shortingGroups) {
+    const text = `${g.units.join('-')}${g.side === 'external' ? '(柜外侧)' : ''}`
+    for (const unit of g.units) {
+      const prev = groupOfUnit.get(unit)
+      groupOfUnit.set(unit, prev ? `${prev} / ${text}` : text)
+    }
+  }
+  const lines = ['端子排,端子号,类型,短接,短接组,柜内侧接线,柜外侧接线,状态']
   for (const u of strip.units) {
     lines.push(
       [
@@ -522,6 +556,7 @@ export function renderTerminalStripCsv(strip: TerminalStripView): string {
         u.number,
         getTerminalKindLabel(u.kind),
         u.bridged ? '是' : '否',
+        groupOfUnit.get(u.number) ?? '',
         fmt(u.internalWires),
         fmt(u.externalWires),
         u.isSpare ? '备用' : '在用',

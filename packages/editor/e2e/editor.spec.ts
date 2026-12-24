@@ -226,6 +226,67 @@ test.describe('elecanvs editor E2E', () => {
     await expect(page.locator('.canvas-host .x6-node[data-cell-id="dev_x1"] .x6-port')).toHaveCount(20)
   })
 
+  test('terminal shorting groups can be parameterized, rejected, and cancelled', async ({ page }) => {
+    await switchSample(page, '10kv')
+    await page.locator('.tab-btn', { hasText: '端子排' }).click()
+    const input = page.locator('.term-shorting-input')
+    await expect(input).toBeVisible()
+
+    // Grow the strip to 6 units so two disjoint groups fit on the internal side.
+    await setTerminalField(page, '数量', '6')
+    await page.locator('.term-config-box').getByRole('button', { name: '应用参数' }).click()
+    await expect(page.locator('.term-config-ok')).toBeVisible()
+
+    // Parameterized groups: "1 2 3" and "1-3" are equivalent; whitespace/dashes are both accepted.
+    await input.fill('1 2 3')
+    await page.locator('.term-shorting-apply').click()
+    await expect(page.locator('.term-shorting-error')).toBeHidden()
+    await expect(page.locator('.term-shorting-ok')).toBeVisible()
+    await expect(page.locator('.term-shorting-chip')).toHaveCount(1)
+    await expect(page.locator('.term-shorting-chip').first()).toContainText('1-2-3')
+    await expect(page.locator('.term-shorting-chip').first()).toContainText('柜内侧')
+
+    // Out-of-range units are rejected by the IR engine with a readable message; existing groups stay.
+    await input.fill('1 2 3; 8 9')
+    await page.locator('.term-shorting-apply').click()
+    await expect(page.locator('.term-shorting-error')).toBeVisible()
+    await expect(page.locator('.term-shorting-error')).toContainText('不存在')
+    await expect(page.locator('.term-shorting-chip')).toHaveCount(1)
+
+    // Cancel one group via its × button.
+    await page.locator('.term-shorting-chip-remove').first().click()
+    await expect(page.locator('.term-shorting-chip')).toHaveCount(0)
+    await expect(page.locator('.term-shorting-ok')).toContainText('已取消短接组 1-2-3')
+    await expect(input).toHaveValue('')
+
+    // Set two groups with dash ranges and semicolons.
+    await input.fill('1-2; 4-6')
+    await page.locator('.term-shorting-apply').click()
+    await expect(page.locator('.term-shorting-chip')).toHaveCount(2)
+    await expect(page.locator('.term-shorting-chip').nth(0)).toContainText('1-2')
+    await expect(page.locator('.term-shorting-chip').nth(1)).toContainText('4-5-6')
+
+    // Duplicate terminal on the same side is a conflict; the previous groups stay.
+    await input.fill('1 2; 2 3')
+    await page.locator('.term-shorting-apply').click()
+    await expect(page.locator('.term-shorting-error')).toContainText('已在同侧其他短接组中')
+    await expect(page.locator('.term-shorting-chip')).toHaveCount(2)
+
+    // Switching to English localizes the shorting editor.
+    await page.locator('.lang-btn').click()
+    await expect(page.locator('.lang-btn')).toHaveAttribute('data-lang', 'en')
+    await expect(page.locator('.term-shorting-box summary')).toContainText('Shorting groups')
+    await expect(page.locator('.term-shorting-chip').nth(0)).toContainText('Internal side')
+    await page.locator('.lang-btn').click()
+    await expect(page.locator('.lang-btn')).toHaveAttribute('data-lang', 'zh')
+
+    // Clear all shorting groups.
+    await page.locator('.term-shorting-clear').click()
+    await expect(page.locator('.term-shorting-chip')).toHaveCount(0)
+    await expect(page.locator('.term-shorting-ok')).toContainText('已取消 1D 的全部短接')
+    await expect(page.locator('.term-shorting-clear')).toBeDisabled()
+  })
+
   test('sidebar search shows empty state when no symbols match', async ({ page }) => {
     const query = '不存在的符号xyz123'
     await page.locator('.sidebar-search').fill(query)
@@ -248,7 +309,7 @@ test.describe('elecanvs editor E2E', () => {
     await symbolCard.scrollIntoViewIfNeeded()
     await symbolCard.click()
 
-    await expect(page.locator('.canvas-host .x6-node')).toHaveCount(1)
+    await expect(page.locator('.canvas-host .x6-node[data-shape="image"]')).toHaveCount(1)
     await expect(page.locator('.empty-sheet-hint')).toBeHidden()
   })
 

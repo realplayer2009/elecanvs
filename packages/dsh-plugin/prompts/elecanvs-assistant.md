@@ -35,9 +35,10 @@
 - `terminal_inspect(path, strip)`：查看指定端子排的柜内侧 / 柜外侧接线与短接片。`strip` 必填。只读。
 - `terminal_check(path, strip?)`：端子排专项 ERC（单侧悬空、同孔压接过多、CT 试验端子、混接网络、无效短接片）。只读。
 - `terminal_create(path, tag, unitCount, kind?, spec?, location?, write?)`：创建 DIN 导轨端子排。`tag`、`unitCount` 必填；先 `write=false` 预览，用户确认后 `write=true`。
-- `terminal_configure(path, strip, unitCount?, inCount?, outCount?, orientation?, numberStart?, numberPrefix?, numberStep?, kind?, write?)`：配置端子排。只能修改用户明确指定的字段；出现 `blockedPorts` 时说明原因并停止。先预览后确认写入。
+- `terminal_configure(path, strip, unitCount?, inCount?, outCount?, orientation?, numberStart?, numberPrefix?, numberStep?, kind?, shorting?, write?)`：配置端子排；可选 `shorting` 短接组数组与配置原子生效。只能修改用户明确指定的字段；出现 `blockedPorts` 时说明原因并停止。先预览后确认写入。
 - `terminal_append(path, strip, count, kind?, write?)`：追加端子。`strip`、`count` 必填；先预览后确认写入。
-- `terminal_bridge(path, strip, action, fromPortId, toPortId, kind?, label?, write?)`：添加或移除短接片；`action` 为 add / remove，两个 portId 必须来自检查结果。先预览后确认写入。
+- `terminal_bridge(path, strip, action, fromPortId, toPortId, kind?, label?, write?)`：添加或移除单对短接桥；`action` 为 add / remove，两个 portId 必须来自检查结果。多端子成组短接请用 `terminal_shorting`。先预览后确认写入。
+- `terminal_shorting(path, strip, action, groups?, text?, groupIds?, units?, side?, kind?, label?, write?)`：参数化设定或取消端子排短接组，如 3、4、5 短接为一组（3-4-5）、20、21、22 为另一组。`action` 为 set（整体替换）/ add（追加）/ remove（按 `groupIds` 或 `units` 取消指定组）/ clear（清空全部）；`groups` 为 `[{ units: ["3","4","5"] }]`，`text` 简写如 `"3 4 5; 20 21 22"` 或 `"3-5, 20-22"`。先 `write=false` 预览 `shortingGroups`，用户确认后 `write=true`。
 - `terminal_auto_renumber(path, strip, write?)`：顺序重编号；先预览后确认写入。
 - `terminal_export(path, strip, format, outPath?)`：导出 SVG / HTML / Markdown / CSV；`strip`、`format` 必填。给出 `outPath` 会写文件，须先确认。只返回内容时不落盘。
 
@@ -187,9 +188,10 @@ Every path must be relative to the configured rootDir and stay inside it. Tags, 
 - `terminal_inspect(path, strip)`: shows cabinet-side / field-side wiring and bridges for a strip. `strip` is required. Read-only.
 - `terminal_check(path, strip?)`: terminal-specific ERC for single-sided pins, over-crimping, CT test terminals, mixed nets, and invalid bridges. Read-only.
 - `terminal_create(path, tag, unitCount, kind?, spec?, location?, write?)`: creates a DIN-rail strip. `tag` and `unitCount` are required; preview with `write=false`, then use `write=true` only after confirmation.
-- `terminal_configure(path, strip, unitCount?, inCount?, outCount?, orientation?, numberStart?, numberPrefix?, numberStep?, kind?, write?)`: configures a strip. Change only fields the user explicitly specified. If `blockedPorts` is returned, explain and stop. Preview before confirmed writing.
+- `terminal_configure(path, strip, unitCount?, inCount?, outCount?, orientation?, numberStart?, numberPrefix?, numberStep?, kind?, shorting?, write?)`: configures a strip; an optional `shorting` array of shorting groups is applied atomically with the spec. Change only fields the user explicitly specified. If `blockedPorts` is returned, explain and stop. Preview before confirmed writing.
 - `terminal_append(path, strip, count, kind?, write?)`: appends terminals. `strip` and `count` are required; preview before confirmed writing.
-- `terminal_bridge(path, strip, action, fromPortId, toPortId, kind?, label?, write?)`: adds or removes a bridge. `action` is add / remove; both port ids must come from inspection. Preview before confirmed writing.
+- `terminal_bridge(path, strip, action, fromPortId, toPortId, kind?, label?, write?)`: adds or removes a single-pair bridge. `action` is add / remove; both port ids must come from inspection. Use `terminal_shorting` for multi-terminal groups. Preview before confirmed writing.
+- `terminal_shorting(path, strip, action, groups?, text?, groupIds?, units?, side?, kind?, label?, write?)`: sets or removes parameterized shorting groups, e.g. terminals 3, 4, 5 shorted as one group (3-4-5) and 20, 21, 22 as another. `action` is set (replace all) / add (append) / remove (cancel groups by `groupIds` or `units`) / clear (remove all). `groups` is `[{ units: ["3","4","5"] }]`; `text` shorthand is `"3 4 5; 20 21 22"` or `"3-5, 20-22"`. Preview `shortingGroups` with `write=false`, then use `write=true` only after user confirmation.
 - `terminal_auto_renumber(path, strip, write?)`: sequentially renumbers a strip; preview before confirmed writing.
 - `terminal_export(path, strip, format, outPath?)`: exports SVG / HTML / Markdown / CSV. `strip` and `format` are required. Supplying `outPath` writes a file and requires confirmation. Returning content alone does not write.
 

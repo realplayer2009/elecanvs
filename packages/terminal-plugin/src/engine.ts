@@ -9,9 +9,15 @@ import type {
 import type {
   BlockedTerminalPort,
   ConfigureTerminalStripResult,
+  SetTerminalShortingsResult,
   SimpleTerminalKind,
+  TerminalBridgeKind,
   TerminalCheckIssue,
   TerminalOrientation,
+  TerminalShortingError,
+  TerminalShortingGroup,
+  TerminalShortingGroupInput,
+  TerminalShortingSide,
   TerminalStripSpec,
   TerminalStripSummary,
   TerminalStripView,
@@ -540,6 +546,7 @@ export function inspectTerminalStrip(
   }
 
   const spareUnits = units.filter((u) => u.isSpare).length
+  const shortingGroups = deriveTerminalShortingGroups(dev, units)
   return {
     deviceId: dev.id,
     tag: dev.tag,
@@ -550,8 +557,10 @@ export function inspectTerminalStrip(
     usedUnits: units.length - spareUnits,
     spareUnits,
     bridgeCount: bridges.length,
+    shortingGroupCount: shortingGroups.length,
     units,
     bridges,
+    shortingGroups,
   }
 }
 
@@ -570,6 +579,7 @@ export function listTerminalStrips(doc: ElecanvsDocument): TerminalStripSummary[
       usedUnits: s.usedUnits,
       spareUnits: s.spareUnits,
       bridgeCount: s.bridgeCount,
+      shortingGroupCount: s.shortingGroupCount,
     }))
 }
 
@@ -861,6 +871,470 @@ export function removeTerminalBridge(
         (b.fromPortId === toPortId && b.toPortId === fromPortId)
       ),
   )
+  return next
+}
+
+/** Synthetic group id for a legacy ungrouped bridge (pair of terminals). */
+export function bridgeGroupKey(
+  b: Pick<TerminalBridge, 'fromPortId' | 'toPortId' | 'groupId'>,
+): string {
+  return b.groupId ?? `pair:${b.fromPortId}~${b.toPortId}`
+}
+
+/**
+ * Derive logical shorting groups from a terminal device's pairwise bridges.
+ * Bridges sharing a `groupId` form one multi-terminal group; legacy ungrouped
+ * bridges each become a 2-terminal group with a synthetic id.
+ */
+export function deriveTerminalShortingGroups(
+  dev: Device,
+  units: TerminalUnitView[],
+): TerminalShortingGroup[] {
+  const bridges = dev.bridges ?? []
+  if (bridges.length === 0) return []
+
+  const internalPorts = new Set<string>()
+  const portUnit = new Map<string, string>()
+  const unitOrder = new Map<string, number>()
+  units.forEach((u, idx) => {
+    unitOrder.set(u.number, idx)
+    for (const pid of u.internalPortIds) {
+      internalPorts.add(pid)
+      portUnit.set(pid, u.number)
+    }
+    for (const pid of u.externalPortIds) portUnit.set(pid, u.number)
+  })
+
+  const buckets = new Map<string, TerminalBridge[]>()
+  for (const b of bridges) {
+    const key = bridgeGroupKey(b)
+    const list = buckets.get(key)
+    if (list) list.push(b)
+    else buckets.set(key, [b])
+  }
+
+  const groups: TerminalShortingGroup[] = []
+  for (const [groupId, list] of buckets.entries()) {
+    const portByUnit = new Map<string, string>()
+    let side: TerminalShortingSide = 'internal'
+    let sideDecided = false
+    for (const b of list) {
+      for (const pid of [b.fromPortId, b.toPortId]) {
+        const unitNumber = portUnit.get(pid)
+        if (unitNumber === undefined) continue
+        if (!portByUnit.has(unitNumber)) portByUnit.set(unitNumber, pid)
+        if (!sideDecided) {
+          side = internalPorts.has(pid) ? 'internal' : 'external'
+          sideDecided = true
+        }
+      }
+    }
+    const orderedUnits = Array.from(portByUnit.keys()).sort(
+      (a, b) => (unitOrder.get(a) ?? 0) - (unitOrder.get(b) ?? 0),
+    )
+    if (orderedUnits.length === 0) continue
+    const first = list[0]
+    const kind: TerminalBridgeKind = first.kind === 'shorting_bar' ? 'shorting_bar' : 'jumper'
+    groups.push({
+      groupId,
+      units: orderedUnits,
+      portIds: orderedUnits.map((u) => portByUnit.get(u)!),
+      side,
+      kind,
+      ...(first.label !== undefined ? { label: first.label } : {}),
+      bridges: list,
+    })
+  }
+
+  groups.sort(
+    (a, b) => (unitOrder.get(a.units[0] ?? '') ?? 0) - (unitOrder.get(b.units[0] ?? '') ?? 0),
+  )
+  return groups
+}
+
+/** Return the derived shorting groups of a strip (empty when not found). */
+export function getTerminalShortingGroups(
+  doc: ElecanvsDocument,
+  stripIdOrTag: string,
+): TerminalShortingGroup[] {
+  return inspectTerminalStrip(doc, stripIdOrTag)?.shortingGroups ?? []
+}
+
+export interface ParsedTerminalShortingText {
+  groups: TerminalShortingGroupInput[]
+  errors: string[]
+}
+
+/**
+ * Parse a human-friendly shorting specification into groups.
+ *
+ * Group separators: `;` `；` `/` `|` or newline. Units inside a group are separated by
+ * whitespace, `,` `，` `、` `+`. Numeric or prefixed ranges such as `3-5` / `XT3-XT5`
+ * expand inclusively.
+ *
+ * Examples: `"3 4 5; 20 21 22"` → two groups; `"3-5, 20-22"` → two groups.
+ */
+export function parseTerminalShortingText(text: string): ParsedTerminalShortingText {
+  const groups: TerminalShortingGroupInput[] = []
+  const errors: string[] = []
+  const normalized = String(text ?? '')
+    .replace(/\r\n?/g, '\n')
+    .replace(/\s*[-~]\s*/g, '-')
+    .replace(/[~～]/g, '-')
+  const chunks = normalized
+    .split(/[;；/|\n]+/)
+    .map((c) => c.trim())
+    .filter(Boolean)
+
+  chunks.forEach((chunk, gi) => {
+    const tokens = chunk.split(/[\s,，、+]+/).filter(Boolean)
+    const units: string[] = []
+    let bad = false
+    for (const token of tokens) {
+      const range = token.match(/^([^\d\s-]*)(\d+)-([^\d\s-]*)(\d+)$/)
+      if (range) {
+        const [, p1, aRaw, p2, bRaw] = range
+        if (p2 !== '' && p2 !== p1) {
+          errors.push(`第 ${gi + 1} 组片段 "${token}" 的前缀不一致，无法展开范围`)
+          bad = true
+          continue
+        }
+        const a = Number(aRaw)
+        const b = Number(bRaw)
+        if (!Number.isFinite(a) || !Number.isFinite(b) || a > b) {
+          errors.push(`第 ${gi + 1} 组片段 "${token}" 不是有效范围（起始号不能大于结束号）`)
+          bad = true
+          continue
+        }
+        if (b - a + 1 > 128) {
+          errors.push(`第 ${gi + 1} 组片段 "${token}" 范围超过 128 个端子位`)
+          bad = true
+          continue
+        }
+        for (let n = a; n <= b; n++) units.push(`${p1}${n}`)
+        continue
+      }
+      if (/^-?\d+$/.test(token) || /^[A-Za-z_][A-Za-z0-9_]*$/.test(token)) {
+        units.push(token)
+        continue
+      }
+      errors.push(`第 ${gi + 1} 组片段 "${token}" 无法识别为端子号或范围`)
+      bad = true
+    }
+    if (!bad) {
+      if (units.length === 0) return
+      groups.push({ units })
+    }
+  })
+
+  return { groups, errors }
+}
+
+const SIDE_LABEL: Record<TerminalShortingSide, string> = {
+  internal: '柜内侧',
+  external: '柜外侧',
+}
+
+/**
+ * Declaratively set (replace) all shortings of a terminal strip.
+ *
+ * Each group lists terminal unit numbers (e.g. `[3, 4, 5]`) that should be
+ * equipotential on one side; the engine generates the n-1 consecutive pairwise
+ * bridges sharing a deterministic `groupId`. Passing `[]` clears every bridge.
+ * The document is returned untouched when any group is invalid.
+ */
+export function setTerminalShortings(
+  doc: ElecanvsDocument,
+  stripIdOrTag: string,
+  groups: TerminalShortingGroupInput[],
+): SetTerminalShortingsResult {
+  const fail = (errors: TerminalShortingError[], message: string): SetTerminalShortingsResult => ({
+    ok: false,
+    document: doc,
+    groups: [],
+    removedBridgeCount: 0,
+    addedBridgeCount: 0,
+    errors,
+    message,
+  })
+
+  const dev = doc.devices.find(
+    (d) => isTerminalDevice(d) && (d.id === stripIdOrTag || d.tag === stripIdOrTag),
+  )
+  if (!dev) {
+    return fail(
+      [
+        {
+          code: 'BAD_INPUT',
+          groupIndex: -1,
+          message: `未找到端子排: ${stripIdOrTag}`,
+          suggestion: '请先调用 terminal_list 查看可用端子排位号。',
+        },
+      ],
+      `未找到端子排: ${stripIdOrTag}`,
+    )
+  }
+  if (!Array.isArray(groups)) {
+    return fail(
+      [
+        {
+          code: 'BAD_INPUT',
+          groupIndex: -1,
+          message: '短接设定必须是数组，例如 [[3,4,5],[20,21,22]]',
+          suggestion: '每组至少包含 2 个端子号；取消全部短接请传空数组 []。',
+        },
+      ],
+      '短接设定必须是数组',
+    )
+  }
+
+  const unitGroups = groupPortsByUnit(dev.ports)
+  const availableUnits = unitGroups.map((g) => g.number)
+  const errors: TerminalShortingError[] = []
+  const seenBySide = new Map<string, number>()
+  const bridges: TerminalBridge[] = []
+  const normalized: TerminalShortingGroup[] = []
+
+  groups.forEach((rawGroup, gi) => {
+    if (!rawGroup || typeof rawGroup !== 'object' || !Array.isArray(rawGroup.units)) {
+      errors.push({
+        code: 'BAD_INPUT',
+        groupIndex: gi,
+        message: `第 ${gi + 1} 组短接格式无效，应为 { units: [3,4,5] }`,
+        suggestion: '例如 { units: [3,4,5] } 或 { units: [20,21,22], side: "external" }。',
+      })
+      return
+    }
+    const units = rawGroup.units.map((u) => String(u).trim()).filter(Boolean)
+    const side: TerminalShortingSide = rawGroup.side === undefined ? 'internal' : rawGroup.side
+    const kind: TerminalBridgeKind = rawGroup.kind === undefined ? 'shorting_bar' : rawGroup.kind
+    if (side !== 'internal' && side !== 'external') {
+      errors.push({
+        code: 'BAD_SIDE',
+        groupIndex: gi,
+        message: `第 ${gi + 1} 组短接的 side 无效: ${String(rawGroup.side)}（应为 internal 或 external）`,
+        suggestion: '柜内侧用 internal，柜外侧用 external。',
+      })
+      return
+    }
+    if (kind !== 'jumper' && kind !== 'shorting_bar') {
+      errors.push({
+        code: 'BAD_KIND',
+        groupIndex: gi,
+        message: `第 ${gi + 1} 组短接的 kind 无效: ${String(rawGroup.kind)}（应为 jumper 或 shorting_bar）`,
+        suggestion: '普通短接片用 shorting_bar，跳线用 jumper。',
+      })
+      return
+    }
+    if (units.length < 2) {
+      errors.push({
+        code: 'GROUP_TOO_SMALL',
+        groupIndex: gi,
+        units,
+        message: `第 ${gi + 1} 组短接至少需要 2 个端子位（当前 ${units.length} 个）`,
+        suggestion: '例如 [3,4,5] 表示 3、4、5 三个端子短接。',
+      })
+      return
+    }
+    const duplicate = units.find((u, i) => units.indexOf(u) !== i)
+    if (duplicate) {
+      errors.push({
+        code: 'DUPLICATE_UNIT',
+        groupIndex: gi,
+        unit: duplicate,
+        units,
+        message: `第 ${gi + 1} 组短接中端子号 ${duplicate} 重复`,
+        suggestion: '每个端子位在一组短接中只能出现一次。',
+      })
+      return
+    }
+    const unknown = units.filter((u) => !availableUnits.includes(u))
+    if (unknown.length > 0) {
+      errors.push({
+        code: 'UNKNOWN_UNIT',
+        groupIndex: gi,
+        unit: unknown[0],
+        units: unknown,
+        availableUnits,
+        message: `第 ${gi + 1} 组短接引用了不存在的端子位: ${unknown.join(', ')}（当前端子排 ${dev.tag} 可用: ${availableUnits.join(', ')}）`,
+        suggestion: `可用端子位: ${availableUnits.join(', ')}`,
+      })
+      return
+    }
+    let conflict = false
+    for (const u of units) {
+      const key = `${side}:${u}`
+      const prev = seenBySide.get(key)
+      if (prev !== undefined) {
+        errors.push({
+          code: 'UNIT_CONFLICT',
+          groupIndex: gi,
+          unit: u,
+          units,
+          message: `端子位 ${u}（${SIDE_LABEL[side]}）同时出现在第 ${prev + 1} 组与第 ${gi + 1} 组短接中`,
+          suggestion:
+            '同一端子位同一侧只能属于一组短接；请合并这些组，或把其中一组放到另一侧（side: "external"）。',
+        })
+        conflict = true
+      }
+    }
+    if (conflict) return
+
+    const portIds: string[] = []
+    for (const u of units) {
+      const ug = unitGroups.find((g) => g.number === u)
+      const port = side === 'internal' ? ug?.internals[0] : ug?.externals[0]
+      if (!port) {
+        errors.push({
+          code: 'UNKNOWN_UNIT',
+          groupIndex: gi,
+          unit: u,
+          units,
+          availableUnits,
+          message: `端子位 ${u} 在${SIDE_LABEL[side]}没有可用孔位`,
+          suggestion: `请调整 ${SIDE_LABEL[side]}孔数，或改用另一侧。`,
+        })
+        return
+      }
+      portIds.push(port.id)
+    }
+    for (const u of units) seenBySide.set(`${side}:${u}`, gi)
+
+    const groupId = `sg:${side}:${units.join('-')}`
+    const label =
+      typeof rawGroup.label === 'string' && rawGroup.label.trim()
+        ? rawGroup.label.trim()
+        : undefined
+    const groupBridges: TerminalBridge[] = []
+    for (let i = 0; i < portIds.length - 1; i++) {
+      groupBridges.push({
+        fromPortId: portIds[i],
+        toPortId: portIds[i + 1],
+        kind,
+        ...(label !== undefined ? { label } : {}),
+        groupId,
+      })
+    }
+    bridges.push(...groupBridges)
+    normalized.push({
+      groupId,
+      units: [...units],
+      portIds: [...portIds],
+      side,
+      kind,
+      ...(label !== undefined ? { label } : {}),
+      bridges: groupBridges,
+    })
+  })
+
+  if (errors.length > 0) {
+    return fail(errors, `短接设定无效：${errors.map((e) => e.message).join('；')}`)
+  }
+
+  const next = structuredClone(doc)
+  const nextDev = next.devices.find((d) => d.id === dev.id)!
+  const removedBridgeCount = nextDev.bridges?.length ?? 0
+  nextDev.bridges = bridges
+  return {
+    ok: true,
+    document: next,
+    groups: normalized,
+    removedBridgeCount,
+    addedBridgeCount: bridges.length,
+    errors: [],
+    message:
+      normalized.length === 0
+        ? `已清空端子排 ${dev.tag} 的全部短接`
+        : `已更新端子排 ${dev.tag} 短接设定：${normalized.length} 组短接（${normalized
+            .map((g) => `${g.units.join('-')}${g.side === 'external' ? '·柜外侧' : ''}`)
+            .join('，')}），共 ${bridges.length} 个短接桥`,
+  }
+}
+
+export interface RemoveTerminalShortingResult {
+  ok: boolean
+  document: ElecanvsDocument
+  removedBridgeCount: number
+  message: string
+  code?: 'STRIP_NOT_FOUND' | 'SHORTING_NOT_FOUND'
+  suggestion?: string
+}
+
+/**
+ * Cancel one shorting group, addressed by `groupId` (from inspect) or by the
+ * terminal `units` it spans. Other groups are preserved.
+ */
+export function removeTerminalShorting(
+  doc: ElecanvsDocument,
+  stripIdOrTag: string,
+  ref: { groupId?: string; units?: Array<string | number>; side?: TerminalShortingSide },
+): RemoveTerminalShortingResult {
+  const view = inspectTerminalStrip(doc, stripIdOrTag)
+  if (!view) {
+    return {
+      ok: false,
+      document: doc,
+      removedBridgeCount: 0,
+      message: `未找到端子排: ${stripIdOrTag}`,
+      code: 'STRIP_NOT_FOUND',
+      suggestion: '请先调用 terminal_list 查看可用端子排位号。',
+    }
+  }
+  let target: TerminalShortingGroup | undefined
+  if (ref.groupId) {
+    target = view.shortingGroups.find((g) => g.groupId === ref.groupId)
+  } else if (Array.isArray(ref.units) && ref.units.length > 0) {
+    const wanted = ref.units
+      .map((u) => String(u).trim())
+      .filter(Boolean)
+      .sort()
+    target = view.shortingGroups.find((g) => {
+      if (ref.side && g.side !== ref.side) return false
+      const have = [...g.units].sort()
+      return have.length === wanted.length && have.every((u, i) => u === wanted[i])
+    })
+  }
+  if (!target) {
+    const existing = view.shortingGroups
+      .map((g) => `${g.units.join('-')}${g.side === 'external' ? '·柜外侧' : ''} [${g.groupId}]`)
+      .join('；')
+    return {
+      ok: false,
+      document: doc,
+      removedBridgeCount: 0,
+      message: ref.groupId
+        ? `端子排 ${view.tag} 不存在短接组 ${ref.groupId}`
+        : `端子排 ${view.tag} 不存在短接组 ${(ref.units ?? []).map(String).join('-')}`,
+      code: 'SHORTING_NOT_FOUND',
+      suggestion: existing
+        ? `现有短接组: ${existing}`
+        : '该端子排当前没有任何短接；可用 terminal_inspect 查看 shortingGroups。',
+    }
+  }
+  const next = structuredClone(doc)
+  const nextDev = next.devices.find((d) => d.id === view.deviceId)!
+  const before = nextDev.bridges ?? []
+  nextDev.bridges = before.filter((b) => bridgeGroupKey(b) !== target.groupId)
+  const removed = before.length - nextDev.bridges.length
+  return {
+    ok: true,
+    document: next,
+    removedBridgeCount: removed,
+    message: `已取消端子排 ${view.tag} 的短接组 ${target.units.join('-')}（移除 ${removed} 个短接桥）`,
+  }
+}
+
+/** Cancel every shorting bridge of a terminal strip. Throws when the strip is unknown. */
+export function clearTerminalShortings(
+  doc: ElecanvsDocument,
+  stripIdOrTag: string,
+): ElecanvsDocument {
+  const next = structuredClone(doc)
+  const dev = next.devices.find(
+    (d) => isTerminalDevice(d) && (d.id === stripIdOrTag || d.tag === stripIdOrTag),
+  )
+  if (!dev) throw new Error(`未找到端子排: ${stripIdOrTag}`)
+  dev.bridges = []
   return next
 }
 

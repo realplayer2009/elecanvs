@@ -202,7 +202,8 @@
         "fromPortId": { "type": "string", "minLength": 1 },
         "toPortId": { "type": "string", "minLength": 1 },
         "label": { "type": "string" },
-        "kind": { "type": "string", "enum": ["jumper", "shorting_bar"] }
+        "kind": { "type": "string", "enum": ["jumper", "shorting_bar"] },
+        "groupId": { "type": "string", "minLength": 1 }
       }
     },
     "devicePort": {

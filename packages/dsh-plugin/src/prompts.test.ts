@@ -44,6 +44,7 @@ describe('elecanvs prompt constants', () => {
       'terminal_configure',
       'terminal_append',
       'terminal_bridge',
+      'terminal_shorting',
       'terminal_auto_renumber',
       'terminal_export',
     ]) {

@@ -11,6 +11,7 @@ const power = (id: string, label: string, offset: number) => ({
 })
 const external = (id: string, label: string, offset: number) => ({
   ...power(id, label, offset),
+  side: 'right' as const,
   terminalSide: 'external' as const,
 })
 

@@ -542,6 +542,33 @@ const EN_PHRASES: Record<string, string> = {
   起始号: 'Start number',
   步长: 'Step',
   应用参数: 'Apply parameters',
+  短接设定: 'Shorting groups',
+  '短接组（柜内侧）': 'Shorting groups (internal side)',
+  '如 3 4 5; 20 21 22 或 3-5, 20-22': 'e.g. 3 4 5; 20 21 22 or 3-5, 20-22',
+  应用短接设定: 'Apply shorting groups',
+  取消全部短接: 'Clear all shorting',
+  当前短接组: 'Current shorting groups',
+  '暂无短接组。在上方输入端子号，空格或逗号分隔，分号分组。':
+    'No shorting groups yet. Enter terminal numbers above, separated by spaces or commas; use semicolons between groups.',
+  柜内侧: 'Internal side',
+  柜外侧: 'External side',
+  跳线: 'Jumper',
+  短接片: 'Shorting bar',
+  '取消 {label}': 'Remove {label}',
+  '已取消短接组 {label}（移除 {n} 个短接桥）':
+    'Removed shorting group {label} ({n} bridges removed)',
+  '已取消 {tag} 的全部短接': 'Cleared all shorting groups on {tag}',
+  '已应用 {tag} 的短接设定：{n} 组短接': 'Applied shorting settings on {tag}: {n} group(s)',
+  '第 {i} 组至少需要 2 个端子': 'Group {i} needs at least 2 terminals',
+  '端子 {unit} 在同一短接组中重复出现': 'Terminal {unit} appears more than once in the same group',
+  '端子 {unit} 不存在（可用端子号：{available}）':
+    'Terminal {unit} does not exist (available: {available})',
+  '端子 {unit} 已在同侧其他短接组中，同一端子不能重复成组':
+    'Terminal {unit} is already in another shorting group on the same side',
+  '短接类型无效（应为 shorting_bar 或 jumper）':
+    'Invalid shorting kind (expected shorting_bar or jumper)',
+  '短接侧无效（应为 internal 或 external）':
+    'Invalid shorting side (expected internal or external)',
   '已取消高亮端子 {tag}:{n}': 'Cleared highlight on terminal {tag}:{n}',
   '已联动高亮端子 {tag}:{n}（孔位：{ports}）':
     'Linked highlight on terminal {tag}:{n} (ports: {ports})',

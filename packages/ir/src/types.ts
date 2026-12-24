@@ -55,6 +55,12 @@ export interface TerminalBridge {
   toPortId: string
   label?: string
   kind?: 'jumper' | 'shorting_bar'
+  /**
+   * Optional group id shared by every pairwise bridge of one multi-terminal
+   * shorting bar (e.g. units 3-4-5 → bridges 3L↔4L and 4L↔5L with the same id).
+   * Single-pair jumpers may omit it.
+   */
+  groupId?: string
 }
 
 export interface DevicePort {
