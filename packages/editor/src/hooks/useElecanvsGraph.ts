@@ -14,6 +14,11 @@ import {
 } from '../x6Adapter.js'
 import type { HighlightedTerminalUnit, TabKey } from '../constants.js'
 import { clampDeviceScale, getDeviceBaseSize } from '../deviceScale.js'
+import {
+  getGenericPortLocalPosition,
+  getGenericPortOffsetFromGraphPoint,
+  isGenericComponent,
+} from '../genericComponent.js'
 import { localize } from '../i18n.js'
 
 interface UseElecanvsGraphOptions {
@@ -389,6 +394,7 @@ export function useElecanvsGraph({
     attachEdgeToolsRef.current = attachEdgeTools
 
     let lastHandledPortEvent: Event | null = null
+    let genericPortDragCleanup: (() => void) | null = null
     const handleTerminalPortSelect = (
       nodeId: string,
       portId: string,
@@ -454,6 +460,83 @@ export function useElecanvsGraph({
       const portId = extractPortIdFromTarget(e?.target)
       if (portId) handleTerminalPortSelect(node.id, portId, rawEvent)
     })
+
+    const onGenericPortMouseDown = (event: MouseEvent) => {
+      if (!event.altKey) return
+      const portId = extractPortIdFromTarget(event.target)
+      const nodeElement = (event.target as Element | null)?.closest('[data-cell-id]')
+      const nodeId = nodeElement?.getAttribute('data-cell-id')
+      if (!portId || !nodeId) return
+      const node = graph.getCellById(nodeId)
+      if (!node?.isNode()) return
+      const device = docRef.current.devices.find((item) => item.id === nodeId)
+      const targetPort = device?.ports.find((item) => item.id === portId)
+      if (!device || !targetPort || !isGenericComponent(device)) return
+      event.preventDefault()
+      event.stopImmediatePropagation()
+      node.setPortProp(portId, 'attrs/circle/magnet', false, { silent: true })
+
+      let latestOffset = targetPort.offset
+      let changed = false
+      const onMove = (moveEvent: MouseEvent) => {
+        moveEvent.preventDefault()
+        const currentDevice = docRef.current.devices.find((item) => item.id === nodeId)
+        const currentPort = currentDevice?.ports.find((item) => item.id === portId)
+        if (!currentDevice || !currentPort) return
+        const point = graph.clientToLocal(moveEvent.clientX, moveEvent.clientY)
+        latestOffset = getGenericPortOffsetFromGraphPoint(currentDevice, currentPort, point)
+        changed = Math.abs(latestOffset - targetPort.offset) > 0.001
+        node.setPortProp(
+          portId,
+          'args',
+          getGenericPortLocalPosition(
+            { ...currentPort, offset: latestOffset },
+            currentDevice.width,
+            currentDevice.height,
+          ),
+          { silent: true },
+        )
+      }
+      const cleanup = () => {
+        document.removeEventListener('mousemove', onMove, true)
+        document.removeEventListener('mouseup', onUp, true)
+        node.setPortProp(portId, 'attrs/circle/magnet', true, { silent: true })
+        genericPortDragCleanup = null
+      }
+      const onUp = () => {
+        cleanup()
+        if (!changed) return
+        const currentDoc = docRef.current
+        const currentDevice = currentDoc.devices.find((item) => item.id === nodeId)
+        if (!currentDevice) return
+        commitDoc({
+          ...currentDoc,
+          devices: currentDoc.devices.map((item) =>
+            item.id === nodeId
+              ? {
+                  ...item,
+                  ports: item.ports.map((itemPort) =>
+                    itemPort.id === portId ? { ...itemPort, offset: latestOffset } : itemPort,
+                  ),
+                }
+              : item,
+          ),
+        })
+        setSelectedId(nodeId)
+        setActiveTab('props')
+        setStatusMsg(
+          localize('已调整 {tag} 端口 {port} 位置至 {percent}%', {
+            tag: currentDevice.tag,
+            port: targetPort.label,
+            percent: Math.round(latestOffset * 100),
+          }),
+        )
+      }
+      genericPortDragCleanup = cleanup
+      document.addEventListener('mousemove', onMove, true)
+      document.addEventListener('mouseup', onUp, true)
+    }
+    graph.container.addEventListener('mousedown', onGenericPortMouseDown, true)
 
     graph.on('blank:click', () => {
       setSelectedId(null)
@@ -778,6 +861,8 @@ export function useElecanvsGraph({
 
     graphRef.current = graph
     return () => {
+      genericPortDragCleanup?.()
+      graph.container.removeEventListener('mousedown', onGenericPortMouseDown, true)
       attachEdgeToolsRef.current = null
       const schedule = (
         graph.renderer as unknown as { schedule?: { queue?: { clearJobs(): void } } }

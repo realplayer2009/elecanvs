@@ -446,6 +446,25 @@ const EN_PHRASES: Record<string, string> = {
   '型号 / 规格 (BOM)': 'Model / spec (BOM)',
   '安装位置 / 柜号': 'Location / cabinet',
   '引脚 / 端口配置': 'Pin / port configuration',
+  通用元件配置: 'Custom component settings',
+  上边: 'Top',
+  下边: 'Bottom',
+  左边: 'Left',
+  右边: 'Right',
+  '从端口拖出即可连线；按住 Alt 拖动端口可调整位置，也可在下方精确设置。':
+    'Drag from a port to connect. Hold Alt and drag a port to reposition it, or set an exact position below.',
+  新端口侧别: 'New port side',
+  添加端口: 'Add port',
+  '已为 {tag} 添加{side}端口 {port}': 'Added {side} port {port} to {tag}',
+  '已移除 {tag} 端口 {port}': 'Removed port {port} from {tag}',
+  '已调整 {tag} 端口 {port} 位置至 {percent}%': 'Moved {tag} port {port} to {percent}%',
+  删除端口: 'Delete port',
+  侧别: 'Side',
+  端口名称: 'Port label',
+  位置: 'Position',
+  '暂无端口，请选择侧别后添加。': 'No ports yet. Choose a side and add one.',
+  按侧均分端口: 'Distribute ports evenly by side',
+  '已按侧别均分 {tag} 的端口': 'Distributed ports evenly on {tag}',
   '每行一个：id|名称|侧别|电气类型|可选|电压。侧别：top / bottom / left / right。':
     'One per line: id|label|side|electricalType|optional|voltage. Side: top / bottom / left / right.',
   应用引脚配置: 'Apply pin config',
@@ -571,6 +590,12 @@ const EN_PHRASES: Record<string, string> = {
     'Each row holds one group only; click "+ Add group" for more groups',
   '暂无短接组。点击「+ 新增一组」添加，如 3 4 5 或 3-5。':
     'No shorting groups yet. Click "+ Add group" to add one, e.g. 3 4 5 or 3-5.',
+  '端子号，如 1 2 或 3-5': 'Terminal numbers, e.g. 1 2 or 3-5',
+  内部插片短接: 'Internal shorting bar',
+  '内部插片短接：同一行的端子内部侧用短接片连在一起，如 1 2 表示内部 1 与 2 短接。':
+    'Internal shorting bar: terminals in one row are linked on their internal side — e.g. 1 2 shorts internal 1 to internal 2.',
+  '暂无短接组。点击「+ 新增一组」添加，如 1 2。':
+    'No shorting groups yet. Click "+ Add group" to add one, e.g. 1 2.',
   取消全部短接: 'Clear all shorting',
   当前短接组: 'Current shorting groups',
   '暂无短接组。在上方输入端子号，空格或逗号分隔，分号分组。':
@@ -590,12 +615,6 @@ const EN_PHRASES: Record<string, string> = {
     'Terminal {unit} does not exist (available: {available})',
   '端子 {unit} 已在同侧其他短接组中，同一端子不能重复成组':
     'Terminal {unit} is already in another shorting group on the same side',
-  '端子号，如 1 2 或 3-5': 'Terminal numbers, e.g. 1 2 or 3-5',
-  内部插片短接: 'Internal shorting bar',
-  '内部插片短接：同一行的端子内部侧用短接片连在一起，如 1 2 表示内部 1 与 2 短接。':
-    'Internal shorting bar: terminals in one row are linked on their internal side — e.g. 1 2 shorts internal 1 to internal 2.',
-  '暂无短接组。点击「+ 新增一组」添加，如 1 2。':
-    'No shorting groups yet. Click "+ Add group" to add one, e.g. 1 2.',
   '短接类型无效（应为 shorting_bar 或 jumper）':
     'Invalid shorting kind (expected shorting_bar or jumper)',
   '短接侧无效（应为 internal 或 external）':

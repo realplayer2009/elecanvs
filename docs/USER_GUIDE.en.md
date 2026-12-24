@@ -238,12 +238,23 @@ Select a regular device and use the **Device scale** area in Properties to resiz
 
 ## 6. Symbol library
 
-- **67 symbols**: 59 base symbols (breakers, contactors, relays, fuses, transformers, motors, switches, lamps, grounds, terminal blocks, etc.) plus 8 monochrome terminal-wiring symbols.
+- **68 symbols**: 60 base symbols (breakers, contactors, relays, fuses, transformers, motors, switches, lamps, grounds, terminal blocks, etc.) plus 8 monochrome terminal-wiring symbols.
 - Each symbol carries Chinese and English names, a bilingual description (`descriptionZh` / `descriptionEn`), usage notes, keywords and aliases, and port anchor metadata.
 - **Search** supports weighted Chinese/English matching. Use the category / standard / domain filters to narrow results.
 - **Favourites and recents** are stored locally in the browser.
 - **Custom symbols**: import a JSON file from the sidebar. A custom symbol must pass validation (ports, bounds, metadata).
 - Selecting a symbol shows a **bilingual info card** with its description, usage and port list.
+
+### 6.1 Configurable custom component
+
+Search for **Configurable Custom Component** or `generic_component`, add it to the canvas, then configure it in Properties:
+
+- Set the tag, name and model/spec; the body and labels update immediately.
+- Enter width and height directly; the component keeps its centre while ports and wires follow.
+- Add ports on the top, bottom, left or right, edit their labels and sides, or delete them.
+- Set each port position with a slider or a 0–100% value; hold **Alt** and drag a canvas port to reposition it.
+- Use **Distribute ports evenly by side** to tidy same-side ports.
+- Connect wires from the ports as usual. All settings persist in IR JSON and support undo/redo.
 
 For the full catalogue, see [docs/symbol-catalog.md](symbol-catalog.md).
 

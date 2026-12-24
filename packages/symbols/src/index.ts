@@ -1011,6 +1011,38 @@ const BASE_SYMBOL_LIBRARY: SymbolDefinition[] = [
     ],
   },
   {
+    id: 'generic_component',
+    name: '通用可配置元件',
+    defaultTagPrefix: 'CU',
+    category: '柜内通用图元',
+    domain: 'power-secondary',
+    standard: 'CUSTOM',
+    standardReference: '用户自定义功能单元 / Custom functional unit',
+    usage: '自定义元件名称、长宽以及上、下、左、右四边端口数量、名称和位置。',
+    keywords: ['通用元件', '自定义元件', '可配置端口', '伺服', '模块', 'custom component'],
+    itemKind: 'electrical',
+    width: 220,
+    height: 160,
+    accent: '#0f766e',
+    defaultSpec: 'CUSTOM COMPONENT',
+    svgBody: `
+      <rect x="4" y="4" width="212" height="152" rx="8" fill="#f0fdfa" stroke="#0f766e" stroke-width="2"/>
+      <path d="M12 4 H208 Q216 4 216 12 V34 H4 V12 Q4 4 12 4 Z" fill="#ccfbf1"/>
+      <text x="110" y="24" text-anchor="middle" font-size="13" font-weight="700" fill="#115e59">通用可配置元件</text>
+      <text x="110" y="80" text-anchor="middle" font-size="11" fill="#475569">CUSTOM COMPONENT</text>
+      <line x1="40" y1="102" x2="180" y2="102" stroke="#5eead4" stroke-width="1.5"/>
+      <text x="110" y="128" text-anchor="middle" font-size="10" fill="#64748b">四边端口可增删改</text>
+    `,
+    ports: [
+      { id: 'L1', label: 'IN1', side: 'left', offset: 0.3, electricalType: 'signal_io' },
+      { id: 'L2', label: 'IN2', side: 'left', offset: 0.7, electricalType: 'signal_io' },
+      { id: 'R1', label: 'OUT1', side: 'right', offset: 0.3, electricalType: 'signal_io' },
+      { id: 'R2', label: 'OUT2', side: 'right', offset: 0.7, electricalType: 'signal_io' },
+      { id: 'T1', label: 'TOP', side: 'top', offset: 0.5, electricalType: 'generic' },
+      { id: 'B1', label: 'BOTTOM', side: 'bottom', offset: 0.5, electricalType: 'generic' },
+    ],
+  },
+  {
     id: 'terminal_strip',
     name: 'DIN 导轨端子排',
     defaultTagPrefix: 'X',

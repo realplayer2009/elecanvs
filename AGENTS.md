@@ -12,7 +12,7 @@
 ## 包结构
 
 - `packages/ir`：电气图 IR 类型、校验、回路追踪、ERC、Patch/Diff、BOM/接线表/端子排/WireViz YAML 导出、10kV & 机器人示例。
-- `packages/symbols`：**67 个** IEC 60617 / GB/T 4728 及机器人 SVG 符号库（59 基础 + 8 端子接线单色符号，含 Port 锚点元数据）；每个符号带中英文名称、双语说明（`descriptionZh`/`descriptionEn`）、用途、关键词与别名（`symbolDocs.ts`），提供加权中英文搜索 `searchSymbols` 与自定义符号校验 `customSymbols`。
+- `packages/symbols`：**68 个** IEC 60617 / GB/T 4728 及机器人 SVG 符号库（60 基础 + 8 端子接线单色符号，含 Port 锚点元数据）；每个符号带中英文名称、双语说明（`descriptionZh`/`descriptionEn`）、用途、关键词与别名（`symbolDocs.ts`），提供加权中英文搜索 `searchSymbols` 与自定义符号校验 `customSymbols`。
 - `packages/importers`：WireViz YAML 导入、QElectroTech `.qet` XML 导入、AutoCAD DXF R12 ASCII 导出。
 - `packages/terminal-plugin`：独立端子排插件（`.` 同构引擎 + 参数化孔位/DIN 导轨 SVG/HTML/CSV/MD 渲染；`./dsh` 提供 **10 个** `terminal_*` 工具，含第 2 轮 `terminal_configure` 与参数化短接组 `terminal_shorting`：`shortingGroups` 持久化在设备 `bridges`（共享 `groupId`），支持如 `3-4-5`、`20-21-22` 的成组设定/追加/取消/清空，自动参与网络合并、ERC 与 SVG/CSV 渲染）。
 - `packages/dsh-plugin`：主 `dsh` 插件（12 个 `elecanvs_*` 工具 + `src/client.ts` 右侧栏 Tab 桥接）；AI 提示词与编排（`src/prompts.ts`、`src/orchestrator.ts`、`prompts/elecanvs-assistant.md`、`eval/instructions.json`）；所有工具错误经 `normalizeToolError` 统一为 `[CODE] message | path | expected | actual | suggestion` 单行，`apply_patch` 原子失败返回 `issues[]`。
@@ -25,10 +25,10 @@
 ```bash
 pnpm install        # 安装依赖
 pnpm run build      # 构建全部 7 个 workspace 包（含 Vite 前端）
-pnpm run test       # 运行 6 个包单元测试（218/218）
+pnpm run test       # 运行 6 个包单元测试（220/220）
 pnpm run test:coverage  # V8 覆盖率门禁（IR/dsh-utils ≥85%，其余 ≥70%）
 node scripts/verify-model-e2e.mjs  # 真实 dsh headless 模型 E2E（--dry-run 仅预演，见 docs/MODEL_E2E.md）
-env -u CI pnpm run test:e2e   # Playwright E2E（15 项，含端子排参数化短接组与元件缩放；本地 shell 设置了 CI=1 需取消以使用系统 Chrome）
+env -u CI pnpm run test:e2e   # Playwright E2E（17 项，含端子排参数化短接组、元件缩放与通用可配置元件；本地 shell 设置了 CI=1 需取消以使用系统 Chrome）
 node packages/editor/scripts/benchmark.mjs  # 500/1000/2000 图元性能基准
 node packages/editor/scripts/verify-phase2-ui.mjs  # 无头 Chrome 53 项交互核验（需 preview 在 4173 运行）
 pnpm run dev        # 启动编辑器 (http://127.0.0.1:5178)

@@ -1116,6 +1116,128 @@ body,
   color: var(--muted);
 }
 
+.generic-component-panel {
+  border: 1px solid #99f6e4;
+  border-radius: 8px;
+  padding: 8px;
+  background: #f0fdfa;
+}
+
+.generic-component-summary {
+  cursor: pointer;
+  font-weight: 700;
+  color: #0f766e;
+  margin-bottom: 8px;
+}
+
+.generic-size-grid,
+.generic-port-field-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.generic-size-grid label,
+.generic-port-field-grid label,
+.generic-port-position {
+  display: block;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.generic-component-hint {
+  margin: 8px 0;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.generic-port-toolbar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.generic-port-toolbar select {
+  min-width: 0;
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: #fff;
+  font-size: 12px;
+}
+
+.generic-port-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 360px;
+  overflow-y: auto;
+}
+
+.generic-port-card {
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  padding: 7px;
+  background: #fff;
+}
+
+.generic-port-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #0f766e;
+}
+
+.generic-port-card-head .btn {
+  padding: 3px 6px;
+}
+
+.generic-port-field-grid {
+  margin-bottom: 6px;
+}
+
+.generic-port-position > span {
+  display: block;
+  margin-bottom: 3px;
+}
+
+.generic-port-range-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 52px;
+  gap: 6px;
+  align-items: center;
+}
+
+.generic-port-range-row input[type='range'] {
+  width: 100%;
+  padding: 0;
+  accent-color: #0f766e;
+}
+
+.generic-port-range-row input[type='number'] {
+  padding: 4px 5px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  font-size: 11px;
+}
+
+.generic-port-empty {
+  padding: 10px;
+  text-align: center;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.generic-port-distribute {
+  width: 100%;
+  margin-top: 8px;
+}
+
 .x6-edge path[stroke='transparent'] {
   pointer-events: none;
 }

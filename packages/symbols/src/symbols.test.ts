@@ -30,12 +30,21 @@ const VALID_SAMPLE: SymbolDefinition = {
 }
 
 describe('@elecanvs/symbols library validation', () => {
-  it('validates the entire SYMBOL_LIBRARY (all 67 symbols: 59 base + 8 terminal-wiring)', () => {
-    expect(SYMBOL_LIBRARY.length).toBe(67)
+  it('validates the entire SYMBOL_LIBRARY (all 68 symbols: 60 base + 8 terminal-wiring)', () => {
+    expect(SYMBOL_LIBRARY.length).toBe(68)
     expect(SYMBOL_MAP.size).toBe(SYMBOL_LIBRARY.length)
     const result = validateSymbolLibrary(SYMBOL_LIBRARY)
     expect(result.issues).toEqual([])
     expect(result.valid).toBe(true)
+  })
+
+  it('provides a configurable generic component with ports on all four sides', () => {
+    const symbol = SYMBOL_MAP.get('generic_component')
+    expect(symbol).toBeDefined()
+    expect(new Set(symbol?.ports.map((port) => port.side))).toEqual(
+      new Set(['top', 'bottom', 'left', 'right']),
+    )
+    expect(symbol?.standard).toBe('CUSTOM')
   })
 
   it('has a valid Draft 2020-12 JSON Schema covering all SymbolDefinition fields', () => {

@@ -4,10 +4,10 @@
 
 ## 总览
 
-- **符号总数**：**67**（`packages/symbols/src/index.ts` 基础符号 59 个 + `packages/symbols/src/terminalWiringSymbols.ts` 端子接线图单色符号 8 个）
+- **符号总数**：**68**（`packages/symbols/src/index.ts` 基础符号 60 个 + `packages/symbols/src/terminalWiringSymbols.ts` 端子接线图单色符号 8 个）
 - **分类数**：21
-- **标准分布**：`GB/T 4728` 45 / `IEC 60617` 12 / `CUSTOM` 10
-- **领域分布**：`power-secondary` 51 / `hybrid` 4 / `robotics-harness` 12
+- **标准分布**：`GB/T 4728` 45 / `IEC 60617` 12 / `CUSTOM` 11
+- **领域分布**：`power-secondary` 52 / `hybrid` 4 / `robotics-harness` 12
 - **版权与来源说明**：见 [packages/symbols/PROVENANCE.md](../packages/symbols/PROVENANCE.md)
 - **Schema**：见 [packages/symbols/schema/symbol-definition.schema.json](../packages/symbols/schema/symbol-definition.schema.json)
 
@@ -26,7 +26,7 @@
 | 机器人执行器 | 3 |
 | 10kV 一次/开关 | 2 |
 | 机器人接插件与线束 | 2 |
-| 柜内通用图元 | 4 |
+| 柜内通用图元 | 5 |
 | 电源与配电 | 3 |
 | 控制与保护 | 6 |
 | 操作器件 | 4 |
@@ -36,7 +36,7 @@
 | 辅助设备 | 1 |
 | 电气元件 | 2 |
 | 端子接线图 | 8 |
-| **合计** | **67** |
+| **合计** | **68** |
 
 ## 符号明细
 
@@ -124,11 +124,12 @@
 | `connector_6pin` | 6Pin 接插件/航插 | `J` | CUSTOM | `robotics-harness` | 6 | M12 / GX16-6P |
 | `can_hub` | CAN 分线盒 (HUB) | `HUB` | CUSTOM | `robotics-harness` | 6 | 4路隔离 CAN HUB |
 
-### 柜内通用图元 (4)
+### 柜内通用图元 (5)
 
 | ID | 名称 | 位号前缀 | 标准 | 领域 | 端口数 | 默认规格 |
 | --- | --- | --- | --- | --- | ---: | --- |
 | `functional_module` | 通用功能模块/测控装置 | `U` | GB/T 4728 | `power-secondary` | 16 | 通用功能模块 |
+| `generic_component` | 通用可配置元件 | `CU` | CUSTOM | `power-secondary` | 6 | CUSTOM COMPONENT |
 | `terminal_strip` | DIN 导轨端子排 | `X` | GB/T 4728 | `power-secondary` | 8 | UK-2.5N 四位直通 |
 | `group_box` | 功能分组框 | `GROUP` | CUSTOM | `power-secondary` | 0 | — |
 | `cross_sheet_reference` | 跨图引用箭头 | `REF` | CUSTOM | `power-secondary` | 0 | — |

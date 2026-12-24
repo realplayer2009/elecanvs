@@ -23,7 +23,7 @@
 | Phase 0 工程化与可信基线 | ✅ 完成（6/6） | 0.1–0.6 已交付；CI 已修复并纳入 `format:check`（2026-12-24）；`pnpm run test:coverage` 已接入 V8 阈值门禁（2026-12-24） |
 | Phase 1 IR Schema/Patch/Netlist/ERC | ✅ 完成（6/6） | Draft 2020-12 Schema、迁移层、扩展 Patch、Netlist、ERC 插件化、revision 元数据 |
 | Phase 2 编辑器拆分、体验与性能 | 完成（5/5） | 2.1 组件/hooks 拆分；2.2 符号搜索/过滤/收藏/最近使用/自定义导入/双语详情；2.3 页属性、复制页、拖拽排序、级联删除+Undo、跨图引用；2.4 ELK Web Worker、按页渲染、500/1000/2000 图元基准；2.5 对齐/分布/微调/网格快捷键、Ctrl+S/Ctrl+F、ARIA 与键盘导航 |
-| Phase 3 符号库工程化与模板 | 🟡 部分（3.1/3.2 完成；3.3–3.5 未开始） | 67 个符号、Schema 校验测试、来源清单；**缺** QET/symblr 批量导入、领域模板包、后续扩充 |
+| Phase 3 符号库工程化与模板 | 🟡 部分（3.1/3.2 完成；3.3–3.5 未开始） | 68 个符号（含 `generic_component` 通用可配置元件）、Schema 校验测试、来源清单；**缺** QET/symblr 批量导入、领域模板包、后续扩充 |
 | Phase 4 导入导出与制造交付 | 🟡 部分（4.3/4.4 部分；4.1/4.2/4.5 未开始） | SVG/PNG 已完成；CSV 已有；QET/WireViz 导入、DXF R12 导出为既有能力；**缺** PDF、Excel 报表、QET 增强、KiCad、往返保真度测试 |
 | Phase 5 DSH/AI 真实闭环 | ✅ 完成（5.1–5.4） | 安全握手；中英文系统提示词、few-shot 与 `planWorkflow` 编排（9 工作流/10 条评测指令）；真实模型 E2E（`scripts/verify-model-e2e.mjs`，deepseek-flash 4.51 s PASS）；结构化错误码 + PatchIssue + 原子回滚与冲突恢复。**边界**：真实模型只跑通了只读 `summary` 指令，写路径（apply_patch 预览/确认/撤销）仍由确定性工具测试与编辑器 E2E 覆盖，尚未由模型实际驱动 |
 | Phase 6 项目、协作、发布与生态 | ⬜ 未开始（0/5） | 项目包/自动保存、版本历史、云同步、npm/Release、教程文档 |

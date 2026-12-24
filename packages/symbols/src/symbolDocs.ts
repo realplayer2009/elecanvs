@@ -338,6 +338,22 @@ export const SYMBOL_DOCS: Record<string, SymbolDoc> = {
       'gongneng mokuai',
     ],
   },
+  generic_component: {
+    nameEn: 'Configurable Custom Component',
+    descriptionZh:
+      '用户自定义功能单元外形，可设置元件名称、长宽以及上、下、左、右四边端口的数量、名称和位置。',
+    descriptionEn:
+      'User-defined functional unit with configurable name, width, height, and the count, labels and positions of ports on all four sides.',
+    aliases: [
+      '通用元件',
+      '自定义元件',
+      '可配置元件',
+      '伺服驱动器',
+      'custom component',
+      'configurable module',
+      'tongyong yuanjian',
+    ],
+  },
   terminal_strip: {
     nameEn: 'DIN-Rail Terminal Strip',
     descriptionZh:

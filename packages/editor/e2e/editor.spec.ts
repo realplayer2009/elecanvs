@@ -62,14 +62,19 @@ test.describe('elecanvs editor E2E', () => {
 
   test.afterEach(() => {
     if (!collectors) return
-    expect(collectors.consoleErrors, `console errors: ${collectors.consoleErrors.join('\n')}`).toEqual([])
+    expect(
+      collectors.consoleErrors,
+      `console errors: ${collectors.consoleErrors.join('\n')}`,
+    ).toEqual([])
     expect(collectors.pageErrors, `page errors: ${collectors.pageErrors.join('\n')}`).toEqual([])
   })
 
-  test('loads cabinet sample by default with 67 symbols, S1/S2 sheets, and X1 strip', async ({ page }) => {
+  test('loads cabinet sample by default with 68 symbols, S1/S2 sheets, and X1 strip', async ({
+    page,
+  }) => {
     await expect(page.locator('.toolbar-select').first()).toHaveValue('cabinet')
-    await expect(page.locator('.sidebar-header .badge')).toHaveText('67')
-    await expect(page.locator('.symbol-card')).toHaveCount(67)
+    await expect(page.locator('.sidebar-header .badge')).toHaveText('68')
+    await expect(page.locator('.symbol-card')).toHaveCount(68)
 
     const sheetTabs = page.locator('.sheet-bar .sheet-tab')
     await expect(sheetTabs).toHaveCount(2)
@@ -107,18 +112,28 @@ test.describe('elecanvs editor E2E', () => {
     collectors.consoleWarnings.length = 0
     await switchSample(page, 'robotics')
 
-    await expect.poll(async () => page.locator('.canvas-host .x6-node').count()).toBeGreaterThanOrEqual(8)
+    await expect
+      .poll(async () => page.locator('.canvas-host .x6-node').count())
+      .toBeGreaterThanOrEqual(8)
     await expect(page.locator('.statusbar')).toContainText('机器人')
-    expect(collectors.consoleWarnings, `console warnings: ${collectors.consoleWarnings.join('\n')}`).toEqual([])
+    expect(
+      collectors.consoleWarnings,
+      `console warnings: ${collectors.consoleWarnings.join('\n')}`,
+    ).toEqual([])
   })
 
-  test('multi-sheet navigation via ref1, adding symbol to S2, cascade delete with undo, and returning to S1', async ({ page }) => {
+  test('multi-sheet navigation via ref1, adding symbol to S2, cascade delete with undo, and returning to S1', async ({
+    page,
+  }) => {
     const ref1 = page.locator('.canvas-host .x6-node[data-cell-id="ref1"]')
     await expect(ref1).toBeVisible()
     await ref1.click()
 
     await expect(page.locator('.tab-btn.active')).toContainText('属性')
-    await page.locator('.inspector').getByRole('button', { name: /跳转到目标图纸/ }).click()
+    await page
+      .locator('.inspector')
+      .getByRole('button', { name: /跳转到目标图纸/ })
+      .click()
 
     const s2Tab = page.locator('.sheet-bar .sheet-tab').filter({
       has: page.locator('.sheet-id', { hasText: /^S2$/ }),
@@ -129,7 +144,10 @@ test.describe('elecanvs editor E2E', () => {
     const incomingPill = page.locator('.pill.ref-incoming').filter({ hasText: '↪ 来自 S1' })
     await expect(incomingPill).toBeVisible()
 
-    const symbolCard = page.locator('.symbol-card').filter({ hasText: /接触器|断路器|线圈/ }).first()
+    const symbolCard = page
+      .locator('.symbol-card')
+      .filter({ hasText: /接触器|断路器|线圈/ })
+      .first()
     await symbolCard.scrollIntoViewIfNeeded()
     await symbolCard.click()
 
@@ -159,7 +177,9 @@ test.describe('elecanvs editor E2E', () => {
     await expect(page.locator('.empty-sheet-hint')).toBeHidden()
   })
 
-  test('English UI, bilingual symbol docs, recent symbols, and Ctrl+F / Ctrl+S / worker layout shortcuts', async ({ page }) => {
+  test('English UI, bilingual symbol docs, recent symbols, and Ctrl+F / Ctrl+S / worker layout shortcuts', async ({
+    page,
+  }) => {
     await page.locator('.lang-btn').click()
     await expect(page.locator('.lang-btn')).toHaveAttribute('data-lang', 'en')
     await expect(page.locator('.sidebar-header')).toContainText('Symbol library')
@@ -198,10 +218,15 @@ test.describe('elecanvs editor E2E', () => {
 
     // ELK layout runs inside a Web Worker and writes positions back.
     await page.locator('.tb-btn[title="ELK automatic orthogonal layout"]').click()
-    await expect(page.locator('.statusbar')).toContainText('ELK automatic orthogonal layout complete', { timeout: 15000 })
+    await expect(page.locator('.statusbar')).toContainText(
+      'ELK automatic orthogonal layout complete',
+      { timeout: 15000 },
+    )
   })
 
-  test('terminal strip config blocks shrinking to 1 and expands to 5x(2in2out) X10+2 (20 ports)', async ({ page }) => {
+  test('terminal strip config blocks shrinking to 1 and expands to 5x(2in2out) X10+2 (20 ports)', async ({
+    page,
+  }) => {
     await switchSample(page, '10kv')
     await page.locator('.tab-btn', { hasText: '端子排' }).click()
     await expect(page.locator('.term-config-box')).toBeVisible()
@@ -223,7 +248,9 @@ test.describe('elecanvs editor E2E', () => {
 
     await expect(page.locator('.term-config-error')).toBeHidden()
     await expect(page.locator('.term-config-ok')).toBeVisible()
-    await expect(page.locator('.canvas-host .x6-node[data-cell-id="dev_x1"] .x6-port')).toHaveCount(20)
+    await expect(page.locator('.canvas-host .x6-node[data-cell-id="dev_x1"] .x6-port')).toHaveCount(
+      20,
+    )
   })
 
   test('terminal shorting groups can be parameterized, rejected, and cancelled', async ({
@@ -234,7 +261,10 @@ test.describe('elecanvs editor E2E', () => {
     const rows = page.locator('.term-shorting-row')
     const chips = page.locator('.term-shorting-chip')
     await expect(page.locator('.term-shorting-add')).toBeVisible()
+    await expect(page.locator('.term-shorting-hint')).toContainText('内部插片短接')
     await expect(rows).toHaveCount(0)
+    // Shorting here is always an internal shorting bar: no side / kind pickers.
+    await expect(page.locator('.term-shorting-box select')).toHaveCount(0)
 
     // Grow the strip to 6 units so several disjoint groups fit.
     await setTerminalField(page, '数量', '6')
@@ -261,10 +291,7 @@ test.describe('elecanvs editor E2E', () => {
 
     // Out-of-range units are rejected by the IR engine with a readable message; existing groups stay.
     await rows.nth(0).locator('.term-shorting-input').fill('1 2 3 8 9')
-    await expect(page.locator('.term-shorting-hint')).toContainText('内部插片短接')
     await page.locator('.term-shorting-apply').click()
-    // Shorting here is always an internal shorting bar: no side / kind pickers.
-    await expect(page.locator('.term-shorting-box select')).toHaveCount(0)
     await expect(page.locator('.term-shorting-error')).toBeVisible()
     await expect(page.locator('.term-shorting-error')).toContainText('不存在')
     await expect(chips).toHaveCount(1)
@@ -272,8 +299,8 @@ test.describe('elecanvs editor E2E', () => {
     // Cancel one applied group via its × button.
     await page.locator('.term-shorting-chip-remove').first().click()
     await expect(chips).toHaveCount(0)
-    await expect(rows).toHaveCount(0)
     await expect(page.locator('.term-shorting-ok')).toContainText('已取消短接组 1-2-3')
+    await expect(rows).toHaveCount(0)
 
     // Several internal shorting bars coexist: 1-2 and 4-5-6.
     await page.locator('.term-shorting-add').click()
@@ -313,6 +340,7 @@ test.describe('elecanvs editor E2E', () => {
     // Clear all shorting groups.
     await page.locator('.term-shorting-clear').click()
     await expect(chips).toHaveCount(0)
+    await expect(rows).toHaveCount(0)
     await expect(page.locator('.term-shorting-ok')).toContainText('已取消 1D 的全部短接')
     await expect(page.locator('.term-shorting-clear')).toBeDisabled()
   })
@@ -332,15 +360,19 @@ test.describe('elecanvs editor E2E', () => {
     await expect(page.locator('.empty-sheet-hint')).toBeVisible()
     await expect(page.locator('.topbar-title-input')).toHaveValue('未命名电气图')
     await expect(page.locator('.sample-select')).toHaveValue('custom')
-    await expect(page.locator('.sample-select option[value="custom"]')).toHaveText('当前：未命名电气图')
+    await expect(page.locator('.sample-select option[value="custom"]')).toHaveText(
+      '当前：未命名电气图',
+    )
     await expect(page).toHaveTitle('未命名电气图 — elecanvs')
 
-    const symbolCard = page.locator('.symbol-card').filter({ hasText: /接触器|断路器|线圈/ }).first()
+    const symbolCard = page
+      .locator('.symbol-card')
+      .filter({ hasText: /接触器|断路器|线圈/ })
+      .first()
     await symbolCard.scrollIntoViewIfNeeded()
     await symbolCard.click()
 
     await expect(page.locator('.canvas-host .x6-node[data-shape="image"]')).toHaveCount(1)
-    await expect(rows).toHaveCount(0)
     await expect(page.locator('.empty-sheet-hint')).toBeHidden()
   })
 
@@ -352,11 +384,15 @@ test.describe('elecanvs editor E2E', () => {
     await expect(page).toHaveTitle('10kV 配电柜测试图 — elecanvs')
     await page.locator('.tab-btn', { hasText: '导入导出' }).click()
     await page.getByRole('button', { name: 'IR JSON' }).click()
-    await expect(page.locator('.inspector .code-preview')).toContainText('"title": "10kV 配电柜测试图"')
+    await expect(page.locator('.inspector .code-preview')).toContainText(
+      '"title": "10kV 配电柜测试图"',
+    )
 
     await page.locator('.tb-btn[title="撤销"]').click()
     await expect(topTitleInput).not.toHaveValue('10kV 配电柜测试图')
-    await expect(page.locator('.inspector .code-preview')).not.toContainText('"title": "10kV 配电柜测试图"')
+    await expect(page.locator('.inspector .code-preview')).not.toContainText(
+      '"title": "10kV 配电柜测试图"',
+    )
 
     await page.locator('.tb-btn[title="重做"]').click()
     await expect(topTitleInput).toHaveValue('10kV 配电柜测试图')
@@ -371,7 +407,9 @@ test.describe('elecanvs editor E2E', () => {
     await expect(page).toHaveTitle('属性面板改名图 — elecanvs')
     await page.locator('.tab-btn', { hasText: '导入导出' }).click()
     await page.getByRole('button', { name: 'IR JSON' }).click()
-    await expect(page.locator('.inspector .code-preview')).toContainText('"title": "属性面板改名图"')
+    await expect(page.locator('.inspector .code-preview')).toContainText(
+      '"title": "属性面板改名图"',
+    )
   })
 
   test('exports compact SVG and valid PNG images with positive dimensions', async ({ page }) => {
@@ -422,7 +460,9 @@ test.describe('elecanvs editor E2E', () => {
     await expect(page.locator('.statusbar')).toContainText('当前画布为空')
   })
 
-  test('topbar fits without horizontal overflow or wrapping across desktop viewports', async ({ page }) => {
+  test('topbar fits without horizontal overflow or wrapping across desktop viewports', async ({
+    page,
+  }) => {
     for (const viewport of [
       { width: 1440, height: 900 },
       { width: 1280, height: 720 },
@@ -433,7 +473,9 @@ test.describe('elecanvs editor E2E', () => {
         const topbar = document.querySelector('.topbar') as HTMLElement
         const rect = topbar.getBoundingClientRect()
         const items = Array.from(topbar.querySelectorAll('button, input, select'))
-        const overflowing = items.filter((el) => el.getBoundingClientRect().right > rect.right + 1).length
+        const overflowing = items.filter(
+          (el) => el.getBoundingClientRect().right > rect.right + 1,
+        ).length
         const wrapped = items.filter((el) => el.getBoundingClientRect().height > 34).length
         return {
           scrollWidth: topbar.scrollWidth,
@@ -442,9 +484,10 @@ test.describe('elecanvs editor E2E', () => {
           wrapped,
         }
       })
-      expect(metrics.scrollWidth, `viewport ${viewport.width}x${viewport.height}`).toBeLessThanOrEqual(
-        metrics.clientWidth + 1,
-      )
+      expect(
+        metrics.scrollWidth,
+        `viewport ${viewport.width}x${viewport.height}`,
+      ).toBeLessThanOrEqual(metrics.clientWidth + 1)
       expect(metrics.overflowing, `overflowing items at ${viewport.width}`).toBe(0)
       expect(metrics.wrapped, `wrapped items at ${viewport.width}`).toBe(0)
     }

@@ -30,7 +30,9 @@ import {
 } from 'lucide-react'
 import type { RouteMode } from '../../constants.js'
 import { getDeviceScale, resetDeviceSize, scaleDevice } from '../../deviceScale.js'
+import { isGenericComponent } from '../../genericComponent.js'
 import { localize, useI18n } from '../../i18n.js'
+import { GenericComponentPanel } from './GenericComponentPanel.js'
 import { SheetPropsCard } from './SheetPropsCard.js'
 
 interface PropsPanelProps {
@@ -183,6 +185,19 @@ export function PropsPanel({
       devices: doc.devices.map((device) => (device.id === selectedDevice.id ? next : device)),
     })
     onStatusMsg(localize('{tag} 尺寸已复原', { tag: selectedDevice.tag }))
+  }
+
+  const updateSelectedDevice = (next: Device) => {
+    const portIds = new Set(next.ports.map((port) => port.id))
+    onCommitDoc({
+      ...doc,
+      devices: doc.devices.map((device) => (device.id === next.id ? next : device)),
+      wires: doc.wires.filter(
+        (wire) =>
+          !(wire.source.deviceId === next.id && !portIds.has(wire.source.portId)) &&
+          !(wire.target.deviceId === next.id && !portIds.has(wire.target.portId)),
+      ),
+    })
   }
 
   const updatePowerBus = (changes: Partial<Omit<PowerBus, 'id'>>) => {
@@ -425,41 +440,49 @@ export function PropsPanel({
                   }
                 />
               </div>
-              <details className="field" open>
-                <summary style={{ cursor: 'pointer', fontWeight: 600, marginBottom: 8 }}>
-                  {lt('引脚 / 端口配置')}
-                </summary>
-                <textarea
-                  rows={9}
-                  value={portDraft}
-                  onChange={(e) => setPortDraft(e.target.value)}
-                  spellCheck={false}
-                  style={{ fontFamily: 'monospace', fontSize: 11 }}
+              {isGenericComponent(selectedDevice) ? (
+                <GenericComponentPanel
+                  device={selectedDevice}
+                  onChange={updateSelectedDevice}
+                  onStatusMsg={onStatusMsg}
                 />
-                <div className="hint-box" style={{ marginTop: 6 }}>
-                  {lt(
-                    '每行一个：id|名称|侧别|电气类型|可选|电压。侧别：top / bottom / left / right。',
-                  )}
-                </div>
-                <button
-                  className="btn primary"
-                  style={{ marginTop: 6 }}
-                  onClick={applyPortDefinitions}
-                >
-                  {lt('应用引脚配置')}
-                </button>
-                {portMsg && (
-                  <div
-                    style={{
-                      marginTop: 6,
-                      fontSize: 11,
-                      color: portMsg.startsWith(localize('引脚配置错误')) ? '#dc2626' : '#15803d',
-                    }}
-                  >
-                    {portMsg}
+              ) : (
+                <details className="field" open>
+                  <summary style={{ cursor: 'pointer', fontWeight: 600, marginBottom: 8 }}>
+                    {lt('引脚 / 端口配置')}
+                  </summary>
+                  <textarea
+                    rows={9}
+                    value={portDraft}
+                    onChange={(e) => setPortDraft(e.target.value)}
+                    spellCheck={false}
+                    style={{ fontFamily: 'monospace', fontSize: 11 }}
+                  />
+                  <div className="hint-box" style={{ marginTop: 6 }}>
+                    {lt(
+                      '每行一个：id|名称|侧别|电气类型|可选|电压。侧别：top / bottom / left / right。',
+                    )}
                   </div>
-                )}
-              </details>
+                  <button
+                    className="btn primary"
+                    style={{ marginTop: 6 }}
+                    onClick={applyPortDefinitions}
+                  >
+                    {lt('应用引脚配置')}
+                  </button>
+                  {portMsg && (
+                    <div
+                      style={{
+                        marginTop: 6,
+                        fontSize: 11,
+                        color: portMsg.startsWith(localize('引脚配置错误')) ? '#dc2626' : '#15803d',
+                      }}
+                    >
+                      {portMsg}
+                    </div>
+                  )}
+                </details>
+              )}
               <div className="field">
                 <label>{lt('AI 语义解读（引脚连接）')}</label>
                 <div className="code-preview">{explainDevice(effectiveDoc, selectedDevice.id)}</div>

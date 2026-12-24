@@ -13,6 +13,11 @@ import type {
 } from '@elecanvs/ir'
 import { buildDeviceSvgDataUrl, resolveSymbol } from '@elecanvs/symbols'
 import { buildTerminalStripSvgDataUrl, getTerminalStripSpec } from '@elecanvs/terminal-plugin'
+import {
+  buildGenericComponentSvgDataUrl,
+  clampGenericOffset,
+  isGenericComponent,
+} from './genericComponent.js'
 import { localize } from './i18n.js'
 import { Model, type Graph } from '@antv/x6'
 
@@ -249,95 +254,99 @@ export function deviceToX6Node(device: Device): Record<string, unknown> {
   }
   const isTerminalStrip =
     device.symbolId === 'terminal_block' || device.symbolId === 'terminal_strip'
+  const isGeneric = isGenericComponent(device)
   const terminalSpec = isTerminalStrip ? getTerminalStripSpec(device) : undefined
   const isHorizontalStrip = terminalSpec?.orientation === 'horizontal'
   const sym = isTerminalStrip ? undefined : resolveSymbol(device.symbolId)
   const imageHref = isTerminalStrip
     ? buildTerminalStripSvgDataUrl(device)
-    : sym
-      ? buildDeviceSvgDataUrl(sym, device.tag, device.name)
-      : ''
+    : isGeneric
+      ? buildGenericComponentSvgDataUrl(device)
+      : sym
+        ? buildDeviceSvgDataUrl(sym, device.tag, device.name)
+        : ''
 
-  const portGroups = isTerminalStrip
-    ? {
-        top: {
-          position: { name: 'absolute' },
-          attrs: {
-            circle: { r: 4, magnet: true, stroke: '#2563eb', strokeWidth: 1.5, fill: '#fff' },
-            text: {
-              fontSize: isHorizontalStrip ? 7.5 : 8.5,
-              fill: '#475569',
-              textAnchor: 'middle',
+  const portGroups =
+    isTerminalStrip || isGeneric
+      ? {
+          top: {
+            position: { name: 'absolute' },
+            attrs: {
+              circle: { r: 4, magnet: true, stroke: '#2563eb', strokeWidth: 1.5, fill: '#fff' },
+              text: {
+                fontSize: isHorizontalStrip ? 7.5 : 8.5,
+                fill: '#475569',
+                textAnchor: 'middle',
+              },
             },
+            label: { position: { name: 'top', args: { x: 0, y: isHorizontalStrip ? -8 : -7 } } },
           },
-          label: { position: { name: 'top', args: { x: 0, y: isHorizontalStrip ? -8 : -7 } } },
-        },
-        bottom: {
-          position: { name: 'absolute' },
-          attrs: {
-            circle: { r: 4, magnet: true, stroke: '#2563eb', strokeWidth: 1.5, fill: '#fff' },
-            text: {
-              fontSize: isHorizontalStrip ? 7.5 : 8.5,
-              fill: '#475569',
-              textAnchor: 'middle',
+          bottom: {
+            position: { name: 'absolute' },
+            attrs: {
+              circle: { r: 4, magnet: true, stroke: '#2563eb', strokeWidth: 1.5, fill: '#fff' },
+              text: {
+                fontSize: isHorizontalStrip ? 7.5 : 8.5,
+                fill: '#475569',
+                textAnchor: 'middle',
+              },
             },
+            label: { position: { name: 'bottom', args: { x: 0, y: isHorizontalStrip ? 8 : 7 } } },
           },
-          label: { position: { name: 'bottom', args: { x: 0, y: isHorizontalStrip ? 8 : 7 } } },
-        },
-        left: {
-          position: { name: 'absolute' },
-          attrs: {
-            circle: { r: 4, magnet: true, stroke: '#2563eb', strokeWidth: 1.5, fill: '#fff' },
-            text: { fontSize: 8.5, fill: '#334155', textAnchor: 'end' },
+          left: {
+            position: { name: 'absolute' },
+            attrs: {
+              circle: { r: 4, magnet: true, stroke: '#2563eb', strokeWidth: 1.5, fill: '#fff' },
+              text: { fontSize: 8.5, fill: '#334155', textAnchor: 'end' },
+            },
+            label: { position: { name: 'left', args: { x: -7, y: 0 } } },
           },
-          label: { position: { name: 'left', args: { x: -7, y: 0 } } },
-        },
-        right: {
-          position: { name: 'absolute' },
-          attrs: {
-            circle: { r: 4, magnet: true, stroke: '#2563eb', strokeWidth: 1.5, fill: '#fff' },
-            text: { fontSize: 8.5, fill: '#334155', textAnchor: 'start' },
+          right: {
+            position: { name: 'absolute' },
+            attrs: {
+              circle: { r: 4, magnet: true, stroke: '#2563eb', strokeWidth: 1.5, fill: '#fff' },
+              text: { fontSize: 8.5, fill: '#334155', textAnchor: 'start' },
+            },
+            label: { position: { name: 'right', args: { x: 7, y: 0 } } },
           },
-          label: { position: { name: 'right', args: { x: 7, y: 0 } } },
-        },
-      }
-    : {
-        top: {
-          position: { name: 'absolute' },
-          attrs: {
-            circle: { r: 4, magnet: true, stroke: '#2563eb', strokeWidth: 1.5, fill: '#fff' },
-            text: { fontSize: 9, fill: '#475569', textAnchor: 'start' },
+        }
+      : {
+          top: {
+            position: { name: 'absolute' },
+            attrs: {
+              circle: { r: 4, magnet: true, stroke: '#2563eb', strokeWidth: 1.5, fill: '#fff' },
+              text: { fontSize: 9, fill: '#475569', textAnchor: 'start' },
+            },
+            label: { position: { name: 'right', args: { offset: 8 } } },
           },
-          label: { position: { name: 'right', args: { offset: 8 } } },
-        },
-        bottom: {
-          position: { name: 'absolute' },
-          attrs: {
-            circle: { r: 4, magnet: true, stroke: '#2563eb', strokeWidth: 1.5, fill: '#fff' },
-            text: { fontSize: 9, fill: '#475569', textAnchor: 'start' },
+          bottom: {
+            position: { name: 'absolute' },
+            attrs: {
+              circle: { r: 4, magnet: true, stroke: '#2563eb', strokeWidth: 1.5, fill: '#fff' },
+              text: { fontSize: 9, fill: '#475569', textAnchor: 'start' },
+            },
+            label: { position: { name: 'right', args: { offset: 8 } } },
           },
-          label: { position: { name: 'right', args: { offset: 8 } } },
-        },
-        left: {
-          position: { name: 'absolute' },
-          attrs: {
-            circle: { r: 4, magnet: true, stroke: '#2563eb', strokeWidth: 1.5, fill: '#fff' },
-            text: { fontSize: 8.5, fill: '#334155', textAnchor: 'start' },
+          left: {
+            position: { name: 'absolute' },
+            attrs: {
+              circle: { r: 4, magnet: true, stroke: '#2563eb', strokeWidth: 1.5, fill: '#fff' },
+              text: { fontSize: 8.5, fill: '#334155', textAnchor: 'start' },
+            },
+            label: { position: { name: 'insideLeft', args: { offset: 8 } } },
           },
-          label: { position: { name: 'insideLeft', args: { offset: 8 } } },
-        },
-        right: {
-          position: { name: 'absolute' },
-          attrs: {
-            circle: { r: 4, magnet: true, stroke: '#2563eb', strokeWidth: 1.5, fill: '#fff' },
-            text: { fontSize: 8.5, fill: '#334155', textAnchor: 'end' },
+          right: {
+            position: { name: 'absolute' },
+            attrs: {
+              circle: { r: 4, magnet: true, stroke: '#2563eb', strokeWidth: 1.5, fill: '#fff' },
+              text: { fontSize: 8.5, fill: '#334155', textAnchor: 'end' },
+            },
+            label: { position: { name: 'insideRight', args: { offset: 8 } } },
           },
-          label: { position: { name: 'insideRight', args: { offset: 8 } } },
-        },
-      }
+        }
 
   const items = device.ports.map((p) => {
-    const offset = getAlignedPortOffset(device, p)
+    const offset = isGeneric ? clampGenericOffset(p.offset) : getAlignedPortOffset(device, p)
     const x =
       p.side === 'left' ? 0 : p.side === 'right' ? device.width : Math.round(device.width * offset)
     const y =

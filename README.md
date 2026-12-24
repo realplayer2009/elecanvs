@@ -24,11 +24,11 @@
 | 包 | 职责 |
 | --- | --- |
 | [`packages/ir`](packages/ir) | 电气图 JSON IR、校验器、引脚级解读、回路追踪（`traceConnectedComponent` / `tracePath`）、确定性 ERC 引擎（DC 短路 / CT 开路与未接地 / 悬空引脚 / 线号重复 / CAN 终端电阻等）、Patch/Diff、BOM / 接线表 / 端子排 CSV / WireViz YAML / DXF 导出、10 kV / 机器人 / 柜内端子示例 |
-| [`packages/symbols`](packages/symbols) | **67 个** IEC 60617 / GB/T 4728 与机器人 SVG 符号（59 基础 + 8 端子接线单色符号），每个带中英文名称、双语说明、用途、关键词与别名、端口锚点；加权中英文搜索 `searchSymbols`；自定义符号校验；详见 [符号目录](docs/symbol-catalog.md) |
+| [`packages/symbols`](packages/symbols) | **68 个** IEC 60617 / GB/T 4728 与机器人 SVG 符号（60 基础 + 8 端子接线单色符号），每个带中英文名称、双语说明、用途、关键词与别名、端口锚点；加权中英文搜索 `searchSymbols`；自定义符号校验；详见 [符号目录](docs/symbol-catalog.md) |
 | [`packages/importers`](packages/importers) | WireViz YAML 导入、QElectroTech `.qet` XML 导入、AutoCAD DXF R12 ASCII 导出（`DEVICES`/`WIRES`/`PORTS`/`TAGS`/`LABELS` 分层） |
 | [`packages/terminal-plugin`](packages/terminal-plugin) | 独立端子排插件（`.` 同构核心 + `./dsh` Node 插件）：参数化孔位与 DIN 导轨 SVG / 打印级 HTML 接线卡 / CSV / Markdown、自动重排号、专项 ERC、单对短接桥、**多端子短接组**（如 3-4-5、20-21-22），暴露 **10 个 `terminal_*` 工具** |
 | [`packages/dsh-plugin`](packages/dsh-plugin) | 主 `dsh` 插件：**12 个 `elecanvs_*` 工具** + 右侧栏 Tab 桥接（`src/client.ts`）；中英文系统提示词与 few-shot、`planWorkflow` 编排、10 条双语评测指令；所有工具错误统一为 `[CODE] message | path | expected | actual | suggestion` 单行，`apply_patch` 原子失败返回 `issues[]` |
-| [`packages/editor`](packages/editor) | **React 19 + AntV X6 v3 + ELK** 交互式编辑器：符号搜索/分类·标准·领域过滤/收藏/最近使用/自定义 JSON 导入/双语说明卡；导线线段·折点·标签独立拖动与持久化；参数化端子排、动态孔位 SVG、画布端子孔 ↔ 右侧面板双向高亮、**短接设定**（多端子短接组）；**设备旋转**、**位号/名称标签独立拖动**与**元件等比例缩放/尺寸复原**（25%–400%）；多页图纸切换/复制/拖拽排序/页属性/级联删除确认+撤销/跨图引用跳转；中英文双语界面（右上角 EN/中文 切换并持久化）；对齐/分布/方向键微调/网格/`?` 快捷键；`Ctrl+S` 下载 IR JSON、`Ctrl+F` 聚焦搜索；ELK 布局 Web Worker |
+| [`packages/editor`](packages/editor) | **React 19 + AntV X6 v3 + ELK** 交互式编辑器：符号搜索/分类·标准·领域过滤/收藏/最近使用/自定义 JSON 导入/双语说明卡；导线线段·折点·标签独立拖动与持久化；参数化端子排、动态孔位 SVG、画布端子孔 ↔ 右侧面板双向高亮、**短接设定**（多端子短接组）；**设备旋转**、**位号/名称标签独立拖动**、**元件等比例缩放/尺寸复原**（25%–400%）与**通用可配置元件**（自定义长宽、四边端口增删/命名/定位、Alt+拖动端口）；多页图纸切换/复制/拖拽排序/页属性/级联删除确认+撤销/跨图引用跳转；中英文双语界面（右上角 EN/中文 切换并持久化）；对齐/分布/方向键微调/网格/`?` 快捷键；`Ctrl+S` 下载 IR JSON、`Ctrl+F` 聚焦搜索；ELK 布局 Web Worker |
 | [`packages/dsh-utils`](packages/dsh-utils) | 共享 `dsh` 工具函数（`rootDir` 越界防护、结构化错误归一化、schema 辅助） |
 | [`cordis.patch.yml`](cordis.patch.yml) | 挂载全部 **22 个 `dsh` 工具**（12 `elecanvs_*` + 10 `terminal_*`）的 overlay patch |
 
@@ -42,9 +42,9 @@ pnpm run build      # 编译全部 7 个 workspace 包与前端
 pnpm run start      # 启动独立服务并自动打开浏览器（默认 5190）
 pnpm run dev        # Vite 开发服务器 → http://127.0.0.1:5178
 
-pnpm run test       # 6 个包的单元测试（218 项）
+pnpm run test       # 6 个包的单元测试（220 项）
 pnpm run test:coverage  # V8 覆盖率门禁：IR/dsh-utils ≥85%，其余 ≥70%
-env -u CI pnpm run test:e2e   # Playwright E2E（本地 shell 若设置 CI=1 需先取消）
+env -u CI pnpm run test:e2e   # Playwright E2E（17 项；本地 shell 若设置 CI=1 需先取消）
 node scripts/verify-model-e2e.mjs --dry-run   # 真实 dsh 模型 E2E 预演
 node packages/editor/scripts/benchmark.mjs    # 500/1000/2000 图元性能基准
 ```
@@ -81,7 +81,7 @@ pnpm dsh --profile web --patch /path/to/elecanvs/cordis.patch.yml
 | --- | --- |
 | [使用说明书（中文）](docs/USER_GUIDE.md) | 界面、画图、导线、多页、端子排与短接、追踪/ERC、AI 协作、导入导出、快捷键、FAQ |
 | [User Guide (English)](docs/USER_GUIDE.en.md) | The same guide in English |
-| [符号目录](docs/symbol-catalog.md) | 67 个符号的端口与说明 |
+| [符号目录](docs/symbol-catalog.md) | 68 个符号的端口与说明 |
 | [性能基准](docs/PERFORMANCE.md) | 500/1000/2000 图元基准方法与结果 |
 | [真实模型 E2E](docs/MODEL_E2E.md) | `dsh` headless 模型联调记录 |
 | [会话交接](docs/SESSION_HANDOFF.md) | 工程交接笔记 |
@@ -176,7 +176,7 @@ pnpm dsh --profile web --patch /path/to/elecanvs/cordis.patch.yml
 | --- | --- |
 | [User Guide (English)](docs/USER_GUIDE.en.md) | UI, drawing, wires, sheets, terminal strips and shorting, tracing/ERC, AI, import/export, shortcuts, FAQ |
 | [使用说明书（中文）](docs/USER_GUIDE.md) | The same guide in Chinese |
-| [Symbol catalogue](docs/symbol-catalog.md) | Ports and descriptions of all 67 symbols |
+| [Symbol catalogue](docs/symbol-catalog.md) | Ports and descriptions of all 68 symbols |
 | [Performance](docs/PERFORMANCE.md) | Benchmark method and results |
 | [Model E2E](docs/MODEL_E2E.md) | `dsh` headless model integration notes |
 | [Session handoff](docs/SESSION_HANDOFF.md) | Engineering handoff notes |
