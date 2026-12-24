@@ -1,4 +1,5 @@
 import type { Device, DevicePort, DiagramDomain } from '@elecanvs/ir'
+import { TERMINAL_WIRING_SYMBOLS } from './terminalWiringSymbols.js'
 
 export interface SymbolDefinition {
   id: string
@@ -1596,6 +1597,7 @@ export const SYMBOL_LIBRARY: SymbolDefinition[] = [
       { id: '2', label: '2', side: 'right', offset: 0.5, electricalType: 'generic' },
     ],
   },
+  ...TERMINAL_WIRING_SYMBOLS,
 ]
 
 export const SYMBOL_MAP = new Map<string, SymbolDefinition>(SYMBOL_LIBRARY.map((s) => [s.id, s]))
@@ -1637,3 +1639,10 @@ export function instantiateDeviceFromSymbol(
     ...(sym.itemKind ? { itemKind: sym.itemKind } : {}),
   }
 }
+
+export {
+  validateSymbolDefinition,
+  validateSymbolLibrary,
+  type SymbolValidationIssue,
+  type SymbolValidationResult,
+} from './validateSymbols.js'

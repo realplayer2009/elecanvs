@@ -55,7 +55,10 @@ function groupCanvasPorts(ports: DevicePort[]): CanvasUnitGroup[] {
  */
 export function buildTerminalStripSvg(dev: Device): string {
   const spec = getTerminalStripSpec(dev)
-  const palette = KIND_PALETTE[spec.kind]
+  const palette =
+    dev.meta?.term_style === 'monochrome'
+      ? { stroke: '#374151', fill: '#ffffff', header: '#111827', sub: '#e5e7eb' }
+      : KIND_PALETTE[spec.kind]
   const width = Math.max(40, dev.width)
   const height = Math.max(40, dev.height)
   const units = groupCanvasPorts(dev.ports)

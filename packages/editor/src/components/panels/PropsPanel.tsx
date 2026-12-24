@@ -1,0 +1,677 @@
+import { useState } from 'react'
+import {
+  explainDevice,
+  mergeDevicePortMetadata,
+  parseDevicePortDefinitions,
+  serializeDevicePortDefinitions,
+} from '@elecanvs/ir'
+import type {
+  CrossSheetReference,
+  Device,
+  DocumentSummary,
+  ElecanvsDocument,
+  GroupBox,
+  PowerBus,
+  Sheet,
+  SignalType,
+  Wire,
+} from '@elecanvs/ir'
+import { ArrowRight, Route, Trash2 } from 'lucide-react'
+import type { RouteMode } from '../../constants.js'
+
+interface PropsPanelProps {
+  doc: ElecanvsDocument
+  effectiveDoc: ElecanvsDocument
+  sheets: Sheet[]
+  summary: DocumentSummary
+  routeMode: RouteMode
+  selectedDevice: Device | undefined
+  selectedGroup: GroupBox | undefined
+  selectedReference: CrossSheetReference | undefined
+  selectedPowerBus: PowerBus | undefined
+  selectedWire: Wire | undefined
+  onCommitDoc: (next: ElecanvsDocument) => void
+  onUpdateBaseDoc: (updater: (current: ElecanvsDocument) => ElecanvsDocument) => void
+  onDeleteSelected: () => void
+  onTraceFromDevice: (device: Device) => void
+  onJumpToSheet: (targetSheetId: string, opts?: { focusCellId?: string; status?: string }) => boolean
+  onStatusMsg: (msg: string) => void
+}
+
+export function PropsPanel({
+  doc,
+  effectiveDoc,
+  sheets,
+  summary,
+  routeMode,
+  selectedDevice,
+  selectedGroup,
+  selectedReference,
+  selectedPowerBus,
+  selectedWire,
+  onCommitDoc,
+  onUpdateBaseDoc,
+  onDeleteSelected,
+  onTraceFromDevice,
+  onJumpToSheet,
+  onStatusMsg,
+}: PropsPanelProps) {
+  const [portDraft, setPortDraft] = useState('')
+  const [portMsg, setPortMsg] = useState('')
+  const [busConductorsDraft, setBusConductorsDraft] = useState('')
+  const [busPortDraft, setBusPortDraft] = useState('')
+  const [busPortMsg, setBusPortMsg] = useState('')
+
+  // Sync draft state when selected device or its ports change externally
+  const [prevDevId, setPrevDevId] = useState<string | undefined>(selectedDevice?.id)
+  const [prevDevPorts, setPrevDevPorts] = useState(selectedDevice?.ports)
+  if (prevDevId !== selectedDevice?.id || prevDevPorts !== selectedDevice?.ports) {
+    setPrevDevId(selectedDevice?.id)
+    setPrevDevPorts(selectedDevice?.ports)
+    if (!selectedDevice) {
+      setPortDraft('')
+      setPortMsg('')
+    } else {
+      setPortDraft(serializeDevicePortDefinitions(selectedDevice.ports))
+      setPortMsg('')
+    }
+  }
+
+  // Sync draft state when selected power bus or its conductors/ports change externally
+  const [prevBusId, setPrevBusId] = useState<string | undefined>(selectedPowerBus?.id)
+  const [prevBusConductors, setPrevBusConductors] = useState(selectedPowerBus?.conductors)
+  const [prevBusPorts, setPrevBusPorts] = useState(selectedPowerBus?.ports)
+  if (prevBusId !== selectedPowerBus?.id) {
+    setPrevBusId(selectedPowerBus?.id)
+    setBusPortMsg('')
+  }
+  if (prevBusId !== selectedPowerBus?.id || prevBusConductors !== selectedPowerBus?.conductors) {
+    setPrevBusConductors(selectedPowerBus?.conductors)
+    setBusConductorsDraft(selectedPowerBus?.conductors.join(', ') ?? '')
+  }
+  if (prevBusId !== selectedPowerBus?.id || prevBusPorts !== selectedPowerBus?.ports) {
+    setPrevBusPorts(selectedPowerBus?.ports)
+    setBusPortDraft(serializeDevicePortDefinitions(selectedPowerBus?.ports ?? []))
+  }
+
+  const applyPortDefinitions = () => {
+    if (!selectedDevice) return
+    try {
+      const ports = mergeDevicePortMetadata(selectedDevice.ports, parseDevicePortDefinitions(portDraft))
+      const portIds = new Set(ports.map((p) => p.id))
+      const removedCount = selectedDevice.ports.filter((p) => !portIds.has(p.id)).length
+      onCommitDoc({
+        ...doc,
+        devices: doc.devices.map((d) => (d.id === selectedDevice.id ? { ...d, ports } : d)),
+        wires: doc.wires.filter(
+          (w) =>
+            !(w.source.deviceId === selectedDevice.id && !portIds.has(w.source.portId)) &&
+            !(w.target.deviceId === selectedDevice.id && !portIds.has(w.target.portId)),
+        ),
+      })
+      setPortMsg(`已应用 ${ports.length} 个引脚${removedCount ? `，移除 ${removedCount} 个旧引脚及其导线` : ''}。`)
+      onStatusMsg(`${selectedDevice.tag} 引脚配置已更新`)
+    } catch (error) {
+      setPortMsg(`引脚配置错误：${(error as Error).message}`)
+    }
+  }
+
+  const updatePowerBus = (changes: Partial<Omit<PowerBus, 'id'>>) => {
+    if (!selectedPowerBus) return
+    onUpdateBaseDoc((currentDoc) => ({
+      ...currentDoc,
+      powerBuses: currentDoc.powerBuses?.map((bus) =>
+        bus.id === selectedPowerBus.id ? { ...bus, ...changes } : bus,
+      ),
+    }))
+  }
+
+  const applyBusConductors = () => {
+    if (!selectedPowerBus) return
+    const conductors = busConductorsDraft
+      .split(',')
+      .map((conductor) => conductor.trim())
+      .filter(Boolean)
+    if (conductors.length === 0) {
+      onStatusMsg('母线至少需要一根导体标识。')
+      setBusConductorsDraft(selectedPowerBus.conductors.join(', '))
+      return
+    }
+    if (conductors.join(',') === selectedPowerBus.conductors.join(',')) {
+      setBusConductorsDraft(selectedPowerBus.conductors.join(', '))
+      return
+    }
+    updatePowerBus({ conductors })
+    onStatusMsg(`${selectedPowerBus.tag} 导体标识已更新`)
+  }
+
+  const applyBusPortDefinitions = () => {
+    if (!selectedPowerBus) return
+    try {
+      const previousPorts = selectedPowerBus.ports ?? []
+      const ports = mergeDevicePortMetadata(previousPorts, parseDevicePortDefinitions(busPortDraft))
+      const portIds = new Set(ports.map((port) => port.id))
+      const removedCount = previousPorts.filter((port) => !portIds.has(port.id)).length
+      onUpdateBaseDoc((currentDoc) => ({
+        ...currentDoc,
+        powerBuses: currentDoc.powerBuses?.map((bus) =>
+          bus.id === selectedPowerBus.id ? { ...bus, ports } : bus,
+        ),
+        wires: currentDoc.wires.filter(
+          (wire) =>
+            !(wire.source.deviceId === selectedPowerBus.id && !portIds.has(wire.source.portId)) &&
+            !(wire.target.deviceId === selectedPowerBus.id && !portIds.has(wire.target.portId)),
+        ),
+      }))
+      setBusPortMsg(`已应用 ${ports.length} 个母线端口${removedCount ? `，移除 ${removedCount} 个旧端口及其导线` : ''}。`)
+      onStatusMsg(`${selectedPowerBus.tag} 母线端口已更新`)
+    } catch (error) {
+      setBusPortMsg(`母线端口配置错误：${(error as Error).message}`)
+    }
+  }
+
+  return (
+    <div>
+      {selectedDevice ? (
+        <>
+          <div className="field">
+            <label>位号 (Tag)</label>
+            <input
+              value={selectedDevice.tag}
+              onChange={(e) =>
+                onCommitDoc({
+                  ...doc,
+                  devices: doc.devices.map((d) => (d.id === selectedDevice.id ? { ...d, tag: e.target.value } : d)),
+                })
+              }
+            />
+          </div>
+          <div className="field">
+            <label>名称</label>
+            <input
+              value={selectedDevice.name}
+              onChange={(e) =>
+                onCommitDoc({
+                  ...doc,
+                  devices: doc.devices.map((d) => (d.id === selectedDevice.id ? { ...d, name: e.target.value } : d)),
+                })
+              }
+            />
+          </div>
+          <div className="field">
+            <label>型号 / 规格 (BOM)</label>
+            <input
+              value={selectedDevice.spec ?? ''}
+              onChange={(e) =>
+                onCommitDoc({
+                  ...doc,
+                  devices: doc.devices.map((d) => (d.id === selectedDevice.id ? { ...d, spec: e.target.value } : d)),
+                })
+              }
+            />
+          </div>
+          <div className="field">
+            <label>安装位置 / 柜号</label>
+            <input
+              value={selectedDevice.location ?? ''}
+              onChange={(e) =>
+                onCommitDoc({
+                  ...doc,
+                  devices: doc.devices.map((d) => (d.id === selectedDevice.id ? { ...d, location: e.target.value } : d)),
+                })
+              }
+            />
+          </div>
+          <details className="field" open>
+            <summary style={{ cursor: 'pointer', fontWeight: 600, marginBottom: 8 }}>引脚 / 端口配置</summary>
+            <textarea
+              rows={9}
+              value={portDraft}
+              onChange={(e) => setPortDraft(e.target.value)}
+              spellCheck={false}
+              style={{ fontFamily: 'monospace', fontSize: 11 }}
+            />
+            <div className="hint-box" style={{ marginTop: 6 }}>
+              每行一个：id|名称|侧别|电气类型|可选|电压。侧别：top / bottom / left / right。
+            </div>
+            <button className="btn primary" style={{ marginTop: 6 }} onClick={applyPortDefinitions}>
+              应用引脚配置
+            </button>
+            {portMsg && (
+              <div
+                style={{
+                  marginTop: 6,
+                  fontSize: 11,
+                  color: portMsg.startsWith('引脚配置错误') ? '#dc2626' : '#15803d',
+                }}
+              >
+                {portMsg}
+              </div>
+            )}
+          </details>
+          <div className="field">
+            <label>AI 语义解读（引脚连接）</label>
+            <div className="code-preview">{explainDevice(effectiveDoc, selectedDevice.id)}</div>
+          </div>
+          <div className="btn-row">
+            <button className="btn primary" onClick={() => onTraceFromDevice(selectedDevice)}>
+              <Route size={13} /> 追踪关联回路
+            </button>
+            <button className="btn danger" onClick={onDeleteSelected}>
+              <Trash2 size={13} /> 删除设备
+            </button>
+          </div>
+        </>
+      ) : selectedGroup ? (
+        <>
+          <div className="field">
+            <label>功能分组名称</label>
+            <input
+              value={selectedGroup.label}
+              onChange={(e) =>
+                onCommitDoc({
+                  ...doc,
+                  groups: doc.groups?.map((g) => (g.id === selectedGroup.id ? { ...g, label: e.target.value } : g)),
+                })
+              }
+            />
+          </div>
+          <div className="field">
+            <label>说明</label>
+            <textarea
+              rows={3}
+              value={selectedGroup.description ?? ''}
+              onChange={(e) =>
+                onCommitDoc({
+                  ...doc,
+                  groups: doc.groups?.map((g) =>
+                    g.id === selectedGroup.id ? { ...g, description: e.target.value } : g,
+                  ),
+                })
+              }
+            />
+          </div>
+          <div className="field">
+            <label>宽度</label>
+            <input
+              type="number"
+              min={80}
+              value={selectedGroup.width ?? 320}
+              onChange={(e) =>
+                onCommitDoc({
+                  ...doc,
+                  groups: doc.groups?.map((g) =>
+                    g.id === selectedGroup.id ? { ...g, width: Math.max(80, Number(e.target.value)) } : g,
+                  ),
+                })
+              }
+            />
+          </div>
+          <div className="field">
+            <label>高度</label>
+            <input
+              type="number"
+              min={60}
+              value={selectedGroup.height ?? 180}
+              onChange={(e) =>
+                onCommitDoc({
+                  ...doc,
+                  groups: doc.groups?.map((g) =>
+                    g.id === selectedGroup.id ? { ...g, height: Math.max(60, Number(e.target.value)) } : g,
+                  ),
+                })
+              }
+            />
+          </div>
+          <button className="btn danger" onClick={onDeleteSelected}>
+            <Trash2 size={13} /> 删除分组框
+          </button>
+        </>
+      ) : selectedReference ? (
+        <>
+          <div className="field">
+            <label>信号 / 线号</label>
+            <input
+              value={selectedReference.signal}
+              onChange={(e) =>
+                onCommitDoc({
+                  ...doc,
+                  references: doc.references?.map((r) =>
+                    r.id === selectedReference.id ? { ...r, signal: e.target.value } : r,
+                  ),
+                })
+              }
+            />
+          </div>
+          <div className="field">
+            <label>目标图纸</label>
+            <select
+              value={selectedReference.targetSheetId}
+              onChange={(e) =>
+                onCommitDoc({
+                  ...doc,
+                  references: doc.references?.map((r) =>
+                    r.id === selectedReference.id ? { ...r, targetSheetId: e.target.value } : r,
+                  ),
+                })
+              }
+            >
+              {!sheets.some((s) => s.id === selectedReference.targetSheetId) && (
+                <option value={selectedReference.targetSheetId}>
+                  {selectedReference.targetSheetId}（不存在）
+                </option>
+              )}
+              {sheets.map((sheet) => (
+                <option key={sheet.id} value={sheet.id}>
+                  {sheet.id} · {sheet.name}
+                </option>
+              ))}
+            </select>
+          </div>
+          {(() => {
+            const targetSheet = sheets.find((s) => s.id === selectedReference.targetSheetId)
+            return (
+              <div className="field">
+                <button
+                  type="button"
+                  className="btn primary"
+                  style={{ width: '100%' }}
+                  disabled={!targetSheet}
+                  onClick={() => {
+                    if (!targetSheet) return
+                    onJumpToSheet(targetSheet.id, {
+                      status: `已从跨图引用（${selectedReference.signal}）跳转到 ${targetSheet.id} · ${targetSheet.name}`,
+                    })
+                  }}
+                >
+                  <ArrowRight size={13} />
+                  {targetSheet
+                    ? `跳转到目标图纸（${targetSheet.id} · ${targetSheet.name}）`
+                    : `目标图纸不存在（${selectedReference.targetSheetId}）`}
+                </button>
+                {!targetSheet && (
+                  <div className="ref-missing-warning">
+                    目标图纸「{selectedReference.targetSheetId}」不存在，请重新选择目标图纸或新建对应页签。
+                  </div>
+                )}
+              </div>
+            )
+          })()}
+          <div className="field">
+            <label>目标端子 / 设备</label>
+            <input
+              value={selectedReference.targetRef ?? ''}
+              onChange={(e) =>
+                onCommitDoc({
+                  ...doc,
+                  references: doc.references?.map((r) =>
+                    r.id === selectedReference.id ? { ...r, targetRef: e.target.value } : r,
+                  ),
+                })
+              }
+            />
+          </div>
+          <div className="field">
+            <label>箭头方向</label>
+            <select
+              value={selectedReference.direction ?? 'right'}
+              onChange={(e) =>
+                onCommitDoc({
+                  ...doc,
+                  references: doc.references?.map((r) =>
+                    r.id === selectedReference.id
+                      ? { ...r, direction: e.target.value as 'left' | 'right' | 'up' | 'down' }
+                      : r,
+                  ),
+                })
+              }
+            >
+              <option value="right">向右</option>
+              <option value="left">向左</option>
+              <option value="up">向上</option>
+              <option value="down">向下</option>
+            </select>
+          </div>
+          <button className="btn danger" onClick={onDeleteSelected}>
+            <Trash2 size={13} /> 删除跨图引用
+          </button>
+        </>
+      ) : selectedPowerBus ? (
+        <>
+          <div className="field">
+            <label>位号 (Tag)</label>
+            <input value={selectedPowerBus.tag} onChange={(e) => updatePowerBus({ tag: e.target.value })} />
+          </div>
+          <div className="field">
+            <label>母线名称</label>
+            <input value={selectedPowerBus.name} onChange={(e) => updatePowerBus({ name: e.target.value })} />
+          </div>
+          <div className="field">
+            <label>额定参数</label>
+            <input
+              value={selectedPowerBus.voltage ?? ''}
+              onChange={(e) => updatePowerBus({ voltage: e.target.value })}
+            />
+          </div>
+          <div className="field">
+            <label>信号类型</label>
+            <select
+              value={selectedPowerBus.signalType}
+              onChange={(e) => updatePowerBus({ signalType: e.target.value as SignalType })}
+            >
+              <option value="dc_control">dc_control (直流控制)</option>
+              <option value="ac_power">ac_power (电机三相/交流)</option>
+              <option value="ct_current">ct_current (CT 电流)</option>
+              <option value="vt_voltage">vt_voltage (VT 电压)</option>
+              <option value="power_24v">power_24v (24V/12V 电源)</option>
+              <option value="power_gnd">power_gnd (GND)</option>
+              <option value="can_bus">can_bus (CAN 总线)</option>
+              <option value="ethercat">ethercat (EtherCAT)</option>
+              <option value="rs485">rs485 (RS485)</option>
+              <option value="pwm">pwm (PWM)</option>
+              <option value="io_signal">io_signal (IO 信号)</option>
+              <option value="safety">safety (急停安全)</option>
+              <option value="shield">shield (屏蔽)</option>
+              <option value="ground">ground (PE 接地)</option>
+              <option value="generic">generic (通用)</option>
+            </select>
+          </div>
+          <div className="field">
+            <label>导体标识（逗号分隔）</label>
+            <input
+              value={busConductorsDraft}
+              onChange={(e) => setBusConductorsDraft(e.target.value)}
+              onBlur={applyBusConductors}
+              placeholder="N, L1, L2, L3, PE"
+            />
+            <div className="hint-box" style={{ marginTop: 6 }}>
+              用于母线标签；未配置显式端口时，自动布局会按顺序生成底部端口。
+            </div>
+          </div>
+          <details className="field" open>
+            <summary style={{ cursor: 'pointer', fontWeight: 600, marginBottom: 8 }}>母线端口配置</summary>
+            <textarea
+              rows={8}
+              value={busPortDraft}
+              onChange={(e) => setBusPortDraft(e.target.value)}
+              spellCheck={false}
+              style={{ fontFamily: 'monospace', fontSize: 11 }}
+            />
+            <div className="hint-box" style={{ marginTop: 6 }}>
+              每行一个：id|名称|侧别|电气类型|可选|电压。侧别：top / bottom / left / right。
+            </div>
+            <button className="btn primary" style={{ marginTop: 6 }} onClick={applyBusPortDefinitions}>
+              应用母线端口配置
+            </button>
+            {busPortMsg && (
+              <div
+                style={{
+                  marginTop: 6,
+                  fontSize: 11,
+                  color: busPortMsg.startsWith('母线端口配置错误') ? '#dc2626' : '#15803d',
+                }}
+              >
+                {busPortMsg}
+              </div>
+            )}
+          </details>
+          <button className="btn danger" onClick={onDeleteSelected}>
+            <Trash2 size={13} /> 删除母线
+          </button>
+        </>
+      ) : selectedWire ? (
+        <>
+          <div className="field">
+            <label>线号 / 回路标号</label>
+            <input
+              value={selectedWire.label}
+              onChange={(e) =>
+                onCommitDoc({
+                  ...doc,
+                  wires: doc.wires.map((w) => (w.id === selectedWire.id ? { ...w, label: e.target.value } : w)),
+                })
+              }
+            />
+          </div>
+          <div className="field">
+            <label>信号类型</label>
+            <select
+              value={selectedWire.signalType}
+              onChange={(e) =>
+                onCommitDoc({
+                  ...doc,
+                  wires: doc.wires.map((w) =>
+                    w.id === selectedWire.id ? { ...w, signalType: e.target.value as SignalType } : w,
+                  ),
+                })
+              }
+            >
+              <option value="dc_control">dc_control (直流控制)</option>
+              <option value="ct_current">ct_current (CT 电流)</option>
+              <option value="vt_voltage">vt_voltage (VT 电压)</option>
+              <option value="power_24v">power_24v (24V/12V 电源)</option>
+              <option value="power_gnd">power_gnd (GND)</option>
+              <option value="safety">safety (急停安全)</option>
+              <option value="can_bus">can_bus (CAN 总线)</option>
+              <option value="ethercat">ethercat (EtherCAT)</option>
+              <option value="ac_power">ac_power (电机三相/交流)</option>
+              <option value="ground">ground (PE 接地)</option>
+              <option value="io_signal">io_signal (IO 信号)</option>
+            </select>
+          </div>
+          <div className="field">
+            <label>线径 / 截面积</label>
+            <input
+              value={selectedWire.gauge ?? ''}
+              placeholder="如 1.5mm² / 20AWG"
+              onChange={(e) =>
+                onCommitDoc({
+                  ...doc,
+                  wires: doc.wires.map((w) => (w.id === selectedWire.id ? { ...w, gauge: e.target.value } : w)),
+                })
+              }
+            />
+          </div>
+          <div className="field">
+            <label>线色（IEC）</label>
+            <input
+              value={selectedWire.color ?? ''}
+              placeholder="如 RD / BU / VT / GNYE"
+              onChange={(e) =>
+                onCommitDoc({
+                  ...doc,
+                  wires: doc.wires.map((w) => (w.id === selectedWire.id ? { ...w, color: e.target.value } : w)),
+                })
+              }
+            />
+          </div>
+          <div className="field">
+            <label>
+              <input
+                type="checkbox"
+                style={{ width: 'auto', marginRight: 6 }}
+                checked={Boolean(selectedWire.shielded)}
+                onChange={(e) =>
+                  onCommitDoc({
+                    ...doc,
+                    wires: doc.wires.map((w) =>
+                      w.id === selectedWire.id ? { ...w, shielded: e.target.checked } : w,
+                    ),
+                  })
+                }
+              />
+              屏蔽线（画布虚线显示）
+            </label>
+          </div>
+          <div className="hint-box" style={{ marginBottom: 10 }}>
+            <strong>走线模式：</strong>
+            {selectedWire.manualRoute && (selectedWire.vertices?.length ?? 0) > 0
+              ? `手动锁定（${selectedWire.vertices?.length ?? 0} 个折点）`
+              : `自动正交（${selectedWire.routeMode ?? routeMode}）`}
+            {selectedWire.labelPosition && (
+              <>
+                <br />
+                <strong>标签位置：</strong>distance {selectedWire.labelPosition.distance}
+                {selectedWire.labelPosition.offset !== undefined
+                  ? ` · offset ${JSON.stringify(selectedWire.labelPosition.offset)}`
+                  : ''}
+              </>
+            )}
+            <br />
+            <span style={{ fontSize: 10.5 }}>
+              可悬停/选中后平行拖线段；选中后双击导线新增折点、拖动折点、双击折点删除；直接拖动线号标签调整位置。
+            </span>
+          </div>
+          <div className="btn-row">
+            {(selectedWire.manualRoute || (selectedWire.vertices?.length ?? 0) > 0) && (
+              <button
+                className="btn"
+                onClick={() => {
+                  onCommitDoc({
+                    ...doc,
+                    wires: doc.wires.map((w) =>
+                      w.id === selectedWire.id
+                        ? { ...w, manualRoute: undefined, vertices: undefined }
+                        : w,
+                    ),
+                  })
+                  onStatusMsg(`已将导线 ${selectedWire.label || selectedWire.id} 重置为自动走线`)
+                }}
+              >
+                重置自动走线
+              </button>
+            )}
+            {selectedWire.labelPosition && (
+              <button
+                className="btn"
+                onClick={() => {
+                  onCommitDoc({
+                    ...doc,
+                    wires: doc.wires.map((w) =>
+                      w.id === selectedWire.id ? { ...w, labelPosition: undefined } : w,
+                    ),
+                  })
+                  onStatusMsg(`已重置导线 ${selectedWire.label || selectedWire.id} 标签位置`)
+                }}
+              >
+                重置标签位置
+              </button>
+            )}
+            <button className="btn danger" onClick={onDeleteSelected}>
+              <Trash2 size={13} /> 删除导线
+            </button>
+          </div>
+        </>
+      ) : (
+        <div className="hint-box">
+          <strong>{summary.title}</strong>
+          <br />
+          标准：{summary.standard} · 设备：{summary.deviceCount} · 导线：{summary.wireCount} · 网络：{summary.netCount}
+          <br />
+          <br />
+          点击画布上的任意设备或导线，即可编辑属性并查看 AI 引脚级解释。按住 <kbd>Space</kbd> 拖动画布，按住 <kbd>⌘/Ctrl</kbd> 滚轮缩放。
+        </div>
+      )}
+    </div>
+  )
+}

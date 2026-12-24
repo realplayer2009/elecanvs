@@ -1,0 +1,181 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://elecanvs.dev/schema/0.2.0/symbol-definition.schema.json",
+  "title": "SymbolDefinition",
+  "description": "Schema for elecanvs electrical and robotics harness symbol definitions (v0.2.0).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "name",
+    "defaultTagPrefix",
+    "category",
+    "domain",
+    "standard",
+    "width",
+    "height",
+    "accent",
+    "svgBody",
+    "ports"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S"
+    },
+    "defaultTagPrefix": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S"
+    },
+    "category": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S"
+    },
+    "domain": {
+      "$ref": "#/$defs/diagramDomain"
+    },
+    "standard": {
+      "$ref": "#/$defs/diagramStandard"
+    },
+    "width": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "height": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "accent": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S"
+    },
+    "svgBody": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S"
+    },
+    "ports": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/devicePort"
+      }
+    },
+    "defaultSpec": {
+      "type": "string"
+    },
+    "itemKind": {
+      "type": "string",
+      "enum": ["electrical", "annotation"]
+    },
+    "standardReference": {
+      "type": "string"
+    },
+    "usage": {
+      "type": "string"
+    },
+    "keywords": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "pattern": "\\S"
+      }
+    }
+  },
+  "$defs": {
+    "diagramDomain": {
+      "type": "string",
+      "enum": ["power-secondary", "robotics-harness", "hybrid"]
+    },
+    "diagramStandard": {
+      "type": "string",
+      "enum": ["GB/T 4728", "IEC 60617", "CUSTOM"]
+    },
+    "portSide": {
+      "type": "string",
+      "enum": ["top", "bottom", "left", "right"]
+    },
+    "electricalType": {
+      "type": "string",
+      "enum": [
+        "power_pos",
+        "power_neg",
+        "ac_phase",
+        "ac_neutral",
+        "ct_s1",
+        "ct_s2",
+        "vt_sec",
+        "coil",
+        "contact_no",
+        "contact_nc",
+        "signal_io",
+        "can_h",
+        "can_l",
+        "ethercat",
+        "rs485",
+        "shield",
+        "ground",
+        "terminal",
+        "generic"
+      ]
+    },
+    "terminalKind": {
+      "type": "string",
+      "enum": ["feed_through", "test", "ground", "fuse", "disconnect", "double_level"]
+    },
+    "devicePort": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "label", "side", "offset", "electricalType"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "label": {
+          "type": "string"
+        },
+        "side": {
+          "$ref": "#/$defs/portSide"
+        },
+        "offset": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "electricalType": {
+          "$ref": "#/$defs/electricalType"
+        },
+        "pinNumber": {
+          "type": "string"
+        },
+        "voltage": {
+          "type": "string"
+        },
+        "maxCurrentA": {
+          "type": "number"
+        },
+        "optional": {
+          "type": "boolean"
+        },
+        "terminalKind": {
+          "$ref": "#/$defs/terminalKind"
+        },
+        "terminalSide": {
+          "type": "string",
+          "enum": ["internal", "external"]
+        }
+      }
+    }
+  }
+}

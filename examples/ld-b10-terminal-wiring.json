@@ -1,0 +1,1783 @@
+{
+  "schemaVersion": "0.1.0",
+  "id": "ld-b10-220-terminal-wiring",
+  "title": "12.1 LD-B10-220D、220E、220F、220EF 型端子接线图",
+  "domain": "hybrid",
+  "standard": "GB/T 4728",
+  "metadata": {
+    "author": "elecanvs",
+    "project": "LD-B10 系列控制器",
+    "projectCode": "20-GT-28694-12",
+    "revision": "A",
+    "revisionNumber": 1,
+    "changeSummary": "根据参考端子接线图复现的首版画布示例",
+    "standardProfile": "GB/T 4728 / IEC 60617",
+    "updatedAt": "2026-12-24T08:51:00.087Z",
+    "description": "双横向端子排、柜内/柜外分区、单色电气符号与手工正交导线。"
+  },
+  "sheets": [
+    {
+      "id": "sheet-1",
+      "name": "端子接线图",
+      "folioNumber": "12.1",
+      "description": "LD-B10-220D/220E/220F/220EF 控制器端子接线"
+    }
+  ],
+  "devices": [
+    {
+      "id": "jp4",
+      "tag": "JP4",
+      "symbolId": "terminal_strip",
+      "name": "JP4 端子排",
+      "category": "柜内通用图元",
+      "location": "柜内",
+      "spec": "UK-2.5N 直通端子",
+      "x": 60,
+      "y": 330,
+      "width": 560,
+      "height": 90,
+      "ports": [
+        {
+          "id": "18L",
+          "label": "18",
+          "pinNumber": "18",
+          "side": "top",
+          "offset": 0.10178571428571428,
+          "electricalType": "terminal",
+          "terminalKind": "feed_through",
+          "terminalSide": "internal"
+        },
+        {
+          "id": "18R",
+          "label": "18",
+          "pinNumber": "18",
+          "side": "bottom",
+          "offset": 0.10178571428571428,
+          "electricalType": "terminal",
+          "terminalKind": "feed_through",
+          "terminalSide": "external"
+        },
+        {
+          "id": "17L",
+          "label": "17",
+          "pinNumber": "17",
+          "side": "top",
+          "offset": 0.20535714285714285,
+          "electricalType": "terminal",
+          "terminalKind": "feed_through",
+          "terminalSide": "internal"
+        },
+        {
+          "id": "17R",
+          "label": "17",
+          "pinNumber": "17",
+          "side": "bottom",
+          "offset": 0.20535714285714285,
+          "electricalType": "terminal",
+          "terminalKind": "feed_through",
+          "terminalSide": "external"
+        },
+        {
+          "id": "16L",
+          "label": "16",
+          "pinNumber": "16",
+          "side": "top",
+          "offset": 0.30892857142857144,
+          "electricalType": "terminal",
+          "terminalKind": "feed_through",
+          "terminalSide": "internal"
+        },
+        {
+          "id": "16R",
+          "label": "16",
+          "pinNumber": "16",
+          "side": "bottom",
+          "offset": 0.30892857142857144,
+          "electricalType": "terminal",
+          "terminalKind": "feed_through",
+          "terminalSide": "external"
+        },
+        {
+          "id": "15L",
+          "label": "15",
+          "pinNumber": "15",
+          "side": "top",
+          "offset": 0.4125,
+          "electricalType": "terminal",
+          "terminalKind": "feed_through",
+          "terminalSide": "internal"
+        },
+        {
+          "id": "15R",
+          "label": "15",
+          "pinNumber": "15",
+          "side": "bottom",
+          "offset": 0.4125,
+          "electricalType": "terminal",
+          "terminalKind": "feed_through",
+          "terminalSide": "external"
+        },
+        {
+          "id": "14L",
+          "label": "14",
+          "pinNumber": "14",
+          "side": "top",
+          "offset": 0.5160714285714286,
+          "electricalType": "terminal",
+          "terminalKind": "feed_through",
+          "terminalSide": "internal"
+        },
+        {
+          "id": "14R",
+          "label": "14",
+          "pinNumber": "14",
+          "side": "bottom",
+          "offset": 0.5160714285714286,
+          "electricalType": "terminal",
+          "terminalKind": "feed_through",
+          "terminalSide": "external"
+        },
+        {
+          "id": "13L",
+          "label": "13",
+          "pinNumber": "13",
+          "side": "top",
+          "offset": 0.6196428571428572,
+          "electricalType": "terminal",
+          "terminalKind": "feed_through",
+          "terminalSide": "internal"
+        },
+        {
+          "id": "13R",
+          "label": "13",
+          "pinNumber": "13",
+          "side": "bottom",
+          "offset": 0.6196428571428572,
+          "electricalType": "terminal",
+          "terminalKind": "feed_through",
+          "terminalSide": "external"
+        },
+        {
+          "id": "12L",
+          "label": "12",
+          "pinNumber": "12",
+          "side": "top",
+          "offset": 0.7232142857142857,
+          "electricalType": "terminal",
+          "terminalKind": "feed_through",
+          "terminalSide": "internal"
+        },
+        {
+          "id": "12R",
+          "label": "12",
+          "pinNumber": "12",
+          "side": "bottom",
+          "offset": 0.7232142857142857,
+          "electricalType": "terminal",
+          "terminalKind": "feed_through",
+          "terminalSide": "external"
+        },
+        {
+          "id": "11L",
+          "label": "11",
+          "pinNumber": "11",
+          "side": "top",
+          "offset": 0.8267857142857142,
+          "electricalType": "terminal",
+          "terminalKind": "feed_through",
+          "terminalSide": "internal"
+        },
+        {
+          "id": "11R",
+          "label": "11",
+          "pinNumber": "11",
+          "side": "bottom",
+          "offset": 0.8267857142857142,
+          "electricalType": "terminal",
+          "terminalKind": "feed_through",
+          "terminalSide": "external"
+        },
+        {
+          "id": "10L",
+          "label": "10",
+          "pinNumber": "10",
+          "side": "top",
+          "offset": 0.9303571428571429,
+          "electricalType": "terminal",
+          "terminalKind": "feed_through",
+          "terminalSide": "internal"
+        },
+        {
+          "id": "10R",
+          "label": "10",
+          "pinNumber": "10",
+          "side": "bottom",
+          "offset": 0.9303571428571429,
+          "electricalType": "terminal",
+          "terminalKind": "feed_through",
+          "terminalSide": "external"
+        }
+      ],
+      "bridges": [],
+      "itemKind": "electrical",
+      "meta": {
+        "term_orientation": "horizontal",
+        "term_unitCount": 9,
+        "term_style": "monochrome"
+      }
+    },
+    {
+      "id": "jp3",
+      "tag": "JP3",
+      "symbolId": "terminal_strip",
+      "name": "JP3 端子排",
+      "category": "柜内通用图元",
+      "location": "柜内",
+      "spec": "UK-2.5N 直通端子",
+      "x": 620,
+      "y": 330,
+      "width": 560,
+      "height": 90,
+      "ports": [
+        {
+          "id": "9L",
+          "label": "9",
+          "pinNumber": "9",
+          "side": "top",
+          "offset": 0.10178571428571428,
+          "electricalType": "terminal",
+          "terminalKind": "feed_through",
+          "terminalSide": "internal"
+        },
+        {
+          "id": "9R",
+          "label": "9",
+          "pinNumber": "9",
+          "side": "bottom",
+          "offset": 0.10178571428571428,
+          "electricalType": "terminal",
+          "terminalKind": "feed_through",
+          "terminalSide": "external"
+        },
+        {
+          "id": "8L",
+          "label": "8",
+          "pinNumber": "8",
+          "side": "top",
+          "offset": 0.20535714285714285,
+          "electricalType": "terminal",
+          "terminalKind": "feed_through",
+          "terminalSide": "internal"
+        },
+        {
+          "id": "8R",
+          "label": "8",
+          "pinNumber": "8",
+          "side": "bottom",
+          "offset": 0.20535714285714285,
+          "electricalType": "terminal",
+          "terminalKind": "feed_through",
+          "terminalSide": "external"
+        },
+        {
+          "id": "7L",
+          "label": "7",
+          "pinNumber": "7",
+          "side": "top",
+          "offset": 0.30892857142857144,
+          "electricalType": "terminal",
+          "terminalKind": "feed_through",
+          "terminalSide": "internal"
+        },
+        {
+          "id": "7R",
+          "label": "7",
+          "pinNumber": "7",
+          "side": "bottom",
+          "offset": 0.30892857142857144,
+          "electricalType": "terminal",
+          "terminalKind": "feed_through",
+          "terminalSide": "external"
+        },
+        {
+          "id": "6L",
+          "label": "6",
+          "pinNumber": "6",
+          "side": "top",
+          "offset": 0.4125,
+          "electricalType": "terminal",
+          "terminalKind": "feed_through",
+          "terminalSide": "internal"
+        },
+        {
+          "id": "6R",
+          "label": "6",
+          "pinNumber": "6",
+          "side": "bottom",
+          "offset": 0.4125,
+          "electricalType": "terminal",
+          "terminalKind": "feed_through",
+          "terminalSide": "external"
+        },
+        {
+          "id": "5L",
+          "label": "5",
+          "pinNumber": "5",
+          "side": "top",
+          "offset": 0.5160714285714286,
+          "electricalType": "terminal",
+          "terminalKind": "feed_through",
+          "terminalSide": "internal"
+        },
+        {
+          "id": "5R",
+          "label": "5",
+          "pinNumber": "5",
+          "side": "bottom",
+          "offset": 0.5160714285714286,
+          "electricalType": "terminal",
+          "terminalKind": "feed_through",
+          "terminalSide": "external"
+        },
+        {
+          "id": "4L",
+          "label": "4",
+          "pinNumber": "4",
+          "side": "top",
+          "offset": 0.6196428571428572,
+          "electricalType": "terminal",
+          "terminalKind": "feed_through",
+          "terminalSide": "internal"
+        },
+        {
+          "id": "4R",
+          "label": "4",
+          "pinNumber": "4",
+          "side": "bottom",
+          "offset": 0.6196428571428572,
+          "electricalType": "terminal",
+          "terminalKind": "feed_through",
+          "terminalSide": "external"
+        },
+        {
+          "id": "3L",
+          "label": "3",
+          "pinNumber": "3",
+          "side": "top",
+          "offset": 0.7232142857142857,
+          "electricalType": "terminal",
+          "terminalKind": "feed_through",
+          "terminalSide": "internal"
+        },
+        {
+          "id": "3R",
+          "label": "3",
+          "pinNumber": "3",
+          "side": "bottom",
+          "offset": 0.7232142857142857,
+          "electricalType": "terminal",
+          "terminalKind": "feed_through",
+          "terminalSide": "external"
+        },
+        {
+          "id": "2L",
+          "label": "2",
+          "pinNumber": "2",
+          "side": "top",
+          "offset": 0.8267857142857142,
+          "electricalType": "terminal",
+          "terminalKind": "feed_through",
+          "terminalSide": "internal"
+        },
+        {
+          "id": "2R",
+          "label": "2",
+          "pinNumber": "2",
+          "side": "bottom",
+          "offset": 0.8267857142857142,
+          "electricalType": "terminal",
+          "terminalKind": "feed_through",
+          "terminalSide": "external"
+        },
+        {
+          "id": "1L",
+          "label": "1",
+          "pinNumber": "1",
+          "side": "top",
+          "offset": 0.9303571428571429,
+          "electricalType": "terminal",
+          "terminalKind": "feed_through",
+          "terminalSide": "internal"
+        },
+        {
+          "id": "1R",
+          "label": "1",
+          "pinNumber": "1",
+          "side": "bottom",
+          "offset": 0.9303571428571429,
+          "electricalType": "terminal",
+          "terminalKind": "feed_through",
+          "terminalSide": "external"
+        }
+      ],
+      "bridges": [],
+      "itemKind": "electrical",
+      "meta": {
+        "term_orientation": "horizontal",
+        "term_unitCount": 9,
+        "term_style": "monochrome"
+      }
+    },
+    {
+      "id": "sq-door",
+      "tag": "门触点",
+      "symbolId": "tw_door_contact",
+      "name": "门触点",
+      "category": "端子接线图",
+      "location": "柜内",
+      "spec": "门禁联动常开触点",
+      "x": 90,
+      "y": 165,
+      "width": 80,
+      "height": 70,
+      "ports": [
+        {
+          "id": "1",
+          "label": "1",
+          "side": "top",
+          "offset": 0.5,
+          "electricalType": "contact_no"
+        },
+        {
+          "id": "2",
+          "label": "2",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "contact_no"
+        }
+      ],
+      "itemKind": "electrical"
+    },
+    {
+      "id": "st-overtemp-1",
+      "tag": "超温跳闸线圈一",
+      "symbolId": "tw_overtemp_switch",
+      "name": "超温跳闸开关一",
+      "category": "端子接线图",
+      "location": "柜内",
+      "spec": "超温跳闸常闭触点",
+      "x": 210,
+      "y": 155,
+      "width": 90,
+      "height": 70,
+      "ports": [
+        {
+          "id": "21",
+          "label": "21",
+          "side": "top",
+          "offset": 0.5,
+          "electricalType": "contact_nc"
+        },
+        {
+          "id": "22",
+          "label": "22",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "contact_nc"
+        }
+      ],
+      "itemKind": "electrical"
+    },
+    {
+      "id": "st-overtemp-2",
+      "tag": "超温跳闸线圈二",
+      "symbolId": "tw_overtemp_switch",
+      "name": "超温跳闸开关二",
+      "category": "端子接线图",
+      "location": "柜内",
+      "spec": "超温跳闸常闭触点",
+      "x": 330,
+      "y": 155,
+      "width": 90,
+      "height": 70,
+      "ports": [
+        {
+          "id": "21",
+          "label": "21",
+          "side": "top",
+          "offset": 0.5,
+          "electricalType": "contact_nc"
+        },
+        {
+          "id": "22",
+          "label": "22",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "contact_nc"
+        }
+      ],
+      "itemKind": "electrical"
+    },
+    {
+      "id": "k-fault",
+      "tag": "故障继电器",
+      "symbolId": "tw_relay_contact",
+      "name": "故障继电器触点",
+      "category": "端子接线图",
+      "location": "柜内",
+      "spec": "故障干接点",
+      "x": 450,
+      "y": 155,
+      "width": 90,
+      "height": 70,
+      "ports": [
+        {
+          "id": "13",
+          "label": "13",
+          "side": "top",
+          "offset": 0.5,
+          "electricalType": "contact_no"
+        },
+        {
+          "id": "14",
+          "label": "14",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "contact_no"
+        }
+      ],
+      "itemKind": "electrical"
+    },
+    {
+      "id": "k-alarm",
+      "tag": "报警继电器",
+      "symbolId": "tw_relay_contact",
+      "name": "报警继电器触点",
+      "category": "端子接线图",
+      "location": "柜内",
+      "spec": "报警干接点",
+      "x": 570,
+      "y": 155,
+      "width": 90,
+      "height": 70,
+      "ports": [
+        {
+          "id": "13",
+          "label": "13",
+          "side": "top",
+          "offset": 0.5,
+          "electricalType": "contact_no"
+        },
+        {
+          "id": "14",
+          "label": "14",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "contact_no"
+        }
+      ],
+      "itemKind": "electrical"
+    },
+    {
+      "id": "xf-fan-remote",
+      "tag": "风机远传信号",
+      "symbolId": "tw_fan_remote",
+      "name": "风机运行远传触点",
+      "category": "端子接线图",
+      "location": "柜内",
+      "spec": "风机运行干接点",
+      "x": 690,
+      "y": 155,
+      "width": 90,
+      "height": 70,
+      "ports": [
+        {
+          "id": "13",
+          "label": "13",
+          "side": "top",
+          "offset": 0.5,
+          "electricalType": "signal_io"
+        },
+        {
+          "id": "14",
+          "label": "14",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "signal_io"
+        }
+      ],
+      "itemKind": "electrical"
+    },
+    {
+      "id": "k-fan-control",
+      "tag": "风机控制",
+      "symbolId": "tw_relay_contact",
+      "name": "风机控制继电器触点",
+      "category": "端子接线图",
+      "location": "柜内",
+      "spec": "风机控制干接点",
+      "x": 810,
+      "y": 155,
+      "width": 90,
+      "height": 70,
+      "ports": [
+        {
+          "id": "13",
+          "label": "13",
+          "side": "top",
+          "offset": 0.5,
+          "electricalType": "contact_no"
+        },
+        {
+          "id": "14",
+          "label": "14",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "contact_no"
+        }
+      ],
+      "itemKind": "electrical"
+    },
+    {
+      "id": "ha-buzzer",
+      "tag": "内部蜂鸣器",
+      "symbolId": "tw_buzzer",
+      "name": "内部蜂鸣器",
+      "category": "端子接线图",
+      "location": "柜外",
+      "spec": "DC24V 85dB",
+      "x": 140,
+      "y": 520,
+      "width": 80,
+      "height": 70,
+      "ports": [
+        {
+          "id": "1",
+          "label": "+",
+          "side": "top",
+          "offset": 0.5,
+          "electricalType": "power_pos",
+          "voltage": "DC24V"
+        },
+        {
+          "id": "2",
+          "label": "-",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "power_neg",
+          "voltage": "DC24V",
+          "optional": true
+        }
+      ],
+      "itemKind": "electrical"
+    },
+    {
+      "id": "sb-trip-1",
+      "tag": "跳闸一",
+      "symbolId": "pushbutton_no",
+      "name": "超温跳闸按钮一",
+      "category": "端子接线图",
+      "location": "柜外",
+      "spec": "NO 自复位",
+      "x": 210,
+      "y": 520,
+      "width": 88,
+      "height": 76,
+      "ports": [
+        {
+          "id": "13",
+          "label": "13",
+          "side": "left",
+          "offset": 0.631578947368421,
+          "electricalType": "contact_no"
+        },
+        {
+          "id": "14",
+          "label": "14",
+          "side": "right",
+          "offset": 0.631578947368421,
+          "electricalType": "contact_no"
+        }
+      ],
+      "itemKind": "electrical"
+    },
+    {
+      "id": "sb-trip-2",
+      "tag": "跳闸二",
+      "symbolId": "pushbutton_no",
+      "name": "超温跳闸按钮二",
+      "category": "端子接线图",
+      "location": "柜外",
+      "spec": "NO 自复位",
+      "x": 330,
+      "y": 520,
+      "width": 88,
+      "height": 76,
+      "ports": [
+        {
+          "id": "13",
+          "label": "13",
+          "side": "left",
+          "offset": 0.631578947368421,
+          "electricalType": "contact_no"
+        },
+        {
+          "id": "14",
+          "label": "14",
+          "side": "right",
+          "offset": 0.631578947368421,
+          "electricalType": "contact_no"
+        }
+      ],
+      "itemKind": "electrical"
+    },
+    {
+      "id": "fan-1",
+      "tag": "风机",
+      "symbolId": "tw_single_phase_fan",
+      "name": "单相风机",
+      "category": "端子接线图",
+      "location": "柜外",
+      "spec": "AC220V 50Hz",
+      "x": 900,
+      "y": 520,
+      "width": 96,
+      "height": 96,
+      "ports": [
+        {
+          "id": "L",
+          "label": "L",
+          "side": "left",
+          "offset": 0.35,
+          "electricalType": "ac_phase",
+          "voltage": "AC220V"
+        },
+        {
+          "id": "N",
+          "label": "N",
+          "side": "left",
+          "offset": 0.65,
+          "electricalType": "ac_neutral",
+          "voltage": "AC220V"
+        },
+        {
+          "id": "PE",
+          "label": "PE",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "ground"
+        }
+      ],
+      "itemKind": "electrical"
+    },
+    {
+      "id": "qs-power",
+      "tag": "电源开关",
+      "symbolId": "tw_power_switch",
+      "name": "电源开关",
+      "category": "端子接线图",
+      "location": "柜外",
+      "spec": "AC220V 10A",
+      "x": 1010,
+      "y": 520,
+      "width": 90,
+      "height": 70,
+      "ports": [
+        {
+          "id": "1",
+          "label": "1",
+          "side": "top",
+          "offset": 0.5,
+          "electricalType": "ac_phase",
+          "voltage": "AC220V"
+        },
+        {
+          "id": "2",
+          "label": "2",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "ac_phase",
+          "voltage": "AC220V"
+        }
+      ],
+      "itemKind": "electrical"
+    },
+    {
+      "id": "fu-1",
+      "tag": "10A",
+      "symbolId": "fuse_fu",
+      "name": "10A 熔断器",
+      "category": "端子接线图",
+      "location": "柜外",
+      "spec": "RT18-32 10A",
+      "x": 1130,
+      "y": 520,
+      "width": 84,
+      "height": 60,
+      "ports": [
+        {
+          "id": "1",
+          "label": "1",
+          "side": "top",
+          "offset": 0.5,
+          "electricalType": "generic"
+        },
+        {
+          "id": "2",
+          "label": "2",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "generic"
+        }
+      ],
+      "itemKind": "electrical"
+    },
+    {
+      "id": "ac-inlet",
+      "tag": "220VAC",
+      "symbolId": "tw_ac_inlet",
+      "name": "220VAC 电源入口",
+      "category": "端子接线图",
+      "location": "柜外",
+      "spec": "AC220V 50Hz",
+      "x": 1240,
+      "y": 520,
+      "width": 110,
+      "height": 90,
+      "ports": [
+        {
+          "id": "L",
+          "label": "L",
+          "side": "left",
+          "offset": 0.3333333333333333,
+          "electricalType": "ac_phase",
+          "voltage": "AC220V"
+        },
+        {
+          "id": "N",
+          "label": "N",
+          "side": "left",
+          "offset": 0.6666666666666666,
+          "electricalType": "ac_neutral",
+          "voltage": "AC220V"
+        }
+      ],
+      "itemKind": "electrical"
+    },
+    {
+      "id": "pe-1",
+      "tag": "PE",
+      "symbolId": "ground_symbol",
+      "name": "保护接地",
+      "category": "端子接线图",
+      "location": "柜外",
+      "spec": "PE",
+      "x": 948,
+      "y": 680,
+      "width": 60,
+      "height": 60,
+      "ports": [
+        {
+          "id": "G",
+          "label": "PE",
+          "side": "top",
+          "offset": 0.5,
+          "electricalType": "ground"
+        }
+      ],
+      "itemKind": "electrical"
+    }
+  ],
+  "groups": [
+    {
+      "id": "title-frame",
+      "label": "12.1 LD-B10-220D、220E、220F、220EF 型端子接线图",
+      "description": "20-GT-28694-12",
+      "x": 20,
+      "y": 20,
+      "width": 1360,
+      "height": 70,
+      "color": "#111827",
+      "zIndex": 0
+    },
+    {
+      "id": "internal-zone",
+      "label": "柜内 / 内部接线",
+      "x": 40,
+      "y": 110,
+      "width": 1320,
+      "height": 190,
+      "color": "#6b7280",
+      "zIndex": 0
+    },
+    {
+      "id": "external-zone",
+      "label": "柜外 / 用户接线",
+      "x": 40,
+      "y": 470,
+      "width": 1320,
+      "height": 250,
+      "color": "#6b7280",
+      "zIndex": 0
+    },
+    {
+      "id": "note-frame",
+      "label": "注：虚线框内为用户接线区；实际型号与端子定义以设备铭牌为准。",
+      "x": 40,
+      "y": 750,
+      "width": 1320,
+      "height": 50,
+      "color": "#9ca3af",
+      "zIndex": 0
+    }
+  ],
+  "references": [],
+  "powerBuses": [],
+  "nets": [],
+  "wires": [
+    {
+      "id": "w-jp4-18",
+      "label": "JP4-18",
+      "source": {
+        "deviceId": "sq-door",
+        "portId": "2"
+      },
+      "target": {
+        "deviceId": "jp4",
+        "portId": "18L"
+      },
+      "signalType": "io_signal",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [
+        {
+          "x": 130,
+          "y": 285
+        },
+        {
+          "x": 117,
+          "y": 285
+        }
+      ],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -9
+      }
+    },
+    {
+      "id": "w-jp4-16a",
+      "label": "JP4-16A",
+      "source": {
+        "deviceId": "st-overtemp-1",
+        "portId": "21"
+      },
+      "target": {
+        "deviceId": "jp4",
+        "portId": "16L"
+      },
+      "signalType": "io_signal",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [
+        {
+          "x": 255,
+          "y": 275
+        },
+        {
+          "x": 233,
+          "y": 275
+        }
+      ],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -9
+      }
+    },
+    {
+      "id": "w-jp4-15",
+      "label": "JP4-15",
+      "source": {
+        "deviceId": "st-overtemp-1",
+        "portId": "22"
+      },
+      "target": {
+        "deviceId": "jp4",
+        "portId": "15L"
+      },
+      "signalType": "io_signal",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [
+        {
+          "x": 255,
+          "y": 295
+        },
+        {
+          "x": 291,
+          "y": 295
+        }
+      ],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -9
+      }
+    },
+    {
+      "id": "w-jp4-14a",
+      "label": "JP4-14A",
+      "source": {
+        "deviceId": "st-overtemp-2",
+        "portId": "21"
+      },
+      "target": {
+        "deviceId": "jp4",
+        "portId": "14L"
+      },
+      "signalType": "io_signal",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [
+        {
+          "x": 375,
+          "y": 255
+        },
+        {
+          "x": 349.00000000000006,
+          "y": 255
+        }
+      ],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -9
+      }
+    },
+    {
+      "id": "w-jp4-13",
+      "label": "JP4-13",
+      "source": {
+        "deviceId": "st-overtemp-2",
+        "portId": "22"
+      },
+      "target": {
+        "deviceId": "jp4",
+        "portId": "13L"
+      },
+      "signalType": "io_signal",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [
+        {
+          "x": 375,
+          "y": 305
+        },
+        {
+          "x": 407,
+          "y": 305
+        }
+      ],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -9
+      }
+    },
+    {
+      "id": "w-jp4-12a",
+      "label": "JP4-12A",
+      "source": {
+        "deviceId": "k-fault",
+        "portId": "13"
+      },
+      "target": {
+        "deviceId": "jp4",
+        "portId": "12L"
+      },
+      "signalType": "io_signal",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [
+        {
+          "x": 495,
+          "y": 275
+        },
+        {
+          "x": 465,
+          "y": 275
+        }
+      ],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -9
+      }
+    },
+    {
+      "id": "w-jp4-11",
+      "label": "JP4-11",
+      "source": {
+        "deviceId": "k-fault",
+        "portId": "14"
+      },
+      "target": {
+        "deviceId": "jp4",
+        "portId": "11L"
+      },
+      "signalType": "io_signal",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [
+        {
+          "x": 495,
+          "y": 295
+        },
+        {
+          "x": 523,
+          "y": 295
+        }
+      ],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -9
+      }
+    },
+    {
+      "id": "w-jp4-10",
+      "label": "JP4-10",
+      "source": {
+        "deviceId": "k-alarm",
+        "portId": "13"
+      },
+      "target": {
+        "deviceId": "jp4",
+        "portId": "10L"
+      },
+      "signalType": "io_signal",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [
+        {
+          "x": 615,
+          "y": 265
+        },
+        {
+          "x": 581,
+          "y": 265
+        }
+      ],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -9
+      }
+    },
+    {
+      "id": "w-jp3-9",
+      "label": "JP3-9",
+      "source": {
+        "deviceId": "k-alarm",
+        "portId": "14"
+      },
+      "target": {
+        "deviceId": "jp3",
+        "portId": "9L"
+      },
+      "signalType": "io_signal",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [
+        {
+          "x": 615,
+          "y": 305
+        },
+        {
+          "x": 677,
+          "y": 305
+        }
+      ],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -9
+      }
+    },
+    {
+      "id": "w-jp3-8",
+      "label": "JP3-8",
+      "source": {
+        "deviceId": "xf-fan-remote",
+        "portId": "13"
+      },
+      "target": {
+        "deviceId": "jp3",
+        "portId": "8L"
+      },
+      "signalType": "io_signal",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [
+        {
+          "x": 735,
+          "y": 285
+        },
+        {
+          "x": 735,
+          "y": 285
+        }
+      ],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -9
+      }
+    },
+    {
+      "id": "w-jp3-7",
+      "label": "JP3-7",
+      "source": {
+        "deviceId": "xf-fan-remote",
+        "portId": "14"
+      },
+      "target": {
+        "deviceId": "jp3",
+        "portId": "7L"
+      },
+      "signalType": "io_signal",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [
+        {
+          "x": 735,
+          "y": 305
+        },
+        {
+          "x": 793,
+          "y": 305
+        }
+      ],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -9
+      }
+    },
+    {
+      "id": "w-jp3-6",
+      "label": "JP3-6",
+      "source": {
+        "deviceId": "k-fan-control",
+        "portId": "13"
+      },
+      "target": {
+        "deviceId": "jp3",
+        "portId": "6L"
+      },
+      "signalType": "io_signal",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [
+        {
+          "x": 855,
+          "y": 275
+        },
+        {
+          "x": 851,
+          "y": 275
+        }
+      ],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -9
+      }
+    },
+    {
+      "id": "w-jp3-5",
+      "label": "JP3-5",
+      "source": {
+        "deviceId": "k-fan-control",
+        "portId": "14"
+      },
+      "target": {
+        "deviceId": "jp3",
+        "portId": "5L"
+      },
+      "signalType": "io_signal",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [
+        {
+          "x": 855,
+          "y": 295
+        },
+        {
+          "x": 909,
+          "y": 295
+        }
+      ],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -9
+      }
+    },
+    {
+      "id": "w-jp4-17",
+      "label": "JP4-17",
+      "source": {
+        "deviceId": "jp4",
+        "portId": "17R"
+      },
+      "target": {
+        "deviceId": "ha-buzzer",
+        "portId": "1"
+      },
+      "signalType": "dc_control",
+      "voltage": "DC24V",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [
+        {
+          "x": 175,
+          "y": 470
+        },
+        {
+          "x": 180,
+          "y": 470
+        }
+      ],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -9
+      }
+    },
+    {
+      "id": "w-jp4-16b",
+      "label": "JP4-16B",
+      "source": {
+        "deviceId": "jp4",
+        "portId": "16R"
+      },
+      "target": {
+        "deviceId": "sb-trip-1",
+        "portId": "13"
+      },
+      "signalType": "io_signal",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [
+        {
+          "x": 233,
+          "y": 470
+        },
+        {
+          "x": 210,
+          "y": 470
+        }
+      ],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -9
+      }
+    },
+    {
+      "id": "w-jp4-15b",
+      "label": "JP4-15B",
+      "source": {
+        "deviceId": "jp4",
+        "portId": "15R"
+      },
+      "target": {
+        "deviceId": "sb-trip-1",
+        "portId": "14"
+      },
+      "signalType": "io_signal",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [
+        {
+          "x": 291,
+          "y": 490
+        },
+        {
+          "x": 298,
+          "y": 490
+        }
+      ],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -9
+      }
+    },
+    {
+      "id": "w-jp4-14b",
+      "label": "JP4-14B",
+      "source": {
+        "deviceId": "jp4",
+        "portId": "14R"
+      },
+      "target": {
+        "deviceId": "sb-trip-2",
+        "portId": "13"
+      },
+      "signalType": "io_signal",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [
+        {
+          "x": 349.00000000000006,
+          "y": 470
+        },
+        {
+          "x": 330,
+          "y": 470
+        }
+      ],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -9
+      }
+    },
+    {
+      "id": "w-jp4-13b",
+      "label": "JP4-13B",
+      "source": {
+        "deviceId": "jp4",
+        "portId": "13R"
+      },
+      "target": {
+        "deviceId": "sb-trip-2",
+        "portId": "14"
+      },
+      "signalType": "io_signal",
+      "gauge": "0.75mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [
+        {
+          "x": 407,
+          "y": 490
+        },
+        {
+          "x": 418,
+          "y": 490
+        }
+      ],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -9
+      }
+    },
+    {
+      "id": "w-fan-l",
+      "label": "FAN-L",
+      "source": {
+        "deviceId": "jp3",
+        "portId": "6R"
+      },
+      "target": {
+        "deviceId": "fan-1",
+        "portId": "L"
+      },
+      "signalType": "ac_power",
+      "voltage": "AC220V",
+      "gauge": "1.5mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [
+        {
+          "x": 851,
+          "y": 470
+        },
+        {
+          "x": 900,
+          "y": 470
+        },
+        {
+          "x": 900,
+          "y": 553.6
+        }
+      ],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -9
+      }
+    },
+    {
+      "id": "w-fan-n",
+      "label": "FAN-N",
+      "source": {
+        "deviceId": "jp3",
+        "portId": "5R"
+      },
+      "target": {
+        "deviceId": "fan-1",
+        "portId": "N"
+      },
+      "signalType": "ac_power",
+      "voltage": "AC220V",
+      "gauge": "1.5mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [
+        {
+          "x": 909,
+          "y": 490
+        },
+        {
+          "x": 900,
+          "y": 490
+        },
+        {
+          "x": 900,
+          "y": 582.4
+        }
+      ],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -9
+      }
+    },
+    {
+      "id": "w-fan-pe",
+      "label": "PE",
+      "source": {
+        "deviceId": "fan-1",
+        "portId": "PE"
+      },
+      "target": {
+        "deviceId": "pe-1",
+        "portId": "G"
+      },
+      "signalType": "ground",
+      "voltage": "PE",
+      "gauge": "1.5mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [
+        {
+          "x": 948,
+          "y": 650
+        },
+        {
+          "x": 978,
+          "y": 650
+        }
+      ],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -9
+      }
+    },
+    {
+      "id": "w-qs-1",
+      "label": "QS-1",
+      "source": {
+        "deviceId": "jp3",
+        "portId": "4R"
+      },
+      "target": {
+        "deviceId": "qs-power",
+        "portId": "1"
+      },
+      "signalType": "ac_power",
+      "voltage": "AC220V",
+      "gauge": "1.5mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [
+        {
+          "x": 967,
+          "y": 470
+        },
+        {
+          "x": 1055,
+          "y": 470
+        }
+      ],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -9
+      }
+    },
+    {
+      "id": "w-qs-2",
+      "label": "QS-2",
+      "source": {
+        "deviceId": "jp3",
+        "portId": "3R"
+      },
+      "target": {
+        "deviceId": "qs-power",
+        "portId": "2"
+      },
+      "signalType": "ac_power",
+      "voltage": "AC220V",
+      "gauge": "1.5mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [
+        {
+          "x": 1025,
+          "y": 455
+        },
+        {
+          "x": 1110,
+          "y": 455
+        },
+        {
+          "x": 1110,
+          "y": 590
+        },
+        {
+          "x": 1055,
+          "y": 590
+        }
+      ],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -9
+      }
+    },
+    {
+      "id": "w-fu-1",
+      "label": "FU-1",
+      "source": {
+        "deviceId": "jp3",
+        "portId": "2R"
+      },
+      "target": {
+        "deviceId": "fu-1",
+        "portId": "1"
+      },
+      "signalType": "ac_power",
+      "voltage": "AC220V",
+      "gauge": "1.5mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [
+        {
+          "x": 1083,
+          "y": 470
+        },
+        {
+          "x": 1172,
+          "y": 470
+        }
+      ],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -9
+      }
+    },
+    {
+      "id": "w-ac-l",
+      "label": "AC-L",
+      "source": {
+        "deviceId": "fu-1",
+        "portId": "2"
+      },
+      "target": {
+        "deviceId": "ac-inlet",
+        "portId": "L"
+      },
+      "signalType": "ac_power",
+      "voltage": "AC220V",
+      "gauge": "1.5mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [
+        {
+          "x": 1172,
+          "y": 620
+        },
+        {
+          "x": 1240,
+          "y": 620
+        },
+        {
+          "x": 1240,
+          "y": 550
+        }
+      ],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -9
+      }
+    },
+    {
+      "id": "w-ac-n",
+      "label": "AC-N",
+      "source": {
+        "deviceId": "jp3",
+        "portId": "1R"
+      },
+      "target": {
+        "deviceId": "ac-inlet",
+        "portId": "N"
+      },
+      "signalType": "ac_power",
+      "voltage": "AC220V",
+      "gauge": "1.5mm²",
+      "color": "#111827",
+      "routeMode": "orth",
+      "manualRoute": true,
+      "vertices": [
+        {
+          "x": 1141,
+          "y": 650
+        },
+        {
+          "x": 1205,
+          "y": 650
+        },
+        {
+          "x": 1205,
+          "y": 580
+        },
+        {
+          "x": 1240,
+          "y": 580
+        }
+      ],
+      "labelPosition": {
+        "distance": 0.5,
+        "offset": -9
+      }
+    }
+  ],
+  "harnesses": []
+}
