@@ -58,7 +58,7 @@
 - `pnpm run test`：**218/218 通过**（`dsh-utils` 25/25、`symbols` 27/27、`ir` 79/79、`importers` 4/4、`terminal-plugin` 16/16、`dsh-plugin` 67/67）；`pnpm run format:check` 通过；`pnpm run lint` 0 error / 13 warning（均为 editor 既有 react-hooks 警告）。
 - `pnpm run test:coverage`（V8，2026-12-24）：六包全部达标——`dsh-utils` 93.33%（阈值85）、`ir` 92.40%（85）、`symbols` 97.02%（70）、`importers` 89.93%（70）、`terminal-plugin` 88.08%（70）、`dsh-plugin` 81.63%（70）；报告输出到 `coverage/<pkg>/`（已 gitignore）。
 - **Sprint 4 真实模型 E2E**：`node scripts/verify-model-e2e.mjs` → PASS，4.51 s，dsh 0.1.5-rc.2 headless / deepseek-official deepseek-flash，真实调用 `elecanvs_summary` 返回 `{deviceCount:3, wireCount:2, netCount:1}`（会话日志 seq=18 tool/call、seq=19 tool/result）；只读闭环，写路径尚未由真实模型驱动。详见 [MODEL_E2E.md](MODEL_E2E.md)。
-- `env -u CI pnpm run test:e2e`：**13/13 通过**（多页级联删除+Undo、端子排扩缩容、新建/重命名、SVG/PNG 导出、dsh 桥接握手，以及英文界面/双语元件说明/最近使用/Ctrl+F/Ctrl+S/ELK Worker 布局）。
+- `env -u CI pnpm run test:e2e`：**14/14 通过**（新增端子排参数化短接组 E2E：设定/越界拒绝/单组取消/两组并存/同侧冲突/清空/英文界面）（多页级联删除+Undo、端子排扩缩容、新建/重命名、SVG/PNG 导出、dsh 桥接握手，以及英文界面/双语元件说明/最近使用/Ctrl+F/Ctrl+S/ELK Worker 布局）。
 - `node packages/editor/scripts/verify-phase2-ui.mjs`：**53/53 通过**（英文界面、符号详情/收藏/自定义导入、多页复制/属性/拖拽重排/级联删除/Undo、对齐/分布/微调/网格/快捷键面板、ARIA 等）。
 - **Phase 2 性能基准**：`node packages/editor/scripts/benchmark.mjs`（详见 `docs/PERFORMANCE.md`）：520 / 1014 / 2002 图元合成图纸，ERC 12.47 / 23.52 / 52.61 ms，ELK 207.58 / 192.60 / 312.37 ms，validate 预热后 1.95–3.85 ms，全部 valid。无头 Chrome 实测点击 ELK 自动布局创建 `elkWorker-*.js`（约 1.48 MB 独立分包），约 449 ms 完成并写回 IR、0 错误。
 - **第 1~3 轮交互与渲染增强已完成**：
