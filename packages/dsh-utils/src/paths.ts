@@ -141,6 +141,12 @@ export function assertSafePath(rootDir: string, candidate: string): string {
       code: result.code,
       message: result.message,
       path: candidate,
+      ...(result.code === 'PATH_OUTSIDE_ROOT'
+        ? {
+            expected: '位于工作区 rootDir 之内的路径（相对路径以 rootDir 为基准）',
+            actual: candidate,
+          }
+        : { expected: '有效的非空相对路径', actual: candidate }),
       suggestion:
         result.code === 'PATH_OUTSIDE_ROOT'
           ? '请使用位于工作区 rootDir 之内的相对路径，且不要通过符号链接指向工作区外'

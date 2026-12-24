@@ -16,10 +16,11 @@ import {
   compileParameterSchema,
   createRootDirConfig,
   loadDoc,
+  normalizeToolError,
   writeDocumentAtomic,
 } from '@elecanvs/dsh-utils'
 import {
-  applyPatch,
+  applyPatchAtomic,
   explainDevice,
   exportBomCsv,
   exportTerminalStripCsv,
@@ -82,6 +83,56 @@ function renderJsonText(
   value: unknown,
 ): DshToolOutputRenderBlock[] {
   return [{ type: 'text', text: JSON.stringify(value, null, 2) }]
+}
+
+function pathArgOf(args: Record<string, unknown>): string | undefined {
+  for (const key of ['path', 'yamlPath', 'qetPath']) {
+    const value = args[key]
+    if (typeof value === 'string' && value.length > 0) return value
+  }
+  return undefined
+}
+
+function errnoOf(err: unknown): string | undefined {
+  return typeof err === 'object' && err !== null && 'code' in err
+    ? String((err as { code?: unknown }).code)
+    : undefined
+}
+
+/** Read a UTF-8 text file for the import tools, mapping fs errors to structured tool errors. */
+async function readTextOrThrow(absPath: string, displayPath: string): Promise<string> {
+  try {
+    return await readFile(absPath, 'utf8')
+  } catch (err) {
+    const code = errnoOf(err)
+    if (code === 'ENOENT' || code === 'ENOTDIR') {
+      throw new DshToolError({
+        code: 'FILE_NOT_FOUND',
+        message: `文件不存在: ${displayPath}`,
+        path: displayPath,
+        expected: '工作区内存在的导入源文件',
+        actual: code,
+        suggestion: '请确认文件路径（相对 rootDir）与文件名拼写后重试',
+        cause: err,
+      })
+    }
+    throw new DshToolError({
+      code: 'FILE_READ_FAILED',
+      message: `读取文件失败: ${displayPath} (${err instanceof Error ? err.message : String(err)})`,
+      path: displayPath,
+      expected: '工作区内可读的 UTF-8 文件',
+      actual: code ?? 'unknown',
+      suggestion: '请检查文件权限与编码后重试',
+      cause: err,
+    })
+  }
+}
+
+function writeFailureSuggestion(code: string): string {
+  if (code === 'HASH_CONFLICT' || code === 'REVISION_CONFLICT') {
+    return '文件已被其他操作修改：请重新读取 elecanvs_summary 并基于最新内容重新生成 Patch，或传入返回的 currentHash / currentRevision 重试'
+  }
+  return '写入失败，文档未被修改：请检查磁盘空间、目录写权限与路径后重试'
 }
 
 const OPEN_OBJECT_SCHEMA = { type: 'object', additionalProperties: true } as const
@@ -236,10 +287,28 @@ export function createElecanvsTools(config: ElecanvsPluginConfig): DshToolDescri
         render: renderJsonText,
       },
       async execute(args) {
-        const { absPath, doc } = await loadDoc(rootDir, String(args.path))
+        const filePath = String(args.path)
+        const { absPath, doc } = await loadDoc(rootDir, filePath)
         const ops = (Array.isArray(args.ops) ? args.ops : []) as PatchOperation[]
-        const result = applyPatch(doc, ops)
-        if (args.write === true && result.errors.length === 0) {
+        // Atomic: a failing operation leaves the returned document untouched and the diff empty.
+        const result = applyPatchAtomic(doc, ops)
+        if (result.errors.length > 0) {
+          return toJsonValue({
+            applied: 0,
+            errors: result.errors,
+            issues: result.issues,
+            written: false,
+            code: 'PATCH_FAILED',
+            suggestion:
+              '没有任何修改被应用（原子语义）：请按 issues 中的 suggestion 修复失败的操作后重新提交完整 ops；可先用 write=false 预览',
+            diff: result.diff,
+            ercCount: runErc(doc).length,
+          })
+        }
+        let written = false
+        let hash: string | undefined
+        let revision: string | undefined
+        if (args.write === true) {
           const writeRes = await writeDocumentAtomic(absPath, result.document, {
             ...(args.expectedHash !== undefined ? { expectedHash: String(args.expectedHash) } : {}),
             ...(args.expectedRevision !== undefined
@@ -249,9 +318,11 @@ export function createElecanvsTools(config: ElecanvsPluginConfig): DshToolDescri
           if (!writeRes.ok) {
             return toJsonValue({
               applied: result.applied,
-              errors: [...result.errors, writeRes.message],
+              errors: [writeRes.message],
+              issues: [],
               written: false,
               code: writeRes.code,
+              suggestion: writeFailureSuggestion(writeRes.code),
               ...(writeRes.currentHash !== undefined ? { currentHash: writeRes.currentHash } : {}),
               ...(writeRes.currentRevision !== undefined
                 ? { currentRevision: writeRes.currentRevision }
@@ -260,11 +331,17 @@ export function createElecanvsTools(config: ElecanvsPluginConfig): DshToolDescri
               ercCount: runErc(result.document).length,
             })
           }
+          written = true
+          hash = writeRes.hash
+          revision = writeRes.revision
         }
         return toJsonValue({
           applied: result.applied,
           errors: result.errors,
-          written: args.write === true && result.errors.length === 0,
+          issues: result.issues,
+          written,
+          ...(hash !== undefined ? { hash } : {}),
+          ...(revision !== undefined ? { revision } : {}),
           diff: result.diff,
           ercCount: runErc(result.document).length,
         })
@@ -408,8 +485,22 @@ export function createElecanvsTools(config: ElecanvsPluginConfig): DshToolDescri
       },
       async execute(args) {
         const absIn = assertSafePath(rootDir, String(args.yamlPath))
-        const raw = await readFile(absIn, 'utf8')
-        const doc = importWireVizYaml(raw)
+        const raw = await readTextOrThrow(absIn, String(args.yamlPath))
+        let doc
+        try {
+          doc = importWireVizYaml(raw)
+        } catch (err) {
+          throw new DshToolError({
+            code: 'IMPORT_FAILED',
+            message: `WireViz YAML 解析失败: ${err instanceof Error ? err.message : String(err)}`,
+            path: String(args.yamlPath),
+            expected: '符合 WireViz 语法的 YAML（connectors / cables / connections）',
+            actual: 'YAML 解析或结构校验失败',
+            suggestion:
+              '请检查缩进、字段名与连接引用是否合法；可先导出 examples/robotics-harness.yml 作为参考',
+            cause: err,
+          })
+        }
         if (args.outPath) {
           const absOut = assertSafePath(rootDir, String(args.outPath))
           const writeRes = await writeDocumentAtomic(absOut, doc)
@@ -443,8 +534,21 @@ export function createElecanvsTools(config: ElecanvsPluginConfig): DshToolDescri
       },
       async execute(args) {
         const absIn = assertSafePath(rootDir, String(args.qetPath))
-        const raw = await readFile(absIn, 'utf8')
-        const doc = importQetXml(raw)
+        const raw = await readTextOrThrow(absIn, String(args.qetPath))
+        let doc
+        try {
+          doc = importQetXml(raw)
+        } catch (err) {
+          throw new DshToolError({
+            code: 'IMPORT_FAILED',
+            message: `QElectroTech 导入失败: ${err instanceof Error ? err.message : String(err)}`,
+            path: String(args.qetPath),
+            expected: 'QElectroTech .qet XML 原理图文件',
+            actual: 'XML 解析或结构校验失败',
+            suggestion: '请确认文件是 QElectroTech 导出的 .qet XML 且包含 diagram 元素',
+            cause: err,
+          })
+        }
         if (args.outPath) {
           const absOut = assertSafePath(rootDir, String(args.outPath))
           const writeRes = await writeDocumentAtomic(absOut, doc)
@@ -467,10 +571,25 @@ export function createElecanvsTools(config: ElecanvsPluginConfig): DshToolDescri
     },
   ]
 
-  return tools.map((tool) => ({
-    ...tool,
-    parameters: compileParameterSchema(tool.parameters),
-  }))
+  // Wrap every execute so any thrown value reaches the model as one actionable line:
+  // `[CODE] message | path=... | expected=... | actual=... | suggestion=...`
+  return tools.map((tool) => {
+    const run = tool.execute
+    return {
+      ...tool,
+      parameters: compileParameterSchema(tool.parameters),
+      async execute(args: Record<string, unknown>): Promise<unknown> {
+        try {
+          return await run(args)
+        } catch (err) {
+          throw normalizeToolError(err, {
+            ...(pathArgOf(args) !== undefined ? { path: pathArgOf(args) } : {}),
+            suggestion: `工具 ${tool.name} 执行失败：请检查参数后重试；若为文档内容问题，可先调用 elecanvs_summary / elecanvs_erc 定位`,
+          })
+        }
+      },
+    }
+  })
 }
 
 export {

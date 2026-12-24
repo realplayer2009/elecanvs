@@ -22,7 +22,46 @@ export interface LoadedDocument {
  */
 export async function loadDoc(rootDir: string, filePath: string): Promise<LoadedDocument> {
   const absPath = assertSafePath(rootDir, filePath)
-  const raw = await readFile(absPath, 'utf8')
+  let raw: string
+  try {
+    raw = await readFile(absPath, 'utf8')
+  } catch (err) {
+    const errCode =
+      typeof err === 'object' && err !== null && 'code' in err
+        ? String((err as { code?: unknown }).code)
+        : undefined
+    if (errCode === 'ENOENT' || errCode === 'ENOTDIR') {
+      throw new DshToolError({
+        code: 'FILE_NOT_FOUND',
+        message: `文件不存在: ${filePath}`,
+        path: filePath,
+        expected: '工作区内存在的 .elecanvs.json 文件',
+        actual: errCode,
+        suggestion: '请先用文件列表确认路径拼写；相对路径以 rootDir 为基准',
+        cause: err,
+      })
+    }
+    if (errCode === 'EISDIR') {
+      throw new DshToolError({
+        code: 'FILE_READ_FAILED',
+        message: `目标是目录而非文件: ${filePath}`,
+        path: filePath,
+        expected: '一个 .elecanvs.json 文件',
+        actual: 'EISDIR',
+        suggestion: '请在目录后补全具体的 .elecanvs.json 文件名',
+        cause: err,
+      })
+    }
+    throw new DshToolError({
+      code: 'FILE_READ_FAILED',
+      message: `读取文件失败: ${filePath} (${err instanceof Error ? err.message : String(err)})`,
+      path: filePath,
+      expected: '工作区内可读的 UTF-8 文件',
+      actual: errCode ?? 'unknown',
+      suggestion: '请检查文件权限与编码后重试',
+      cause: err,
+    })
+  }
   const hash = computeDocumentHash(raw)
 
   let parsed: unknown
@@ -33,7 +72,9 @@ export async function loadDoc(rootDir: string, filePath: string): Promise<Loaded
       code: 'DOCUMENT_INVALID',
       message: `无效的 JSON 文档: ${err instanceof Error ? err.message : String(err)}`,
       path: filePath,
-      suggestion: '请确认文件是合法的 UTF-8 JSON 格式',
+      expected: '合法的 UTF-8 JSON 文本',
+      actual: err instanceof Error ? err.name : 'parse error',
+      suggestion: '请确认文件是合法的 UTF-8 JSON 格式（不要包含注释或尾随逗号）',
       cause: err,
     })
   }
@@ -44,7 +85,9 @@ export async function loadDoc(rootDir: string, filePath: string): Promise<Loaded
       code: 'DOCUMENT_INVALID',
       message: `无效的 elecanvs 文档: ${res.issues.map((i) => `${i.path}: ${i.message}`).join('; ')}`,
       path: filePath,
-      suggestion: '请先修复文档结构问题后再重试',
+      expected: '通过 @elecanvs/ir validateDocument 校验的 ElecanvsDocument',
+      actual: `${res.issues.length} 项结构问题（首项 ${res.issues[0]?.path ?? '?'}）`,
+      suggestion: '请先修复文档结构问题后再重试；可从 examples/ 复制一份合法示例重新开始',
     })
   }
 

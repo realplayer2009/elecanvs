@@ -1,6 +1,6 @@
 # Session Handoff — elecanvs
 
-> 转移时间：2026-12-23 · 最近更新：2026-12-24（Phase 2 完成）
+> 转移时间：2026-12-23 · 最近更新：2026-12-24（Phase 2 完成 + Sprint 4 AI 真实闭环完成）
 > 原会话 ID：`532c41b8-8397-4376-a1a5-f8bb4f9176d4`
 > 目标工作区：`/Users/han24-m5air/gitw/elecanvs`
 
@@ -28,12 +28,13 @@
 | `packages/symbols` | ✅ 已完成 | **67 个** IEC 60617 / GB/T 4728 与机器人 SVG 符号（59 基础 + 8 端子接线单色符号）及精确 Port 元数据；每个符号含中英文名称、双语说明（`descriptionZh`/`descriptionEn`）、`usage`、`keywords`、`aliases`（`symbolDocs.ts`）；`searchSymbols` 加权中英文搜索、`validateSymbols`、`customSymbols` 自定义校验/持久化 |
 | `packages/importers` | ✅ 已完成 | 零 GPL：WireViz YAML 导入、QElectroTech `.qet` XML 导入、AutoCAD DXF R12 ASCII 导出 |
 | `packages/terminal-plugin` | ✅ 已完成 | 同构核心 `.` + `dsh` 插件 `./dsh`（**9 个 `terminal_*` 工具**，含第 2 轮新增 `terminal_configure`）：DIN 导轨 SVG / 打印级 HTML / CSV / Markdown、参数化孔位配置、短接片、追加端子、自动重排号、端子排专项 ERC |
-| `packages/dsh-plugin` | ✅ 已完成 | **12 个 `elecanvs_*` 工具**（已对齐真实 `dsh` `ToolDefinition` + Standard Schema v1 `Config`）+ `src/client.ts` 右侧栏 Tab 桥接 |
+| `packages/dsh-plugin` | ✅ 已完成 | **12 个 `elecanvs_*` 工具**（已对齐真实 `dsh` `ToolDefinition` + Standard Schema v1 `Config`）+ `src/client.ts` 右侧栏 Tab 桥接；**Sprint 4**：`prompts/elecanvs-assistant.md`、`src/prompts.ts`（中英文系统提示词 + 5 条 few-shot）、`src/orchestrator.ts`（`planWorkflow` 9 种工作流 / `listToolNames` 21 工具）、`eval/instructions.json`（10 条双语评测指令）；结构化错误统一 `normalizeToolError`，`apply_patch` 原子失败返回 `issues[]` 与恢复建议 |
 | `packages/editor` | ✅ 已完成 | 类 Visio 交互画布、拖拽符号库、**中英文双语界面**（右上角 EN/中文，`i18n.tsx` + 211 条短语映射）、**符号搜索/过滤/收藏/最近使用/自定义导入/双语说明卡**、独立文字注释、MiniMap、正交避障 + 跳弧、导线线段/折点/标签独立移动与持久化、参数化端子排与动态孔位 SVG、端子孔双向高亮、CAN 标签避让、**多页复制/拖拽排序/页属性/级联删除确认+Undo/跨图引用**、对齐/分布/微调/网格/`?` 快捷键、`Ctrl+S` 下载 IR JSON、`Ctrl+F` 聚焦搜索、**ELK 布局 Web Worker**、AI Patch/Diff 预览、6 标签页、`dsh` `postMessage` 桥接 |
 | `cordis.patch.yml` | ✅ 已完成 | 一键挂载全部 **21 个 `dsh` 工具**（12 `elecanvs_*` + 9 `terminal_*`），不修改 `~/.dsh` 默认配置 |
 | `examples/` | ✅ 已完成 | `10kv-secondary.elecanvs.json`、`robotics-harness.elecanvs.json`、`cabinet-wiring.elecanvs.json`、`ld-b10-field-wiring.json`（45 设备 / 137 导线）、`robotics-harness.yml`、`10kv-terminal-strip.csv`；柜内端子 TypeScript 示例位于 `packages/ir/src/cabinetSample.ts` |
+| `docs/` | ✅ 已更新 | `PLAN.md`（Sprint 4 完成记录与统计）、`MODEL_E2E.md`（真实模型 E2E 记录）、`PERFORMANCE.md`、`DEPENDENCIES.md`、`symbol-catalog.md`、`open-source-analysis.md`；本文件 |
 | `docs/screenshots/` | ✅ 已归档 | `elecanvs-10kv.png`、`elecanvs-10kv-diff.png`、`elecanvs-robotics.png`、`elecanvs-robotics-labels.png`、`elecanvs-terminal-tab.png`、`elecanvs-terminal-horizontal.png`、`elecanvs-terminal-vertical.png`、`elecanvs-terminal-blocked.png`、`elecanvs-terminal-linked.png`、`elecanvs-wire-drag.png` |
-| `scripts/` / `packages/editor/scripts/` | ✅ 已归档 | 根：`smoke-test.mjs`、`verify-terminal.mjs`、`verify-wire-drag.mjs`、`verify-terminal-config.mjs`、`verify-round3.mjs`、`verify-sheets.mjs`、`verify-dsh-bridge.mjs`、`standalone-server.mjs`；编辑器：`verify-phase2-ui.mjs`（53 项无头 Chrome 核验）、`benchmark.mjs`（500/1000/2000 图元基准） |
+| `scripts/` / `packages/editor/scripts/` | ✅ 已归档 | 根：`smoke-test.mjs`、`verify-terminal.mjs`、`verify-wire-drag.mjs`、`verify-terminal-config.mjs`、`verify-round3.mjs`、`verify-sheets.mjs`、`verify-dsh-bridge.mjs`、`verify-model-e2e.mjs`（真实模型 E2E，`--dry-run`/`--instruction`/`--timeout`/`DSH_REPO`）、`standalone-server.mjs`；编辑器：`verify-phase2-ui.mjs`（53 项无头 Chrome 核验）、`benchmark.mjs`（500/1000/2000 图元基准） |
 
 ---
 
@@ -54,7 +55,9 @@
 ## 四、已验证结果
 
 - `pnpm run build`：全部 6 个包构建通过，0 TS 错误。
-- `pnpm run test`：**135/135 通过**（`dsh-utils` 4/4、`symbols` 27/27、`ir` 79/79、`importers` 4/4、`terminal-plugin` 12/12、`dsh-plugin` 9/9）；`pnpm run format:check` 通过；`pnpm run lint` 0 error / 13 warning。
+- `pnpm run test`：**213/213 通过**（`dsh-utils` 25/25、`symbols` 27/27、`ir` 79/79、`importers` 4/4、`terminal-plugin` 12/12、`dsh-plugin` 66/66）；`pnpm run format:check` 通过；`pnpm run lint` 0 error / 13 warning（均为 editor 既有 react-hooks 警告）。
+- `pnpm run test:coverage`（V8，2026-12-24）：六包全部达标——`dsh-utils` 93.33%（阈值85）、`ir` 92.40%（85）、`symbols` 97.02%（70）、`importers` 89.93%（70）、`terminal-plugin` 88.08%（70）、`dsh-plugin` 81.63%（70）；报告输出到 `coverage/<pkg>/`（已 gitignore）。
+- **Sprint 4 真实模型 E2E**：`node scripts/verify-model-e2e.mjs` → PASS，4.51 s，dsh 0.1.5-rc.2 headless / deepseek-official deepseek-flash，真实调用 `elecanvs_summary` 返回 `{deviceCount:3, wireCount:2, netCount:1}`（会话日志 seq=18 tool/call、seq=19 tool/result）；只读闭环，写路径尚未由真实模型驱动。详见 [MODEL_E2E.md](MODEL_E2E.md)。
 - `env -u CI pnpm run test:e2e`：**13/13 通过**（多页级联删除+Undo、端子排扩缩容、新建/重命名、SVG/PNG 导出、dsh 桥接握手，以及英文界面/双语元件说明/最近使用/Ctrl+F/Ctrl+S/ELK Worker 布局）。
 - `node packages/editor/scripts/verify-phase2-ui.mjs`：**53/53 通过**（英文界面、符号详情/收藏/自定义导入、多页复制/属性/拖拽重排/级联删除/Undo、对齐/分布/微调/网格/快捷键面板、ARIA 等）。
 - **Phase 2 性能基准**：`node packages/editor/scripts/benchmark.mjs`（详见 `docs/PERFORMANCE.md`）：520 / 1014 / 2002 图元合成图纸，ERC 12.47 / 23.52 / 52.61 ms，ELK 207.58 / 192.60 / 312.37 ms，validate 预热后 1.95–3.85 ms，全部 valid。无头 Chrome 实测点击 ELK 自动布局创建 `elkWorker-*.js`（约 1.48 MB 独立分包），约 449 ms 完成并写回 IR、0 错误。
@@ -74,10 +77,10 @@
 
 ## 五、下一步（Phase 2 完成后）
 
-Phase 0（覆盖率门禁待补）、Phase 1、Phase 2 已交付。后续按 `docs/PLAN.md`：
+Phase 0（含覆盖率门禁）、Phase 1、Phase 2、Phase 5（Sprint 4）已交付。后续按 `docs/PLAN.md`：
 
-1. **Sprint 4（优先）**：Task 5.2 提示词与工具编排、5.3 真实模型 E2E、5.4 工具错误可读性；接入 `test:coverage` 阈值（IR/`dsh-utils` >= 85%，核心包 >= 70%）；处理 Dependabot PR。
-2. **Sprint 6**：PDF 矢量导出、Excel 多 sheet 报表、QET 导入增强、KiCad、DXF/WireViz 往返保真度。
-3. **Sprint 7**：`.elecanvs` 项目包与自动保存、版本历史、Release、中英文教程。
-4. Phase 3 剩余：外部符号批量导入（symblr CC0 / qelectrotech-elements CC-BY）、领域模板包、符号扩充。
-5. 已知边界：2000 图元下 X6 整图 DOM 渲染未单独基准化；`lint` 仍有 13 条 react-hooks 警告待逐步清理。
+1. **Sprint 6（制造交付）**：PDF 矢量导出、Excel 多 sheet 报表、QET 导入增强、KiCad、DXF/WireViz 往返保真度。
+2. **Sprint 7（项目化与发布）**：`.elecanvs` 项目包与自动保存、版本历史、Release、中英文教程。
+3. Phase 3 剩余：外部符号批量导入（symblr CC0 / qelectrotech-elements CC-BY）、领域模板包、符号扩充。
+4. Phase 5 边界：真实模型仅跑通只读 `elecanvs_summary`；模型驱动的 `apply_patch` 预览→确认→应用→撤销、多页图纸复杂指令尚未由真实模型验证（可扩展 `verify-model-e2e.mjs` 的 `--instruction` 做多轮评测）。
+5. 已知边界：2000 图元下 X6 整图 DOM 渲染未单独基准化；`lint` 仍有 13 条 react-hooks 警告待逐步清理；Dependabot PR（`dev-tooling` 组升级后 E2E 失败）仍待排查。

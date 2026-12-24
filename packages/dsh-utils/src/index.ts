@@ -2,7 +2,13 @@
  * @elecanvs/dsh-utils — Shared Node.js helpers for elecanvs DeepSeek Harness (dsh) plugins.
  */
 
-export { DshToolError } from './errors.js'
+export {
+  DshToolError,
+  formatDshToolError,
+  isDshToolError,
+  normalizeToolError,
+  toModelErrorMessage,
+} from './errors.js'
 export type { DshErrorCode, DshToolErrorOptions } from './errors.js'
 
 export { assertSafePath, resolveSafePath } from './paths.js'

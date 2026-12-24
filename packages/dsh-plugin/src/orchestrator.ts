@@ -1,0 +1,374 @@
+/** Pure, side-effect-free intent planning for the elecanvs assistant. */
+
+export type WorkflowId =
+  'summarize' | 'explain' | 'trace' | 'erc' | 'patch' | 'export' | 'import' | 'terminal' | 'clarify'
+
+export interface WorkflowStep {
+  tool: string
+  purpose: string
+  write?: boolean
+}
+
+export interface WorkflowPlan {
+  id: WorkflowId
+  steps: WorkflowStep[]
+  requiresConfirmation: boolean
+  missing?: string[]
+  question?: string
+}
+
+export interface WorkflowContext {
+  hasFile?: boolean
+  fileName?: string
+}
+
+const ELECANVS_TOOLS = [
+  'elecanvs_summary',
+  'elecanvs_explain_device',
+  'elecanvs_trace',
+  'elecanvs_erc',
+  'elecanvs_apply_patch',
+  'elecanvs_export_bom',
+  'elecanvs_export_wirelist',
+  'elecanvs_export_wireviz',
+  'elecanvs_export_dxf',
+  'elecanvs_terminal_strip',
+  'elecanvs_import_wireviz',
+  'elecanvs_import_qet',
+] as const
+
+const TERMINAL_TOOLS = [
+  'terminal_list',
+  'terminal_inspect',
+  'terminal_check',
+  'terminal_create',
+  'terminal_configure',
+  'terminal_append',
+  'terminal_bridge',
+  'terminal_auto_renumber',
+  'terminal_export',
+] as const
+
+const PATH_PATTERN =
+  /(?:[A-Za-z]:\\|\.?\.?[\\/])?[\w@.+()\-\u4e00-\u9fff]+(?:[\\/][\w@.+()\-\u4e00-\u9fff]+)*\.(?:elecanvs\.)?(?:json|qet|ya?ml)\b/i
+
+function has(text: string, pattern: RegExp): boolean {
+  pattern.lastIndex = 0
+  return pattern.test(text)
+}
+
+function withPath(plan: WorkflowPlan, text: string, context?: WorkflowContext): WorkflowPlan {
+  if (context?.hasFile === false || (!context?.fileName && !PATH_PATTERN.test(text))) {
+    return {
+      ...plan,
+      missing: ['path'],
+      question:
+        '请提供工作区内的 elecanvs JSON 文件路径（导入时也可提供 .qet / WireViz YAML 路径）。/ Please provide a workspace-relative elecanvs JSON path (or a .qet / WireViz YAML path for imports).',
+    }
+  }
+  return plan
+}
+
+function summaryPlan(text: string): WorkflowPlan {
+  const fileName = text.match(PATH_PATTERN)?.[0]
+  return {
+    id: 'summarize',
+    steps: [
+      {
+        tool: 'elecanvs_summary',
+        purpose: `读取电气图结构与统计：设备、导线、网络、线束数量${fileName ? `（${fileName}）` : ''}`,
+      },
+    ],
+    requiresConfirmation: false,
+  }
+}
+
+function explainPlan(): WorkflowPlan {
+  return {
+    id: 'explain',
+    steps: [
+      {
+        tool: 'elecanvs_summary',
+        purpose: '先确认目标设备 id / 位号及其引脚，避免猜测设备标识',
+      },
+      {
+        tool: 'elecanvs_explain_device',
+        purpose: '解释目标设备的引脚功能、电气类型及连接对端',
+      },
+    ],
+    requiresConfirmation: false,
+  }
+}
+
+function tracePlan(): WorkflowPlan {
+  return {
+    id: 'trace',
+    steps: [
+      {
+        tool: 'elecanvs_summary',
+        purpose: '确认起点、终点（如有）和对应设备位号',
+      },
+      {
+        tool: 'elecanvs_trace',
+        purpose: '追踪连通回路；提供 to 时计算起点到终点的电气通路',
+      },
+    ],
+    requiresConfirmation: false,
+  }
+}
+
+function ercPlan(): WorkflowPlan {
+  return {
+    id: 'erc',
+    steps: [{ tool: 'elecanvs_erc', purpose: '执行确定性 ERC 规则检查并解释问题' }],
+    requiresConfirmation: false,
+  }
+}
+
+function patchPlan(): WorkflowPlan {
+  return {
+    id: 'patch',
+    steps: [
+      {
+        tool: 'elecanvs_summary',
+        purpose: '读取上下文，核对设备、引脚、线号及文件修订信息',
+      },
+      {
+        tool: 'elecanvs_erc',
+        purpose: '修改前执行基线 ERC，区分既有问题与本次变更引入的问题',
+      },
+      {
+        tool: 'elecanvs_apply_patch',
+        purpose: '以 write=false 预览结构化 Patch；Schema 错误或 ERC 阻塞时停止',
+        write: false,
+      },
+      {
+        tool: 'elecanvs_apply_patch',
+        purpose: '展示 Diff、ERC 结果并取得用户明确确认后，以 write=true 应用同一 Patch',
+        write: true,
+      },
+    ],
+    requiresConfirmation: true,
+  }
+}
+
+function exportPlan(text: string): WorkflowPlan {
+  const tools: Array<{ tool: string; keyword: RegExp; purpose: string }> = [
+    {
+      tool: 'elecanvs_export_bom',
+      keyword: /BOM|bom|物料|清单|元件表/i,
+      purpose: '导出 BOM 物料清单 CSV',
+    },
+    {
+      tool: 'elecanvs_export_wirelist',
+      keyword: /接线表|线缆表|wire[ -]?list|pin[ -]?to[ -]?pin|CSV|csv/i,
+      purpose: '导出 Pin-to-Pin 接线表 CSV',
+    },
+    {
+      tool: 'elecanvs_export_wireviz',
+      keyword: /wireviz/i,
+      purpose: '导出 WireViz 线束 YAML',
+    },
+    {
+      tool: 'elecanvs_export_dxf',
+      keyword: /DXF|dxf|CAD|cad/i,
+      purpose: '导出 DXF R12 ASCII 图纸',
+    },
+  ]
+  const selected = tools.filter((item) => has(text, item.keyword))
+  const explicitWireList = /接线表|线缆表|wire[ -]?list|pin[ -]?to[ -]?pin/i.test(text)
+  const formats = selected.filter(
+    (item) =>
+      item.tool !== 'elecanvs_export_wirelist' ||
+      explicitWireList ||
+      !selected.some((candidate) => candidate.tool === 'elecanvs_export_bom'),
+  )
+  const chosen = formats.length > 0 ? formats : [tools[1]]
+  return {
+    id: 'export',
+    steps: chosen.map(({ tool, purpose }) => ({ tool, purpose })),
+    requiresConfirmation: false,
+  }
+}
+
+function importPlan(text: string): WorkflowPlan {
+  const tool = /QET|qet|qelectrotech/i.test(text)
+    ? 'elecanvs_import_qet'
+    : 'elecanvs_import_wireviz'
+  const sourceArg = tool === 'elecanvs_import_qet' ? 'qetPath' : 'yamlPath'
+  return {
+    id: 'import',
+    steps: [
+      {
+        tool,
+        purpose: `导入源文件（${sourceArg}）；提供 outPath 时写入新文件，写入前须经用户确认`,
+      },
+      {
+        tool: 'elecanvs_erc',
+        purpose: '对转换后的 elecanvs 文档执行 ERC；如指定 outPath，则检查落盘结果',
+      },
+    ],
+    requiresConfirmation: /保存|写|写入|outPath|save|write/i.test(text),
+  }
+}
+
+function terminalPlan(text: string): WorkflowPlan {
+  const mutation =
+    /新增|创建|添加|追加|配置|设置|短接|桥接|重编号|重新编号|删除|移除|改为|create|add|append|configure|set\b|bridge|jumper|renumber|remove|delete/i
+  const steps: WorkflowStep[] = [
+    { tool: 'terminal_list', purpose: '列出端子排，确认目标 strip 的 id / 位号' },
+    { tool: 'terminal_check', purpose: '执行端子排专项校核，记录基线问题' },
+  ]
+  let requiresConfirmation = false
+  if (/短接|桥接|bridge|jumper/i.test(text)) {
+    steps.push({
+      tool: 'terminal_bridge',
+      purpose: '预览添加/移除短接片（write=false），确认两端 portId 后 write=true',
+      write: false,
+    })
+    steps.push({
+      tool: 'terminal_bridge',
+      purpose: '用户确认后应用短接片变更（write=true）',
+      write: true,
+    })
+    requiresConfirmation = true
+  } else if (/配置|设置|configure|set\b/i.test(text)) {
+    steps.push({
+      tool: 'terminal_configure',
+      purpose: '预览位数、孔数、方向、编号或类型配置（write=false）；blockedPorts 存在时停止',
+      write: false,
+    })
+    steps.push({
+      tool: 'terminal_configure',
+      purpose: '用户确认后应用端子排配置（write=true）',
+      write: true,
+    })
+    requiresConfirmation = true
+  } else if (/追加|append/i.test(text)) {
+    steps.push({
+      tool: 'terminal_append',
+      purpose: '预览追加端子（write=false），确认后以 write=true 写入',
+      write: false,
+    })
+    steps.push({
+      tool: 'terminal_append',
+      purpose: '用户确认后追加端子（write=true）',
+      write: true,
+    })
+    requiresConfirmation = true
+  } else if (/重编号|重新编号|renumber/i.test(text)) {
+    steps.push({
+      tool: 'terminal_auto_renumber',
+      purpose: '预览顺序重编号（write=false），确认后以 write=true 写入',
+      write: false,
+    })
+    steps.push({
+      tool: 'terminal_auto_renumber',
+      purpose: '用户确认后重编号（write=true）',
+      write: true,
+    })
+    requiresConfirmation = true
+  } else if (/新增|创建|create/i.test(text)) {
+    steps.push({
+      tool: 'terminal_create',
+      purpose: '预览创建 DIN 导轨端子排（write=false）；缺少 tag / unitCount 时先追问',
+      write: false,
+    })
+    steps.push({
+      tool: 'terminal_create',
+      purpose: '用户确认后创建端子排（write=true）',
+      write: true,
+    })
+    requiresConfirmation = true
+  } else if (/导出|export/i.test(text)) {
+    steps.push({
+      tool: 'terminal_export',
+      purpose: '导出指定端子排的 SVG / HTML / Markdown / CSV；outPath 缺失时先追问',
+    })
+  } else if (/检查|校核|check/i.test(text)) {
+    // The baseline check above is the requested operation.
+  } else if (/查看|详情|inspect/i.test(text)) {
+    steps.push({
+      tool: 'terminal_inspect',
+      purpose: '查看指定端子排的柜内/柜外接线视图与短接片',
+    })
+  }
+  if (mutation.test(text) && !requiresConfirmation && !/删除|移除|remove|delete/i.test(text)) {
+    // Unknown mutations must not be silently treated as read-only.
+    requiresConfirmation = true
+    steps.push({
+      tool: 'terminal_configure',
+      purpose: '向用户澄清确切配置项后预览（write=false），确认后 write=true；不得臆造参数',
+      write: false,
+    })
+    steps.push({
+      tool: 'terminal_configure',
+      purpose: '用户确认后应用已澄清的端子排配置（write=true）',
+      write: true,
+    })
+  }
+  return { id: 'terminal', steps, requiresConfirmation }
+}
+
+/**
+ * Classify a Chinese or English instruction into a deterministic tool workflow.
+ * This function never invokes tools, reads files, or mutates its arguments.
+ */
+export function planWorkflow(text: string, context?: WorkflowContext): WorkflowPlan {
+  const input = text.trim()
+  if (!input) {
+    return {
+      id: 'clarify',
+      steps: [],
+      requiresConfirmation: false,
+      question:
+        '请说明你想对电气图做什么操作。/ Please describe the electrical diagram operation you want.',
+    }
+  }
+
+  let plan: WorkflowPlan
+  if (/端子排|端子|短接|桥接|terminal|jumper|shorting/i.test(input)) {
+    plan = terminalPlan(input)
+  } else if (
+    /导入|import|qet|qelectrotech/i.test(input) ||
+    (/wireviz/i.test(input) && !/导出|export/i.test(input))
+  ) {
+    plan = importPlan(input)
+  } else if (
+    /导出|export|BOM|bom|接线表|线缆表|wire[ -]?list|DXF|dxf|CAD|cad|CSV|csv/i.test(input)
+  ) {
+    plan = exportPlan(input)
+  } else if (
+    /添加|新增|删除|移除|改线|改接|重命名|改名|修改|变更|设为|改为|更新|add|delete|remove|rename|rewire|modify|update|patch/i.test(
+      input,
+    )
+  ) {
+    plan = patchPlan()
+  } else if (/追踪|跟踪|回路|通路|连接关系|trace|circuit|connected|path from/i.test(input)) {
+    plan = tracePlan()
+  } else if (/解释|说明|引脚|针脚|功能|explain|pin\b|pins|pinout/i.test(input)) {
+    plan = explainPlan()
+  } else if (/ERC|erc|校验|检查|审查|规则|validate|check|audit|lint/i.test(input)) {
+    plan = ercPlan()
+  } else if (
+    /摘要|统计|总结|汇总|多少个|多少|数量|设备|导线线|网络|summary|summarize|count|how many|statistics|overview/i.test(
+      input,
+    )
+  ) {
+    plan = summaryPlan(input)
+  } else {
+    return {
+      id: 'clarify',
+      steps: [],
+      requiresConfirmation: false,
+      question:
+        '我不确定你要执行哪类电气图操作。请说明目标文件，以及摘要、解释、追踪、ERC、Patch、导入导出或端子排任务。/ Please specify the file and whether you want a summary, explanation, trace, ERC check, patch, import/export, or terminal-strip operation.',
+    }
+  }
+  return withPath(plan, input, context)
+}
+
+/** All 21 tool names exposed by the main and terminal plugins. */
+export function listToolNames(): string[] {
+  return [...ELECANVS_TOOLS, ...TERMINAL_TOOLS]
+}

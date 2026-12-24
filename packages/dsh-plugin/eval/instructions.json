@@ -1,0 +1,77 @@
+[
+  {
+    "id": "eval-01-summary-zh",
+    "instruction": "统计 examples/robot.elecanvs.json 里有多少设备和导线",
+    "expectedWorkflow": "summarize",
+    "expectedTools": ["elecanvs_summary"],
+    "requiresConfirmation": false,
+    "notes": "中文统计意图"
+  },
+  {
+    "id": "eval-02-summary-en",
+    "instruction": "How many wires and devices are in examples/robot.elecanvs.json?",
+    "expectedWorkflow": "summarize",
+    "expectedTools": ["elecanvs_summary"],
+    "requiresConfirmation": false,
+    "notes": "英文数量统计"
+  },
+  {
+    "id": "eval-03-explain-zh",
+    "instruction": "解释 examples/robot.elecanvs.json 中 DRV1 的引脚",
+    "expectedWorkflow": "explain",
+    "expectedTools": ["elecanvs_summary", "elecanvs_explain_device"],
+    "requiresConfirmation": false
+  },
+  {
+    "id": "eval-04-trace-en",
+    "instruction": "Trace the circuit from J1 to DRV1 in examples/robot.elecanvs.json",
+    "expectedWorkflow": "trace",
+    "expectedTools": ["elecanvs_summary", "elecanvs_trace"],
+    "requiresConfirmation": false
+  },
+  {
+    "id": "eval-05-erc-zh",
+    "instruction": "对 examples/10kv.elecanvs.json 执行 ERC 校验",
+    "expectedWorkflow": "erc",
+    "expectedTools": ["elecanvs_erc"],
+    "requiresConfirmation": false
+  },
+  {
+    "id": "eval-06-patch-zh",
+    "instruction": "把 examples/robot.elecanvs.json 中导线 w1 的线号改为 101-NEW",
+    "expectedWorkflow": "patch",
+    "expectedTools": ["elecanvs_summary", "elecanvs_erc", "elecanvs_apply_patch", "elecanvs_apply_patch"],
+    "requiresConfirmation": true,
+    "notes": "先 ERC，再 write=false 预览，用户确认后 write=true"
+  },
+  {
+    "id": "eval-07-export-en",
+    "instruction": "Export a BOM CSV for examples/robot.elecanvs.json",
+    "expectedWorkflow": "export",
+    "expectedTools": ["elecanvs_export_bom"],
+    "requiresConfirmation": false
+  },
+  {
+    "id": "eval-08-import-zh",
+    "instruction": "导入 examples/robot.yml 并保存为 examples/robot-imported.elecanvs.json",
+    "expectedWorkflow": "import",
+    "expectedTools": ["elecanvs_import_wireviz", "elecanvs_erc"],
+    "requiresConfirmation": true,
+    "notes": "导入写出新文件需要确认"
+  },
+  {
+    "id": "eval-09-terminal-en",
+    "instruction": "List terminal strips in examples/robot.elecanvs.json",
+    "expectedWorkflow": "terminal",
+    "expectedTools": ["terminal_list", "terminal_check"],
+    "requiresConfirmation": false
+  },
+  {
+    "id": "eval-10-clarify",
+    "instruction": "你好",
+    "expectedWorkflow": "clarify",
+    "expectedTools": [],
+    "requiresConfirmation": false,
+    "notes": "纯闲聊必须追问，不调用工具"
+  }
+]

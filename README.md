@@ -19,7 +19,7 @@
 | [`packages/importers`](packages/importers) | 零 GPL 干净实现：**WireViz YAML 导入器**、**QElectroTech `.qet` XML 导入器**、**AutoCAD DXF R12 ASCII 导出器**（`DEVICES`/`WIRES`/`PORTS`/`TAGS`/`LABELS` 分层，可直接用 LibreCAD/AutoCAD/中望CAD 打开） | MIT |
 | [`packages/editor`](packages/editor) | 基于 **React 19 + AntV X6 v3 + ELK (`elkjs`)** 的类 Visio 交互式编辑器：拖拽/点击符号库、**独立文字注释工具（多行内容 / 字号 / 颜色）**、MiniMap 缩略图、双层网格、对齐吸附、框选、撤销重做（`⌘/Ctrl+Z`）、适配画布（`⌘/Ctrl+0`）、端口磁吸避障正交走线与跳弧、**导线线段/折点/标签独立移动与持久化**、**简单参数化端子排与动态孔位 SVG**、**画布端子孔 ↔ 右侧端子排面板双向高亮**、**机器人 CAN 标签避让**、**线圈-触点交叉引用紫色高亮**、ELK 自动正交布局、回路追踪高亮、ERC 定位、**功能模块引脚文本编辑**、分组框/跨图引用/母线属性编辑、**AI Patch + Diff 高亮预览与 `dsh` `postMessage` 桥接**、导入（JSON/YAML/QET）与导出（SVG/DXF/WireViz YAML/BOM/接线表）、**中英文双语界面（右上角 EN/中文 一键切换）**、**符号搜索/收藏/最近使用/自定义符号 JSON 导入/双语元件说明卡**、**多页复制/拖拽排序/页属性/级联删除确认**、**对齐/分布/方向键微调/网格/多选快捷键**、`Ctrl+S` 下载 IR JSON、`Ctrl+F` 聚焦符号搜索、**ELK 布局 Web Worker** | MIT |
 | [`packages/terminal-plugin`](packages/terminal-plugin) | **独立端子排插件**（同构核心 `.` + Node `dsh` 插件 `./dsh`）：EPLAN 风格 **DIN 导轨图形化端子排图 SVG / 打印级 HTML 接线卡 / CSV / Markdown**、参数化孔位配置（`terminal_configure`）、短接片（jumper/shorting_bar）、自动重排号、专项 ERC（单侧悬空 / 同孔压接>2根 / CT 回路未用试验端子 / 混接网络 / 无效短接片），暴露 **9 个 `terminal_*` 工具** | MIT |
-| [`packages/dsh-plugin`](packages/dsh-plugin) | 对齐 `dsh` Cordis 规范的服务端工具插件（**12 个 `elecanvs_*` 工具**）+ 浏览器侧右侧栏 tab 注册桥接模块 [`src/client.ts`](packages/dsh-plugin/src/client.ts) | MIT |
+| [`packages/dsh-plugin`](packages/dsh-plugin) | 对齐 `dsh` Cordis 规范的服务端工具插件（**12 个 `elecanvs_*` 工具**）+ 浏览器侧右侧栏 tab 注册桥接模块 [`src/client.ts`](packages/dsh-plugin/src/client.ts)；**AI 助手提示词与编排**：中英文系统提示词、5 条 few-shot（`src/prompts.ts`）、`planWorkflow` 9 种工作流（`src/orchestrator.ts`，缺参追问、Patch 固定“读取→ERC→预览→确认→写入”）、10 条双语评测指令（`eval/instructions.json`）；**结构化错误**：所有工具错误以 `[CODE] message | path | expected | actual | suggestion` 单行返回给模型，`apply_patch` 失败原子回滚并附 `issues`（code/opIndex/path/expected/actual/suggestion），写入冲突返回 `currentHash`/`currentRevision` 与恢复建议 | MIT |
 
 开源底座选型分析详见 [docs/open-source-analysis.md](docs/open-source-analysis.md)。
 
@@ -43,7 +43,10 @@ pnpm dsh --profile web --patch /Users/han24-m5air/gitw/elecanvs/cordis.patch.yml
 cd /Users/han24-m5air/gitw/elecanvs
 pnpm install
 pnpm run build     # 编译全部 6 个包与前端
-pnpm run test      # 运行全部 6 个包单元测试（135/135）
+pnpm run test      # 运行全部 6 个包单元测试（213/213）
+pnpm run test:coverage   # V8 覆盖率门禁：IR/dsh-utils ≥85%，其余 ≥70%
+node scripts/verify-model-e2e.mjs --dry-run   # 真实模型 E2E 预演
+node scripts/verify-model-e2e.mjs   # 真实 dsh headless 会话（需 dsh 凭据，见 docs/MODEL_E2E.md）
 env -u CI pnpm run test:e2e   # Playwright E2E（13 项，本地用系统 Chrome）
 node packages/editor/scripts/benchmark.mjs  # 500/1000/2000 图元性能基准（见 docs/PERFORMANCE.md）
 pnpm run dev       # 启动交互式编辑器 (http://127.0.0.1:5178)
@@ -53,9 +56,16 @@ pnpm run dev       # 启动交互式编辑器 (http://127.0.0.1:5178)
 
 The editor ships with a complete bilingual interface: click **EN / 中文** in the top-right toolbar to switch. Every symbol in the palette carries bilingual metadata (`nameEn`, `descriptionZh`, `descriptionEn`, `usage`, `keywords`, `aliases`), and the info button on each card opens a component-detail card showing both languages, ports and default tag. Search understands both Chinese and English terms (e.g. `circuit breaker`, `断路器`, `CAN`).
 
+## AI 助手（DSH）用法要点
+
+- 提示词与编排：`@elecanvs/dsh-plugin` 导出 `ELECANVS_SYSTEM_PROMPT` / `ELECANVS_SYSTEM_PROMPT_EN` / `ELECANVS_FEW_SHOTS` / `planWorkflow(text, { hasFile, fileName })` / `listToolNames()`；完整提示词见 [`packages/dsh-plugin/prompts/elecanvs-assistant.md`](packages/dsh-plugin/prompts/elecanvs-assistant.md)。
+- 工具错误统一格式：`[CODE] message | path=... | expected=... | actual=... | suggestion=...`（DSH ToolRuntime 只回传 `error.message`，故全部可操作信息都在单行 message 内）。
+- Patch 失败不会产生半截文档：返回 `applied: 0`、`written: false`、`code: 'PATCH_FAILED'`、`issues[]`（含 `opIndex`/`op`/`path`/`expected`/`actual`/`suggestion`）与空 diff；`expectedHash`/`expectedRevision` 过期时返回 `HASH_CONFLICT`/`REVISION_CONFLICT` 及当前值。
+- 真实模型 E2E：`node scripts/verify-model-e2e.mjs`（记录见 [docs/MODEL_E2E.md](docs/MODEL_E2E.md)）。
+
 ## 后续路线
 
-Phase 0（工程化）、Phase 1（IR 强化）与 Phase 2（编辑器体验与性能）已完成，详见 [docs/PLAN.md](docs/PLAN.md)。下一步：
-1. Sprint 4：DSH/AI 真实闭环（Task 5.2 提示词与工具编排、5.3 真实模型 E2E、5.4 错误可读性）与覆盖率门禁。
-2. Sprint 6：制造交付闭环（PDF 矢量导出、Excel 多 sheet 报表、QET 增强、DXF/WireViz 往返保真度、KiCad）。
-3. Sprint 7：项目包/自动保存、版本历史、Release 与教程。
+Phase 0（工程化与覆盖率门禁）、Phase 1（IR 强化）、Phase 2（编辑器体验与性能）、Phase 5（DSH/AI 真实闭环）已完成，详见 [docs/PLAN.md](docs/PLAN.md)。下一步：
+1. Sprint 6：制造交付闭环（PDF 矢量导出、Excel 多 sheet 报表、QET 增强、DXF/WireViz 往返保真度、KiCad）。
+2. Sprint 7：项目包/自动保存、版本历史、Release 与教程。
+3. Phase 3 剩余：外部符号批量导入、领域模板包、符号扩充。

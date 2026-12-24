@@ -10,6 +10,7 @@
     "start": "node scripts/standalone-server.mjs",
     "build": "pnpm -r build",
     "test": "pnpm --filter @elecanvs/dsh-utils test && pnpm --filter @elecanvs/symbols test && pnpm --filter @elecanvs/ir test && pnpm --filter @elecanvs/importers test && pnpm --filter @elecanvs/terminal-plugin test && pnpm --filter @elecanvs/dsh-plugin test",
+    "test:coverage": "status=0; for pkg in @elecanvs/dsh-utils @elecanvs/symbols @elecanvs/ir @elecanvs/importers @elecanvs/terminal-plugin @elecanvs/dsh-plugin; do pnpm --filter \"$pkg\" exec vitest run --coverage || status=1; done; exit $status",
     "test:e2e": "pnpm --filter @elecanvs/editor test:e2e",
     "typecheck": "pnpm -r typecheck",
     "format": "prettier --write \"packages/*/src/**/*.{ts,tsx,css}\"",
@@ -22,6 +23,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@vitest/coverage-v8": "3.2.7",
     "eslint": "^10.17.0",
     "eslint-plugin-react-hooks": "^7.1.1",
     "prettier": "^3.10.3",

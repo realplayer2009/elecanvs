@@ -2,24 +2,66 @@ import type { DocumentDiff, ElecanvsDocument, PatchOperation } from './types.js'
 import { collectCellIds } from './entities.js'
 import { getDocumentSheets, removeSheet, updateSheet } from './sheets.js'
 
+export type PatchIssueCode =
+  'ID_CONFLICT' | 'NOT_FOUND' | 'MISSING_FIELD' | 'SHEET_DELETE_BLOCKED' | 'UNKNOWN_OPERATION'
+
+/** Structured description of one failed Patch operation (indexes refer to the input `ops` array). */
+export interface PatchIssue {
+  code: PatchIssueCode
+  opIndex: number
+  op?: string
+  message: string
+  path?: string
+  expected?: string
+  actual?: string
+  suggestion?: string
+}
+
 export interface PatchResult {
   document: ElecanvsDocument
   applied: number
+  /** Human-readable `ops[i] op: message` strings (kept for backward compatibility). */
   errors: string[]
+  /** Machine-readable issues aligned 1:1 with `errors`. */
+  issues: PatchIssue[]
   diff: DocumentDiff
 }
 
 export function applyPatch(doc: ElecanvsDocument, ops: PatchOperation[]): PatchResult {
   let next: ElecanvsDocument = structuredClone(doc)
   const errors: string[] = []
+  const issues: PatchIssue[] = []
   let applied = 0
+
+  const fail = (
+    i: number,
+    code: PatchIssueCode,
+    message: string,
+    extra: Omit<PatchIssue, 'code' | 'opIndex' | 'message'> = {},
+  ): void => {
+    const opName = (ops[i] as { op?: unknown } | undefined)?.op
+    const op = typeof opName === 'string' ? opName : undefined
+    errors.push(`ops[${i}]${op ? ` ${op}` : ''}: ${message}`)
+    issues.push({
+      code,
+      opIndex: i,
+      ...(op !== undefined ? { op } : {}),
+      message,
+      ...extra,
+    })
+  }
 
   for (let i = 0; i < ops.length; i++) {
     const op = ops[i]
     switch (op.op) {
       case 'add_device': {
         if (collectCellIds(next).has(op.device.id)) {
-          errors.push(`ops[${i}] add_device: id 已存在 (${op.device.id})`)
+          fail(i, 'ID_CONFLICT', `id 已存在 (${op.device.id})`, {
+            path: 'device.id',
+            expected: '全局唯一的设备 id',
+            actual: op.device.id,
+            suggestion: '改用未占用的 id，或改用 update_device 更新已有设备',
+          })
         } else {
           next.devices.push(structuredClone(op.device))
           applied++
@@ -29,7 +71,12 @@ export function applyPatch(doc: ElecanvsDocument, ops: PatchOperation[]): PatchR
       case 'update_device': {
         const idx = next.devices.findIndex((d) => d.id === op.id)
         if (idx === -1) {
-          errors.push(`ops[${i}] update_device: 未找到设备 (${op.id})`)
+          fail(i, 'NOT_FOUND', `未找到设备 (${op.id})`, {
+            path: 'id',
+            expected: '已存在的设备 id',
+            actual: op.id,
+            suggestion: '先用 elecanvs_summary 或 elecanvs_explain_device 确认设备 id',
+          })
         } else {
           next.devices[idx] = { ...next.devices[idx], ...structuredClone(op.changes), id: op.id }
           applied++
@@ -39,7 +86,12 @@ export function applyPatch(doc: ElecanvsDocument, ops: PatchOperation[]): PatchR
       case 'remove_device': {
         const idx = next.devices.findIndex((d) => d.id === op.id)
         if (idx === -1) {
-          errors.push(`ops[${i}] remove_device: 未找到设备 (${op.id})`)
+          fail(i, 'NOT_FOUND', `未找到设备 (${op.id})`, {
+            path: 'id',
+            expected: '已存在的设备 id',
+            actual: op.id,
+            suggestion: '确认设备 id 存在；如已删除则无需重复操作',
+          })
         } else {
           next.devices.splice(idx, 1)
           next.wires = next.wires.filter(
@@ -51,7 +103,12 @@ export function applyPatch(doc: ElecanvsDocument, ops: PatchOperation[]): PatchR
       }
       case 'add_group': {
         if (collectCellIds(next).has(op.group.id)) {
-          errors.push(`ops[${i}] add_group: id 已存在 (${op.group.id})`)
+          fail(i, 'ID_CONFLICT', `id 已存在 (${op.group.id})`, {
+            path: 'group.id',
+            expected: '全局唯一的分组框 id',
+            actual: op.group.id,
+            suggestion: '改用未占用的 id，或改用 update_group 更新已有分组框',
+          })
         } else {
           next.groups = [...(next.groups ?? []), structuredClone(op.group)]
           applied++
@@ -60,7 +117,13 @@ export function applyPatch(doc: ElecanvsDocument, ops: PatchOperation[]): PatchR
       }
       case 'update_group': {
         const idx = next.groups?.findIndex((g) => g.id === op.id) ?? -1
-        if (idx === -1) errors.push(`ops[${i}] update_group: 未找到分组框 (${op.id})`)
+        if (idx === -1)
+          fail(i, 'NOT_FOUND', `未找到分组框 (${op.id})`, {
+            path: 'id',
+            expected: '已存在的分组框 id',
+            actual: op.id,
+            suggestion: '先用 elecanvs_summary 确认分组框 id',
+          })
         else {
           next.groups![idx] = { ...next.groups![idx], ...structuredClone(op.changes), id: op.id }
           applied++
@@ -69,7 +132,13 @@ export function applyPatch(doc: ElecanvsDocument, ops: PatchOperation[]): PatchR
       }
       case 'remove_group': {
         const idx = next.groups?.findIndex((g) => g.id === op.id) ?? -1
-        if (idx === -1) errors.push(`ops[${i}] remove_group: 未找到分组框 (${op.id})`)
+        if (idx === -1)
+          fail(i, 'NOT_FOUND', `未找到分组框 (${op.id})`, {
+            path: 'id',
+            expected: '已存在的分组框 id',
+            actual: op.id,
+            suggestion: '确认分组框 id 存在；如已删除则无需重复操作',
+          })
         else {
           next.groups!.splice(idx, 1)
           applied++
@@ -78,7 +147,12 @@ export function applyPatch(doc: ElecanvsDocument, ops: PatchOperation[]): PatchR
       }
       case 'add_reference': {
         if (collectCellIds(next).has(op.reference.id)) {
-          errors.push(`ops[${i}] add_reference: id 已存在 (${op.reference.id})`)
+          fail(i, 'ID_CONFLICT', `id 已存在 (${op.reference.id})`, {
+            path: 'reference.id',
+            expected: '全局唯一的跨图引用 id',
+            actual: op.reference.id,
+            suggestion: '改用未占用的 id，或改用 update_reference 更新已有引用',
+          })
         } else {
           next.references = [...(next.references ?? []), structuredClone(op.reference)]
           applied++
@@ -87,7 +161,13 @@ export function applyPatch(doc: ElecanvsDocument, ops: PatchOperation[]): PatchR
       }
       case 'update_reference': {
         const idx = next.references?.findIndex((r) => r.id === op.id) ?? -1
-        if (idx === -1) errors.push(`ops[${i}] update_reference: 未找到跨图引用 (${op.id})`)
+        if (idx === -1)
+          fail(i, 'NOT_FOUND', `未找到跨图引用 (${op.id})`, {
+            path: 'id',
+            expected: '已存在的跨图引用 id',
+            actual: op.id,
+            suggestion: '先用 elecanvs_summary 确认跨图引用 id',
+          })
         else {
           next.references![idx] = {
             ...next.references![idx],
@@ -100,7 +180,13 @@ export function applyPatch(doc: ElecanvsDocument, ops: PatchOperation[]): PatchR
       }
       case 'remove_reference': {
         const idx = next.references?.findIndex((r) => r.id === op.id) ?? -1
-        if (idx === -1) errors.push(`ops[${i}] remove_reference: 未找到跨图引用 (${op.id})`)
+        if (idx === -1)
+          fail(i, 'NOT_FOUND', `未找到跨图引用 (${op.id})`, {
+            path: 'id',
+            expected: '已存在的跨图引用 id',
+            actual: op.id,
+            suggestion: '确认跨图引用 id 存在；如已删除则无需重复操作',
+          })
         else {
           next.references!.splice(idx, 1)
           applied++
@@ -109,7 +195,12 @@ export function applyPatch(doc: ElecanvsDocument, ops: PatchOperation[]): PatchR
       }
       case 'add_power_bus': {
         if (collectCellIds(next).has(op.powerBus.id)) {
-          errors.push(`ops[${i}] add_power_bus: id 已存在 (${op.powerBus.id})`)
+          fail(i, 'ID_CONFLICT', `id 已存在 (${op.powerBus.id})`, {
+            path: 'powerBus.id',
+            expected: '全局唯一的电源母线 id',
+            actual: op.powerBus.id,
+            suggestion: '改用未占用的 id，或改用 update_power_bus 更新已有母线',
+          })
         } else {
           next.powerBuses = [...(next.powerBuses ?? []), structuredClone(op.powerBus)]
           applied++
@@ -118,7 +209,13 @@ export function applyPatch(doc: ElecanvsDocument, ops: PatchOperation[]): PatchR
       }
       case 'update_power_bus': {
         const idx = next.powerBuses?.findIndex((b) => b.id === op.id) ?? -1
-        if (idx === -1) errors.push(`ops[${i}] update_power_bus: 未找到电源母线 (${op.id})`)
+        if (idx === -1)
+          fail(i, 'NOT_FOUND', `未找到电源母线 (${op.id})`, {
+            path: 'id',
+            expected: '已存在的电源母线 id',
+            actual: op.id,
+            suggestion: '先用 elecanvs_summary 确认电源母线 id',
+          })
         else {
           next.powerBuses![idx] = {
             ...next.powerBuses![idx],
@@ -131,7 +228,13 @@ export function applyPatch(doc: ElecanvsDocument, ops: PatchOperation[]): PatchR
       }
       case 'remove_power_bus': {
         const idx = next.powerBuses?.findIndex((b) => b.id === op.id) ?? -1
-        if (idx === -1) errors.push(`ops[${i}] remove_power_bus: 未找到电源母线 (${op.id})`)
+        if (idx === -1)
+          fail(i, 'NOT_FOUND', `未找到电源母线 (${op.id})`, {
+            path: 'id',
+            expected: '已存在的电源母线 id',
+            actual: op.id,
+            suggestion: '确认电源母线 id 存在；如已删除则无需重复操作',
+          })
         else {
           next.powerBuses!.splice(idx, 1)
           next.wires = next.wires.filter(
@@ -143,7 +246,12 @@ export function applyPatch(doc: ElecanvsDocument, ops: PatchOperation[]): PatchR
       }
       case 'add_wire': {
         if (collectCellIds(next).has(op.wire.id)) {
-          errors.push(`ops[${i}] add_wire: id 已存在 (${op.wire.id})`)
+          fail(i, 'ID_CONFLICT', `id 已存在 (${op.wire.id})`, {
+            path: 'wire.id',
+            expected: '全局唯一的导线 id',
+            actual: op.wire.id,
+            suggestion: '改用未占用的 id，或改用 update_wire 更新已有导线',
+          })
         } else {
           next.wires.push(structuredClone(op.wire))
           applied++
@@ -153,7 +261,12 @@ export function applyPatch(doc: ElecanvsDocument, ops: PatchOperation[]): PatchR
       case 'update_wire': {
         const idx = next.wires.findIndex((w) => w.id === op.id)
         if (idx === -1) {
-          errors.push(`ops[${i}] update_wire: 未找到导线 (${op.id})`)
+          fail(i, 'NOT_FOUND', `未找到导线 (${op.id})`, {
+            path: 'id',
+            expected: '已存在的导线 id',
+            actual: op.id,
+            suggestion: '先用 elecanvs_summary 或 elecanvs_trace 确认导线 id',
+          })
         } else {
           next.wires[idx] = { ...next.wires[idx], ...structuredClone(op.changes), id: op.id }
           applied++
@@ -163,7 +276,12 @@ export function applyPatch(doc: ElecanvsDocument, ops: PatchOperation[]): PatchR
       case 'remove_wire': {
         const idx = next.wires.findIndex((w) => w.id === op.id)
         if (idx === -1) {
-          errors.push(`ops[${i}] remove_wire: 未找到导线 (${op.id})`)
+          fail(i, 'NOT_FOUND', `未找到导线 (${op.id})`, {
+            path: 'id',
+            expected: '已存在的导线 id',
+            actual: op.id,
+            suggestion: '确认导线 id 存在；如已删除则无需重复操作',
+          })
         } else {
           next.wires.splice(idx, 1)
           applied++
@@ -180,7 +298,12 @@ export function applyPatch(doc: ElecanvsDocument, ops: PatchOperation[]): PatchR
       case 'rename_wire_label': {
         const idx = next.wires.findIndex((w) => w.id === op.id)
         if (idx === -1) {
-          errors.push(`ops[${i}] rename_wire_label: 未找到导线 (${op.id})`)
+          fail(i, 'NOT_FOUND', `未找到导线 (${op.id})`, {
+            path: 'id',
+            expected: '已存在的导线 id',
+            actual: op.id,
+            suggestion: '先用 elecanvs_trace 或 elecanvs_summary 确认导线 id',
+          })
         } else {
           next.wires[idx].label = op.label
           applied++
@@ -190,9 +313,18 @@ export function applyPatch(doc: ElecanvsDocument, ops: PatchOperation[]): PatchR
       case 'add_sheet': {
         const sheets = next.sheets && next.sheets.length > 0 ? next.sheets : getDocumentSheets(next)
         if (!op.sheet.id?.trim() || !op.sheet.name?.trim()) {
-          errors.push(`ops[${i}] add_sheet: 图纸页缺少有效的 id 或 name`)
+          fail(i, 'MISSING_FIELD', '图纸页缺少有效的 id 或 name', {
+            path: 'sheet.id, sheet.name',
+            expected: '非空的图纸页 id 与 name',
+            suggestion: '为 add_sheet 提供 sheet.id 与 sheet.name',
+          })
         } else if (sheets.some((s) => s.id === op.sheet.id)) {
-          errors.push(`ops[${i}] add_sheet: id 已存在 (${op.sheet.id})`)
+          fail(i, 'ID_CONFLICT', `id 已存在 (${op.sheet.id})`, {
+            path: 'sheet.id',
+            expected: '未占用的图纸页 id',
+            actual: op.sheet.id,
+            suggestion: '改用新的图纸页 id，或改用 update_sheet 更新已有图纸页',
+          })
         } else {
           next.sheets = [...sheets, structuredClone(op.sheet)]
           applied++
@@ -202,7 +334,12 @@ export function applyPatch(doc: ElecanvsDocument, ops: PatchOperation[]): PatchR
       case 'update_sheet': {
         const sheets = next.sheets && next.sheets.length > 0 ? next.sheets : getDocumentSheets(next)
         if (!sheets.some((s) => s.id === op.id)) {
-          errors.push(`ops[${i}] update_sheet: 未找到图纸页 (${op.id})`)
+          fail(i, 'NOT_FOUND', `未找到图纸页 (${op.id})`, {
+            path: 'id',
+            expected: '已存在的图纸页 id',
+            actual: op.id,
+            suggestion: '先用 elecanvs_summary 查看图纸页列表',
+          })
         } else {
           next = updateSheet(next, op.id, op.changes)
           applied++
@@ -212,7 +349,12 @@ export function applyPatch(doc: ElecanvsDocument, ops: PatchOperation[]): PatchR
       case 'remove_sheet': {
         const res = removeSheet(next, op.id)
         if (!res.ok) {
-          errors.push(`ops[${i}] remove_sheet: ${res.message}`)
+          fail(i, 'SHEET_DELETE_BLOCKED', res.message, {
+            path: 'id',
+            expected: '存在、非最后一页且不含图元的图纸页',
+            actual: op.id,
+            suggestion: '先移除或迁移该页图元；若已是最后一页则保留至少 1 页图纸',
+          })
         } else {
           next = res.document
           applied++
@@ -221,9 +363,18 @@ export function applyPatch(doc: ElecanvsDocument, ops: PatchOperation[]): PatchR
       }
       case 'add_harness': {
         if (!op.harness.id?.trim()) {
-          errors.push(`ops[${i}] add_harness: 线束缺少有效的 id`)
+          fail(i, 'MISSING_FIELD', '线束缺少有效的 id', {
+            path: 'harness.id',
+            expected: '非空的线束 id',
+            suggestion: '为 add_harness 提供 harness.id',
+          })
         } else if (next.harnesses.some((h) => h.id === op.harness.id)) {
-          errors.push(`ops[${i}] add_harness: id 已存在 (${op.harness.id})`)
+          fail(i, 'ID_CONFLICT', `id 已存在 (${op.harness.id})`, {
+            path: 'harness.id',
+            expected: '未占用的线束 id',
+            actual: op.harness.id,
+            suggestion: '改用新的线束 id，或改用 update_harness 更新已有线束',
+          })
         } else {
           next.harnesses.push(structuredClone(op.harness))
           applied++
@@ -233,7 +384,12 @@ export function applyPatch(doc: ElecanvsDocument, ops: PatchOperation[]): PatchR
       case 'update_harness': {
         const idx = next.harnesses.findIndex((h) => h.id === op.id)
         if (idx === -1) {
-          errors.push(`ops[${i}] update_harness: 未找到线束 (${op.id})`)
+          fail(i, 'NOT_FOUND', `未找到线束 (${op.id})`, {
+            path: 'id',
+            expected: '已存在的线束 id',
+            actual: op.id,
+            suggestion: '先用 elecanvs_summary 确认线束 id',
+          })
         } else {
           next.harnesses[idx] = {
             ...next.harnesses[idx],
@@ -247,7 +403,12 @@ export function applyPatch(doc: ElecanvsDocument, ops: PatchOperation[]): PatchR
       case 'remove_harness': {
         const idx = next.harnesses.findIndex((h) => h.id === op.id)
         if (idx === -1) {
-          errors.push(`ops[${i}] remove_harness: 未找到线束 (${op.id})`)
+          fail(i, 'NOT_FOUND', `未找到线束 (${op.id})`, {
+            path: 'id',
+            expected: '已存在的线束 id',
+            actual: op.id,
+            suggestion: '确认线束 id 存在；如已删除则无需重复操作',
+          })
         } else {
           next.harnesses.splice(idx, 1)
           for (const w of next.wires) {
@@ -258,7 +419,13 @@ export function applyPatch(doc: ElecanvsDocument, ops: PatchOperation[]): PatchR
         break
       }
       default: {
-        errors.push(`ops[${i}] 不支持的操作类型`)
+        fail(i, 'UNKNOWN_OPERATION', '不支持的操作类型', {
+          path: `ops[${i}].op`,
+          expected: '受支持的 PatchOperation.op',
+          actual: String((op as { op?: unknown }).op),
+          suggestion:
+            '检查 op 拼写；支持 add/update/remove_device、wire、group、reference、power_bus、sheet、harness，以及 upsert_net、rename_wire_label',
+        })
       }
     }
   }
@@ -282,6 +449,7 @@ export function applyPatch(doc: ElecanvsDocument, ops: PatchOperation[]): PatchR
     document: next,
     applied,
     errors,
+    issues,
     diff,
   }
 }
@@ -297,6 +465,7 @@ export function applyPatchAtomic(doc: ElecanvsDocument, ops: PatchOperation[]): 
       document: doc,
       applied: 0,
       errors: result.errors,
+      issues: result.issues,
       diff: diffDocuments(doc, doc),
     }
   }

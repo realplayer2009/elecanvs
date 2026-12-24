@@ -1,0 +1,143 @@
+import { readFileSync } from 'node:fs'
+import { describe, expect, it } from 'vitest'
+import { listToolNames, planWorkflow } from './orchestrator.js'
+import type { WorkflowId } from './orchestrator.js'
+
+interface EvalInstruction {
+  id: string
+  instruction: string
+  expectedWorkflow: WorkflowId
+  expectedTools: string[]
+  requiresConfirmation: boolean
+  notes?: string
+}
+
+const evalSet = JSON.parse(
+  readFileSync(new URL('../eval/instructions.json', import.meta.url), 'utf8'),
+) as EvalInstruction[]
+
+describe('planWorkflow', () => {
+  it('ships ten evaluation instructions covering every workflow', () => {
+    expect(evalSet).toHaveLength(10)
+    expect(new Set(evalSet.map((item) => item.expectedWorkflow))).toEqual(
+      new Set<WorkflowId>([
+        'summarize',
+        'explain',
+        'trace',
+        'erc',
+        'patch',
+        'export',
+        'import',
+        'terminal',
+        'clarify',
+      ]),
+    )
+  })
+
+  it.each(evalSet)('$id matches its expected workflow and tools', (item) => {
+    const plan = planWorkflow(item.instruction)
+    expect(plan.id).toBe(item.expectedWorkflow)
+    expect(plan.steps.map((step) => step.tool)).toEqual(item.expectedTools)
+    expect(plan.requiresConfirmation).toBe(item.requiresConfirmation)
+    expect(plan.missing).toBeUndefined()
+    for (const step of plan.steps) {
+      expect(listToolNames()).toContain(step.tool)
+    }
+  })
+
+  it('plans patch as read → baseline ERC → preview → confirmed write', () => {
+    const plan = planWorkflow('把 a.elecanvs.json 中 w1 重命名为 101')
+    expect(plan.steps.map((step) => step.tool)).toEqual([
+      'elecanvs_summary',
+      'elecanvs_erc',
+      'elecanvs_apply_patch',
+      'elecanvs_apply_patch',
+    ])
+    expect(plan.steps.filter((step) => step.write === true)).toHaveLength(1)
+    const previewIndex = plan.steps.findIndex((step) => step.write === false)
+    const writeIndex = plan.steps.findIndex((step) => step.write === true)
+    expect(previewIndex).toBeGreaterThan(-1)
+    expect(writeIndex).toBeGreaterThan(previewIndex)
+    expect(plan.steps[writeIndex].purpose).toMatch(/确认/)
+    expect(plan.requiresConfirmation).toBe(true)
+  })
+
+  it.each([
+    ['导出 BOM', 'elecanvs_export_bom'],
+    ['导出接线表 CSV', 'elecanvs_export_wirelist'],
+    ['export WireViz YAML', 'elecanvs_export_wireviz'],
+    ['export DXF', 'elecanvs_export_dxf'],
+  ])('selects the export tool for %s', (instruction, tool) => {
+    expect(planWorkflow(`${instruction} a.elecanvs.json`).steps.map((step) => step.tool)).toContain(
+      tool,
+    )
+  })
+
+  it.each([
+    ['import QET a.qet', 'elecanvs_import_qet'],
+    ['导入 WireViz a.yaml', 'elecanvs_import_wireviz'],
+  ])('selects the import tool for %s and then runs ERC', (instruction, tool) => {
+    const plan = planWorkflow(instruction)
+    expect(plan.steps.map((step) => step.tool)).toEqual([tool, 'elecanvs_erc'])
+    expect(plan.requiresConfirmation).toBe(false)
+  })
+
+  it.each([
+    'Configure terminal strip X1 in a.elecanvs.json',
+    '配置 a.elecanvs.json 的端子排 X1',
+    '给 a.elecanvs.json 的端子排 X1 添加短接片',
+  ])('previews and confirms terminal mutations: %s', (instruction) => {
+    const plan = planWorkflow(instruction)
+    expect(plan.id).toBe('terminal')
+    expect(plan.requiresConfirmation).toBe(true)
+    expect(plan.steps.some((step) => step.write === false)).toBe(true)
+    expect(plan.steps.at(-1)?.write).toBe(true)
+  })
+
+  it.each([
+    '统计设备数量',
+    'Explain pins',
+    'Trace the circuit',
+    'Run ERC',
+    '添加设备',
+    'Export BOM',
+    'Import QET',
+    'List terminal strips',
+  ])('asks for a missing path instead of guessing: %s', (instruction) => {
+    const plan = planWorkflow(instruction)
+    expect(plan.missing).toEqual(['path'])
+    expect(plan.question).toBeTruthy()
+  })
+
+  it('honors explicit absence of a file even when text contains a path', () => {
+    const plan = planWorkflow('统计 a.elecanvs.json 的设备', { hasFile: false })
+    expect(plan.missing).toEqual(['path'])
+  })
+
+  it('uses the attached file context when no path appears in text', () => {
+    const plan = planWorkflow('统计设备数量', { hasFile: true, fileName: 'drawing.elecanvs.json' })
+    expect(plan.id).toBe('summarize')
+    expect(plan.missing).toBeUndefined()
+  })
+
+  it('returns a question and no tools for empty or unrelated input', () => {
+    for (const input of ['', '   ', '你好', '今天天气不错']) {
+      const plan = planWorkflow(input)
+      expect(plan.id).toBe('clarify')
+      expect(plan.steps).toEqual([])
+      expect(plan.question).toBeTruthy()
+    }
+  })
+
+  it('is deterministic and does not mutate context', () => {
+    const context = { hasFile: true, fileName: 'a.elecanvs.json' }
+    const snapshot = JSON.stringify(context)
+    expect(planWorkflow('统计设备', context)).toEqual(planWorkflow('统计设备', context))
+    expect(JSON.stringify(context)).toBe(snapshot)
+  })
+
+  it('lists all 21 real tools without duplicates', () => {
+    expect(listToolNames()).toHaveLength(21)
+    expect(new Set(listToolNames()).size).toBe(21)
+  })
+})

@@ -15,7 +15,7 @@
 - `packages/symbols`：**67 个** IEC 60617 / GB/T 4728 及机器人 SVG 符号库（59 基础 + 8 端子接线单色符号，含 Port 锚点元数据）；每个符号带中英文名称、双语说明（`descriptionZh`/`descriptionEn`）、用途、关键词与别名（`symbolDocs.ts`），提供加权中英文搜索 `searchSymbols` 与自定义符号校验 `customSymbols`。
 - `packages/importers`：WireViz YAML 导入、QElectroTech `.qet` XML 导入、AutoCAD DXF R12 ASCII 导出。
 - `packages/terminal-plugin`：独立端子排插件（`.` 同构引擎 + 参数化孔位/DIN 导轨 SVG/HTML/CSV/MD 渲染；`./dsh` 提供 9 个 `terminal_*` 工具，含第 2 轮新增 `terminal_configure`）。
-- `packages/dsh-plugin`：主 `dsh` 插件（12 个 `elecanvs_*` 工具 + `src/client.ts` 右侧栏 Tab 桥接）。
+- `packages/dsh-plugin`：主 `dsh` 插件（12 个 `elecanvs_*` 工具 + `src/client.ts` 右侧栏 Tab 桥接）；AI 提示词与编排（`src/prompts.ts`、`src/orchestrator.ts`、`prompts/elecanvs-assistant.md`、`eval/instructions.json`）；所有工具错误经 `normalizeToolError` 统一为 `[CODE] message | path | expected | actual | suggestion` 单行，`apply_patch` 原子失败返回 `issues[]`。
 - `packages/editor`：React 19 + AntV X6 v3 + `elkjs` 交互式画布编辑器（6 个右侧面板：属性 / 追踪 / ERC / 端子排 / AI 补丁 / 导入导出；支持导线线段/折点/标签独立移动与持久化、参数化端子排动态孔位 SVG、画布端子孔 ↔ 右侧端子排面板双向高亮、机器人 CAN 标签避让、母线端点编辑与 Diff/撤销同步、多页图纸切换/复制/拖拽排序/页属性/级联删除确认+Undo/跨图引用跳转、**中英文双语界面**（`i18n.tsx`，右上角 EN/中文 切换并持久化，`localize()` 用于非组件代码）、**符号搜索/分类·标准·领域过滤/收藏/最近使用/自定义 JSON 导入/双语元件说明卡**、对齐/分布/方向键微调/网格/`?` 快捷键面板、`Ctrl+S` 下载 IR JSON、`Ctrl+F` 聚焦搜索、**ELK 布局 Web Worker**（`elkWorker.ts`，失败回退主线程）；性能基准见 `docs/PERFORMANCE.md`）。
 - `examples/`：可直接用于联调与测试的 10kV / 机器人示例文件。
 - `cordis.patch.yml`：挂载全部 21 个 `dsh` 工具（12 `elecanvs_*` + 9 `terminal_*`）的 overlay patch。
@@ -25,7 +25,9 @@
 ```bash
 pnpm install        # 安装依赖
 pnpm run build      # 构建全部 6 个包（含 Vite 前端）
-pnpm run test       # 运行全部 6 个包单元测试（135/135）
+pnpm run test       # 运行全部 6 个包单元测试（213/213）
+pnpm run test:coverage  # V8 覆盖率门禁（IR/dsh-utils ≥85%，其余 ≥70%）
+node scripts/verify-model-e2e.mjs  # 真实 dsh headless 模型 E2E（--dry-run 仅预演，见 docs/MODEL_E2E.md）
 env -u CI pnpm run test:e2e   # Playwright E2E（13 项，本地 shell 设置了 CI=1 需取消以使用系统 Chrome）
 node packages/editor/scripts/benchmark.mjs  # 500/1000/2000 图元性能基准
 node packages/editor/scripts/verify-phase2-ui.mjs  # 无头 Chrome 53 项交互核验（需 preview 在 4173 运行）
