@@ -9,8 +9,15 @@
  *   - All return values are normalized to lossless JSON so `dsh-tools` accepts them cleanly.
  */
 
-import { readFile, writeFile } from 'node:fs/promises'
-import { resolve, sep } from 'node:path'
+import { readFile } from 'node:fs/promises'
+import {
+  DshToolError,
+  assertSafePath,
+  compileParameterSchema,
+  createRootDirConfig,
+  loadDoc,
+  writeDocumentAtomic,
+} from '@elecanvs/dsh-utils'
 import {
   applyPatch,
   explainDevice,
@@ -23,9 +30,8 @@ import {
   summarizeDocument,
   traceConnectedComponent,
   tracePath,
-  validateDocument,
 } from '@elecanvs/ir'
-import type { ElecanvsDocument, PatchOperation } from '@elecanvs/ir'
+import type { PatchOperation } from '@elecanvs/ir'
 import { exportDxf, importQetXml, importWireVizYaml } from '@elecanvs/importers'
 
 export interface ElecanvsPluginConfig {
@@ -34,22 +40,7 @@ export interface ElecanvsPluginConfig {
 }
 
 /** Standard Schema v1 validator accepted by Cordis plugin loader without coupling to workspace deps. */
-export const Config = {
-  '~standard': {
-    version: 1 as const,
-    vendor: 'elecanvs',
-    validate(value: unknown) {
-      if (typeof value !== 'object' || value === null || Array.isArray(value)) {
-        return { issues: [{ message: 'elecanvs config 必须是对象，且包含 rootDir 字符串' }] }
-      }
-      const rootDir = (value as Record<string, unknown>).rootDir
-      if (typeof rootDir !== 'string' || !rootDir.trim()) {
-        return { issues: [{ message: 'elecanvs config.rootDir 必须是非空字符串路径' }] }
-      }
-      return { value: { rootDir: rootDir.trim() } satisfies ElecanvsPluginConfig }
-    },
-  },
-}
+export const Config = createRootDirConfig('elecanvs')
 
 export interface DshToolOutputRenderBlock {
   type: 'text'
@@ -90,43 +81,7 @@ function renderJsonText(_args: Record<string, unknown>, value: unknown): DshTool
   return [{ type: 'text', text: JSON.stringify(value, null, 2) }]
 }
 
-function resolveSafePath(rootDir: string, relativePath: string): string {
-  const root = resolve(rootDir)
-  const target = resolve(root, relativePath)
-  if (target !== root && !target.startsWith(`${root}${sep}`)) {
-    throw new Error(`路径越界: ${relativePath}`)
-  }
-  return target
-}
-
-async function loadDoc(rootDir: string, filePath: string): Promise<{ absPath: string; doc: ElecanvsDocument }> {
-  const absPath = resolveSafePath(rootDir, filePath)
-  const raw = await readFile(absPath, 'utf8')
-  const parsed: unknown = JSON.parse(raw)
-  const res = validateDocument(parsed)
-  if (!res.valid || !res.document) {
-    throw new Error(`无效的 elecanvs 文档: ${res.issues.map((i) => `${i.path}: ${i.message}`).join('; ')}`)
-  }
-  return { absPath, doc: res.document }
-}
-
 const OPEN_OBJECT_SCHEMA = { type: 'object', additionalProperties: true } as const
-
-/** Compile the author-friendly per-property DSL into the raw JSON Schema dsh sends to models. */
-function compileParameterSchema(spec: Record<string, Record<string, unknown>>): Record<string, unknown> {
-  const properties: Record<string, unknown> = {}
-  const required: string[] = []
-  for (const [name, definition] of Object.entries(spec)) {
-    const { required: isRequired, ...schema } = definition
-    properties[name] = schema
-    if (isRequired === true) required.push(name)
-  }
-  return {
-    type: 'object',
-    properties,
-    ...(required.length > 0 ? { required } : {}),
-  }
-}
 
 export function createElecanvsTools(config: ElecanvsPluginConfig): DshToolDescriptor[] {
   const { rootDir } = config
@@ -234,6 +189,8 @@ export function createElecanvsTools(config: ElecanvsPluginConfig): DshToolDescri
           description: 'PatchOperation 数组',
         },
         write: { type: 'boolean', description: '是否写回原文件（默认 false，仅预览 diff）' },
+        expectedHash: { type: 'string', description: '可选：乐观并发校验的目标文件 SHA-256 哈希' },
+        expectedRevision: { type: 'string', description: '可选：乐观并发校验的文档 metadata.revision' },
       },
       output: {
         schema: OPEN_OBJECT_SCHEMA,
@@ -244,7 +201,22 @@ export function createElecanvsTools(config: ElecanvsPluginConfig): DshToolDescri
         const ops = (Array.isArray(args.ops) ? args.ops : []) as PatchOperation[]
         const result = applyPatch(doc, ops)
         if (args.write === true && result.errors.length === 0) {
-          await writeFile(absPath, JSON.stringify(result.document, null, 2), 'utf8')
+          const writeRes = await writeDocumentAtomic(absPath, result.document, {
+            ...(args.expectedHash !== undefined ? { expectedHash: String(args.expectedHash) } : {}),
+            ...(args.expectedRevision !== undefined ? { expectedRevision: String(args.expectedRevision) } : {}),
+          })
+          if (!writeRes.ok) {
+            return toJsonValue({
+              applied: result.applied,
+              errors: [...result.errors, writeRes.message],
+              written: false,
+              code: writeRes.code,
+              ...(writeRes.currentHash !== undefined ? { currentHash: writeRes.currentHash } : {}),
+              ...(writeRes.currentRevision !== undefined ? { currentRevision: writeRes.currentRevision } : {}),
+              diff: result.diff,
+              ercCount: runErc(result.document).length,
+            })
+          }
         }
         return toJsonValue({
           applied: result.applied,
@@ -365,12 +337,19 @@ export function createElecanvsTools(config: ElecanvsPluginConfig): DshToolDescri
         render: renderJsonText,
       },
       async execute(args) {
-        const absIn = resolveSafePath(rootDir, String(args.yamlPath))
+        const absIn = assertSafePath(rootDir, String(args.yamlPath))
         const raw = await readFile(absIn, 'utf8')
         const doc = importWireVizYaml(raw)
         if (args.outPath) {
-          const absOut = resolveSafePath(rootDir, String(args.outPath))
-          await writeFile(absOut, JSON.stringify(doc, null, 2), 'utf8')
+          const absOut = assertSafePath(rootDir, String(args.outPath))
+          const writeRes = await writeDocumentAtomic(absOut, doc)
+          if (!writeRes.ok) {
+            throw new DshToolError({
+              code: writeRes.code,
+              message: writeRes.message,
+              path: String(args.outPath),
+            })
+          }
         }
         return toJsonValue({
           title: doc.title,
@@ -393,12 +372,19 @@ export function createElecanvsTools(config: ElecanvsPluginConfig): DshToolDescri
         render: renderJsonText,
       },
       async execute(args) {
-        const absIn = resolveSafePath(rootDir, String(args.qetPath))
+        const absIn = assertSafePath(rootDir, String(args.qetPath))
         const raw = await readFile(absIn, 'utf8')
         const doc = importQetXml(raw)
         if (args.outPath) {
-          const absOut = resolveSafePath(rootDir, String(args.outPath))
-          await writeFile(absOut, JSON.stringify(doc, null, 2), 'utf8')
+          const absOut = assertSafePath(rootDir, String(args.outPath))
+          const writeRes = await writeDocumentAtomic(absOut, doc)
+          if (!writeRes.ok) {
+            throw new DshToolError({
+              code: writeRes.code,
+              message: writeRes.message,
+              path: String(args.outPath),
+            })
+          }
         }
         return toJsonValue({
           title: doc.title,

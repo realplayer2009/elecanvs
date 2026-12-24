@@ -1,4 +1,4 @@
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { mkdtemp, readdir, readFile, rm, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
@@ -23,7 +23,7 @@ import {
   renderTerminalStripMarkdown,
   renderTerminalStripSvg,
 } from './index.js'
-import { createTerminalTools } from './dsh.js'
+import { Config, createTerminalTools } from './dsh.js'
 
 describe('@elecanvs/terminal-plugin', () => {
   it('lists and inspects 10kV terminal strip 1D', () => {
@@ -252,6 +252,42 @@ describe('@elecanvs/terminal-plugin', () => {
       })) as { written: boolean; content: string }
       expect(exp.written).toBe(true)
       expect(exp.content).toContain('<svg')
+      expect((await readdir(dir)).filter((f) => f.startsWith('.tmp-'))).toEqual([])
+
+      // Standard Schema v1 Config validation
+      expect(Config['~standard'].validate({ rootDir: dir })).toEqual({ value: { rootDir: dir } })
+      expect(Config['~standard'].validate({})).toHaveProperty('issues')
+
+      // Optimistic concurrency conflict guard on terminal_configure write
+      const beforeConflict = await readFile(join(dir, '10kv.elecanvs.json'), 'utf8')
+      const conflictRes = (await tools.get('terminal_configure')!.execute({
+        path: '10kv.elecanvs.json',
+        strip: '1D',
+        unitCount: 6,
+        write: true,
+        expectedHash: 'mismatch-hash',
+      })) as { ok: boolean; conflict: boolean; code: string; written: boolean; blocked: boolean }
+      expect(conflictRes).toMatchObject({
+        ok: false,
+        conflict: true,
+        code: 'HASH_CONFLICT',
+        written: false,
+        blocked: false,
+      })
+      expect(await readFile(join(dir, '10kv.elecanvs.json'), 'utf8')).toBe(beforeConflict)
+
+      // Symlink escape guard
+      const outside = await mkdtemp(join(tmpdir(), 'elecanvs-term-out-'))
+      try {
+        const secret = join(outside, 'secret.elecanvs.json')
+        await writeFile(secret, JSON.stringify(SAMPLE_10KV_SECONDARY), 'utf8')
+        await symlink(secret, join(dir, 'escape.elecanvs.json'))
+        await expect(
+          tools.get('terminal_list')!.execute({ path: 'escape.elecanvs.json' }),
+        ).rejects.toThrow(/路径越界/)
+      } finally {
+        await rm(outside, { recursive: true, force: true })
+      }
 
       await expect(
         tools.get('terminal_list')!.execute({ path: '../../etc/passwd' }),

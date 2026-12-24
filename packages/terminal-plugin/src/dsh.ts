@@ -13,10 +13,16 @@
  *   - terminal_export       : export SVG diagram / printable HTML / Markdown / CSV
  */
 
-import { readFile, writeFile } from 'node:fs/promises'
-import { resolve, sep } from 'node:path'
-import { validateDocument } from '@elecanvs/ir'
-import type { ElecanvsDocument, TerminalKind } from '@elecanvs/ir'
+import {
+  assertSafePath,
+  compileParameterSchema,
+  createRootDirConfig,
+  loadDoc,
+  writeDocumentAtomic,
+  writeTextAtomic,
+} from '@elecanvs/dsh-utils'
+import type { WriteDocumentResult } from '@elecanvs/dsh-utils'
+import type { TerminalKind } from '@elecanvs/ir'
 import {
   addTerminalBridge,
   appendTerminals,
@@ -40,22 +46,7 @@ export interface TerminalPluginConfig {
   rootDir: string
 }
 
-export const Config = {
-  '~standard': {
-    version: 1 as const,
-    vendor: 'elecanvs-terminal-plugin',
-    validate(value: unknown) {
-      if (typeof value !== 'object' || value === null || Array.isArray(value)) {
-        return { issues: [{ message: 'terminal-plugin config 必须是对象，且包含 rootDir 字符串' }] }
-      }
-      const rootDir = (value as Record<string, unknown>).rootDir
-      if (typeof rootDir !== 'string' || !rootDir.trim()) {
-        return { issues: [{ message: 'terminal-plugin config.rootDir 必须是非空字符串路径' }] }
-      }
-      return { value: { rootDir: rootDir.trim() } satisfies TerminalPluginConfig }
-    },
-  },
-}
+export const Config = createRootDirConfig('terminal-plugin')
 
 export interface DshToolDescriptor {
   name: string
@@ -81,39 +72,28 @@ const renderJson = (_args: Record<string, unknown>, v: unknown) => [
   { type: 'text' as const, text: JSON.stringify(v, null, 2) },
 ]
 
-/** Compile the author-friendly per-property DSL into the raw JSON Schema dsh sends to models. */
-function compileParameterSchema(spec: Record<string, Record<string, unknown>>): Record<string, unknown> {
-  const properties: Record<string, unknown> = {}
-  const required: string[] = []
-  for (const [name, definition] of Object.entries(spec)) {
-    const { required: isRequired, ...schema } = definition
-    properties[name] = schema
-    if (isRequired === true) required.push(name)
-  }
+async function writeDocIfRequested(
+  absPath: string,
+  doc: unknown,
+  args: Record<string, unknown>,
+): Promise<WriteDocumentResult | null> {
+  if (args.write !== true) return null
+  return writeDocumentAtomic(absPath, doc, {
+    ...(args.expectedHash !== undefined ? { expectedHash: String(args.expectedHash) } : {}),
+    ...(args.expectedRevision !== undefined ? { expectedRevision: String(args.expectedRevision) } : {}),
+  })
+}
+
+function buildWriteConflictPayload(writeRes: Extract<WriteDocumentResult, { ok: false }>) {
   return {
-    type: 'object',
-    properties,
-    ...(required.length > 0 ? { required } : {}),
+    ok: false,
+    conflict: writeRes.code === 'HASH_CONFLICT' || writeRes.code === 'REVISION_CONFLICT',
+    code: writeRes.code,
+    message: writeRes.message,
+    ...(writeRes.currentHash !== undefined ? { currentHash: writeRes.currentHash } : {}),
+    ...(writeRes.currentRevision !== undefined ? { currentRevision: writeRes.currentRevision } : {}),
+    written: false,
   }
-}
-
-function resolveSafePath(rootDir: string, relativePath: string): string {
-  const root = resolve(rootDir)
-  const target = resolve(root, relativePath)
-  if (target !== root && !target.startsWith(`${root}${sep}`)) {
-    throw new Error(`路径越界: ${relativePath}`)
-  }
-  return target
-}
-
-async function loadDoc(rootDir: string, filePath: string): Promise<{ absPath: string; doc: ElecanvsDocument }> {
-  const absPath = resolveSafePath(rootDir, filePath)
-  const raw = await readFile(absPath, 'utf8')
-  const res = validateDocument(JSON.parse(raw))
-  if (!res.valid || !res.document) {
-    throw new Error(`无效的 elecanvs 文档: ${res.issues.map((i) => `${i.path}: ${i.message}`).join('; ')}`)
-  }
-  return { absPath, doc: res.document }
 }
 
 export function createTerminalTools(config: TerminalPluginConfig): DshToolDescriptor[] {
@@ -183,6 +163,8 @@ export function createTerminalTools(config: TerminalPluginConfig): DshToolDescri
         spec: { type: 'string', description: '型号规格，如 UK-6N-TEST' },
         location: { type: 'string', description: '安装位置，如 =K01+TERM' },
         write: { type: 'boolean', description: '是否写回原文件' },
+        expectedHash: { type: 'string', description: '可选：乐观并发校验的目标文件 SHA-256 哈希' },
+        expectedRevision: { type: 'string', description: '可选：乐观并发校验的文档 metadata.revision' },
       },
       output: { schema: OPEN_OBJECT_SCHEMA, render: renderJson },
       async execute(args) {
@@ -194,8 +176,9 @@ export function createTerminalTools(config: TerminalPluginConfig): DshToolDescri
           spec: args.spec ? String(args.spec) : undefined,
           location: args.location ? String(args.location) : undefined,
         })
-        if (args.write === true) {
-          await writeFile(absPath, JSON.stringify(res.document, null, 2), 'utf8')
+        const writeRes = await writeDocIfRequested(absPath, res.document, args)
+        if (writeRes && !writeRes.ok) {
+          return json(buildWriteConflictPayload(writeRes))
         }
         return json({
           deviceId: res.stripDevice.id,
@@ -219,6 +202,8 @@ export function createTerminalTools(config: TerminalPluginConfig): DshToolDescri
         numberStep: { type: 'integer', description: '编号步长（正整数）' },
         kind: { type: 'string', description: '端子类型：feed_through / test / ground' },
         write: { type: 'boolean', description: '是否写回原文件' },
+        expectedHash: { type: 'string', description: '可选：乐观并发校验的目标文件 SHA-256 哈希' },
+        expectedRevision: { type: 'string', description: '可选：乐观并发校验的文档 metadata.revision' },
       },
       output: { schema: OPEN_OBJECT_SCHEMA, render: renderJson },
       async execute(args) {
@@ -247,8 +232,13 @@ export function createTerminalTools(config: TerminalPluginConfig): DshToolDescri
             written: false,
           })
         }
-        if (args.write === true) {
-          await writeFile(absPath, JSON.stringify(res.document, null, 2), 'utf8')
+        const writeRes = await writeDocIfRequested(absPath, res.document, args)
+        if (writeRes && !writeRes.ok) {
+          return json({
+            blocked: false,
+            blockedPorts: [],
+            ...buildWriteConflictPayload(writeRes),
+          })
         }
         return json({
           ok: true,
@@ -267,6 +257,8 @@ export function createTerminalTools(config: TerminalPluginConfig): DshToolDescri
         count: { type: 'integer', required: true, description: '追加端子位数' },
         kind: { type: 'string', description: '端子类型' },
         write: { type: 'boolean', description: '是否写回原文件' },
+        expectedHash: { type: 'string', description: '可选：乐观并发校验的目标文件 SHA-256 哈希' },
+        expectedRevision: { type: 'string', description: '可选：乐观并发校验的文档 metadata.revision' },
       },
       output: { schema: OPEN_OBJECT_SCHEMA, render: renderJson },
       async execute(args) {
@@ -277,8 +269,9 @@ export function createTerminalTools(config: TerminalPluginConfig): DshToolDescri
           Number(args.count),
           (args.kind ? String(args.kind) : 'feed_through') as TerminalKind,
         )
-        if (args.write === true) {
-          await writeFile(absPath, JSON.stringify(next, null, 2), 'utf8')
+        const writeRes = await writeDocIfRequested(absPath, next, args)
+        if (writeRes && !writeRes.ok) {
+          return json(buildWriteConflictPayload(writeRes))
         }
         const view = inspectTerminalStrip(next, String(args.strip))
         return json({ totalUnits: view?.totalUnits ?? 0, written: args.write === true })
@@ -296,6 +289,8 @@ export function createTerminalTools(config: TerminalPluginConfig): DshToolDescri
         kind: { type: 'string', description: 'jumper 或 shorting_bar' },
         label: { type: 'string', description: '短接说明' },
         write: { type: 'boolean', description: '是否写回原文件' },
+        expectedHash: { type: 'string', description: '可选：乐观并发校验的目标文件 SHA-256 哈希' },
+        expectedRevision: { type: 'string', description: '可选：乐观并发校验的文档 metadata.revision' },
       },
       output: { schema: OPEN_OBJECT_SCHEMA, render: renderJson },
       async execute(args) {
@@ -311,8 +306,9 @@ export function createTerminalTools(config: TerminalPluginConfig): DshToolDescri
                 (args.kind === 'shorting_bar' ? 'shorting_bar' : 'jumper'),
                 args.label ? String(args.label) : undefined,
               )
-        if (args.write === true) {
-          await writeFile(absPath, JSON.stringify(next, null, 2), 'utf8')
+        const writeRes = await writeDocIfRequested(absPath, next, args)
+        if (writeRes && !writeRes.ok) {
+          return json(buildWriteConflictPayload(writeRes))
         }
         const view = inspectTerminalStrip(next, String(args.strip))
         return json({ bridgeCount: view?.bridgeCount ?? 0, written: args.write === true })
@@ -325,13 +321,16 @@ export function createTerminalTools(config: TerminalPluginConfig): DshToolDescri
         path: { type: 'string', required: true, description: '相对工作区的 .elecanvs.json 路径' },
         strip: { type: 'string', required: true, description: '端子排位号 tag 或设备 id' },
         write: { type: 'boolean', description: '是否写回原文件' },
+        expectedHash: { type: 'string', description: '可选：乐观并发校验的目标文件 SHA-256 哈希' },
+        expectedRevision: { type: 'string', description: '可选：乐观并发校验的文档 metadata.revision' },
       },
       output: { schema: OPEN_OBJECT_SCHEMA, render: renderJson },
       async execute(args) {
         const { absPath, doc } = await loadDoc(rootDir, String(args.path))
         const next = autoRenumberTerminals(doc, String(args.strip))
-        if (args.write === true) {
-          await writeFile(absPath, JSON.stringify(next, null, 2), 'utf8')
+        const writeRes = await writeDocIfRequested(absPath, next, args)
+        if (writeRes && !writeRes.ok) {
+          return json(buildWriteConflictPayload(writeRes))
         }
         return json({ strip: inspectTerminalStrip(next, String(args.strip)), written: args.write === true })
       },
@@ -372,8 +371,8 @@ export function createTerminalTools(config: TerminalPluginConfig): DshToolDescri
                 ? renderTerminalStripCsv(view)
                 : renderTerminalStripMarkdown(view)
         if (args.outPath) {
-          const absOut = resolveSafePath(rootDir, String(args.outPath))
-          await writeFile(absOut, content, 'utf8')
+          const absOut = assertSafePath(rootDir, String(args.outPath))
+          await writeTextAtomic(absOut, content)
         }
         return { format, content, written: Boolean(args.outPath) }
       },

@@ -1,0 +1,10 @@
+dist
+node_modules
+coverage
+pnpm-lock.yaml
+docs/screenshots
+examples/*.json
+examples/*.csv
+examples/*.yml
+.hermes
+test-results

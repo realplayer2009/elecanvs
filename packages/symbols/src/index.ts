@@ -1604,7 +1604,7 @@ export function getSymbol(symbolId: string): SymbolDefinition | undefined {
   return SYMBOL_MAP.get(symbolId)
 }
 
-export function buildDeviceSvgDataUrl(symbol: SymbolDefinition, tag: string, name?: string): string {
+export function buildDeviceSvgDataUrl(symbol: SymbolDefinition, _tag: string, _name?: string): string {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${symbol.width}" height="${symbol.height}" viewBox="0 0 ${symbol.width} ${symbol.height}">
     ${symbol.svgBody}
   </svg>`

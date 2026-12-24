@@ -8,7 +8,6 @@ import { findDiagramEntity, resolveWireEndpoint } from './entities.js'
  */
 export function runErc(doc: ElecanvsDocument): ErcIssue[] {
   const issues: ErcIssue[] = []
-  const deviceMap = new Map(doc.devices.map((d) => [d.id, d]))
   const connMap = buildPortConnectionMap(doc)
   let seq = 1
   const nextId = (prefix: string) => `${prefix}_${seq++}`

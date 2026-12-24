@@ -1,6 +1,6 @@
 {
   "name": "@elecanvs/dsh-plugin",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "DeepSeek Harness (dsh) Cordis plugin exposing model-facing electrical schematic tools for elecanvs IR files",
   "license": "MIT",
   "type": "module",
@@ -17,6 +17,7 @@
     }
   },
   "dependencies": {
+    "@elecanvs/dsh-utils": "workspace:*",
     "@elecanvs/importers": "workspace:*",
     "@elecanvs/ir": "workspace:*"
   },
