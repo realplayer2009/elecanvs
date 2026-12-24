@@ -264,8 +264,8 @@ export const SAMPLE_10KV_SECONDARY: ElecanvsDocument = {
     { id: 'w3', label: '101B', netId: 'net_101', source: { deviceId: 'dev_yc', portId: 'A2' }, target: { deviceId: 'dev_hg', portId: 'X1' }, signalType: 'dc_control', voltage: 'DC220V', gauge: '1.5mm²', color: 'OG' },
     { id: 'w4', label: '102', netId: 'net_nkm', source: { deviceId: 'dev_hg', portId: 'X2' }, target: { deviceId: 'dev_nkm', portId: 'N1' }, signalType: 'dc_control', voltage: 'DC220V', gauge: '1.5mm²', color: 'BU' },
 
-    { id: 'w5', label: '101-T', netId: 'net_pkm', source: { deviceId: 'dev_pkm', portId: 'P2' }, target: { deviceId: 'dev_lp1', portId: '1' }, signalType: 'dc_control', voltage: 'DC220V', gauge: '1.5mm²', color: 'RD' },
-    { id: 'w6', label: '103', netId: 'net_103', source: { deviceId: 'dev_lp1', portId: '2' }, target: { deviceId: 'dev_k1', portId: '11' }, signalType: 'dc_control', voltage: 'DC220V', gauge: '1.5mm²', color: 'RD' },
+    { id: 'w5', label: '101-T', netId: 'net_pkm', source: { deviceId: 'dev_pkm', portId: 'P2' }, target: { deviceId: 'dev_lp1', portId: '1' }, signalType: 'dc_control', voltage: 'DC220V', gauge: '1.5mm²', color: 'RD', labelPosition: { distance: 0.45, offset: 38 } },
+    { id: 'w6', label: '103', netId: 'net_103', source: { deviceId: 'dev_lp1', portId: '2' }, target: { deviceId: 'dev_k1', portId: '11' }, signalType: 'dc_control', voltage: 'DC220V', gauge: '1.5mm²', color: 'RD', labelPosition: { distance: 0.45, offset: 26 } },
     { id: 'w7', label: '103A', netId: 'net_103', source: { deviceId: 'dev_k1', portId: '14' }, target: { deviceId: 'dev_yt', portId: 'A1' }, signalType: 'dc_control', voltage: 'DC220V', gauge: '1.5mm²', color: 'RD' },
     { id: 'w8', label: '102-T', netId: 'net_nkm', source: { deviceId: 'dev_yt', portId: 'A2' }, target: { deviceId: 'dev_nkm', portId: 'N2' }, signalType: 'dc_control', voltage: 'DC220V', gauge: '1.5mm²', color: 'BU' },
 
@@ -275,8 +275,8 @@ export const SAMPLE_10KV_SECONDARY: ElecanvsDocument = {
 
     { id: 'w12', label: 'A411', netId: 'net_a411', source: { deviceId: 'dev_ta1', portId: 'S1' }, target: { deviceId: 'dev_x1', portId: '1L' }, signalType: 'ct_current', voltage: '5A', gauge: '2.5mm²', color: 'GN' },
     { id: 'w13', label: 'N411', netId: 'net_n411', source: { deviceId: 'dev_ta1', portId: 'S2' }, target: { deviceId: 'dev_x1', portId: '2L' }, signalType: 'ct_current', voltage: '5A', gauge: '2.5mm²', color: 'BK' },
-    { id: 'w14', label: 'A411-M', netId: 'net_a411', source: { deviceId: 'dev_x1', portId: '1R' }, target: { deviceId: 'dev_pa1', portId: 'I1' }, signalType: 'ct_current', voltage: '5A', gauge: '2.5mm²', color: 'GN' },
-    { id: 'w15', label: 'N411-M', netId: 'net_n411', source: { deviceId: 'dev_x1', portId: '2R' }, target: { deviceId: 'dev_pa1', portId: 'I2' }, signalType: 'ct_current', voltage: '5A', gauge: '2.5mm²', color: 'BK' },
+    { id: 'w14', label: 'A411-M', netId: 'net_a411', source: { deviceId: 'dev_x1', portId: '1R' }, target: { deviceId: 'dev_pa1', portId: 'I1' }, signalType: 'ct_current', voltage: '5A', gauge: '2.5mm²', color: 'GN', labelPosition: { distance: 0.56 } },
+    { id: 'w15', label: 'N411-M', netId: 'net_n411', source: { deviceId: 'dev_x1', portId: '2R' }, target: { deviceId: 'dev_pa1', portId: 'I2' }, signalType: 'ct_current', voltage: '5A', gauge: '2.5mm²', color: 'BK', labelPosition: { distance: 0.78 } },
   ],
   harnesses: [],
 }

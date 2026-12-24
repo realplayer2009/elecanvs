@@ -285,10 +285,20 @@ export function deviceToX6Node(device: Device): Record<string, unknown> {
   }
 }
 
-export function wireToX6Edge(wire: Wire): Record<string, unknown> {
+export function getManhattanExcludeNodes(doc: ElecanvsDocument): string[] {
+  const ids = new Set<string>()
+  for (const g of doc.groups ?? []) ids.add(g.id)
+  for (const d of doc.devices) {
+    if (d.symbolId === 'group_box') ids.add(d.id)
+  }
+  return Array.from(ids).sort()
+}
+
+export function wireToX6Edge(wire: Wire, options?: { excludeNodes?: string[] }): Record<string, unknown> {
   const color = getWireColor(wire)
   const hasManualVertices = Boolean(wire.vertices && wire.vertices.length > 0)
   const useManualOrth = Boolean(wire.manualRoute && hasManualVertices)
+  const routerName = wire.routeMode ?? 'manhattan'
   const router = useManualOrth
     ? {
         name: 'orth',
@@ -296,13 +306,23 @@ export function wireToX6Edge(wire: Wire): Record<string, unknown> {
           padding: 16,
         },
       }
-    : {
-        name: wire.routeMode ?? 'manhattan',
-        args: {
-          padding: 16,
-          step: 10,
-        },
-      }
+    : routerName === 'manhattan'
+      ? {
+          name: 'manhattan',
+          args: {
+            padding: 12,
+            step: 10,
+            maxDirectionChange: 90,
+            maxLoopCount: 4000,
+            ...(options?.excludeNodes?.length ? { excludeNodes: options.excludeNodes } : {}),
+          },
+        }
+      : {
+          name: routerName,
+          args: {
+            padding: 16,
+          },
+        }
   const labelPosition = wire.labelPosition ? structuredClone(wire.labelPosition) : 0.5
   return {
     id: wire.id,
@@ -368,7 +388,8 @@ export function renderDocumentToGraph(graph: Graph, doc: ElecanvsDocument): void
   const buses = (doc.powerBuses ?? []).map(powerBusToX6Node)
   const references = (doc.references ?? []).map(crossSheetReferenceToX6Node)
   const nodes = doc.devices.map(deviceToX6Node)
-  const edges = doc.wires.map(wireToX6Edge)
+  const excludeNodes = getManhattanExcludeNodes(doc)
+  const edges = doc.wires.map((wire) => wireToX6Edge(wire, { excludeNodes }))
   const schedule = (graph.renderer as unknown as { schedule?: { queue?: { clearJobs(): void } } }).schedule
   schedule?.queue?.clearJobs()
   graph.removeCells(graph.getEdges())
@@ -400,7 +421,7 @@ export function groupBoxToX6Node(group: GroupBox): Record<string, unknown> {
         fill: group.color ?? '#1d4ed8',
         fontSize: 12,
         fontWeight: 700,
-        refY: 12,
+        refY: 10,
       },
     },
     data: { kind: 'group', label: group.label },

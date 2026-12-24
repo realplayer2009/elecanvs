@@ -218,7 +218,21 @@ async function main() {
       stillManual: afterVertex.propsText.includes('手动锁定'),
     })
 
-    // 3. Drag the wire label by (35, -24)
+    // 3. Record initial labelPosition (via IR JSON check later) and drag the wire label by (35, -24)
+    const initialLabelPos = await evalJs(`(() => {
+      const btn = Array.from(document.querySelectorAll('.tab-btn')).find(b => b.textContent.includes('导入导出'));
+      const propBtn = Array.from(document.querySelectorAll('.tab-btn')).find(b => b.textContent.includes('属性'));
+      btn?.click();
+      return new Promise(resolve => setTimeout(() => {
+        Array.from(document.querySelectorAll('.btn')).find(b => b.textContent.includes('IR JSON'))?.click();
+        setTimeout(() => {
+          const parsed = JSON.parse(document.querySelector('.code-preview')?.textContent ?? '{}');
+          const w = (parsed.wires || []).find(item => item.id === '${selectedWireInfo.id}');
+          propBtn?.click();
+          setTimeout(() => resolve(w?.labelPosition ?? null), 120);
+        }, 120);
+      }, 120));
+    })()`)
     const lblRect = await evalJs(`(() => {
       const edge = document.querySelector('.x6-edge[data-cell-id="${selectedWireInfo.id}"]');
       const lbl = edge?.querySelector('.x6-edge-label');
@@ -280,14 +294,16 @@ async function main() {
     await evalJs(`Array.from(document.querySelectorAll('.btn')).find(b => b.textContent.includes('IR JSON'))?.click()`)
     await sleep(200)
     const undoneWire = JSON.parse(await evalJs(`document.querySelector('.code-preview')?.textContent ?? ''`)).wires.find((w) => w.id === selectedWireInfo.id)
-    console.log('After Undo: hasLabelPos =', Boolean(undoneWire?.labelPosition))
-    if (undoneWire?.labelPosition) throw new Error('Undo did not revert labelPosition')
+    const undoReverted = JSON.stringify(undoneWire?.labelPosition ?? null) === JSON.stringify(initialLabelPos)
+    console.log('After Undo: revertedToInitial =', undoReverted, 'labelPosition =', JSON.stringify(undoneWire?.labelPosition ?? null))
+    if (!undoReverted) throw new Error('Undo did not revert labelPosition to initial state')
 
     await evalJs(`Array.from(document.querySelectorAll('.tb-btn')).find(b => b.getAttribute('title') === '重做')?.click()`)
     await sleep(250)
     const redoneWire = JSON.parse(await evalJs(`document.querySelector('.code-preview')?.textContent ?? ''`)).wires.find((w) => w.id === selectedWireInfo.id)
-    console.log('After Redo: hasLabelPos =', Boolean(redoneWire?.labelPosition))
-    if (!redoneWire?.labelPosition) throw new Error('Redo did not restore labelPosition')
+    const redoRestored = JSON.stringify(redoneWire?.labelPosition ?? null) === JSON.stringify(wireJson.labelPosition ?? null)
+    console.log('After Redo: restoredDragged =', redoRestored)
+    if (!redoRestored) throw new Error('Redo did not restore dragged labelPosition')
 
     // 7. Reset buttons in props panel + double-click vertex deletion smoke
     await evalJs(`Array.from(document.querySelectorAll('.tab-btn')).find(b => b.textContent.includes('属性'))?.click()`)

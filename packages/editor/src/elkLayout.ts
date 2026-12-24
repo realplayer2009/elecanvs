@@ -10,15 +10,30 @@ export async function runElkAutoLayout(doc: ElecanvsDocument): Promise<ElecanvsD
     (doc.powerBuses ?? []).map((bus) => [bus.id, powerBusLayoutPorts(bus)]),
   )
 
+  // Snapshot which devices belong inside each GroupBox before layout moves them.
+  const groupMemberIds = new Map<string, string[]>()
+  for (const g of doc.groups ?? []) {
+    const members: string[] = []
+    for (const d of doc.devices) {
+      if (d.symbolId === 'group_box') continue
+      const cx = d.x + d.width / 2
+      const cy = d.y + d.height / 2
+      if (cx >= g.x && cx <= g.x + g.width && cy >= g.y && cy <= g.y + g.height) {
+        members.push(d.id)
+      }
+    }
+    groupMemberIds.set(g.id, members)
+  }
+
   const graph = {
     id: doc.id,
     layoutOptions: {
       'elk.algorithm': 'layered',
       'elk.direction': direction,
       'elk.edgeRouting': 'ORTHOGONAL',
-      'elk.spacing.nodeNode': '64',
-      'elk.layered.spacing.nodeNodeBetweenLayers': '88',
-      'elk.layered.spacing.edgeNodeBetweenLayers': '32',
+      'elk.spacing.nodeNode': '76',
+      'elk.layered.spacing.nodeNodeBetweenLayers': '100',
+      'elk.layered.spacing.edgeNodeBetweenLayers': '44',
       'elk.portConstraints': 'FIXED_SIDE',
     },
     children: listDiagramEntities(doc).map((entity) => ({
@@ -50,12 +65,40 @@ export async function runElkAutoLayout(doc: ElecanvsDocument): Promise<ElecanvsD
     })
   }
 
+  const nextDevices = doc.devices.map((d) => {
+    const pos = posMap.get(d.id)
+    return pos ? { ...d, x: pos.x, y: pos.y } : d
+  })
+  const deviceById = new Map(nextDevices.map((d) => [d.id, d]))
+
+  const nextGroups = doc.groups?.map((g) => {
+    const memberIds = groupMemberIds.get(g.id) ?? []
+    const members = memberIds.map((id) => deviceById.get(id)).filter((d): d is NonNullable<typeof d> => Boolean(d))
+    if (members.length === 0) return g
+    const padSide = 28
+    const padTop = 48
+    const padBottom = 28
+    const minX = Math.min(...members.map((d) => d.x))
+    const minY = Math.min(...members.map((d) => d.y))
+    const maxX = Math.max(...members.map((d) => d.x + d.width))
+    const maxY = Math.max(...members.map((d) => d.y + d.height))
+    const x = Math.floor((minX - padSide) / 10) * 10
+    const y = Math.floor((minY - padTop) / 10) * 10
+    const right = Math.ceil((maxX + padSide) / 10) * 10
+    const bottom = Math.ceil((maxY + padBottom) / 10) * 10
+    return {
+      ...g,
+      x,
+      y,
+      width: right - x,
+      height: bottom - y,
+    }
+  })
+
   return {
     ...doc,
-    devices: doc.devices.map((d) => {
-      const pos = posMap.get(d.id)
-      return pos ? { ...d, x: pos.x, y: pos.y } : d
-    }),
+    devices: nextDevices,
+    groups: nextGroups,
     powerBuses: doc.powerBuses?.map((bus) => {
       const pos = posMap.get(bus.id)
       const ports = powerBusPorts.get(bus.id)

@@ -199,7 +199,15 @@ const devices: Device[] = [
   ),
 ]
 
-function wire(id: string, sourceDeviceId: string, sourcePortId: string, targetDeviceId: string, targetPortId: string, label: string): Wire {
+function wire(
+  id: string,
+  sourceDeviceId: string,
+  sourcePortId: string,
+  targetDeviceId: string,
+  targetPortId: string,
+  label: string,
+  labelPosition?: Wire['labelPosition'],
+): Wire {
   const terminalNet = (deviceId: string, portId: string) => {
     if (deviceId !== 'x1') return undefined
     const match = /^([1-4])[LR]$/.exec(portId)
@@ -214,27 +222,28 @@ function wire(id: string, sourceDeviceId: string, sourcePortId: string, targetDe
     signalType: label === 'PE' ? 'ground' : 'ac_power',
     gauge: '1.5mm²',
     color: '#2563eb',
+    ...(labelPosition ? { labelPosition } : {}),
   }
 }
 
 const wires: Wire[] = [
   wire('w1', 'wb1', 'L1', 'x1', '1L', 'L101'),
-  wire('w2', 'x1', '1R', 'u1', '1', 'L102'),
-  wire('w3', 'x1', '2R', 'u1', '2', 'N101'),
-  wire('w4', 'x1', '3R', 'u1', '3', 'L103'),
-  wire('w5', 'x1', '4R', 'u1', '5', 'L104'),
+  wire('w2', 'x1', '1R', 'u1', '1', 'L102', { distance: 0.56 }),
+  wire('w3', 'x1', '2R', 'u1', '2', 'N101', { distance: 0.72 }),
+  wire('w4', 'x1', '3R', 'u1', '3', 'L103', { distance: 0.3 }),
+  wire('w5', 'x1', '4R', 'u1', '5', 'L104', { distance: 0.48 }),
   wire('w6', 'u1', '9', 'km1', 'A1', 'L105'),
-  wire('w7', 'km1', 'A2', 'x1', '2L', 'N102'),
-  wire('w8', 'u1', '10', 'sb1', '13', 'L106'),
+  wire('w7', 'km1', 'A2', 'x1', '2L', 'N102', { distance: 0.48 }),
+  wire('w8', 'u1', '10', 'sb1', '13', 'L106', { distance: 0.72 }),
   wire('w9', 'sb1', '14', 'u1', '4', 'L107'),
-  wire('w10', 'u1', '11', 'hl1', 'X1', 'L108'),
-  wire('w11', 'hl1', 'X2', 'x1', '2L', 'N103'),
+  wire('w10', 'u1', '11', 'hl1', 'X1', 'L108', { distance: 0.85 }),
+  wire('w11', 'hl1', 'X2', 'x1', '2L', 'N103', { distance: 0.16 }),
   wire('w12', 'u1', '12', 'fr1', '95', 'L109'),
   wire('w13', 'fr1', '96', 'x1', '4L', 'N104'),
-  wire('w14', 'wb1', 'L1', 'fr1', 'L1', 'L110'),
+  wire('w14', 'wb1', 'L1', 'fr1', 'L1', 'L110', { distance: 0.58 }),
   wire('w15', 'fr1', 'T1', 'm1', 'U', 'L111'),
-  wire('w16', 'wb1', 'L2', 'm1', 'V', 'L112'),
-  wire('w17', 'wb1', 'L3', 'm1', 'W', 'L113'),
+  wire('w16', 'wb1', 'L2', 'm1', 'V', 'L112', { distance: 0.22 }),
+  wire('w17', 'wb1', 'L3', 'm1', 'W', 'L113', { distance: 0.42 }),
   wire('w18', 'wb1', 'PE', 'm1', 'PE', 'PE'),
 ]
 
@@ -255,8 +264,8 @@ export const SAMPLE_CABINET_WIRING: ElecanvsDocument = {
     { id: 'S2', name: '风机回路', description: '跨图引用目标' },
   ],
   groups: [
-    { id: 'g1', label: '测量与控制', x: 330, y: 140, width: 290, height: 215, color: '#2563eb' },
-    { id: 'g2', label: '操作与指示', x: 640, y: 130, width: 380, height: 450, color: '#64748b' },
+    { id: 'g1', label: '测量与控制', x: 330, y: 118, width: 290, height: 237, color: '#2563eb' },
+    { id: 'g2', label: '操作与指示', x: 640, y: 118, width: 380, height: 462, color: '#64748b' },
   ],
   powerBuses: [],
   references: [

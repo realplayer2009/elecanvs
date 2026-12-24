@@ -212,6 +212,7 @@ export default function App() {
   const containerRef = useRef<HTMLDivElement | null>(null)
   const minimapRef = useRef<HTMLDivElement | null>(null)
   const terminalSvgBoxRef = useRef<HTMLDivElement | null>(null)
+  const sheetTabsRef = useRef<HTMLDivElement | null>(null)
   const graphRef = useRef<Graph | null>(null)
   const isSyncingRef = useRef(false)
   const docRef = useRef<ElecanvsDocument>(structuredClone(SAMPLE_CABINET_WIRING))
@@ -252,6 +253,7 @@ export default function App() {
   const [specOkMsg, setSpecOkMsg] = useState('')
   const [symbolFilter, setSymbolFilter] = useState('')
   const [routeMode, setRouteMode] = useState<'manhattan' | 'orth' | 'er'>('manhattan')
+  const [sheetTabsOverflow, setSheetTabsOverflow] = useState(false)
 
   // Trace state
   const [traceFrom, setTraceFrom] = useState('')
@@ -397,7 +399,21 @@ export default function App() {
         allowLoop: false,
         allowMulti: true,
         snap: { radius: 18 },
-        router: { name: 'manhattan', args: { padding: 16, step: 10 } },
+        router: {
+          name: 'manhattan',
+          args: {
+            padding: 12,
+            step: 10,
+            maxDirectionChange: 90,
+            maxLoopCount: 4000,
+            excludeNodes: () =>
+              graphRef.current
+                ?.getNodes()
+                .filter((n) => (n.getData() as { kind?: string } | undefined)?.kind === 'group')
+                .map((n) => n.id)
+                .sort() ?? [],
+          },
+        },
         connector: { name: 'jumpover', args: { type: 'arc', size: 5, radius: 4 } },
         createEdge() {
           return new Shape.Edge({
@@ -872,6 +888,30 @@ export default function App() {
     }
   }, [resolvedActiveSheetId, sheetDoc, isSheetEmpty])
 
+  // Keep active sheet tab visible and detect horizontal tab overflow
+  useEffect(() => {
+    const el = sheetTabsRef.current
+    if (!el) return
+    const checkOverflow = () => {
+      setSheetTabsOverflow(el.scrollWidth > el.clientWidth + 1)
+    }
+    checkOverflow()
+    const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(checkOverflow) : null
+    observer?.observe(el)
+    window.addEventListener('resize', checkOverflow)
+    return () => {
+      observer?.disconnect()
+      window.removeEventListener('resize', checkOverflow)
+    }
+  }, [sheets.length])
+
+  useEffect(() => {
+    const activeEl = sheetTabsRef.current?.querySelector('.sheet-tab.active')
+    if (activeEl && typeof activeEl.scrollIntoView === 'function') {
+      activeEl.scrollIntoView({ inline: 'nearest', block: 'nearest' })
+    }
+  }, [resolvedActiveSheetId, sheets.length])
+
   // Initial fit on mount and sample change
   useEffect(() => {
     const timer = setTimeout(() => graphRef.current?.zoomToFit({ padding: 48, maxScale: 1 }), 50)
@@ -894,6 +934,7 @@ export default function App() {
           setPreviewDoc(null)
           setPreviewDiff(null)
           setStatusMsg(`已从 dsh 加载图纸：${res.document.title}`)
+          setTimeout(() => graphRef.current?.zoomToFit({ padding: 48, maxScale: 1 }), 40)
         }
       } else if (data.type === 'preview_patch' && Array.isArray(data.payload)) {
         const ops = data.payload as PatchOperation[]
@@ -1065,19 +1106,29 @@ export default function App() {
   }
 
   const handleRemoveSheet = (sheetId: string) => {
+    const prevSheets = getDocumentSheets(doc)
+    const idx = prevSheets.findIndex((s) => s.id === sheetId)
     const res = removeSheet(doc, sheetId)
     if (!res.ok) {
       setStatusMsg(res.message)
       return
     }
     commitDoc(res.document)
-    const fallbackId = getDefaultSheetId(res.document)
+    const remaining = getDocumentSheets(res.document)
+    const nextActiveId =
+      sheetId === resolvedActiveSheetId
+        ? idx > 0 && prevSheets[idx - 1] && remaining.some((s) => s.id === prevSheets[idx - 1].id)
+          ? prevSheets[idx - 1].id
+          : remaining[0]?.id ?? getDefaultSheetId(res.document)
+        : remaining.some((s) => s.id === resolvedActiveSheetId)
+          ? resolvedActiveSheetId
+          : remaining[0]?.id ?? getDefaultSheetId(res.document)
     pendingFocusIdRef.current = null
     setSelectedId(null)
     setHighlightedTerminalUnit(null)
     setEditingSheetId(null)
     setEditingSheetName('')
-    setActiveSheetId(fallbackId)
+    setActiveSheetId(nextActiveId)
     setStatusMsg(res.message)
   }
 
@@ -1498,26 +1549,35 @@ export default function App() {
             onChange={(e) => setSymbolFilter(e.target.value)}
           />
           <div className="palette-scroll">
-            {groupedSymbols.map(([cat, list]) => (
-              <div key={cat}>
-                <div className="palette-cat">{cat}</div>
-                <div className="palette-grid">
-                  {list.map((sym) => (
-                    <button
-                      key={sym.id}
-                      className="symbol-card"
-                      draggable
-                      onDragStart={(e) => e.dataTransfer.setData('application/elecanvs-symbol', sym.id)}
-                      onClick={() => handleAddSymbol(sym.id)}
-                      title={`点击或拖拽到画布 (${sym.standard})`}
-                    >
-                      <img src={buildDeviceSvgDataUrl(sym, sym.defaultTagPrefix)} alt={sym.name} />
-                      <span>{sym.name}</span>
-                    </button>
-                  ))}
-                </div>
+            {groupedSymbols.length === 0 ? (
+              <div className="palette-empty">
+                <span>未找到与「{symbolFilter}」匹配的符号</span>
+                <button type="button" className="btn" onClick={() => setSymbolFilter('')}>
+                  清空搜索
+                </button>
               </div>
-            ))}
+            ) : (
+              groupedSymbols.map(([cat, list]) => (
+                <div key={cat}>
+                  <div className="palette-cat">{cat}</div>
+                  <div className="palette-grid">
+                    {list.map((sym) => (
+                      <button
+                        key={sym.id}
+                        className="symbol-card"
+                        draggable
+                        onDragStart={(e) => e.dataTransfer.setData('application/elecanvs-symbol', sym.id)}
+                        onClick={() => handleAddSymbol(sym.id)}
+                        title={`点击或拖拽到画布 (${sym.standard})`}
+                      >
+                        <img src={buildDeviceSvgDataUrl(sym, sym.defaultTagPrefix)} alt={sym.name} />
+                        <span>{sym.name}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ))
+            )}
           </div>
         </aside>
 
@@ -1579,7 +1639,18 @@ export default function App() {
           </div>
           <div ref={minimapRef} className="minimap-box" />
           <div className="sheet-bar" role="tablist" aria-label="图纸页">
-            <div className="sheet-tabs">
+            {sheetTabsOverflow && (
+              <button
+                type="button"
+                className="sheet-scroll-btn"
+                title="向左滚动页签"
+                aria-label="向左滚动页签"
+                onClick={() => sheetTabsRef.current?.scrollBy({ left: -160, behavior: 'smooth' })}
+              >
+                ‹
+              </button>
+            )}
+            <div ref={sheetTabsRef} className="sheet-tabs">
               {sheets.map((s, idx) => {
                 const isActive = s.id === resolvedActiveSheetId
                 const count = countSheetItems(effectiveDoc, s.id).total
@@ -1652,6 +1723,17 @@ export default function App() {
                 )
               })}
             </div>
+            {sheetTabsOverflow && (
+              <button
+                type="button"
+                className="sheet-scroll-btn"
+                title="向右滚动页签"
+                aria-label="向右滚动页签"
+                onClick={() => sheetTabsRef.current?.scrollBy({ left: 160, behavior: 'smooth' })}
+              >
+                ›
+              </button>
+            )}
             <button
               type="button"
               className="sheet-add-btn"

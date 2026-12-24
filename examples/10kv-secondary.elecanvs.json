@@ -596,7 +596,11 @@
       "signalType": "dc_control",
       "voltage": "DC220V",
       "gauge": "1.5mm²",
-      "color": "RD"
+      "color": "RD",
+      "labelPosition": {
+        "distance": 0.45,
+        "offset": 38
+      }
     },
     {
       "id": "w6",
@@ -613,7 +617,11 @@
       "signalType": "dc_control",
       "voltage": "DC220V",
       "gauge": "1.5mm²",
-      "color": "RD"
+      "color": "RD",
+      "labelPosition": {
+        "distance": 0.45,
+        "offset": 26
+      }
     },
     {
       "id": "w7",
@@ -749,7 +757,10 @@
       "signalType": "ct_current",
       "voltage": "5A",
       "gauge": "2.5mm²",
-      "color": "GN"
+      "color": "GN",
+      "labelPosition": {
+        "distance": 0.56
+      }
     },
     {
       "id": "w15",
@@ -766,7 +777,10 @@
       "signalType": "ct_current",
       "voltage": "5A",
       "gauge": "2.5mm²",
-      "color": "BK"
+      "color": "BK",
+      "labelPosition": {
+        "distance": 0.78
+      }
     }
   ],
   "harnesses": []
