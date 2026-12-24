@@ -403,6 +403,30 @@ export function createElecanvsTools(config: ElecanvsPluginConfig): DshToolDescri
   }))
 }
 
+export {
+  BRIDGE_EDITOR_SOURCE,
+  BRIDGE_HOST_SOURCE,
+  checkBridgeSessionAndRevision,
+  createBridgeRequestId,
+  isValidOrigin,
+  resolveHostTargetOrigin,
+  validateBridgeHostMessage,
+} from './bridge.js'
+export type {
+  BridgeApplyPatchMessage,
+  BridgeEditorMessage,
+  BridgeErrorMessage,
+  BridgeHelloMessage,
+  BridgeHostMessage,
+  BridgeHostMessageValidationResult,
+  BridgeLoadDocumentMessage,
+  BridgePreviewPatchMessage,
+  BridgeReadyMessage,
+  BridgeResultMessage,
+  BridgeSessionGuardResult,
+  BridgeTraceMessage,
+} from './bridge.js'
+
 export function apply(ctx: DshContextLike, config: ElecanvsPluginConfig): void {
   for (const tool of createElecanvsTools(config)) {
     ctx.tools.register(tool)

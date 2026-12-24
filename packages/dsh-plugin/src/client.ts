@@ -48,16 +48,104 @@ export const en = {
   tooltip: 'elecanvs — AI Electrical Wiring Editor (10kV Secondary & Robotics Harness)',
 }
 
-export function createElecanvsPostMessageBridge(iframe: HTMLIFrameElement | null, targetOrigin = '*') {
+import {
+  BRIDGE_HOST_SOURCE,
+  createBridgeRequestId,
+  resolveHostTargetOrigin,
+} from './bridge.js'
+import type {
+  BridgeApplyPatchMessage,
+  BridgeHelloMessage,
+  BridgeLoadDocumentMessage,
+  BridgePreviewPatchMessage,
+  BridgeTraceMessage,
+} from './bridge.js'
+
+export interface ElecanvsBridgeOptions {
+  /** Explicit editor origin (e.g. "http://127.0.0.1:5178"). Never accepts "*". */
+  targetOrigin?: string
+  /** Optional stable session identifier; generated automatically when omitted. */
+  sessionId?: string
+}
+
+export function createElecanvsPostMessageBridge(
+  iframe: HTMLIFrameElement | null,
+  options: ElecanvsBridgeOptions | string = {},
+) {
+  const normalizedOptions: ElecanvsBridgeOptions =
+    typeof options === 'string' ? { targetOrigin: options } : options
+  const targetOrigin = resolveHostTargetOrigin(iframe?.src, normalizedOptions.targetOrigin)
+  const sessionId = normalizedOptions.sessionId?.trim() || createBridgeRequestId()
+
+  const send = (
+    message:
+      | BridgeHelloMessage
+      | BridgeLoadDocumentMessage
+      | BridgePreviewPatchMessage
+      | BridgeApplyPatchMessage
+      | BridgeTraceMessage,
+  ) => {
+    iframe?.contentWindow?.postMessage(message, targetOrigin)
+  }
+
   return {
-    loadDocument(document: unknown) {
-      iframe?.contentWindow?.postMessage({ source: 'dsh-elecanvs-host', type: 'load_document', payload: document }, targetOrigin)
+    targetOrigin,
+    sessionId,
+    hello(documentId?: string, revision?: number) {
+      send({
+        source: BRIDGE_HOST_SOURCE,
+        type: 'hello',
+        sessionId,
+        ...(documentId !== undefined ? { documentId } : {}),
+        ...(revision !== undefined ? { revision } : {}),
+        allowedOrigin: targetOrigin,
+      })
     },
-    previewPatch(ops: unknown[]) {
-      iframe?.contentWindow?.postMessage({ source: 'dsh-elecanvs-host', type: 'preview_patch', payload: ops }, targetOrigin)
+    loadDocument(document: unknown) {
+      const requestId = createBridgeRequestId()
+      send({
+        source: BRIDGE_HOST_SOURCE,
+        type: 'load_document',
+        requestId,
+        sessionId,
+        payload: document,
+      })
+      return requestId
+    },
+    previewPatch(ops: unknown[], baseRevision?: number) {
+      const requestId = createBridgeRequestId()
+      send({
+        source: BRIDGE_HOST_SOURCE,
+        type: 'preview_patch',
+        requestId,
+        sessionId,
+        ...(baseRevision !== undefined ? { baseRevision } : {}),
+        payload: ops,
+      })
+      return requestId
+    },
+    applyPatch(ops: unknown[], baseRevision?: number) {
+      const requestId = createBridgeRequestId()
+      send({
+        source: BRIDGE_HOST_SOURCE,
+        type: 'apply_patch',
+        requestId,
+        sessionId,
+        ...(baseRevision !== undefined ? { baseRevision } : {}),
+        payload: ops,
+      })
+      return requestId
     },
     highlightTrace(from: string, to?: string) {
-      iframe?.contentWindow?.postMessage({ source: 'dsh-elecanvs-host', type: 'trace', payload: { from, to } }, targetOrigin)
+      const requestId = createBridgeRequestId()
+      send({
+        source: BRIDGE_HOST_SOURCE,
+        type: 'trace',
+        requestId,
+        sessionId,
+        payload: { from, ...(to !== undefined ? { to } : {}) },
+      })
+      return requestId
     },
   }
 }
