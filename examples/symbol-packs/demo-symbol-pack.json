@@ -1,0 +1,336 @@
+{
+  "format": "elecanvs-symbol-pack",
+  "formatVersion": 1,
+  "generator": "elecanvs-symbol-import/0.3.0",
+  "generatedAt": "2026-12-24T14:59:22.715Z",
+  "license": "MIT (examples) / CC0-1.0 (symblr demo)",
+  "sourceUrl": "https://github.com/realplayer2009/elecanvs/tree/main/examples/symbols",
+  "symbols": [
+    {
+      "id": "qet_coil_b59ed3eb",
+      "name": "继电器线圈",
+      "nameEn": "Relay coil",
+      "defaultTagPrefix": "U",
+      "category": "示例导入",
+      "domain": "hybrid",
+      "standard": "CUSTOM",
+      "width": 40,
+      "height": 60,
+      "accent": "#0f172a",
+      "svgBody": "<g transform=\"translate(20 30)\" fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"-12\" y=\"-8\" width=\"24\" height=\"16\" fill=\"none\" stroke=\"#0f172a\" stroke-width=\"1.4\"/><line x1=\"-12\" y1=\"-8\" x2=\"12\" y2=\"8\" fill=\"none\" stroke=\"#0f172a\" stroke-width=\"1\"/><line x1=\"0\" y1=\"-20\" x2=\"0\" y2=\"-8\" fill=\"none\" stroke=\"#0f172a\" stroke-width=\"1.4\"/><line x1=\"0\" y1=\"8\" x2=\"0\" y2=\"20\" fill=\"none\" stroke=\"#0f172a\" stroke-width=\"1.4\"/></g>",
+      "ports": [
+        {
+          "id": "Ta1",
+          "label": "A1",
+          "side": "top",
+          "offset": 0.5,
+          "electricalType": "generic"
+        },
+        {
+          "id": "Ta2",
+          "label": "A2",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "generic"
+        }
+      ],
+      "itemKind": "electrical",
+      "keywords": [
+        "qet",
+        "qelectrotech",
+        "imported",
+        "继电器线圈",
+        "Relay coil",
+        "examples",
+        "symbols",
+        "coil"
+      ],
+      "descriptionZh": "从 QElectroTech 元件库导入：继电器线圈",
+      "descriptionEn": "Imported from the QElectroTech element library: Relay coil",
+      "aliases": [
+        "Relay coil"
+      ]
+    },
+    {
+      "id": "qet_ground_fb44c6d3",
+      "name": "保护接地",
+      "nameEn": "Protective earth (PE)",
+      "defaultTagPrefix": "U",
+      "category": "示例导入",
+      "domain": "hybrid",
+      "standard": "CUSTOM",
+      "width": 40,
+      "height": 50,
+      "accent": "#0f172a",
+      "svgBody": "<g transform=\"translate(20 10)\" fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><line x1=\"0\" y1=\"0\" x2=\"0\" y2=\"16\" fill=\"none\" stroke=\"#0f172a\" stroke-width=\"1.4\"/><line x1=\"-12\" y1=\"16\" x2=\"12\" y2=\"16\" fill=\"none\" stroke=\"#0f172a\" stroke-width=\"2.2\"/><line x1=\"-8\" y1=\"21\" x2=\"8\" y2=\"21\" fill=\"none\" stroke=\"#0f172a\" stroke-width=\"1.4\"/><line x1=\"-4\" y1=\"26\" x2=\"4\" y2=\"26\" fill=\"none\" stroke=\"#0f172a\" stroke-width=\"1.4\"/></g>",
+      "ports": [
+        {
+          "id": "Tpe",
+          "label": "PE",
+          "side": "top",
+          "offset": 0.5,
+          "electricalType": "generic"
+        }
+      ],
+      "itemKind": "electrical",
+      "keywords": [
+        "qet",
+        "qelectrotech",
+        "imported",
+        "保护接地",
+        "Protective earth (PE)",
+        "examples",
+        "symbols",
+        "ground"
+      ],
+      "descriptionZh": "从 QElectroTech 元件库导入：保护接地",
+      "descriptionEn": "Imported from the QElectroTech element library: Protective earth (PE)",
+      "aliases": [
+        "Protective earth (PE)"
+      ]
+    },
+    {
+      "id": "qet_lamp_0_80_efa38ac1",
+      "name": "指示灯",
+      "nameEn": "Indicator lamp",
+      "defaultTagPrefix": "U",
+      "category": "示例导入",
+      "domain": "hybrid",
+      "standard": "CUSTOM",
+      "width": 40,
+      "height": 60,
+      "accent": "#0f172a",
+      "svgBody": "<g transform=\"translate(20 30)\" fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><ellipse cx=\"0\" cy=\"0\" rx=\"10\" ry=\"10\" fill=\"none\" stroke=\"#0f172a\" stroke-width=\"1.4\"/><line x1=\"-7\" y1=\"-7\" x2=\"7\" y2=\"7\" fill=\"none\" stroke=\"#0f172a\" stroke-width=\"1\"/><line x1=\"-7\" y1=\"7\" x2=\"7\" y2=\"-7\" fill=\"none\" stroke=\"#0f172a\" stroke-width=\"1\"/><line x1=\"0\" y1=\"-20\" x2=\"0\" y2=\"-10\" fill=\"none\" stroke=\"#0f172a\" stroke-width=\"1.4\"/><line x1=\"0\" y1=\"10\" x2=\"0\" y2=\"20\" fill=\"none\" stroke=\"#0f172a\" stroke-width=\"1.4\"/><polyline points=\"-18,-6 -14,-6 -14,6 -18,6\" fill=\"none\" stroke=\"#0f172a\" stroke-width=\"1\" stroke-dasharray=\"5 3\"/><text x=\"14\" y=\"-14\" font-size=\"7\" fill=\"#000000\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"sans-serif\">HL</text></g>",
+      "ports": [
+        {
+          "id": "Tx1",
+          "label": "X1",
+          "side": "top",
+          "offset": 0.5,
+          "electricalType": "generic"
+        },
+        {
+          "id": "Tx2",
+          "label": "X2",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "generic"
+        }
+      ],
+      "itemKind": "electrical",
+      "keywords": [
+        "qet",
+        "qelectrotech",
+        "imported",
+        "指示灯",
+        "Indicator lamp",
+        "examples",
+        "symbols",
+        "lamp",
+        "0.80"
+      ],
+      "descriptionZh": "从 QElectroTech 元件库导入：指示灯",
+      "descriptionEn": "Imported from the QElectroTech element library: Indicator lamp",
+      "aliases": [
+        "Indicator lamp"
+      ]
+    },
+    {
+      "id": "svg_changeover_switch",
+      "name": "Changeover switch (SPDT)",
+      "nameEn": "Changeover switch (SPDT)",
+      "defaultTagPrefix": "U",
+      "category": "示例导入",
+      "domain": "hybrid",
+      "standard": "CUSTOM",
+      "width": 64,
+      "height": 64,
+      "accent": "#0f172a",
+      "svgBody": "<g transform=\"scale(1) translate(0 0)\" fill=\"none\" stroke=\"#0f172a\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"14\" cy=\"14\" r=\"2.6\" fill=\"#0f172a\"/><circle cx=\"14\" cy=\"50\" r=\"2.6\" fill=\"#0f172a\"/><circle cx=\"50\" cy=\"32\" r=\"2.6\" fill=\"#0f172a\"/><line x1=\"14\" y1=\"17\" x2=\"14\" y2=\"24\"/><line x1=\"14\" y1=\"47\" x2=\"14\" y2=\"40\"/><line x1=\"14\" y1=\"32\" x2=\"46\" y2=\"30\"/><line x1=\"14\" y1=\"24\" x2=\"14\" y2=\"40\"/></g>",
+      "ports": [
+        {
+          "id": "P1",
+          "label": "1",
+          "side": "left",
+          "offset": 0.5,
+          "electricalType": "generic"
+        },
+        {
+          "id": "P2",
+          "label": "2",
+          "side": "right",
+          "offset": 0.5,
+          "electricalType": "generic"
+        }
+      ],
+      "itemKind": "electrical",
+      "keywords": [
+        "svg",
+        "imported",
+        "Changeover switch (SPDT)"
+      ],
+      "descriptionZh": "从 SVG 文件导入：Changeover switch (SPDT)",
+      "descriptionEn": "Imported from an SVG file: Changeover switch (SPDT)",
+      "aliases": []
+    },
+    {
+      "id": "symblr_demo_electrical_fuse",
+      "name": "Fuse",
+      "nameEn": "Fuse",
+      "defaultTagPrefix": "U",
+      "category": "示例导入 · protection",
+      "domain": "power-secondary",
+      "standard": "IEC 60617",
+      "width": 160,
+      "height": 160,
+      "accent": "#0f172a",
+      "svgBody": "<g transform=\"scale(2.5) translate(0 0)\" fill=\"none\" stroke=\"#0f172a\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><line x1=\"32\" y1=\"4\" x2=\"32\" y2=\"22\"/><rect x=\"20\" y=\"22\" width=\"24\" height=\"20\"/><line x1=\"32\" y1=\"42\" x2=\"32\" y2=\"60\"/></g>",
+      "ports": [
+        {
+          "id": "Tline",
+          "label": "Line",
+          "side": "top",
+          "offset": 0.5,
+          "electricalType": "generic"
+        },
+        {
+          "id": "Tload",
+          "label": "Load",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "generic"
+        }
+      ],
+      "itemKind": "electrical",
+      "standardReference": "IEC IEC 60617 S00236",
+      "keywords": [
+        "symblr",
+        "imported",
+        "electrical",
+        "sld",
+        "protection",
+        "fuse",
+        "iec-60617"
+      ],
+      "descriptionEn": "IEC 60617 fuse with a rectangular fuse element.",
+      "aliases": []
+    },
+    {
+      "id": "symblr_demo_hydraulic_pump",
+      "name": "Hydraulic pump",
+      "nameEn": "Hydraulic pump",
+      "defaultTagPrefix": "U",
+      "category": "示例导入 · pumps",
+      "domain": "hybrid",
+      "standard": "CUSTOM",
+      "width": 160,
+      "height": 160,
+      "accent": "#0f172a",
+      "svgBody": "<g transform=\"scale(2.5) translate(0 0)\" fill=\"none\" stroke=\"#0f172a\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"36\" cy=\"32\" r=\"14\"/><polygon points=\"27,40 45,40 36,24\"/><line x1=\"22\" y1=\"32\" x2=\"10\" y2=\"32\"/><line x1=\"50\" y1=\"32\" x2=\"60\" y2=\"32\"/></g>",
+      "ports": [
+        {
+          "id": "Tsuction",
+          "label": "Suction",
+          "side": "left",
+          "offset": 0.5,
+          "electricalType": "generic"
+        },
+        {
+          "id": "Tpressure",
+          "label": "Pressure",
+          "side": "right",
+          "offset": 0.5,
+          "electricalType": "generic"
+        }
+      ],
+      "itemKind": "electrical",
+      "standardReference": "ISO ISO 1219-1 7.2.3",
+      "keywords": [
+        "symblr",
+        "imported",
+        "hydraulic",
+        "pump",
+        "iso-1219"
+      ],
+      "descriptionEn": "Fixed-displacement hydraulic pump (ISO 1219).",
+      "aliases": []
+    }
+  ],
+  "provenance": [
+    {
+      "symbolId": "qet_coil_b59ed3eb",
+      "file": "examples/symbols/qet/coil.elmt",
+      "format": "qet-elmt",
+      "originalId": "coil",
+      "originalName": "Relay coil",
+      "sha256": "83da84765881700f81828f7b79e6aefb4cab1db5dde55d44d0a21daf5b611cdb",
+      "license": "MIT (examples) / CC0-1.0 (symblr demo)",
+      "sourceUrl": "https://github.com/realplayer2009/elecanvs/tree/main/examples/symbols"
+    },
+    {
+      "symbolId": "qet_ground_fb44c6d3",
+      "file": "examples/symbols/qet/ground.elmt",
+      "format": "qet-elmt",
+      "originalId": "ground",
+      "originalName": "Protective earth (PE)",
+      "sha256": "1abbf94a1ea84a113ff873fc8685a762bf8af25dce590c23cd504e1b91ac8311",
+      "license": "MIT (examples) / CC0-1.0 (symblr demo)",
+      "sourceUrl": "https://github.com/realplayer2009/elecanvs/tree/main/examples/symbols"
+    },
+    {
+      "symbolId": "qet_lamp_0_80_efa38ac1",
+      "file": "examples/symbols/qet/lamp-0.80.elmt",
+      "format": "qet-elmt",
+      "originalId": "lamp-0.80",
+      "originalName": "Indicator lamp",
+      "sha256": "ed9de91b260c739d2ae1fadfc99e5967c43e974d23534480e4d31dce0e4c9f17",
+      "license": "MIT (examples) / CC0-1.0 (symblr demo)",
+      "sourceUrl": "https://github.com/realplayer2009/elecanvs/tree/main/examples/symbols"
+    },
+    {
+      "symbolId": "svg_changeover_switch",
+      "file": "examples/symbols/svg/changeover-switch.svg",
+      "format": "svg",
+      "originalName": "Changeover switch (SPDT)",
+      "sha256": "24f4f4d3b167e57854bdd1295ed12d2bd98a4ff2ca540c98f81bf7bf236ed890",
+      "license": "MIT (examples) / CC0-1.0 (symblr demo)",
+      "sourceUrl": "https://github.com/realplayer2009/elecanvs/tree/main/examples/symbols"
+    },
+    {
+      "symbolId": "symblr_demo_electrical_fuse",
+      "file": "examples/symbols/symblr/demo-pack.json",
+      "format": "symblr-pack",
+      "originalId": "demo.electrical.fuse",
+      "originalName": "Fuse",
+      "sha256": "cd594561ad555f81ec4c961b099f8816015173c0452903f6b177297eacaa861e",
+      "packId": "org.elecanvs.example.symblr-demo",
+      "packVersion": "1.0.0",
+      "publisher": "elecanvs",
+      "license": "CC0-1.0",
+      "sourceUrl": "https://github.com/realplayer2009/elecanvs/tree/main/examples/symbols",
+      "standards": [
+        "IEC IEC 60617"
+      ]
+    },
+    {
+      "symbolId": "symblr_demo_hydraulic_pump",
+      "file": "examples/symbols/symblr/demo-pack.json",
+      "format": "symblr-pack",
+      "originalId": "demo.hydraulic.pump",
+      "originalName": "Hydraulic pump",
+      "sha256": "cd594561ad555f81ec4c961b099f8816015173c0452903f6b177297eacaa861e",
+      "packId": "org.elecanvs.example.symblr-demo",
+      "packVersion": "1.0.0",
+      "publisher": "elecanvs",
+      "license": "CC0-1.0",
+      "sourceUrl": "https://github.com/realplayer2009/elecanvs/tree/main/examples/symbols",
+      "standards": [
+        "ISO ISO 1219-1"
+      ]
+    }
+  ],
+  "rejected": [],
+  "warnings": [
+    "examples/symbols/svg/changeover-switch.svg: no svgPorts given; added two fallback side ports"
+  ]
+}

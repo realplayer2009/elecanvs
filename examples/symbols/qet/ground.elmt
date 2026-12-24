@@ -1,0 +1,16 @@
+<definition version="0.100.0" type="element" link_type="simple" width="40" height="50" hotspot_x="20" hotspot_y="10">
+    <uuid uuid="{6f1d3c2a-0001-4a00-9e00-000000000001}"/>
+    <names>
+        <name lang="en">Protective earth (PE)</name>
+        <name lang="zh">保护接地</name>
+        <name lang="fr">Terre de protection</name>
+    </names>
+    <informations>elecanvs example element (MIT) written for docs/SYMBOL_IMPORT.md</informations>
+    <description>
+        <line x1="0" y1="0" x2="0" y2="16" style="line-style:normal;line-weight:normal;filling:none;color:black" antialias="false"/>
+        <line x1="-12" y1="16" x2="12" y2="16" style="line-style:normal;line-weight:hight;filling:none;color:black" antialias="false"/>
+        <line x1="-8" y1="21" x2="8" y2="21" style="line-style:normal;line-weight:normal;filling:none;color:black" antialias="false"/>
+        <line x1="-4" y1="26" x2="4" y2="26" style="line-style:normal;line-weight:normal;filling:none;color:black" antialias="false"/>
+        <terminal uuid="{6f1d3c2a-0001-4a00-9e00-000000000011}" name="PE" x="0" y="0" orientation="n" type="Generic"/>
+    </description>
+</definition>

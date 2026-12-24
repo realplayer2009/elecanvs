@@ -84,6 +84,7 @@ pnpm dsh --profile web --patch /path/to/elecanvs/cordis.patch.yml
 | [中文教程](docs/tutorials/README.md)            | 5 篇从首张图到多页、端子排、AI 与导入导出的分步练习                          |
 | [Tutorials](docs/tutorials/en/README.md)       | Five hands-on guides with complete Chinese counterparts                                           |
 | [符号目录](docs/symbol-catalog.md)            | 68 个符号的端口与说明                                                          |
+| [外部符号批量导入](docs/SYMBOL_IMPORT.md)    | QElectroTech `.elmt` / SVG / symblr v1 → 自定义符号包（含来源与许可证溯源）    |
 | [性能基准](docs/PERFORMANCE.md)               | 500/1000/2000 图元基准方法与结果                                               |
 | [真实模型 E2E](docs/MODEL_E2E.md)             | `dsh` headless 模型联调记录                                                    |
 | [会话交接](docs/SESSION_HANDOFF.md)           | 工程交接笔记                                                                   |
@@ -181,6 +182,7 @@ pnpm dsh --profile web --patch /path/to/elecanvs/cordis.patch.yml
 | [Tutorials](docs/tutorials/en/README.md)          | Five step-by-step projects: first diagram, sheets, terminal strips, AI, and import/export              |
 | [中文教程](docs/tutorials/README.md)               | 完整中文教程，含步骤、预期结果与常见问题                                                              |
 | [Symbol catalogue](docs/symbol-catalog.md)           | Ports and descriptions of all 68 symbols                                                                 |
+| [Bulk symbol import](docs/SYMBOL_IMPORT.en.md)       | QElectroTech `.elmt` / SVG / symblr v1 packs → custom symbol packs with provenance                       |
 | [Performance](docs/PERFORMANCE.md)                   | Benchmark method and results                                                                             |
 | [Model E2E](docs/MODEL_E2E.md)                       | `dsh` headless model integration notes                                                                   |
 | [Session handoff](docs/SESSION_HANDOFF.md)           | Engineering handoff notes                                                                                |

@@ -1,0 +1,19 @@
+<definition version="0.80" type="element" link_type="simple" width="40" height="60" hotspot_x="20" hotspot_y="30">
+    <uuid uuid="{6f1d3c2a-0003-4a00-9e00-000000000003}"/>
+    <names>
+        <name lang="en">Indicator lamp</name>
+        <name lang="zh">指示灯</name>
+    </names>
+    <informations>elecanvs example element (MIT), legacy 0.80 layout with numeric terminal orientations</informations>
+    <description>
+        <ellipse x="-10" y="-10" width="20" height="20" style="line-style:normal;line-weight:normal;filling:none;color:black" antialias="false"/>
+        <line x1="-7" y1="-7" x2="7" y2="7" style="line-style:normal;line-weight:thin;filling:none;color:black" antialias="false"/>
+        <line x1="-7" y1="7" x2="7" y2="-7" style="line-style:normal;line-weight:thin;filling:none;color:black" antialias="false"/>
+        <line x1="0" y1="-20" x2="0" y2="-10" style="line-style:normal;line-weight:normal;filling:none;color:black" antialias="false"/>
+        <line x1="0" y1="10" x2="0" y2="20" style="line-style:normal;line-weight:normal;filling:none;color:black" antialias="false"/>
+        <polygon x1="-18" y1="-6" x2="-14" y2="-6" x3="-14" y3="6" x4="-18" y4="6" closed="false" style="line-style:dashed;line-weight:thin;filling:none;color:black" antialias="false"/>
+        <text text="HL" x="14" y="-14" rotation="0" font="Liberation Sans,7,-1,5,50,0,0,0,0,0,Regular" color="#000000"/>
+        <terminal uuid="{6f1d3c2a-0003-4a00-9e00-000000000041}" name="X1" x="0" y="-20" orientation="0" type="Generic"/>
+        <terminal uuid="{6f1d3c2a-0003-4a00-9e00-000000000042}" name="X2" x="0" y="20" orientation="2" type="Generic"/>
+    </description>
+</definition>

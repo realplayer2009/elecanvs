@@ -1,0 +1,21 @@
+<definition version="0.100.0" type="element" link_type="simple" width="40" height="60" hotspot_x="20" hotspot_y="30">
+    <uuid uuid="{6f1d3c2a-0002-4a00-9e00-000000000002}"/>
+    <names>
+        <name lang="en">Relay coil</name>
+        <name lang="zh">继电器线圈</name>
+        <name lang="de">Relais-Spule</name>
+    </names>
+    <informations>elecanvs example element (MIT) written for docs/SYMBOL_IMPORT.md</informations>
+    <description>
+        <dynamic_text x="0" y="-32" z="1" text_width="-1" Halignment="AlignHCenter" Valignment="AlignBottom" frame="false" rotation="0" text_from="ElementInfo" uuid="{6f1d3c2a-0002-4a00-9e00-000000000021}" font="Liberation Sans,9,-1,5,50,0,0,0,0,0,Regular">
+            <text></text>
+            <info_name>label</info_name>
+        </dynamic_text>
+        <rect x="-12" y="-8" width="24" height="16" rx="0" ry="0" style="line-style:normal;line-weight:normal;filling:none;color:black" antialias="false"/>
+        <line x1="-12" y1="-8" x2="12" y2="8" style="line-style:normal;line-weight:thin;filling:none;color:black" antialias="false"/>
+        <line x1="0" y1="-20" x2="0" y2="-8" style="line-style:normal;line-weight:normal;filling:none;color:black" antialias="false"/>
+        <line x1="0" y1="8" x2="0" y2="20" style="line-style:normal;line-weight:normal;filling:none;color:black" antialias="false"/>
+        <terminal uuid="{6f1d3c2a-0002-4a00-9e00-000000000031}" name="A1" x="0" y="-20" orientation="n" type="Generic"/>
+        <terminal uuid="{6f1d3c2a-0002-4a00-9e00-000000000032}" name="A2" x="0" y="20" orientation="s" type="Generic"/>
+    </description>
+</definition>

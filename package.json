@@ -19,7 +19,8 @@
     "format:check": "prettier --check \"packages/*/src/**/*.{ts,tsx,css}\"",
     "lint": "eslint packages/*/src",
     "verify": "pnpm run format:check && pnpm run lint && pnpm run build && pnpm run typecheck && pnpm run test",
-    "docs:verify": "node scripts/verify-docs.mjs"
+    "docs:verify": "node scripts/verify-docs.mjs",
+    "symbols:import": "node scripts/import-symbols.mjs"
   },
   "engines": {
     "node": ">=22.13"

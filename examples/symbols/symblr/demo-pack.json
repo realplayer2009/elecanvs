@@ -1,0 +1,52 @@
+{
+  "manifest": {
+    "pack_id": "org.elecanvs.example.symblr-demo",
+    "schema_version": { "major": 1, "minor": 0 },
+    "version": "1.0.0",
+    "publisher": "elecanvs",
+    "data_license": "CC0-1.0",
+    "description": "Two-symbol demo pack in the symblr v1 JSON format (see https://github.com/ml-rust/symblr), written for docs/SYMBOL_IMPORT.md"
+  },
+  "symbols": [
+    {
+      "id": "demo.electrical.fuse",
+      "name": "Fuse",
+      "discipline": "electrical",
+      "category": "protection",
+      "description": "IEC 60617 fuse with a rectangular fuse element.",
+      "standards": [
+        { "organization": "IEC", "code": "IEC 60617", "edition": "2012", "clause": "S00236" }
+      ],
+      "geometry": {
+        "view_box": { "min_x": 0.0, "min_y": 0.0, "width": 64.0, "height": 64.0 },
+        "markup": "<line x1=\"32\" y1=\"4\" x2=\"32\" y2=\"22\"/><rect x=\"20\" y=\"22\" width=\"24\" height=\"20\"/><line x1=\"32\" y1=\"42\" x2=\"32\" y2=\"60\"/>",
+        "default_stroke_width": 2.0
+      },
+      "ports": [
+        { "id": "line", "x": 0.5, "y": 0.0625, "nx": 0.0, "ny": -1.0, "direction": "bidirectional", "label": "Line" },
+        { "id": "load", "x": 0.5, "y": 0.9375, "nx": 0.0, "ny": 1.0, "direction": "bidirectional", "label": "Load" }
+      ],
+      "tags": ["electrical", "sld", "protection", "fuse", "iec-60617"]
+    },
+    {
+      "id": "demo.hydraulic.pump",
+      "name": "Hydraulic pump",
+      "discipline": "hydraulic",
+      "category": "pumps",
+      "description": "Fixed-displacement hydraulic pump (ISO 1219).",
+      "standards": [
+        { "organization": "ISO", "code": "ISO 1219-1", "edition": "2012", "clause": "7.2.3" }
+      ],
+      "geometry": {
+        "view_box": { "min_x": 0.0, "min_y": 0.0, "width": 64.0, "height": 64.0 },
+        "markup": "<circle cx=\"36\" cy=\"32\" r=\"14\"/><polygon points=\"27,40 45,40 36,24\"/><line x1=\"22\" y1=\"32\" x2=\"10\" y2=\"32\"/><line x1=\"50\" y1=\"32\" x2=\"60\" y2=\"32\"/>",
+        "default_stroke_width": 2.0
+      },
+      "ports": [
+        { "id": "suction", "x": 0.15625, "y": 0.5, "nx": -1.0, "ny": 0.0, "direction": "in", "label": "Suction" },
+        { "id": "pressure", "x": 0.9375, "y": 0.5, "nx": 1.0, "ny": 0.0, "direction": "out", "label": "Pressure" }
+      ],
+      "tags": ["hydraulic", "pump", "iso-1219"]
+    }
+  ]
+}
