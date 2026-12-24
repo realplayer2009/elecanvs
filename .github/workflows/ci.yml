@@ -36,7 +36,7 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Policy check (no forbidden deps or browser node: leaks)
+      - name: 'Policy check (no forbidden deps or browser node: leaks)'
         run: |
           if grep -rnEi '"(tldraw|@tldraw/|jointjs|gojs|yfiles)' package.json packages/*/package.json; then
             echo "::error::Forbidden non-OSI or watermarked dependency detected."
