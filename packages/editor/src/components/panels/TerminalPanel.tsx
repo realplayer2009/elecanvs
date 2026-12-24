@@ -16,11 +16,14 @@ import {
 } from '@elecanvs/terminal-plugin'
 import type {
   BlockedTerminalPort,
+  TerminalShortingGroupInput,
   SimpleTerminalKind,
   TerminalCheckIssue,
+  TerminalBridgeKind,
   TerminalOrientation,
   TerminalShortingError,
   TerminalShortingGroup,
+  TerminalShortingSide,
   TerminalStripSpec,
   TerminalStripSummary,
   TerminalStripView,
@@ -30,11 +33,20 @@ import { downloadText } from '../../constants.js'
 import type { HighlightedTerminalUnit } from '../../constants.js'
 import { localize, useI18n } from '../../i18n.js'
 
-function shortingDraftText(groups: TerminalShortingGroup[]): string {
-  return groups
-    .filter((g) => g.side === 'internal')
-    .map((g) => g.units.join(' '))
-    .join('; ')
+interface ShortingDraftRow {
+  key: string
+  unitsText: string
+  side: TerminalShortingSide
+  kind: TerminalBridgeKind
+}
+
+function shortingDraftRows(groups: TerminalShortingGroup[]): ShortingDraftRow[] {
+  return groups.map((g) => ({
+    key: g.groupId,
+    unitsText: g.units.join(' '),
+    side: g.side,
+    kind: g.kind,
+  }))
 }
 
 function describeShortingErrors(errors: TerminalShortingError[]): string {
@@ -110,9 +122,10 @@ export function TerminalPanel({
     blockedPorts?: BlockedTerminalPort[]
   } | null>(null)
   const [specOkMsg, setSpecOkMsg] = useState('')
-  const [shortingText, setShortingText] = useState('')
+  const [shortingRows, setShortingRows] = useState<ShortingDraftRow[]>([])
   const [shortingError, setShortingError] = useState('')
   const [shortingOkMsg, setShortingOkMsg] = useState('')
+  const shortingKeySeq = useRef(0)
   const shortingGroups = activeStripView?.shortingGroups ?? []
   const shortingSignature = shortingGroups
     .map((g) => `${g.groupId}:${g.kind}:${g.side}:${g.units.join(',')}`)
@@ -120,7 +133,7 @@ export function TerminalPanel({
   const [prevShortingSignature, setPrevShortingSignature] = useState<string | null>(null)
   if (prevShortingSignature !== shortingSignature) {
     setPrevShortingSignature(shortingSignature)
-    setShortingText(shortingDraftText(shortingGroups))
+    setShortingRows(shortingDraftRows(shortingGroups))
     setShortingError('')
   }
   const [prevShortingStripId, setPrevShortingStripId] = useState<string | undefined>(
@@ -156,22 +169,61 @@ export function TerminalPanel({
     }
   }, [highlightedTerminalUnit, activeStripView])
 
+  const updateShortingRow = (key: string, patch: Partial<ShortingDraftRow>) => {
+    setShortingRows((rows) => rows.map((r) => (r.key === key ? { ...r, ...patch } : r)))
+    setShortingError('')
+    setShortingOkMsg('')
+  }
+
+  const addShortingRow = () => {
+    shortingKeySeq.current += 1
+    const key = `new-${shortingKeySeq.current}`
+    setShortingRows((rows) => [
+      ...rows,
+      { key, unitsText: '', side: 'internal', kind: 'shorting_bar' },
+    ])
+    setShortingError('')
+    setShortingOkMsg('')
+  }
+
+  const removeShortingRow = (key: string) => {
+    setShortingRows((rows) => rows.filter((r) => r.key !== key))
+    setShortingError('')
+    setShortingOkMsg('')
+  }
+
   const applyShorting = () => {
     if (!activeStripView) return
-    const parsed = parseTerminalShortingText(shortingText)
-    if (parsed.errors.length > 0) {
-      const msg = parsed.errors.join(' | ')
+    const inputs: TerminalShortingGroupInput[] = []
+    const parseErrors: string[] = []
+    shortingRows.forEach((row, i) => {
+      const parsed = parseTerminalShortingText(row.unitsText)
+      if (parsed.errors.length > 0) {
+        parseErrors.push(localize('第 {i} 组端子号无效，请输入如 3 4 5 或 3-5', { i: i + 1 }))
+        return
+      }
+      if (parsed.groups.length === 0) {
+        parseErrors.push(localize('第 {i} 组至少需要 2 个端子', { i: i + 1 }))
+        return
+      }
+      if (parsed.groups.length > 1) {
+        parseErrors.push(localize('每行只能写一组端子；多组请点击「+ 新增一组」'))
+        return
+      }
+      inputs.push({
+        units: parsed.groups[0].units.map((u) => String(u)),
+        side: row.side,
+        kind: row.kind,
+      })
+    })
+    if (parseErrors.length > 0) {
+      const msg = parseErrors.join(' | ')
       setShortingError(msg)
       setShortingOkMsg('')
       onStatusMsg(msg)
       return
     }
-    // Text editor manages the internal (cabinet) side; external-side groups are preserved.
-    const external = shortingGroups
-      .filter((g) => g.side === 'external')
-      .map((g) => ({ units: g.units, kind: g.kind, side: g.side, label: g.label }))
-    const internal = parsed.groups.map((g) => ({ ...g, side: 'internal' as const }))
-    const res = setTerminalShortings(doc, activeStripView.tag, [...internal, ...external])
+    const res = setTerminalShortings(doc, activeStripView.tag, inputs)
     if (!res.ok) {
       const msg = describeShortingErrors(res.errors)
       setShortingError(msg)
@@ -180,6 +232,7 @@ export function TerminalPanel({
       return
     }
     onCommitDoc(res.document)
+    setShortingRows(shortingDraftRows(res.groups))
     setShortingError('')
     const okMsg = localize('已应用 {tag} 的短接设定：{n} 组短接', {
       tag: activeStripView.tag,
@@ -216,7 +269,7 @@ export function TerminalPanel({
   const clearAllShortings = () => {
     if (!activeStripView) return
     onCommitDoc(clearTerminalShortings(doc, activeStripView.tag))
-    setShortingText('')
+    setShortingRows([])
     setShortingError('')
     const okMsg = localize('已取消 {tag} 的全部短接', { tag: activeStripView.tag })
     setShortingOkMsg(okMsg)
@@ -494,32 +547,89 @@ export function TerminalPanel({
 
               <details className="term-shorting-box" open>
                 <summary>{lt('短接设定')}</summary>
-                <div className="field">
-                  <label htmlFor="term-shorting-input">{lt('短接组（柜内侧）')}</label>
-                  <input
-                    id="term-shorting-input"
-                    className="term-shorting-input"
-                    type="text"
-                    placeholder={lt('如 3 4 5; 20 21 22 或 3-5, 20-22')}
-                    value={shortingText}
-                    onChange={(e) => {
-                      setShortingText(e.target.value)
-                      setShortingError('')
-                      setShortingOkMsg('')
-                    }}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') {
-                        e.preventDefault()
-                        applyShorting()
-                      }
-                    }}
-                  />
+                <div className="term-shorting-rows">
+                  {shortingRows.length === 0 ? (
+                    <div className="term-shorting-empty">
+                      {lt('暂无短接组。点击「+ 新增一组」添加，如 3 4 5 或 3-5。')}
+                    </div>
+                  ) : (
+                    shortingRows.map((row, idx) => (
+                      <div
+                        key={row.key}
+                        className="term-shorting-row"
+                        data-side={row.side}
+                        data-kind={row.kind}
+                      >
+                        <input
+                          className="term-shorting-input"
+                          type="text"
+                          aria-label={lt('第 {i} 组端子号', { i: idx + 1 })}
+                          placeholder={lt('端子号，如 3 4 5 或 3-5')}
+                          value={row.unitsText}
+                          onChange={(e) =>
+                            updateShortingRow(row.key, { unitsText: e.target.value })
+                          }
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') {
+                              e.preventDefault()
+                              applyShorting()
+                            }
+                          }}
+                        />
+                        <div className="term-shorting-row-opts">
+                          <select
+                            className="term-shorting-row-side"
+                            aria-label={lt('短接侧')}
+                            value={row.side}
+                            onChange={(e) =>
+                              updateShortingRow(row.key, {
+                                side: e.target.value as TerminalShortingSide,
+                              })
+                            }
+                          >
+                            <option value="internal">{lt('柜内侧')}</option>
+                            <option value="external">{lt('柜外侧')}</option>
+                          </select>
+                          <select
+                            className="term-shorting-row-kind"
+                            aria-label={lt('短接类型')}
+                            value={row.kind}
+                            onChange={(e) =>
+                              updateShortingRow(row.key, {
+                                kind: e.target.value as TerminalBridgeKind,
+                              })
+                            }
+                          >
+                            <option value="shorting_bar">{lt('短接片')}</option>
+                            <option value="jumper">{lt('跳线')}</option>
+                          </select>
+                          <button
+                            type="button"
+                            className="term-shorting-row-remove"
+                            title={lt('移除第 {i} 组', { i: idx + 1 })}
+                            aria-label={lt('移除第 {i} 组', { i: idx + 1 })}
+                            onClick={() => removeShortingRow(row.key)}
+                          >
+                            ×
+                          </button>
+                        </div>
+                      </div>
+                    ))
+                  )}
                 </div>
                 <div className="btn-row">
-                  <button className="btn primary term-shorting-apply" onClick={applyShorting}>
+                  <button type="button" className="btn term-shorting-add" onClick={addShortingRow}>
+                    {lt('+ 新增一组')}
+                  </button>
+                  <button
+                    type="button"
+                    className="btn primary term-shorting-apply"
+                    onClick={applyShorting}
+                  >
                     {lt('应用短接设定')}
                   </button>
                   <button
+                    type="button"
                     className="btn term-shorting-clear"
                     disabled={shortingGroups.length === 0}
                     onClick={clearAllShortings}

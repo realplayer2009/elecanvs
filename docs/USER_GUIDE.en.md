@@ -370,17 +370,19 @@ Shorting is configured in the separate **Shorting** section below — see [9.4](
 
 Use the **Shorting** section of the terminal strip panel to short several terminals into one group — e.g. 3, 4, 5 as a group (3-4-5) and 20, 21, 22 as another.
 
-1. In **Shorting groups (cabinet side)**, type e.g. `3 4 5; 20 21 22` or `3-5, 20-22`.
-   - Semicolons or newlines separate groups; inside a group use spaces, commas, the Chinese enumeration comma `、` or `+`; ranges like `3-5` are supported.
-2. Click **Apply shorting** (or press Enter) — the input **replaces all cabinet-side shorting groups**. Existing field-side groups are kept.
-3. **Current shorting groups** lists each group: `3-4-5`, cabinet side / field side, shorting bar / jumper. Click `×` to remove that group.
+1. Click **+ Add group** to add a row. Each row is one group, and you can add as many rows as you like (e.g. row 1 `3 4 5`, row 2 `20 21 22`).
+   - Inside a row, separate terminal numbers with spaces, commas, the Chinese enumeration comma `、` or `+`; ranges like `3-5` are supported. One row holds exactly one group (do not separate groups with semicolons inside a row).
+   - Each row independently picks **cabinet side / field side** and **shorting bar / jumper**, so one strip can carry several groups of different sides and kinds at once.
+   - Click `×` at the end of a row to drop that draft row (takes effect when you click **Apply shorting**).
+2. Click **Apply shorting** (or press Enter) — all rows **replace** the strip's shorting groups atomically.
+3. **Current shorting groups** lists each applied group: `3-4-5`, cabinet side / field side, shorting bar / jumper. Click `×` on a chip to remove that group immediately.
 4. **Clear all shorting** removes every shorting group on the strip (including field-side ones).
 
 Rules and validation:
 
 - Each group needs at least 2 **distinct** and **existing** terminal numbers. A terminal can belong to at most one group on the same side. Any invalid group makes the whole apply fail atomically and the document is unchanged.
 - A group of n terminals creates n−1 adjacent bridges sharing one `groupId` (e.g. `sg:internal:3-4-5`). It participates in net merging, ERC and SVG/CSV rendering.
-- The editor input only manages the **cabinet side**. Use the `dsh` tools for field-side groups, single-pair jumpers (`jumper`) or labelled groups.
+- The editor handles multiple groups, both sides (cabinet / field) and both kinds (shorting bar / jumper). Use the `dsh` tools for labelled groups (`label`).
 
 **Configuring via dsh tools** (cross-side, batch):
 

@@ -559,6 +559,18 @@ const EN_PHRASES: Record<string, string> = {
   '短接组（柜内侧）': 'Shorting groups (internal side)',
   '如 3 4 5; 20 21 22 或 3-5, 20-22': 'e.g. 3 4 5; 20 21 22 or 3-5, 20-22',
   应用短接设定: 'Apply shorting groups',
+  '+ 新增一组': '+ Add group',
+  '端子号，如 3 4 5 或 3-5': 'Terminal numbers, e.g. 3 4 5 or 3-5',
+  '第 {i} 组端子号': 'Group {i} terminal numbers',
+  '移除第 {i} 组': 'Remove group {i}',
+  短接侧: 'Shorting side',
+  短接类型: 'Shorting type',
+  '第 {i} 组端子号无效，请输入如 3 4 5 或 3-5':
+    'Group {i} has invalid terminal numbers; enter e.g. 3 4 5 or 3-5',
+  '每行只能写一组端子；多组请点击「+ 新增一组」':
+    'Each row holds one group only; click "+ Add group" for more groups',
+  '暂无短接组。点击「+ 新增一组」添加，如 3 4 5 或 3-5。':
+    'No shorting groups yet. Click "+ Add group" to add one, e.g. 3 4 5 or 3-5.',
   取消全部短接: 'Clear all shorting',
   当前短接组: 'Current shorting groups',
   '暂无短接组。在上方输入端子号，空格或逗号分隔，分号分组。':

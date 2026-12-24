@@ -877,6 +877,74 @@ body,
   line-height: 1.45;
 }
 
+.term-shorting-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.term-shorting-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px;
+  background: #fff;
+  border: 1px solid var(--border);
+  border-left: 3px solid #fdba74;
+  border-radius: 6px;
+}
+
+.term-shorting-row[data-side='external'] {
+  border-left-color: #3b82f6;
+}
+
+.term-shorting-row .term-shorting-input {
+  width: 100%;
+  height: 28px;
+  padding: 3px 8px;
+  font-size: 12px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  letter-spacing: 0.02em;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+}
+
+.term-shorting-row-opts {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.term-shorting-row-opts select {
+  flex: 1;
+  min-width: 0;
+  height: 24px;
+  padding: 0 4px;
+  font-size: 11px;
+  color: var(--text);
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+}
+
+.term-shorting-row-remove {
+  border: none;
+  background: transparent;
+  color: #9a3412;
+  cursor: pointer;
+  width: 20px;
+  height: 20px;
+  line-height: 1;
+  border-radius: 50%;
+  font-size: 13px;
+  padding: 0;
+  flex: none;
+}
+
+.term-shorting-row-remove:hover {
+  background: rgba(154, 52, 18, 0.14);
+}
+
 .term-shorting-chips {
   list-style: none;
   margin: 0;

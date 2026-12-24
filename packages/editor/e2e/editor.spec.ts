@@ -226,63 +226,98 @@ test.describe('elecanvs editor E2E', () => {
     await expect(page.locator('.canvas-host .x6-node[data-cell-id="dev_x1"] .x6-port')).toHaveCount(20)
   })
 
-  test('terminal shorting groups can be parameterized, rejected, and cancelled', async ({ page }) => {
+  test('terminal shorting groups can be parameterized, rejected, and cancelled', async ({
+    page,
+  }) => {
     await switchSample(page, '10kv')
     await page.locator('.tab-btn', { hasText: '端子排' }).click()
-    const input = page.locator('.term-shorting-input')
-    await expect(input).toBeVisible()
+    const rows = page.locator('.term-shorting-row')
+    const chips = page.locator('.term-shorting-chip')
+    await expect(page.locator('.term-shorting-add')).toBeVisible()
+    await expect(rows).toHaveCount(0)
 
-    // Grow the strip to 6 units so two disjoint groups fit on the internal side.
+    // Grow the strip to 6 units so several disjoint groups fit.
     await setTerminalField(page, '数量', '6')
     await page.locator('.term-config-box').getByRole('button', { name: '应用参数' }).click()
     await expect(page.locator('.term-config-ok')).toBeVisible()
 
-    // Parameterized groups: "1 2 3" and "1-3" are equivalent; whitespace/dashes are both accepted.
-    await input.fill('1 2 3')
+    // Add one group: "1 2 3" and "1-3" are equivalent; spaces/dashes are both accepted.
+    await page.locator('.term-shorting-add').click()
+    await expect(rows).toHaveCount(1)
+    await rows.nth(0).locator('.term-shorting-input').fill('1 2 3')
     await page.locator('.term-shorting-apply').click()
     await expect(page.locator('.term-shorting-error')).toBeHidden()
     await expect(page.locator('.term-shorting-ok')).toBeVisible()
-    await expect(page.locator('.term-shorting-chip')).toHaveCount(1)
-    await expect(page.locator('.term-shorting-chip').first()).toContainText('1-2-3')
-    await expect(page.locator('.term-shorting-chip').first()).toContainText('柜内侧')
+    await expect(chips).toHaveCount(1)
+    await expect(chips.first()).toContainText('1-2-3')
+    await expect(chips.first()).toContainText('柜内侧')
+    await expect(chips.first()).toContainText('短接片')
+
+    // One row is one group: a semicolon inside a row is rejected instead of silently splitting.
+    await rows.nth(0).locator('.term-shorting-input').fill('1 2; 4 5')
+    await page.locator('.term-shorting-apply').click()
+    await expect(page.locator('.term-shorting-error')).toContainText('每行只能写一组端子')
+    await expect(chips).toHaveCount(1)
 
     // Out-of-range units are rejected by the IR engine with a readable message; existing groups stay.
-    await input.fill('1 2 3; 8 9')
+    await rows.nth(0).locator('.term-shorting-input').fill('1 2 3 8 9')
     await page.locator('.term-shorting-apply').click()
     await expect(page.locator('.term-shorting-error')).toBeVisible()
     await expect(page.locator('.term-shorting-error')).toContainText('不存在')
-    await expect(page.locator('.term-shorting-chip')).toHaveCount(1)
+    await expect(chips).toHaveCount(1)
 
-    // Cancel one group via its × button.
+    // Cancel one applied group via its × button.
     await page.locator('.term-shorting-chip-remove').first().click()
-    await expect(page.locator('.term-shorting-chip')).toHaveCount(0)
+    await expect(chips).toHaveCount(0)
+    await expect(rows).toHaveCount(0)
     await expect(page.locator('.term-shorting-ok')).toContainText('已取消短接组 1-2-3')
-    await expect(input).toHaveValue('')
+    await expect(rows).toHaveCount(0)
 
-    // Set two groups with dash ranges and semicolons.
-    await input.fill('1-2; 4-6')
+    // Two different groups coexist: internal shorting bar + external jumper.
+    await page.locator('.term-shorting-add').click()
+    await page.locator('.term-shorting-add').click()
+    await expect(rows).toHaveCount(2)
+    await rows.nth(0).locator('.term-shorting-input').fill('1-2')
+    await rows.nth(1).locator('.term-shorting-input').fill('4-6')
+    await rows.nth(1).locator('.term-shorting-row-side').selectOption('external')
+    await rows.nth(1).locator('.term-shorting-row-kind').selectOption('jumper')
     await page.locator('.term-shorting-apply').click()
-    await expect(page.locator('.term-shorting-chip')).toHaveCount(2)
-    await expect(page.locator('.term-shorting-chip').nth(0)).toContainText('1-2')
-    await expect(page.locator('.term-shorting-chip').nth(1)).toContainText('4-5-6')
+    await expect(page.locator('.term-shorting-error')).toBeHidden()
+    await expect(chips).toHaveCount(2)
+    await expect(chips.nth(0)).toContainText('1-2')
+    await expect(chips.nth(0)).toContainText('柜内侧')
+    await expect(chips.nth(0)).toContainText('短接片')
+    await expect(chips.nth(1)).toContainText('4-5-6')
+    await expect(chips.nth(1)).toContainText('柜外侧')
+    await expect(chips.nth(1)).toContainText('跳线')
+    await expect(rows).toHaveCount(2)
+    await expect(rows.nth(1).locator('.term-shorting-row-side')).toHaveValue('external')
+    await expect(rows.nth(1).locator('.term-shorting-row-kind')).toHaveValue('jumper')
 
-    // Duplicate terminal on the same side is a conflict; the previous groups stay.
-    await input.fill('1 2; 2 3')
+    // Same-side overlap between two rows is a conflict; the previous groups stay.
+    await page.locator('.term-shorting-add').click()
+    await rows.nth(2).locator('.term-shorting-input').fill('2 3')
     await page.locator('.term-shorting-apply').click()
     await expect(page.locator('.term-shorting-error')).toContainText('已在同侧其他短接组中')
-    await expect(page.locator('.term-shorting-chip')).toHaveCount(2)
+    await expect(chips).toHaveCount(2)
+    await rows.nth(2).locator('.term-shorting-row-remove').click()
+    await expect(rows).toHaveCount(2)
 
-    // Switching to English localizes the shorting editor.
+    // Switching to English localizes the shorting editor (groups, sides and kinds).
     await page.locator('.lang-btn').click()
     await expect(page.locator('.lang-btn')).toHaveAttribute('data-lang', 'en')
     await expect(page.locator('.term-shorting-box summary')).toContainText('Shorting groups')
-    await expect(page.locator('.term-shorting-chip').nth(0)).toContainText('Internal side')
+    await expect(chips.nth(0)).toContainText('Internal side')
+    await expect(chips.nth(0)).toContainText('Shorting bar')
+    await expect(chips.nth(1)).toContainText('External side')
+    await expect(chips.nth(1)).toContainText('Jumper')
+    await expect(page.locator('.term-shorting-add')).toContainText('Add group')
     await page.locator('.lang-btn').click()
     await expect(page.locator('.lang-btn')).toHaveAttribute('data-lang', 'zh')
 
     // Clear all shorting groups.
     await page.locator('.term-shorting-clear').click()
-    await expect(page.locator('.term-shorting-chip')).toHaveCount(0)
+    await expect(chips).toHaveCount(0)
     await expect(page.locator('.term-shorting-ok')).toContainText('已取消 1D 的全部短接')
     await expect(page.locator('.term-shorting-clear')).toBeDisabled()
   })
