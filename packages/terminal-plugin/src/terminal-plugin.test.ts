@@ -625,9 +625,9 @@ describe('@elecanvs/terminal-plugin', () => {
     expect(svg.match(/class="term-short-group"/g)).toHaveLength(2)
     expect(svg).toContain('短接 2 组')
     // Both groups (rows 3-5 and 20-22) are independent, so both stay centred on x=380.
-    const panelGroups = [
-      ...svg.matchAll(/<g class="term-short-group"[^>]*>(.*?)<\/g>/g),
-    ].map((m) => m[1])
+    const panelGroups = [...svg.matchAll(/<g class="term-short-group"[^>]*>(.*?)<\/g>/g)].map(
+      (m) => m[1],
+    )
     expect(panelGroups).toHaveLength(2)
     expect(panelGroups[0]).toContain('x1="380" y1="192" x2="380" y2="280"')
     expect(panelGroups[1]).toContain('x1="380" y1="940" x2="380" y2="1028"')
@@ -708,9 +708,7 @@ describe('@elecanvs/terminal-plugin', () => {
       { units: ['2', '3'] },
     ])
     expect(overlap.ok).toBe(true)
-    const svgOverlap = buildTerminalStripSvg(
-      overlap.document.devices.find((d) => d.tag === 'X26')!,
-    )
+    const svgOverlap = buildTerminalStripSvg(overlap.document.devices.find((d) => d.tag === 'X26')!)
     expect(svgOverlap).toContain(
       `<line x1="${centerX}" y1="${pillCenter('1').y}" x2="${centerX}" y2="${pillCenter('4').y}" stroke="#0f172a" stroke-width="2.8" stroke-linecap="round"/>`,
     )
