@@ -1,4 +1,4 @@
-import type { ElecanvsDocument, TerminalStrip } from './types.js'
+import type { ElecanvsDocument, TerminalStrip, Wire } from './types.js'
 import { buildPortConnectionMap } from './query.js'
 import { resolveWireEndpoint } from './entities.js'
 
@@ -101,6 +101,7 @@ export function exportWireVizYaml(doc: ElecanvsDocument): string {
     `  title: ${JSON.stringify(doc.title)}`,
     `  standard: ${JSON.stringify(doc.standard)}`,
     `  revision: ${JSON.stringify(doc.metadata.revision ?? '0.1')}`,
+    ...(doc.metadata.description ? [`  notes: ${JSON.stringify(doc.metadata.description)}`] : []),
     '',
     'connectors:',
   ]
@@ -110,7 +111,9 @@ export function exportWireVizYaml(doc: ElecanvsDocument): string {
     lines.push(`  ${sanitizeYamlKey(d.tag)}:`)
     lines.push(`    type: ${JSON.stringify(d.name)}`)
     if (d.spec) lines.push(`    subtype: ${JSON.stringify(d.spec)}`)
+    lines.push(`    pincount: ${d.ports.length}`)
     lines.push(`    pinlabels: [${d.ports.map((p) => JSON.stringify(p.label || p.id)).join(', ')}]`)
+    if (typeof d.meta?.notes === 'string') lines.push(`    notes: ${JSON.stringify(d.meta.notes)}`)
   }
 
   for (const bus of doc.powerBuses ?? []) {
@@ -118,19 +121,32 @@ export function exportWireVizYaml(doc: ElecanvsDocument): string {
     lines.push(`  ${sanitizeYamlKey(bus.tag)}:`)
     lines.push(`    type: ${JSON.stringify(bus.name)}`)
     if (bus.voltage) lines.push(`    subtype: ${JSON.stringify(bus.voltage)}`)
+    lines.push(`    pincount: ${bus.ports!.length}`)
     lines.push(
       `    pinlabels: [${bus.ports!.map((p) => JSON.stringify(p.label || p.id)).join(', ')}]`,
     )
+    if (typeof bus.meta?.notes === 'string')
+      lines.push(`    notes: ${JSON.stringify(bus.meta.notes)}`)
   }
 
   lines.push('', 'cables:')
   if (doc.harnesses.length > 0) {
     for (const h of doc.harnesses) {
+      const harnessWires = h.wireIds
+        .map((id) => doc.wires.find((wire) => wire.id === id))
+        .filter((wire): wire is Wire => Boolean(wire))
+      const gauges = new Set(harnessWires.map((wire) => wire.gauge).filter(Boolean))
+      const colors = harnessWires.map((wire) => wire.color)
       lines.push(`  ${sanitizeYamlKey(h.tag)}:`)
       lines.push(`    wirecount: ${Math.max(1, h.wireIds.length)}`)
       if (h.cableType) lines.push(`    category: ${JSON.stringify(h.cableType)}`)
+      if (gauges.size === 1) lines.push(`    gauge: ${JSON.stringify([...gauges][0])}`)
+      if (colors.length > 0 && colors.every(Boolean)) {
+        lines.push(`    colors: [${colors.map((color) => JSON.stringify(color)).join(', ')}]`)
+      }
       if (h.shielded) lines.push(`    shield: true`)
       if (h.lengthMm) lines.push(`    length: ${h.lengthMm / 1000}`)
+      if (h.notes) lines.push(`    notes: ${JSON.stringify(h.notes)}`)
     }
   } else {
     doc.wires.forEach((w, idx) => {
@@ -155,11 +171,11 @@ export function exportWireVizYaml(doc: ElecanvsDocument): string {
       1,
       (dst.source.ports ?? []).findIndex((p) => p.id === w.target.portId) + 1,
     )
-    const cableKey = w.harnessId
-      ? sanitizeYamlKey(doc.harnesses.find((h) => h.id === w.harnessId)?.tag ?? w.harnessId)
-      : sanitizeYamlKey(w.label || w.id)
+    const harness = w.harnessId ? doc.harnesses.find((h) => h.id === w.harnessId) : undefined
+    const cableKey = harness ? sanitizeYamlKey(harness.tag) : sanitizeYamlKey(w.label || w.id)
+    const coreIdx = harness ? Math.max(1, harness.wireIds.indexOf(w.id) + 1) : 1
     lines.push(`  - - ${sanitizeYamlKey(src.tag)}: [${srcPin}]`)
-    lines.push(`    - ${cableKey}: [1]`)
+    lines.push(`    - ${cableKey}: [${coreIdx}]`)
     lines.push(`    - ${sanitizeYamlKey(dst.tag)}: [${dstPin}]`)
   }
 

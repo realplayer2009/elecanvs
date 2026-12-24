@@ -2,6 +2,7 @@ import { parse as parseYaml } from 'yaml'
 import type {
   Device,
   DevicePort,
+  DiagramStandard,
   ElecanvsDocument,
   Harness,
   Net,
@@ -33,6 +34,7 @@ interface RawWireVizDoc {
     title?: string
     revision?: string | number
     notes?: string
+    standard?: string
   }
   connectors?: Record<string, RawWireVizConnector>
   cables?: Record<string, RawWireVizCable>
@@ -63,6 +65,13 @@ function guessSignalType(label: string): SignalType {
   if (u.includes('SHD') || u.includes('SHIELD')) return 'shield'
   if (u.includes('PE')) return 'ground'
   return 'io_signal'
+}
+
+function normalizeStandard(raw?: string): DiagramStandard {
+  const value = raw?.replace(/\s|-/g, '').toUpperCase()
+  if (value === 'GB/T4728' || value === 'GBT4728') return 'GB/T 4728'
+  if (value === 'IEC60617') return 'IEC 60617'
+  return 'CUSTOM'
 }
 
 /**
@@ -122,6 +131,7 @@ export function importWireVizYaml(yamlText: string, id = `wv_${Date.now()}`): El
       x: 100 + col * 280,
       y: 80 + row * 190,
       ports,
+      meta: conn.notes ? { notes: conn.notes } : undefined,
     }
     devices.push(dev)
     devByTag.set(tag, dev)
@@ -209,7 +219,7 @@ export function importWireVizYaml(yamlText: string, id = `wv_${Date.now()}`): El
     id,
     title: parsed.metadata?.title ? String(parsed.metadata.title) : '导入的 WireViz 线束图',
     domain: 'robotics-harness',
-    standard: 'IEC 60617',
+    standard: normalizeStandard(parsed.metadata?.standard),
     metadata: {
       author: 'elecanvs WireViz importer',
       revision: parsed.metadata?.revision !== undefined ? String(parsed.metadata.revision) : '0.1',
