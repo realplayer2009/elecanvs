@@ -124,7 +124,7 @@ node packages/editor/scripts/benchmark.mjs    # 500 / 1000 / 2000 图元性能�
 - **网格**：切换 10px 网格吸附。
 - **快捷键**：打开快捷键面板（也可按 `?`）。
 - **语言**：`EN` / `中文` 一键切换，并记忆在浏览器本地。
-- **导出 SVG / PNG**：导出当前视图（PNG 为 2× 像素图）。
+- **导出 SVG / PNG / PDF**：导出当前视图（PNG 为 2× 像素图；PDF 为矢量图并嵌入中文字体）。
 
 > 切换示例或点击「新建」会**直接替换当前画布且没有二次确认**，未导出的修改会丢失。请先按 `⌘/Ctrl+S` 导出 IR JSON。
 
@@ -137,7 +137,7 @@ node packages/editor/scripts/benchmark.mjs    # 500 / 1000 / 2000 图元性能�
 | **ERC** | 电气规则校验结果，点击问题可定位到画布 |
 | **端子排** | 端子排参数配置、孔位图、短接、校核、SVG/HTML/CSV 导出 |
 | **AI 补丁** | 粘贴 Patch JSON → 预览 Diff → 确认应用 / 放弃 |
-| **导入导出** | WireViz YAML、BOM CSV、接线表 CSV、端子排 CSV、DXF R12、IR JSON 的预览与下载；导入 JSON/YAML/QET |
+| **导入导出** | WireViz YAML、BOM CSV、接线表 CSV、端子排 CSV、DXF R12、IR JSON、Excel 多 sheet 报表的预览与下载；导入 JSON/YAML/QET |
 
 ---
 
@@ -197,7 +197,8 @@ node packages/editor/scripts/benchmark.mjs    # 500 / 1000 / 2000 图元性能�
 
 - `⌘/Ctrl+S` 下载当前图纸的 **IR JSON**（`.elecanvs.json`）；
 - 右侧 **导入导出** 可预览并下载 **BOM CSV、接线表 CSV、端子排 CSV、WireViz YAML、DXF R12**；
-- 顶部 **导出 SVG / PNG** 用于插图、打印或贴到文档里。
+- 顶部 **导出 SVG / PNG / PDF** 用于插图、打印或贴到文档里；PDF 保留矢量连线与中文标签。
+- 右侧 **导入导出 → 导出 XLSX** 生成包含文档信息、BOM、接线表、端子排的 Excel 工作簿。
 
 > ⚠️ **elecanvs 目前没有自动保存，也没有服务端保存。** 刷新页面、关闭标签页、点击「新建」或切换示例都会丢失未导出的修改。请养成随时 `⌘/Ctrl+S` 导出 IR JSON 的习惯；需要继续编辑时用「导入 JSON / YAML / QET」重新载入。
 
@@ -658,6 +659,8 @@ pnpm dsh --profile headless --patch /path/to/elecanvs/cordis.patch.yml --dump-co
 | 导出 | **IR JSON**（`.elecanvs.json`） | `⌘/Ctrl+S`、导入导出面板 |
 | 导出 | **SVG** | 顶部工具栏 |
 | 导出 | **PNG**（2×） | 顶部工具栏 |
+| 导出 | **PDF**（矢量，嵌入中文字体） | 顶部工具栏 |
+| 导出 | **XLSX**（文档信息/BOM/接线表/端子排，4 个 sheet） | 导入导出面板 |
 | 导出 | **WireViz YAML** | 导入导出面板 |
 | 导出 | **BOM CSV** | 导入导出面板 |
 | 导出 | **接线表 CSV** | 导入导出面板 |
@@ -674,7 +677,7 @@ pnpm dsh --profile headless --patch /path/to/elecanvs/cordis.patch.yml --dump-co
 - 导入的 JSON 会先经过 IR 校验，失败会在状态栏提示原因；
 - WireViz / QET 导入是**尽力映射**（符号、引脚、线色等按规则转换），导入后请对照 ERC 检查；
 - 导出 BOM / 接线表包含位号、规格、安装位置、线号、线径、线色等字段，可直接用于采购与施工；
-- 画布与 SVG 导出是**当前视图**，不含面板 UI。
+- 画布、SVG 与 PDF 导出是**当前视图**，不含面板 UI；PDF 的文字与符号保持矢量。
 
 ### 11.3 数据保存现状（重要）
 
@@ -767,7 +770,7 @@ A：顶部工具栏右侧的 `EN` / `中文` 按钮。切换只影响界面文�
 
 - **无自动保存 / 项目包 / 版本历史**，数据保存在内存，依赖手动导出 IR JSON；
 - 面板的短接输入只编辑**柜内侧短接片（插片）**；柜外侧短接、`jumper` 类型与备注属于 `terminal_shorting` 工具的高级用法，面板不提供这些选项（编辑时会保留已有的此类桥）；
-- 尚未提供 **PDF 矢量导出、Excel 多 sheet 报表、KiCad 导入导出**；
+- 尚未提供 **KiCad 导入导出**；
 - WireViz / QET 导入为尽力映射，非无损往返；
 - 真实模型 E2E 目前以只读工具闭环为主（详见 [MODEL_E2E.md](MODEL_E2E.md)）；
 - 自定义符号只保存在浏览器本地，不随图纸文件分发。

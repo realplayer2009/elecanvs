@@ -143,3 +143,48 @@ test('drops deleted custom symbols from favorite and recent counts', async ({ pa
   await expect(page.getByRole('button', { name: '收藏 (0)' })).toBeVisible()
   await expect(page.getByRole('button', { name: '最近使用 (0)' })).toBeVisible()
 })
+
+test('saves a configured generic component to the left library for reuse', async ({ page }) => {
+  const errors: string[] = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  await page.goto('/')
+  await page.locator('[data-symbol-id="generic_component"] .symbol-card').click()
+
+  const graph = page.locator('.x6-graph').first()
+  const genericDevice = graph.locator(genericDeviceSelector).first()
+  const panel = page.locator('.generic-component-panel')
+  await page.locator('.inspector-body').getByLabel('名称', { exact: true }).fill('Servo Drive')
+  await panel.getByLabel('宽度').fill('320')
+  await panel.getByLabel('宽度').press('Enter')
+  await panel.getByLabel('高度').fill('180')
+  await panel.getByLabel('高度').press('Enter')
+  await panel.locator('.generic-port-card').first().getByLabel('端口名称').fill('PWR')
+
+  await panel.getByRole('button', { name: '保存到元件库' }).click()
+  const customCard = page.locator('[data-symbol-id^="custom_"] .symbol-card').filter({
+    hasText: 'Servo Drive',
+  })
+  await expect(page.locator('.palette-scroll .palette-cat').first()).toHaveText('自定义符号')
+  await expect(customCard).toBeVisible()
+  await expect(page.locator('.statusbar')).toContainText('已保存到元件库：Servo Drive')
+
+  await panel.getByRole('button', { name: '保存到元件库' }).click()
+  await expect(page.locator('[data-symbol-id^="custom_"] .symbol-card')).toHaveCount(1)
+
+  await customCard.click()
+  const customDevice = graph
+    .locator('.x6-node[data-cell-id^="dev_custom_"]:not([data-cell-id*="__label_"])')
+    .first()
+  await expect(customDevice).toBeVisible()
+  await expect(customDevice.locator('image')).toHaveAttribute('width', '320')
+  await expect(customDevice.locator('image')).toHaveAttribute('height', '180')
+  await expect(customDevice.locator('[port]')).toHaveCount(6)
+  await expect(customDevice.locator('.x6-port:has([port="L1"])')).toContainText('PWR')
+  await expect(genericDevice).toBeVisible()
+
+  await page.reload()
+  await expect(
+    page.locator('[data-symbol-id^="custom_"] .symbol-card').filter({ hasText: 'Servo Drive' }),
+  ).toBeVisible()
+  expect(errors).toEqual([])
+})

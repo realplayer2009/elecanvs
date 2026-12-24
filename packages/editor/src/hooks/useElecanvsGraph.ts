@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import type { MutableRefObject } from 'react'
 import { Graph, Selection, Snapline, Keyboard, Export, MiniMap, Shape, Transform } from '@antv/x6'
-import type { Node } from '@antv/x6'
+import type { Node, NodeView } from '@antv/x6'
 import type { Device, ElecanvsDocument, Wire } from '@elecanvs/ir'
 import { inspectTerminalStrip } from '@elecanvs/terminal-plugin'
 import {
@@ -472,6 +472,10 @@ export function useElecanvsGraph({
       const device = docRef.current.devices.find((item) => item.id === nodeId)
       const targetPort = device?.ports.find((item) => item.id === portId)
       if (!device || !targetPort || !isGenericComponent(device)) return
+      if (docRef.current !== baseDocRef.current) {
+        setStatusMsg(localize('Diff 预览期间不能拖动端口，请先应用或拒绝补丁。'))
+        return
+      }
       event.preventDefault()
       event.stopImmediatePropagation()
       node.setPortProp(portId, 'attrs/circle/magnet', false, { silent: true })
@@ -486,16 +490,17 @@ export function useElecanvsGraph({
         const point = graph.clientToLocal(moveEvent.clientX, moveEvent.clientY)
         latestOffset = getGenericPortOffsetFromGraphPoint(currentDevice, currentPort, point)
         changed = Math.abs(latestOffset - targetPort.offset) > 0.001
-        node.setPortProp(
-          portId,
-          'args',
-          getGenericPortLocalPosition(
-            { ...currentPort, offset: latestOffset },
-            currentDevice.width,
-            currentDevice.height,
-          ),
-          { silent: true },
+        const nextPosition = getGenericPortLocalPosition(
+          { ...currentPort, offset: latestOffset },
+          currentDevice.width,
+          currentDevice.height,
         )
+        node.setPortProp(portId, 'position/args', nextPosition, { silent: true })
+        const nodeView = node.findView(graph) as NodeView | null
+        nodeView
+          ?.findPortElem(portId)
+          ?.closest('.x6-port')
+          ?.setAttribute('transform', `translate(${nextPosition.x}, ${nextPosition.y})`)
       }
       const cleanup = () => {
         document.removeEventListener('mousemove', onMove, true)

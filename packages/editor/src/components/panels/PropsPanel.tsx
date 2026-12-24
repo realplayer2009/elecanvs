@@ -58,6 +58,7 @@ interface PropsPanelProps {
   onDuplicateSheet: (sheetId: string) => void
   onReorderSheet: (sheetId: string, toIndex: number) => void
   onStatusMsg: (msg: string) => void
+  onSaveGenericComponent: (device: Device) => void
 }
 
 export function PropsPanel({
@@ -80,6 +81,7 @@ export function PropsPanel({
   onDuplicateSheet,
   onReorderSheet,
   onStatusMsg,
+  onSaveGenericComponent,
 }: PropsPanelProps) {
   const { lt } = useI18n()
   const [portDraft, setPortDraft] = useState('')
@@ -189,6 +191,28 @@ export function PropsPanel({
 
   const updateSelectedDevice = (next: Device) => {
     const portIds = new Set(next.ports.map((port) => port.id))
+    const removedPortIds = new Set(
+      (selectedDevice?.ports ?? []).filter((port) => !portIds.has(port.id)).map((port) => port.id),
+    )
+    const affectedWires =
+      removedPortIds.size === 0
+        ? []
+        : doc.wires.filter(
+            (wire) =>
+              (wire.source.deviceId === next.id && removedPortIds.has(wire.source.portId)) ||
+              (wire.target.deviceId === next.id && removedPortIds.has(wire.target.portId)),
+          )
+    if (
+      affectedWires.length > 0 &&
+      !window.confirm(
+        localize('删除 {count} 个端口将同时删除 {wires} 条已连接导线，是否继续？', {
+          count: removedPortIds.size,
+          wires: affectedWires.length,
+        }),
+      )
+    ) {
+      return
+    }
     onCommitDoc({
       ...doc,
       devices: doc.devices.map((device) => (device.id === next.id ? next : device)),
@@ -280,6 +304,7 @@ export function PropsPanel({
           <div className="field">
             <label>{lt('名称')}</label>
             <input
+              aria-label={lt('名称')}
               value={selectedDevice.name}
               onChange={(e) =>
                 onCommitDoc({
@@ -445,6 +470,7 @@ export function PropsPanel({
                   device={selectedDevice}
                   onChange={updateSelectedDevice}
                   onStatusMsg={onStatusMsg}
+                  onSaveToLibrary={onSaveGenericComponent}
                 />
               ) : (
                 <details className="field" open>

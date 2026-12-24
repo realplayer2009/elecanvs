@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Plus, Trash2 } from 'lucide-react'
+import { Plus, Save, Trash2 } from 'lucide-react'
 import type { Device, DevicePort, ElectricalType, PortSide } from '@elecanvs/ir'
 import {
   createGenericPort,
@@ -14,6 +14,7 @@ interface GenericComponentPanelProps {
   device: Device
   onChange: (device: Device) => void
   onStatusMsg: (message: string) => void
+  onSaveToLibrary: (device: Device) => void
 }
 
 const SIDE_LABELS: Record<PortSide, string> = {
@@ -91,9 +92,37 @@ export function GenericComponentPanel({
   device,
   onChange,
   onStatusMsg,
+  onSaveToLibrary,
 }: GenericComponentPanelProps) {
-  const { lt, lang } = useI18n()
+  const { lt, lang, t } = useI18n()
   const [newPortSide, setNewPortSide] = useState<PortSide>('left')
+  const [widthDraft, setWidthDraft] = useState(String(device.width))
+  const [heightDraft, setHeightDraft] = useState(String(device.height))
+
+  useEffect(() => {
+    setWidthDraft(String(device.width))
+  }, [device.width])
+
+  useEffect(() => {
+    setHeightDraft(String(device.height))
+  }, [device.height])
+
+  const commitSize = (axis: 'width' | 'height', raw: string) => {
+    const parsed = Number(raw)
+    if (raw.trim() === '' || !Number.isFinite(parsed)) {
+      setWidthDraft(String(device.width))
+      setHeightDraft(String(device.height))
+      return
+    }
+    const next = resizeGenericComponent(
+      device,
+      axis === 'width' ? parsed : device.width,
+      axis === 'height' ? parsed : device.height,
+    )
+    setWidthDraft(String(next.width))
+    setHeightDraft(String(next.height))
+    if (next.width !== device.width || next.height !== device.height) onChange(next)
+  }
 
   const updatePort = (portId: string, changes: Partial<DevicePort>) => {
     onChange({
@@ -128,6 +157,18 @@ export function GenericComponentPanel({
   return (
     <details className="field generic-component-panel" open>
       <summary className="generic-component-summary">{lt('通用元件配置')}</summary>
+      <button
+        type="button"
+        className="btn primary generic-save-library"
+        disabled={device.ports.length === 0}
+        title={device.ports.length === 0 ? t('generic.saveNeedsPort') : t('generic.saveToLibrary')}
+        onClick={() => onSaveToLibrary(device)}
+      >
+        <Save size={13} /> {t('generic.saveToLibrary')}
+      </button>
+      {device.ports.length === 0 && (
+        <div className="generic-component-hint">{t('generic.saveNeedsPort')}</div>
+      )}
       <div className="generic-size-grid">
         <label>
           {lt('宽度')}
@@ -136,10 +177,12 @@ export function GenericComponentPanel({
             min={GENERIC_COMPONENT_MIN_SIZE}
             max={GENERIC_COMPONENT_MAX_SIZE}
             step={1}
-            value={device.width}
-            onChange={(event) =>
-              onChange(resizeGenericComponent(device, Number(event.target.value), device.height))
-            }
+            value={widthDraft}
+            onChange={(event) => setWidthDraft(event.target.value)}
+            onBlur={(event) => commitSize('width', event.currentTarget.value)}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter') commitSize('width', event.currentTarget.value)
+            }}
           />
         </label>
         <label>
@@ -149,10 +192,12 @@ export function GenericComponentPanel({
             min={GENERIC_COMPONENT_MIN_SIZE}
             max={GENERIC_COMPONENT_MAX_SIZE}
             step={1}
-            value={device.height}
-            onChange={(event) =>
-              onChange(resizeGenericComponent(device, device.width, Number(event.target.value)))
-            }
+            value={heightDraft}
+            onChange={(event) => setHeightDraft(event.target.value)}
+            onBlur={(event) => commitSize('height', event.currentTarget.value)}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter') commitSize('height', event.currentTarget.value)
+            }}
           />
         </label>
       </div>

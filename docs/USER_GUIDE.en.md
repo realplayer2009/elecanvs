@@ -121,7 +121,7 @@ pnpm dsh --profile web --patch /path/to/elecanvs/cordis.patch.yml
 
 | Region | What it does |
 | --- | --- |
-| Top toolbar | Sample selector, undo/redo, zoom, grid, language switch, `?` shortcuts, save |
+| Top toolbar | Sample selector, undo/redo, zoom, grid, language switch, `?` shortcuts, save, SVG/PNG/PDF export |
 | Left sidebar | Symbol library (search, category/standard/domain filters, favourites, recents, custom JSON import) |
 | Center canvas | Draw, select, move, rotate, wire; multi-sheet tabs on top |
 | Right inspector | Six tabs: **Properties**, **Trace**, **ERC**, **Terminal strip**, **AI patch**, **Import/Export** |
@@ -148,7 +148,7 @@ pnpm dsh --profile web --patch /path/to/elecanvs/cordis.patch.yml
 4. **Set properties.** With the device selected, edit tag, name, model, location and rotation in the **Properties** tab.
 5. **Check.** Open the **ERC** tab and run the check. Fix any errors (dangling wires, duplicate tags, missing power, etc.).
 6. **Save.** Press `Ctrl/⌘+S` to download the IR JSON, or use **Import / Export → IR JSON**.
-7. **Export deliverables.** Still in **Import / Export**, choose WireViz YAML, BOM CSV, wire list CSV, terminal CSV or DXF R12 and download.
+7. **Export deliverables.** Still in **Import / Export**, choose WireViz YAML, BOM CSV, wire list CSV, terminal CSV, DXF R12 or the multi-sheet XLSX workbook and download. The toolbar also exports the current view as SVG, PNG or vector PDF with embedded CJK text.
 
 ### Try the sample files
 
@@ -558,6 +558,8 @@ The `dsh-plugin` also exposes `src/client.ts`, which registers the editor as a r
 | Wire list CSV | write | From / to / signal / gauge |
 | Terminal CSV | write | Terminal-strip table |
 | Terminal SVG / HTML / Markdown | write | Terminal-strip rendering |
+| PDF | write | Vector canvas export with embedded Simplified Chinese font |
+| XLSX | write | Four sheets: document info, BOM, wire list, terminal strips |
 
 ### 12.2 Importing
 
@@ -634,7 +636,7 @@ A: The UI language only affects the editor chrome. The AI answers in the convers
 
 - The built-in router is a lightweight orthogonal router; no full auto-routing.
 - The panel's shorting input edits **internal shorting bars (cabinet side)** only; field-side shorting, `jumper` kind and labels are advanced `terminal_shorting` features and are not offered in the panel (existing bridges of those kinds are preserved when editing).
-- No PDF vector export, no multi-sheet Excel workbook, no KiCad import/export yet.
+- No KiCad import/export yet.
 - No document auto-save.
 - AI features need a DSH profile configured with the plugin and a model endpoint.
 

@@ -8,10 +8,11 @@ import {
   validateDocument,
 } from '@elecanvs/ir'
 import type { ElecanvsDocument } from '@elecanvs/ir'
-import { Download } from 'lucide-react'
+import { Download, FileSpreadsheet } from 'lucide-react'
 import { downloadText } from '../../constants.js'
 import type { IoFormat } from '../../constants.js'
 import { localize, useI18n } from '../../i18n.js'
+import { exportWorkbookXlsx } from '../../exportWorkbook.js'
 
 interface IoPanelProps {
   doc: ElecanvsDocument
@@ -30,7 +31,7 @@ const FORMAT_LABELS: Array<{ key: IoFormat; label: string }> = [
 ]
 
 export function IoPanel({ doc, effectiveDoc, onImportDocument, onStatusMsg }: IoPanelProps) {
-  const { lt } = useI18n()
+  const { t, lt } = useI18n()
   const [ioFormat, setIoFormat] = useState<IoFormat>('wireviz')
 
   const exportContent = useMemo(() => {
@@ -111,6 +112,16 @@ export function IoPanel({ doc, effectiveDoc, onImportDocument, onStatusMsg }: Io
             }}
           />
         </label>
+        <button
+          className="btn"
+          onClick={async () => {
+            onStatusMsg(localize('正在生成 XLSX...'))
+            const result = await exportWorkbookXlsx(effectiveDoc, doc.title || doc.id)
+            onStatusMsg(result.message)
+          }}
+        >
+          <FileSpreadsheet size={13} /> {t('io.exportXlsx')}
+        </button>
       </div>
     </div>
   )

@@ -80,6 +80,7 @@ interface InspectorProps {
   onRejectPreview: () => void
   onImportDocument: (imported: ElecanvsDocument) => void
   onStatusMsg: (msg: string) => void
+  onSaveGenericComponent: (device: Device) => void
 }
 
 export function Inspector(props: InspectorProps) {
@@ -149,6 +150,7 @@ export function Inspector(props: InspectorProps) {
             onDuplicateSheet={props.onDuplicateSheet}
             onReorderSheet={props.onReorderSheet}
             onStatusMsg={props.onStatusMsg}
+            onSaveGenericComponent={props.onSaveGenericComponent}
           />
         )}
 

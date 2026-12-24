@@ -40,6 +40,7 @@ export const SYMBOL_CATEGORY_LABELS: Record<string, { zh: string; en: string }> 
   辅助设备: { zh: '辅助设备', en: 'Auxiliary Equipment' },
   电气元件: { zh: '电气元件', en: 'Electrical Components' },
   端子接线图: { zh: '端子接线图', en: 'Terminal Wiring Diagrams' },
+  自定义符号: { zh: '自定义符号', en: 'Custom Symbols' },
 }
 
 export const SYMBOL_DOCS: Record<string, SymbolDoc> = {

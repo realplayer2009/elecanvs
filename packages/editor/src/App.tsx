@@ -64,7 +64,7 @@ import type {
   SampleKey,
   TabKey,
 } from './constants.js'
-import { exportGraphPng, exportGraphSvg } from './exportImage.js'
+import { exportGraphPdf, exportGraphPng, exportGraphSvg } from './exportImage.js'
 import { SymbolPalette } from './components/SymbolPalette.js'
 import { SheetTabs } from './components/SheetTabs.js'
 import { TopBar } from './components/TopBar.js'
@@ -77,6 +77,7 @@ import { alignRects, distributeRects } from './canvasOps.js'
 import type { AlignMode, DistributeAxis, RectLike } from './canvasOps.js'
 import { CanvasToolbar } from './components/CanvasToolbar.js'
 import { ShortcutsDialog } from './components/ShortcutsDialog.js'
+import { createSymbolFromGenericComponent } from './genericComponent.js'
 
 const CUSTOM_SYMBOLS_KEY = 'elecanvs.customSymbols'
 
@@ -742,6 +743,24 @@ function EditorApp() {
     setStatusMsg(localize('已移除自定义符号：{id}', { id }))
   }
 
+  const handleSaveGenericComponent = (device: Device) => {
+    if (device.ports.length === 0) {
+      setStatusMsg(t('generic.saveNeedsPort'))
+      return
+    }
+    const result = registerCustomSymbol(createSymbolFromGenericComponent(device))
+    if (!result.valid || !result.symbol) {
+      const reason =
+        result.issues.map((issue) => `${issue.path}: ${issue.message}`).join('; ') ||
+        'invalid symbol'
+      setStatusMsg(t('generic.saveToLibraryFailed', { reason }))
+      return
+    }
+    persistCustomSymbols()
+    setCustomSymbols(getCustomSymbols())
+    setStatusMsg(t('generic.savedToLibrary', { name: result.symbol.name }))
+  }
+
   const handleToggleGrid = () => {
     const next = !showGrid
     setShowGrid(next)
@@ -948,6 +967,14 @@ function EditorApp() {
     const graph = graphRef.current
     if (!graph) return
     const result = await exportGraphPng(graph, doc.title || doc.id)
+    setStatusMsg(result.message)
+  }
+
+  const handleExportPdf = async () => {
+    const graph = graphRef.current
+    if (!graph) return
+    setStatusMsg(localize('正在生成 PDF...'))
+    const result = await exportGraphPdf(graph, doc.title || doc.id)
     setStatusMsg(result.message)
   }
 
@@ -1218,6 +1245,7 @@ function EditorApp() {
         onZoomToFit={() => graphRef.current?.zoomToFit({ padding: 48, maxScale: 1 })}
         onExportSvg={handleExportSvg}
         onExportPng={handleExportPng}
+        onExportPdf={handleExportPdf}
       />
 
       <div className="workspace">
@@ -1373,6 +1401,7 @@ function EditorApp() {
           onRejectPreview={handleRejectPreview}
           onImportDocument={handleImportDocument}
           onStatusMsg={setStatusMsg}
+          onSaveGenericComponent={handleSaveGenericComponent}
         />
       </div>
 

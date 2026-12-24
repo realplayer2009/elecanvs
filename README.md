@@ -92,7 +92,7 @@ pnpm dsh --profile web --patch /path/to/elecanvs/cordis.patch.yml
 
 Phase 0（工程化与覆盖率门禁）、Phase 1（IR 强化）、Phase 2（编辑器体验与性能）、Phase 5（DSH/AI 真实闭环）已完成，详见 [docs/PLAN.md](docs/PLAN.md)。下一步：
 
-1. Sprint 6：制造交付闭环（PDF 矢量导出、Excel 多 sheet 报表、QET 增强、DXF/WireViz 往返保真度、KiCad）；
+1. Sprint 6：制造交付闭环（PDF 矢量导出、Excel 多 sheet 报表、QET 导入增强与 DXF/WireViz 保真度测试已完成；剩余 KiCad）；
 2. Sprint 7：项目包 / 自动保存、版本历史、Release 与教程；
 3. Phase 3 剩余：外部符号批量导入、领域模板包、符号扩充。
 
@@ -187,7 +187,7 @@ pnpm dsh --profile web --patch /path/to/elecanvs/cordis.patch.yml
 
 Phase 0 (engineering & coverage gates), Phase 1 (IR hardening), Phase 2 (editor UX & performance) and Phase 5 (real DSH/AI loop) are complete — see [docs/PLAN.md](docs/PLAN.md). Next:
 
-1. Sprint 6: manufacturing deliverables (PDF vector export, multi-sheet Excel workbook, QET enhancements, DXF/WireViz round-trip fidelity, KiCad);
+1. Sprint 6: manufacturing deliverables (PDF vector export, multi-sheet Excel workbook, QET import enhancements and DXF/WireViz fidelity tests are complete; KiCad remains);
 2. Sprint 7: project packages / auto-save, version history, releases and tutorials;
 3. Remaining Phase 3: bulk external symbol import, domain template packs, symbol expansion.
 

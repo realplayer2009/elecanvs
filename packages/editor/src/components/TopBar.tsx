@@ -36,6 +36,7 @@ interface TopBarProps {
   onZoomToFit: () => void
   onExportSvg: () => void
   onExportPng: () => void
+  onExportPdf: () => void
   onToggleGrid: () => void
   onShowShortcuts: () => void
 }
@@ -59,6 +60,7 @@ export function TopBar({
   onZoomToFit,
   onExportSvg,
   onExportPng,
+  onExportPdf,
   onToggleGrid,
   onShowShortcuts,
 }: TopBarProps) {
@@ -228,6 +230,10 @@ export function TopBar({
         <button className="tb-btn primary" onClick={onExportPng} title={t('topbar.exportPng')}>
           <ImageDown size={14} />
           <span>PNG</span>
+        </button>
+        <button className="tb-btn primary" onClick={onExportPdf} title={t('topbar.exportPdf')}>
+          <Download size={14} />
+          <span>PDF</span>
         </button>
       </div>
     </header>

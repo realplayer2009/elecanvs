@@ -1,5 +1,7 @@
 import type { Graph } from '@antv/x6'
 import { localize } from './i18n.js'
+import fontUrl from './assets/NotoSansSC-Regular.ttf?url'
+import boldFontUrl from './assets/NotoSansSC-Bold.ttf?url'
 
 export interface GeneratedGraphSvg {
   svg: string
@@ -17,6 +19,7 @@ export interface ImageExportResult {
 
 const EXPORT_FONT_FAMILY = "-apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif"
 const MAX_CANVAS_SIDE = 8192
+const MAX_PDF_SIDE = 14400
 const SVG_NS = 'http://www.w3.org/2000/svg'
 const XLINK_NS = 'http://www.w3.org/1999/xlink'
 
@@ -262,6 +265,176 @@ export async function exportGraphPng(
   } finally {
     if (svgUrl) {
       URL.revokeObjectURL(svgUrl)
+    }
+  }
+}
+
+async function loadPdfFontBase64(url: string): Promise<string> {
+  const response = await fetch(url)
+  if (!response.ok) {
+    throw new Error(localize('无法读取 PDF 中文字体'))
+  }
+  const blob = await response.blob()
+  const dataUrl = await new Promise<string>((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => resolve(String(reader.result))
+    reader.onerror = () => reject(new Error(localize('无法读取 PDF 中文字体')))
+    reader.readAsDataURL(blob)
+  })
+  return dataUrl.slice(dataUrl.indexOf(',') + 1)
+}
+
+/** Keep embedded symbol SVGs vector while making their text use the embedded CJK font. */
+function normalizeEmbeddedSvgImages(svg: SVGSVGElement): void {
+  for (const image of Array.from(svg.querySelectorAll('image'))) {
+    const href = image.getAttribute('href') ?? image.getAttribute('xlink:href') ?? ''
+    if (!href.startsWith('data:image/svg+xml')) continue
+    const comma = href.indexOf(',')
+    if (comma < 0) continue
+    const metadata = href.slice(0, comma)
+    const payload = href.slice(comma + 1)
+    const source = metadata.includes(';base64')
+      ? new TextDecoder().decode(Uint8Array.from(atob(payload), (char) => char.charCodeAt(0)))
+      : decodeURIComponent(payload)
+    const embedded = new DOMParser().parseFromString(source, 'image/svg+xml')
+    if (embedded.querySelector('parsererror')) {
+      throw new Error(localize('PDF 中包含无法解析的嵌入 SVG 图像'))
+    }
+    embedded.documentElement.setAttribute('font-family', 'NotoSansSC')
+    embedded.querySelectorAll('text, tspan').forEach((text) => {
+      text.setAttribute('font-family', 'NotoSansSC')
+    })
+    const normalized = new XMLSerializer().serializeToString(embedded.documentElement)
+    image.setAttribute('href', `data:image/svg+xml;charset=utf-8,${encodeURIComponent(normalized)}`)
+    image.removeAttribute('xlink:href')
+  }
+}
+
+async function validateRasterImages(svg: SVGSVGElement): Promise<void> {
+  const rasterHrefs = Array.from(svg.querySelectorAll('image'))
+    .map((image) => image.getAttribute('href') ?? image.getAttribute('xlink:href') ?? '')
+    .filter((href) => /^data:image\/(?:png|jpe?g|gif|webp);base64,/i.test(href))
+  await Promise.all(
+    rasterHrefs.map(
+      (href) =>
+        new Promise<void>((resolve, reject) => {
+          const image = new Image()
+          image.onload = () => resolve()
+          image.onerror = () => reject(new Error(localize('PDF 中包含无法加载的嵌入图像')))
+          image.src = href
+        }),
+    ),
+  )
+}
+
+function calculatePdfLayout(
+  width: number,
+  height: number,
+): {
+  pageWidth: number
+  pageHeight: number
+  drawWidth: number
+  drawHeight: number
+} {
+  const margin = 24
+  const headerHeight = 34
+  const scale = Math.min(
+    1,
+    (MAX_PDF_SIDE - margin * 2) / width,
+    (MAX_PDF_SIDE - margin * 2 - headerHeight) / height,
+  )
+  const drawWidth = width * scale
+  const drawHeight = height * scale
+  return {
+    pageWidth: drawWidth + margin * 2,
+    pageHeight: drawHeight + margin * 2 + headerHeight,
+    drawWidth,
+    drawHeight,
+  }
+}
+
+/** Export the current graph as a vector PDF with an embedded Simplified Chinese font. */
+export async function exportGraphPdf(
+  graph: Graph,
+  fileBaseName: string,
+): Promise<ImageExportResult> {
+  try {
+    const generated = await generateGraphSvg(graph)
+    if (!generated) {
+      return {
+        ok: false,
+        message: localize('当前画布为空，无法导出 PDF。'),
+      }
+    }
+
+    const [{ jsPDF }, { svg2pdf }] = await Promise.all([import('jspdf'), import('svg2pdf.js')])
+    const [fontBase64, boldFontBase64] = await Promise.all([
+      loadPdfFontBase64(fontUrl),
+      loadPdfFontBase64(boldFontUrl),
+    ])
+    const margin = 24
+    const headerHeight = 34
+    const { pageWidth, pageHeight, drawWidth, drawHeight } = calculatePdfLayout(
+      generated.width,
+      generated.height,
+    )
+    const pdf = new jsPDF({
+      orientation: pageWidth >= pageHeight ? 'landscape' : 'portrait',
+      unit: 'pt',
+      format: [pageWidth, pageHeight],
+      compress: true,
+    })
+    pdf.addFileToVFS('NotoSansSC-Regular.ttf', fontBase64)
+    pdf.addFileToVFS('NotoSansSC-Bold.ttf', boldFontBase64)
+    pdf.addFont('NotoSansSC-Regular.ttf', 'NotoSansSC', 'normal')
+    pdf.addFont('NotoSansSC-Regular.ttf', 'NotoSansSC', '500normal')
+    pdf.addFont('NotoSansSC-Bold.ttf', 'NotoSansSC', 'bold')
+    pdf.addFont('NotoSansSC-Bold.ttf', 'NotoSansSC', '600normal')
+    pdf.setFont('NotoSansSC', 'normal')
+    pdf.setFontSize(14)
+    pdf.setTextColor(15, 23, 42)
+    pdf.text(fileBaseName || localize('电气接线图'), margin, margin + 10)
+
+    const parsed = new DOMParser().parseFromString(generated.svg, 'image/svg+xml')
+    const svg = parsed.documentElement
+    if (svg.nodeName.toLowerCase() !== 'svg') {
+      throw new Error(localize('无法解析画布 SVG'))
+    }
+    svg.setAttribute('font-family', 'NotoSansSC')
+    svg.querySelectorAll('text').forEach((text) => {
+      text.setAttribute('font-family', 'NotoSansSC')
+    })
+    normalizeEmbeddedSvgImages(svg as unknown as SVGSVGElement)
+    await validateRasterImages(svg as unknown as SVGSVGElement)
+    await svg2pdf(svg, pdf, {
+      x: margin,
+      y: margin + headerHeight,
+      width: drawWidth,
+      height: drawHeight,
+      loadImages: true,
+    })
+
+    const blob = pdf.output('blob')
+    const filename = `${sanitizeFileName(fileBaseName)}.pdf`
+    downloadBlob(blob, filename)
+    return {
+      ok: true,
+      sizeBytes: blob.size,
+      width: pageWidth,
+      height: pageHeight,
+      message: localize('已导出 {name}（{w}×{h}，{size}）', {
+        name: filename,
+        w: pageWidth,
+        h: pageHeight,
+        size: formatSize(blob.size),
+      }),
+    }
+  } catch (err) {
+    return {
+      ok: false,
+      message: localize('导出 PDF 失败：{msg}', {
+        msg: err instanceof Error ? err.message : String(err),
+      }),
     }
   }
 }

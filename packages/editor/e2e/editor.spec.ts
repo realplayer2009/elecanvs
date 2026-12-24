@@ -1,5 +1,10 @@
 import { readFile } from 'node:fs/promises'
+import { execFile } from 'node:child_process'
+import { promisify } from 'node:util'
 import { expect, test, type Page } from '@playwright/test'
+import ExcelJS from 'exceljs'
+
+const execFileAsync = promisify(execFile)
 
 interface ErrorCollectors {
   consoleErrors: string[]
@@ -412,7 +417,20 @@ test.describe('elecanvs editor E2E', () => {
     )
   })
 
-  test('exports compact SVG and valid PNG images with positive dimensions', async ({ page }) => {
+  test('exports compact SVG, valid PNG and vector PDF files', async ({ page }) => {
+    let pdftotextAvailable = true
+    try {
+      await execFileAsync('pdftotext', ['-v'])
+    } catch (err) {
+      if ((err as NodeJS.ErrnoException).code !== 'ENOENT') throw err
+      pdftotextAvailable = false
+    }
+    test.skip(!pdftotextAvailable, 'pdftotext is required to verify embedded PDF text')
+
+    const fontWarnings: string[] = []
+    page.on('console', (message) => {
+      if (message.text().includes('Unable to look up font')) fontWarnings.push(message.text())
+    })
     const svgDownloadPromise = page.waitForEvent('download')
     await page.locator('.tb-btn[title="导出 SVG"]').click()
     const svgDownload = await svgDownloadPromise
@@ -447,6 +465,52 @@ test.describe('elecanvs editor E2E', () => {
     const pngHeight = pngBuffer.readUInt32BE(20)
     expect(pngWidth).toBeGreaterThan(0)
     expect(pngHeight).toBeGreaterThan(0)
+
+    await page.locator('.text-tool').click()
+    const annotationText = page
+      .locator('.inspector .field')
+      .filter({ hasText: '文字内容' })
+      .locator('textarea')
+    await annotationText.fill('120Ω → ≥ ≤ − ∞ √ ℃ 中文')
+
+    const pdfDownloadPromise = page.waitForEvent('download')
+    await page.locator('.tb-btn[title="导出 PDF"]').click()
+    const pdfDownload = await pdfDownloadPromise
+    expect(pdfDownload.suggestedFilename()).toMatch(/\.pdf$/)
+    const pdfPath = await pdfDownload.path()
+    expect(pdfPath).toBeTruthy()
+    const pdfBuffer = await readFile(pdfPath!)
+    expect(pdfBuffer.subarray(0, 5).toString('ascii')).toBe('%PDF-')
+    expect(pdfBuffer.byteLength).toBeGreaterThan(20 * 1024)
+    expect(pdfBuffer.includes(Buffer.from('/FontFile2'))).toBe(true)
+    expect(fontWarnings).toEqual([])
+    const { stdout } = await execFileAsync('pdftotext', [pdfPath!, '-'], {
+      encoding: 'utf8',
+    })
+    expect(stdout).toContain('120Ω')
+    expect(stdout).toContain('→')
+    expect(stdout).toContain('≥')
+    expect(stdout).toContain('中文')
+    expect(stdout).not.toContain('\ufffd')
+
+    await page.locator('.tab-btn', { hasText: '导入导出' }).click()
+    const xlsxDownloadPromise = page.waitForEvent('download')
+    await page.getByRole('button', { name: '导出 XLSX' }).click()
+    const xlsxDownload = await xlsxDownloadPromise
+    expect(xlsxDownload.suggestedFilename()).toMatch(/\.xlsx$/)
+    const xlsxPath = await xlsxDownload.path()
+    expect(xlsxPath).toBeTruthy()
+    const workbook = new ExcelJS.Workbook()
+    await workbook.xlsx.load(await readFile(xlsxPath!))
+    expect(workbook.worksheets.map((sheet) => sheet.name)).toEqual([
+      '文档信息',
+      'BOM',
+      '接线表',
+      '端子排',
+    ])
+    expect(workbook.getWorksheet('BOM')?.rowCount).toBeGreaterThan(1)
+    expect(workbook.getWorksheet('接线表')?.rowCount).toBeGreaterThan(1)
+    expect(workbook.getWorksheet('端子排')?.rowCount).toBeGreaterThan(1)
   })
 
   test('blank canvas export shows empty hint in statusbar without errors', async ({ page }) => {
@@ -458,6 +522,30 @@ test.describe('elecanvs editor E2E', () => {
 
     await page.locator('.tb-btn[title="导出 PNG"]').click()
     await expect(page.locator('.statusbar')).toContainText('当前画布为空')
+
+    await page.locator('.tb-btn[title="导出 PDF"]').click()
+    await expect(page.locator('.statusbar')).toContainText('当前画布为空')
+  })
+
+  test('English export controls and status messages are localized', async ({ page }) => {
+    await page.goto('/')
+    await page.getByRole('button', { name: 'Switch to English' }).click()
+    await page.locator('.tab-btn', { hasText: 'Import / Export' }).click()
+    const exportButton = page.getByRole('button', { name: 'Export XLSX' })
+    await expect(exportButton).toBeVisible()
+    const downloadPromise = page.waitForEvent('download')
+    await exportButton.click()
+    const download = await downloadPromise
+    expect(download.suggestedFilename()).toMatch(/\.xlsx$/)
+    await expect(page.locator('.statusbar')).toContainText('Exported')
+
+    const pdfButton = page.locator('.tb-btn[title="Export PDF"]')
+    await expect(pdfButton).toBeVisible()
+    const pdfDownloadPromise = page.waitForEvent('download')
+    await pdfButton.click()
+    const pdfDownload = await pdfDownloadPromise
+    expect(pdfDownload.suggestedFilename()).toMatch(/\.pdf$/)
+    await expect(page.locator('.statusbar')).toContainText('Exported')
   })
 
   test('topbar fits without horizontal overflow or wrapping across desktop viewports', async ({

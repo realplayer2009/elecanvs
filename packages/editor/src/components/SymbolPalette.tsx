@@ -68,7 +68,7 @@ export function SymbolPalette({
   const [importMsg, setImportMsg] = useState('')
   const fileInputRef = useRef<HTMLInputElement | null>(null)
 
-  const library = useMemo(() => [...SYMBOL_LIBRARY, ...customSymbols], [customSymbols])
+  const library = useMemo(() => [...customSymbols, ...SYMBOL_LIBRARY], [customSymbols])
   const customIds = useMemo(() => new Set(customSymbols.map((s) => s.id)), [customSymbols])
   const favoriteSet = useMemo(() => new Set(favorites), [favorites])
   const knownIds = useMemo(() => new Set(library.map((symbol) => symbol.id)), [library])
@@ -161,7 +161,11 @@ export function SymbolPalette({
       list.push(s)
       map.set(s.category, list)
     }
-    return Array.from(map.entries())
+    return Array.from(map.entries()).sort(([a], [b]) => {
+      if (a === '自定义符号') return -1
+      if (b === '自定义符号') return 1
+      return 0
+    })
   }, [hits])
 
   const hasActiveFilter = Boolean(
