@@ -81,14 +81,34 @@ function renderCanvasShortingOverlay(
   const out: string[] = []
   if (groups.length === 0) return out
   const isVertical = orientation === 'vertical'
-  let lane = 0
+  // Every group sits on the centre line (lane 0). Only a group whose label range overlaps
+  // an already placed group steps into the next lane, so independent groups such as
+  // 1-2 and 3-4 all stay perfectly centred on the strip.
+  const placed: { group: TerminalShortingGroup; pts: { x: number; y: number }[]; lane: number }[] =
+    []
   for (const group of groups) {
     const pts = group.units
       .map((unit) => unitCenters.get(unit))
       .filter((p): p is { x: number; y: number } => p !== undefined)
       .sort((a, b) => (isVertical ? a.y - b.y : a.x - b.x))
     if (pts.length < 2) continue
-    const offset = lane++ * 4.5
+    const start = isVertical ? pts[0].y : pts[0].x
+    const end = isVertical ? pts[pts.length - 1].y : pts[pts.length - 1].x
+    let lane = 0
+    while (
+      placed.some((p) => {
+        if (p.lane !== lane) return false
+        const pStart = isVertical ? p.pts[0].y : p.pts[0].x
+        const pEnd = isVertical ? p.pts[p.pts.length - 1].y : p.pts[p.pts.length - 1].x
+        return start < pEnd && pStart < end
+      })
+    ) {
+      lane += 1
+    }
+    placed.push({ group, pts, lane })
+  }
+  for (const { group, pts, lane } of placed) {
+    const offset = lane * 4.5
     const strokeW = group.units.length > 2 ? 3.2 : 2.8
     const first = pts[0]
     const last = pts[pts.length - 1]
@@ -549,14 +569,30 @@ export function renderTerminalStripSvg(
   const rowOfUnit = new Map<string, number>()
   strip.units.forEach((u, idx) => rowOfUnit.set(u.number, idx))
   const coveredRows = new Set<number>()
-  let lane = 0
+  // Independent groups (e.g. 1-2 and 3-4) all stay on the centre line; only groups whose row
+  // ranges overlap an already placed group step into the next lane.
+  const placedGroups: { group: TerminalShortingGroup; rows: number[]; lane: number }[] = []
   for (const group of strip.shortingGroups) {
     const rows = group.units
       .map((unit) => rowOfUnit.get(unit))
       .filter((r): r is number => r !== undefined)
       .sort((a, b) => a - b)
     if (rows.length < 2) continue
-    const axisX = 380 + lane++ * 5
+    let lane = 0
+    while (
+      placedGroups.some(
+        (p) =>
+          p.lane === lane &&
+          rows[0] < p.rows[p.rows.length - 1] &&
+          p.rows[0] < rows[rows.length - 1],
+      )
+    ) {
+      lane += 1
+    }
+    placedGroups.push({ group, rows, lane })
+  }
+  for (const { group, rows, lane } of placedGroups) {
+    const axisX = 380 + lane * 5
     const yTop = topPad + rows[0] * rowH + rowH / 2
     const yBottom = topPad + rows[rows.length - 1] * rowH + rowH / 2
     const strokeW = group.units.length > 2 ? 4 : 3.4

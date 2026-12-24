@@ -624,6 +624,13 @@ describe('@elecanvs/terminal-plugin', () => {
     expect(svg).toContain('data-units="20,21,22"')
     expect(svg.match(/class="term-short-group"/g)).toHaveLength(2)
     expect(svg).toContain('短接 2 组')
+    // Both groups (rows 3-5 and 20-22) are independent, so both stay centred on x=380.
+    const panelGroups = [
+      ...svg.matchAll(/<g class="term-short-group"[^>]*>(.*?)<\/g>/g),
+    ].map((m) => m[1])
+    expect(panelGroups).toHaveLength(2)
+    expect(panelGroups[0]).toContain('x1="380" y1="192" x2="380" y2="280"')
+    expect(panelGroups[1]).toContain('x1="380" y1="940" x2="380" y2="1028"')
     const md = renderTerminalStripMarkdown(view)
     expect(md).toContain('短接 2 组')
     expect(md).toContain('**短接设定**')
@@ -689,9 +696,26 @@ describe('@elecanvs/terminal-plugin', () => {
     expect(svg).toContain(
       `<line x1="${centerX}" y1="${pillCenter('1').y}" x2="${centerX}" y2="${pillCenter('3').y}" stroke="#0f172a" stroke-width="3.2" stroke-linecap="round"/>`,
     )
-    // A second group gets its own parallel lane, stepping 4.5px right; pairs are slightly thinner.
+    // A second independent group (rows 5-6 do not overlap 1-3) also stays perfectly centred
+    // on the strip; pairs are slightly thinner.
     expect(svg).toContain(
-      `<line x1="${centerX + 4.5}" y1="${pillCenter('5').y}" x2="${centerX + 4.5}" y2="${pillCenter('6').y}" stroke="#0f172a" stroke-width="2.8" stroke-linecap="round"/>`,
+      `<line x1="${centerX}" y1="${pillCenter('5').y}" x2="${centerX}" y2="${pillCenter('6').y}" stroke="#0f172a" stroke-width="2.8" stroke-linecap="round"/>`,
+    )
+    // Only groups whose label ranges overlap get shifted into a parallel lane (4.5px right):
+    // group 1-4 spans rows 1..4, so group 2-3 overlaps it and moves to lane 1.
+    const overlap = setTerminalShortings(created.document, 'X26', [
+      { units: ['1', '4'] },
+      { units: ['2', '3'] },
+    ])
+    expect(overlap.ok).toBe(true)
+    const svgOverlap = buildTerminalStripSvg(
+      overlap.document.devices.find((d) => d.tag === 'X26')!,
+    )
+    expect(svgOverlap).toContain(
+      `<line x1="${centerX}" y1="${pillCenter('1').y}" x2="${centerX}" y2="${pillCenter('4').y}" stroke="#0f172a" stroke-width="2.8" stroke-linecap="round"/>`,
+    )
+    expect(svgOverlap).toContain(
+      `<line x1="${centerX + 4.5}" y1="${pillCenter('2').y}" x2="${centerX + 4.5}" y2="${pillCenter('3').y}" stroke="#0f172a" stroke-width="2.8" stroke-linecap="round"/>`,
     )
     // Only one line per group, no dots and no links through the left/right screw columns.
     const groups = svg.match(/<g class="term-short-group"[^>]*>.*?<\/g>/g) ?? []
