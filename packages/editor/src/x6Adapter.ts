@@ -279,7 +279,7 @@ export function deviceToX6Node(device: Device): Record<string, unknown> {
                 textAnchor: 'middle',
               },
             },
-            label: { position: { name: 'top', args: { x: 0, y: isHorizontalStrip ? -8 : -7 } } },
+            label: { position: { name: 'inside', args: { offset: 8 } } },
           },
           bottom: {
             position: { name: 'absolute' },
@@ -291,23 +291,23 @@ export function deviceToX6Node(device: Device): Record<string, unknown> {
                 textAnchor: 'middle',
               },
             },
-            label: { position: { name: 'bottom', args: { x: 0, y: isHorizontalStrip ? 8 : 7 } } },
+            label: { position: { name: 'inside', args: { offset: 8 } } },
           },
           left: {
             position: { name: 'absolute' },
             attrs: {
               circle: { r: 4, magnet: true, stroke: '#2563eb', strokeWidth: 1.5, fill: '#fff' },
-              text: { fontSize: 8.5, fill: '#334155', textAnchor: 'end' },
+              text: { fontSize: 8.5, fill: '#334155', textAnchor: 'start' },
             },
-            label: { position: { name: 'left', args: { x: -7, y: 0 } } },
+            label: { position: { name: 'inside', args: { offset: 8 } } },
           },
           right: {
             position: { name: 'absolute' },
             attrs: {
               circle: { r: 4, magnet: true, stroke: '#2563eb', strokeWidth: 1.5, fill: '#fff' },
-              text: { fontSize: 8.5, fill: '#334155', textAnchor: 'start' },
+              text: { fontSize: 8.5, fill: '#334155', textAnchor: 'end' },
             },
-            label: { position: { name: 'right', args: { x: 7, y: 0 } } },
+            label: { position: { name: 'inside', args: { offset: 8 } } },
           },
         }
       : {
@@ -315,17 +315,17 @@ export function deviceToX6Node(device: Device): Record<string, unknown> {
             position: { name: 'absolute' },
             attrs: {
               circle: { r: 4, magnet: true, stroke: '#2563eb', strokeWidth: 1.5, fill: '#fff' },
-              text: { fontSize: 9, fill: '#475569', textAnchor: 'start' },
+              text: { fontSize: 9, fill: '#475569', textAnchor: 'middle' },
             },
-            label: { position: { name: 'right', args: { offset: 8 } } },
+            label: { position: { name: 'inside', args: { offset: 8 } } },
           },
           bottom: {
             position: { name: 'absolute' },
             attrs: {
               circle: { r: 4, magnet: true, stroke: '#2563eb', strokeWidth: 1.5, fill: '#fff' },
-              text: { fontSize: 9, fill: '#475569', textAnchor: 'start' },
+              text: { fontSize: 9, fill: '#475569', textAnchor: 'middle' },
             },
-            label: { position: { name: 'right', args: { offset: 8 } } },
+            label: { position: { name: 'inside', args: { offset: 8 } } },
           },
           left: {
             position: { name: 'absolute' },
@@ -333,7 +333,7 @@ export function deviceToX6Node(device: Device): Record<string, unknown> {
               circle: { r: 4, magnet: true, stroke: '#2563eb', strokeWidth: 1.5, fill: '#fff' },
               text: { fontSize: 8.5, fill: '#334155', textAnchor: 'start' },
             },
-            label: { position: { name: 'insideLeft', args: { offset: 8 } } },
+            label: { position: { name: 'inside', args: { offset: 8 } } },
           },
           right: {
             position: { name: 'absolute' },
@@ -341,7 +341,7 @@ export function deviceToX6Node(device: Device): Record<string, unknown> {
               circle: { r: 4, magnet: true, stroke: '#2563eb', strokeWidth: 1.5, fill: '#fff' },
               text: { fontSize: 8.5, fill: '#334155', textAnchor: 'end' },
             },
-            label: { position: { name: 'insideRight', args: { offset: 8 } } },
+            label: { position: { name: 'inside', args: { offset: 8 } } },
           },
         }
 
