@@ -1,0 +1,10 @@
+.workspace {
+  display: grid;
+  grid-template-columns: 236px 1fr 380px;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.workspace.with-sheet-tree {
+  grid-template-columns: 236px 240px 1fr 380px;
+}

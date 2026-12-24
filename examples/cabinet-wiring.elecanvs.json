@@ -29,7 +29,7 @@
       "x": 330,
       "y": 118,
       "width": 290,
-      "height": 237,
+      "height": 249,
       "color": "#2563eb"
     },
     {
@@ -224,7 +224,7 @@
       "location": "柜内",
       "spec": "AC220V 4AI/4DO RS485",
       "x": 360,
-      "y": 170,
+      "y": 180,
       "width": 220,
       "height": 160,
       "ports": [

@@ -21,15 +21,20 @@ import type {
 } from '@elecanvs/ir'
 import {
   ArrowRight,
+  Lock,
+  LockOpen,
   Maximize2,
+  MousePointer2,
   RotateCcw,
   RotateCw,
   Route,
+  Settings2,
   Trash2,
   ZoomIn,
   ZoomOut,
 } from 'lucide-react'
 import type { RouteMode } from '../../constants.js'
+import { isDeviceLocked } from '../../deviceLock.js'
 import { getDeviceScale, resetDeviceSize, scaleDevice } from '../../deviceScale.js'
 import { isGenericComponent } from '../../genericComponent.js'
 import { localize, useI18n } from '../../i18n.js'
@@ -88,12 +93,13 @@ export function PropsPanel({
   onEnterSubdiagram,
   onWrapAsSubdiagram,
 }: PropsPanelProps) {
-  const { lt, lang } = useI18n()
+  const { t, lt, lang } = useI18n()
   const [portDraft, setPortDraft] = useState('')
   const [portMsg, setPortMsg] = useState('')
   const [busConductorsDraft, setBusConductorsDraft] = useState('')
   const [busPortDraft, setBusPortDraft] = useState('')
   const [busPortMsg, setBusPortMsg] = useState('')
+  const [showDocumentSettings, setShowDocumentSettings] = useState(false)
 
   // Sync draft state when selected device or its ports change externally
   const [prevDevId, setPrevDevId] = useState<string | undefined>(selectedDevice?.id)
@@ -159,6 +165,7 @@ export function PropsPanel({
 
   const setDeviceRotation = (rotation: number) => {
     if (!selectedDevice) return
+    if (isDeviceLocked(selectedDevice)) return
     const normalized = ((Math.round(rotation) % 360) + 360) % 360
     onCommitDoc({
       ...doc,
@@ -171,6 +178,7 @@ export function PropsPanel({
 
   const scaleSelectedDevice = (factor: number) => {
     if (!selectedDevice) return
+    if (isDeviceLocked(selectedDevice)) return
     const next = scaleDevice(selectedDevice, factor)
     onCommitDoc({
       ...doc,
@@ -186,6 +194,7 @@ export function PropsPanel({
 
   const resetSelectedDeviceSize = () => {
     if (!selectedDevice) return
+    if (isDeviceLocked(selectedDevice)) return
     const next = resetDeviceSize(selectedDevice)
     onCommitDoc({
       ...doc,
@@ -211,12 +220,11 @@ export function PropsPanel({
     })
     onStatusMsg(
       trimmed
-        ? lang === 'en'
-          ? `Linked ${selectedDevice.tag} to subdiagram ${trimmed}`
-          : `已将 ${selectedDevice.tag} 关联到子图 ${trimmed}`
-        : lang === 'en'
-          ? `Unlinked subdiagram from ${selectedDevice.tag}`
-          : `已解除 ${selectedDevice.tag} 的子图关联`,
+        ? localize('已将 {tag} 关联到子图 {sheet}', {
+            tag: selectedDevice.tag,
+            sheet: trimmed,
+          })
+        : localize('已解除 {tag} 的子图关联', { tag: selectedDevice.tag }),
     )
   }
 
@@ -314,6 +322,23 @@ export function PropsPanel({
     }
   }
 
+  const deviceLocked = isDeviceLocked(selectedDevice)
+  const toggleDeviceLock = () => {
+    if (!selectedDevice) return
+    const locked = !deviceLocked
+    onCommitDoc({
+      ...doc,
+      devices: doc.devices.map((device) =>
+        device.id === selectedDevice.id ? { ...device, meta: { ...device.meta, locked } } : device,
+      ),
+    })
+    onStatusMsg(
+      locked
+        ? localize('{tag} 已锁定，位置与尺寸保持不变', { tag: selectedDevice.tag })
+        : localize('{tag} 已解锁，可以重新调整', { tag: selectedDevice.tag }),
+    )
+  }
+
   return (
     <div>
       {selectedDevice ? (
@@ -347,6 +372,18 @@ export function PropsPanel({
               }
             />
           </div>
+          <div className="field">
+            <label>{lt('元件锁定')}</label>
+            <button
+              type="button"
+              className="btn secondary"
+              aria-pressed={deviceLocked}
+              onClick={toggleDeviceLock}
+            >
+              {deviceLocked ? <Lock size={14} /> : <LockOpen size={14} />}
+              {deviceLocked ? lt('已锁定 · 点击解锁') : lt('未锁定 · 点击锁定')}
+            </button>
+          </div>
           {selectedDevice.symbolId !== 'text_annotation' && (
             <div className="field">
               <label>{lt('旋转角度')}</label>
@@ -354,6 +391,7 @@ export function PropsPanel({
                 <button
                   type="button"
                   className="btn icon-only"
+                  disabled={deviceLocked}
                   title={lt('逆时针旋转 90°')}
                   onClick={() => setDeviceRotation((selectedDevice.rotation ?? 0) - 90)}
                 >
@@ -361,6 +399,7 @@ export function PropsPanel({
                 </button>
                 <input
                   type="number"
+                  disabled={deviceLocked}
                   min={0}
                   max={359}
                   step={15}
@@ -370,6 +409,7 @@ export function PropsPanel({
                 <button
                   type="button"
                   className="btn icon-only"
+                  disabled={deviceLocked}
                   title={lt('顺时针旋转 90°')}
                   onClick={() => setDeviceRotation((selectedDevice.rotation ?? 0) + 90)}
                 >
@@ -385,6 +425,7 @@ export function PropsPanel({
                 <button
                   type="button"
                   className="btn icon-only"
+                  disabled={deviceLocked}
                   title={lt('等比例缩小')}
                   onClick={() => scaleSelectedDevice(1 / 1.2)}
                 >
@@ -396,6 +437,7 @@ export function PropsPanel({
                 <button
                   type="button"
                   className="btn icon-only"
+                  disabled={deviceLocked}
                   title={lt('等比例放大')}
                   onClick={() => scaleSelectedDevice(1.2)}
                 >
@@ -404,6 +446,7 @@ export function PropsPanel({
                 <button
                   type="button"
                   className="btn scale-reset"
+                  disabled={deviceLocked}
                   title={lt('复原到缩放前的尺寸')}
                   onClick={resetSelectedDeviceSize}
                 >
@@ -507,44 +550,14 @@ export function PropsPanel({
                   : undefined
                 return (
                   <details
-                    className="field"
+                    className={`field subdiagram-field ${linkedId ? 'is-linked' : ''}`}
                     open={Boolean(linkedId)}
-                    style={{
-                      border: '1px solid #cbd5e1',
-                      borderRadius: 6,
-                      padding: '8px 10px',
-                      background: linkedId ? '#f0fdfa' : '#f8fafc',
-                    }}
                   >
-                    <summary
-                      style={{
-                        cursor: 'pointer',
-                        fontWeight: 600,
-                        fontSize: 12,
-                        color: linkedId ? '#0f766e' : '#334155',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                      }}
-                    >
+                    <summary className="subdiagram-summary">
                       <span>{lang === 'en' ? 'Nested subdiagram' : '嵌套子图'}</span>
-                      {linkedId && (
-                        <span
-                          style={{
-                            fontSize: 10,
-                            fontWeight: 600,
-                            color: '#0f766e',
-                            background: '#ccfbf1',
-                            borderRadius: 4,
-                            padding: '1px 6px',
-                            fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
-                          }}
-                        >
-                          {linkedId}
-                        </span>
-                      )}
+                      {linkedId && <span className="subdiagram-chip">{linkedId}</span>}
                     </summary>
-                    <div style={{ marginTop: 8, display: 'flex', flexDirection: 'column', gap: 6 }}>
+                    <div className="subdiagram-content">
                       <select
                         aria-label={lang === 'en' ? 'Nested subdiagram' : '嵌套子图'}
                         value={linkedId}
@@ -567,8 +580,7 @@ export function PropsPanel({
                         <>
                           <button
                             type="button"
-                            className="btn primary"
-                            style={{ width: '100%', background: '#0d9488', borderColor: '#0f766e' }}
+                            className="btn secondary full-width"
                             disabled={!linkedSheet || !onEnterSubdiagram}
                             onClick={() => onEnterSubdiagram?.(linkedId)}
                           >
@@ -576,10 +588,10 @@ export function PropsPanel({
                             {lang === 'en' ? 'Open subdiagram' : '进入子图'}
                           </button>
                           {!linkedSheet && (
-                            <div style={{ fontSize: 11, color: '#b45309' }}>
-                              {lang === 'en'
-                                ? `Target subdiagram "${linkedId}" was not found.`
-                                : `目标子图「${linkedId}」不存在，请重新选择或解除关联。`}
+                            <div className="subdiagram-warning">
+                              {lt('目标子图「{id}」不存在，请重新选择或解除关联。', {
+                                id: linkedId,
+                              })}
                             </div>
                           )}
                         </>
@@ -587,8 +599,7 @@ export function PropsPanel({
                         onWrapAsSubdiagram && (
                           <button
                             type="button"
-                            className="btn"
-                            style={{ width: '100%' }}
+                            className="btn secondary full-width"
                             onClick={() => onWrapAsSubdiagram(selectedDevice.id)}
                           >
                             {lang === 'en' ? 'Wrap as subdiagram' : '生成内部子图'}
@@ -607,36 +618,28 @@ export function PropsPanel({
                   onSaveToLibrary={onSaveGenericComponent}
                 />
               ) : (
-                <details className="field" open>
-                  <summary style={{ cursor: 'pointer', fontWeight: 600, marginBottom: 8 }}>
-                    {lt('引脚 / 端口配置')}
-                  </summary>
+                <details className="field port-editor" open>
+                  <summary className="panel-section-summary">{lt('引脚 / 端口配置')}</summary>
                   <textarea
                     rows={9}
                     value={portDraft}
                     onChange={(e) => setPortDraft(e.target.value)}
                     spellCheck={false}
-                    style={{ fontFamily: 'monospace', fontSize: 11 }}
                   />
-                  <div className="hint-box" style={{ marginTop: 6 }}>
+                  <div className="hint-box hint-spaced">
                     {lt(
                       '每行一个：id|名称|侧别|电气类型|可选|电压。侧别：top / bottom / left / right。',
                     )}
                   </div>
-                  <button
-                    className="btn primary"
-                    style={{ marginTop: 6 }}
-                    onClick={applyPortDefinitions}
-                  >
+                  <button className="btn secondary port-apply" onClick={applyPortDefinitions}>
                     {lt('应用引脚配置')}
                   </button>
                   {portMsg && (
                     <div
-                      style={{
-                        marginTop: 6,
-                        fontSize: 11,
-                        color: portMsg.startsWith(localize('引脚配置错误')) ? '#dc2626' : '#15803d',
-                      }}
+                      className="port-message"
+                      data-state={
+                        portMsg.startsWith(localize('引脚配置错误')) ? 'error' : 'success'
+                      }
                     >
                       {portMsg}
                     </div>
@@ -779,8 +782,7 @@ export function PropsPanel({
               <div className="field">
                 <button
                   type="button"
-                  className="btn primary"
-                  style={{ width: '100%' }}
+                  className="btn primary full-width"
                   disabled={!targetSheet}
                   onClick={() => {
                     if (!targetSheet) return
@@ -904,40 +906,30 @@ export function PropsPanel({
               onBlur={applyBusConductors}
               placeholder="N, L1, L2, L3, PE"
             />
-            <div className="hint-box" style={{ marginTop: 6 }}>
+            <div className="hint-box hint-spaced">
               {lt('用于母线标签；未配置显式端口时，自动布局会按顺序生成底部端口。')}
             </div>
           </div>
-          <details className="field" open>
-            <summary style={{ cursor: 'pointer', fontWeight: 600, marginBottom: 8 }}>
-              {lt('母线端口配置')}
-            </summary>
+          <details className="field port-editor" open>
+            <summary className="panel-section-summary">{lt('母线端口配置')}</summary>
             <textarea
               rows={8}
               value={busPortDraft}
               onChange={(e) => setBusPortDraft(e.target.value)}
               spellCheck={false}
-              style={{ fontFamily: 'monospace', fontSize: 11 }}
             />
-            <div className="hint-box" style={{ marginTop: 6 }}>
-              每行一个：id|名称|侧别|电气类型|可选|电压。侧别：top / bottom / left / right。
+            <div className="hint-box hint-spaced">
+              {lt('每行一个：id|名称|侧别|电气类型|可选|电压。侧别：top / bottom / left / right。')}
             </div>
-            <button
-              className="btn primary"
-              style={{ marginTop: 6 }}
-              onClick={applyBusPortDefinitions}
-            >
+            <button className="btn secondary port-apply" onClick={applyBusPortDefinitions}>
               {lt('应用母线端口配置')}
             </button>
             {busPortMsg && (
               <div
-                style={{
-                  marginTop: 6,
-                  fontSize: 11,
-                  color: busPortMsg.startsWith(localize('母线端口配置错误'))
-                    ? '#dc2626'
-                    : '#15803d',
-                }}
+                className="port-message"
+                data-state={
+                  busPortMsg.startsWith(localize('母线端口配置错误')) ? 'error' : 'success'
+                }
               >
                 {busPortMsg}
               </div>
@@ -1025,7 +1017,7 @@ export function PropsPanel({
             <label>
               <input
                 type="checkbox"
-                style={{ width: 'auto', marginRight: 6 }}
+                className="checkbox-input"
                 checked={Boolean(selectedWire.shielded)}
                 onChange={(e) =>
                   onCommitDoc({
@@ -1039,7 +1031,7 @@ export function PropsPanel({
               {lt('屏蔽线（画布虚线显示）')}
             </label>
           </div>
-          <div className="hint-box" style={{ marginBottom: 10 }}>
+          <div className="hint-box wire-hint">
             <strong>{lt('走线模式：')}</strong>
             {selectedWire.manualRoute && (selectedWire.vertices?.length ?? 0) > 0
               ? lt('手动锁定（{n} 个折点）', { n: selectedWire.vertices?.length ?? 0 })
@@ -1054,7 +1046,7 @@ export function PropsPanel({
               </>
             )}
             <br />
-            <span style={{ fontSize: 10.5 }}>
+            <span className="wire-hint-detail">
               {lt(
                 '可悬停/选中后平行拖线段；选中后双击导线新增折点、拖动折点、双击折点删除；直接拖动线号标签调整位置。',
               )}
@@ -1110,119 +1102,134 @@ export function PropsPanel({
         </>
       ) : (
         <>
-          <SheetPropsCard
-            doc={doc}
-            sheets={sheets}
-            activeSheetId={activeSheetId}
-            onCommitDoc={onCommitDoc}
-            onDuplicateSheet={onDuplicateSheet}
-            onReorderSheet={onReorderSheet}
-            onStatusMsg={onStatusMsg}
-          />
-          <div className="hint-box" style={{ marginBottom: 10 }}>
-            <strong>{summary.title}</strong>
-            <br />
-            {lt('标准：{standard} · 设备：{devices} · 导线：{wires} · 网络：{nets}', {
-              standard: summary.standard,
-              devices: summary.deviceCount,
-              wires: summary.wireCount,
-              nets: summary.netCount,
-            })}
-            <br />
-            <br />
-            {lt('点击画布上的任意设备或导线，即可编辑属性并查看 AI 引脚级解释。按住 ')}
-            <kbd>Space</kbd>
-            {lt(' 拖动画布，按住 ')}
-            <kbd>⌘/Ctrl</kbd>
-            {lt(' 滚轮缩放。')}
+          <div className="props-empty">
+            <span className="props-empty-icon">
+              <MousePointer2 size={22} strokeWidth={1.6} aria-hidden="true" />
+            </span>
+            <p>{t('props.emptyMessage')}</p>
+            <button
+              type="button"
+              className="btn secondary"
+              aria-expanded={showDocumentSettings}
+              aria-controls="props-document-settings"
+              onClick={() => setShowDocumentSettings((visible) => !visible)}
+            >
+              <Settings2 size={14} aria-hidden="true" /> {t('props.documentSettings')}
+            </button>
           </div>
 
-          <div className="field">
-            <label htmlFor="doc-title-input">{lt('图纸名称')}</label>
-            <input
-              id="doc-title-input"
-              value={doc.title}
-              onChange={(e) =>
-                onCommitDoc({
-                  ...doc,
-                  title: e.target.value,
-                  metadata: { ...doc.metadata, updatedAt: new Date().toISOString() },
-                })
-              }
+          <section
+            id="props-document-settings"
+            className="props-document-settings"
+            hidden={!showDocumentSettings}
+          >
+            <div className="props-document-summary">
+              <strong>{summary.title}</strong>
+              <span>
+                {lt('标准：{standard} · 设备：{devices} · 导线：{wires} · 网络：{nets}', {
+                  standard: summary.standard,
+                  devices: summary.deviceCount,
+                  wires: summary.wireCount,
+                  nets: summary.netCount,
+                })}
+              </span>
+            </div>
+            <SheetPropsCard
+              doc={doc}
+              sheets={sheets}
+              activeSheetId={activeSheetId}
+              onCommitDoc={onCommitDoc}
+              onDuplicateSheet={onDuplicateSheet}
+              onReorderSheet={onReorderSheet}
+              onStatusMsg={onStatusMsg}
             />
-          </div>
-          <div className="field">
-            <label htmlFor="doc-standard-select">{lt('标准')}</label>
-            <select
-              id="doc-standard-select"
-              value={doc.standard}
-              onChange={(e) =>
-                onCommitDoc({
-                  ...doc,
-                  standard: e.target.value as DiagramStandard,
-                  metadata: { ...doc.metadata, updatedAt: new Date().toISOString() },
-                })
-              }
-            >
-              <option value="GB/T 4728">GB/T 4728</option>
-              <option value="IEC 60617">IEC 60617</option>
-              <option value="CUSTOM">CUSTOM</option>
-            </select>
-          </div>
-          <div className="field">
-            <label htmlFor="doc-domain-select">{lt('领域')}</label>
-            <select
-              id="doc-domain-select"
-              value={doc.domain}
-              onChange={(e) =>
-                onCommitDoc({
-                  ...doc,
-                  domain: e.target.value as DiagramDomain,
-                  metadata: { ...doc.metadata, updatedAt: new Date().toISOString() },
-                })
-              }
-            >
-              <option value="power-secondary">{lt('power-secondary（电力二次）')}</option>
-              <option value="robotics-harness">{lt('robotics-harness（机器人线束）')}</option>
-              <option value="hybrid">{lt('hybrid（混合）')}</option>
-            </select>
-          </div>
-          <div className="field">
-            <label htmlFor="doc-project-input">{lt('项目名称')}</label>
-            <input
-              id="doc-project-input"
-              value={doc.metadata.project ?? ''}
-              placeholder={lt('输入项目名称')}
-              onChange={(e) =>
-                onCommitDoc({
-                  ...doc,
-                  metadata: {
-                    ...doc.metadata,
-                    project: e.target.value,
-                    updatedAt: new Date().toISOString(),
-                  },
-                })
-              }
-            />
-          </div>
-          <div className="field">
-            <label htmlFor="doc-revision-input">{lt('修订版')}</label>
-            <input
-              id="doc-revision-input"
-              value={doc.metadata.revision ?? ''}
-              placeholder={lt('如 v0.1')}
-              onChange={(e) =>
-                onCommitDoc({
-                  ...doc,
-                  metadata: {
-                    ...doc.metadata,
-                    revision: e.target.value,
-                    updatedAt: new Date().toISOString(),
-                  },
-                })
-              }
-            />
-          </div>
+            <div className="field">
+              <label htmlFor="doc-title-input">{lt('图纸名称')}</label>
+              <input
+                id="doc-title-input"
+                value={doc.title}
+                onChange={(e) =>
+                  onCommitDoc({
+                    ...doc,
+                    title: e.target.value,
+                    metadata: { ...doc.metadata, updatedAt: new Date().toISOString() },
+                  })
+                }
+              />
+            </div>
+            <div className="field">
+              <label htmlFor="doc-standard-select">{lt('标准')}</label>
+              <select
+                id="doc-standard-select"
+                value={doc.standard}
+                onChange={(e) =>
+                  onCommitDoc({
+                    ...doc,
+                    standard: e.target.value as DiagramStandard,
+                    metadata: { ...doc.metadata, updatedAt: new Date().toISOString() },
+                  })
+                }
+              >
+                <option value="GB/T 4728">GB/T 4728</option>
+                <option value="IEC 60617">IEC 60617</option>
+                <option value="CUSTOM">CUSTOM</option>
+              </select>
+            </div>
+            <div className="field">
+              <label htmlFor="doc-domain-select">{lt('领域')}</label>
+              <select
+                id="doc-domain-select"
+                value={doc.domain}
+                onChange={(e) =>
+                  onCommitDoc({
+                    ...doc,
+                    domain: e.target.value as DiagramDomain,
+                    metadata: { ...doc.metadata, updatedAt: new Date().toISOString() },
+                  })
+                }
+              >
+                <option value="power-secondary">{lt('power-secondary（电力二次）')}</option>
+                <option value="robotics-harness">{lt('robotics-harness（机器人线束）')}</option>
+                <option value="hybrid">{lt('hybrid（混合）')}</option>
+              </select>
+            </div>
+            <div className="field">
+              <label htmlFor="doc-project-input">{lt('项目名称')}</label>
+              <input
+                id="doc-project-input"
+                value={doc.metadata.project ?? ''}
+                placeholder={lt('输入项目名称')}
+                onChange={(e) =>
+                  onCommitDoc({
+                    ...doc,
+                    metadata: {
+                      ...doc.metadata,
+                      project: e.target.value,
+                      updatedAt: new Date().toISOString(),
+                    },
+                  })
+                }
+              />
+            </div>
+            <div className="field">
+              <label htmlFor="doc-revision-input">{lt('修订版')}</label>
+              <input
+                id="doc-revision-input"
+                value={doc.metadata.revision ?? ''}
+                placeholder={lt('如 v0.1')}
+                onChange={(e) =>
+                  onCommitDoc({
+                    ...doc,
+                    metadata: {
+                      ...doc.metadata,
+                      revision: e.target.value,
+                      updatedAt: new Date().toISOString(),
+                    },
+                  })
+                }
+              />
+            </div>
+          </section>
         </>
       )}
     </div>

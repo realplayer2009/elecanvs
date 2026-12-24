@@ -1,168 +1,231 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react'
 import {
+  ChevronDown,
   Download,
+  FileCode2,
   FilePlus2,
+  FileText,
+  Focus,
+  FolderOpen,
   History,
-  ImageDown,
+  Image as ImageIcon,
   Keyboard,
   Languages,
   LayoutGrid,
-  Maximize2,
+  LayoutTemplate,
+  Moon,
+  MoreHorizontal,
   Package,
   Redo2,
+  Search,
+  Sun,
   Undo2,
   Zap,
-  ZoomIn,
-  ZoomOut,
 } from 'lucide-react'
-import type { DocumentSourceKey, RouteMode, SampleKey } from '../constants.js'
 import packageJson from '../../package.json'
+import type { DocumentSourceKey, RouteMode } from '../constants.js'
 import { useI18n } from '../i18n.js'
+import type { ThemeMode } from '../theme.js'
 
 interface TopBarProps {
-  sampleKey: DocumentSourceKey
-  docTitle: string
+  title: string
+  onTitleChange: (value: string) => void
+  sample: DocumentSourceKey
+  onSampleChange: (value: DocumentSourceKey) => void
   routeMode: RouteMode
+  onRouteModeChange: (value: RouteMode) => void
   canUndo: boolean
   canRedo: boolean
-  showGrid: boolean
-  onNewCanvas: () => void
-  onRenameDocument: (title: string) => void
-  onSwitchSample: (key: SampleKey) => void
-  onChangeRouteMode: (mode: RouteMode) => void
   onUndo: () => void
   onRedo: () => void
-  onAutoLayout: () => void
-  onZoomIn: () => void
-  onZoomOut: () => void
-  onZoomToFit: () => void
+  onLayout: () => void
+  layoutBusy: boolean
   onExportSvg: () => void
   onExportPng: () => void
   onExportPdf: () => void
-  onToggleGrid: () => void
-  onShowShortcuts: () => void
   historyOpen: boolean
   onToggleHistory: () => void
   onSaveProject: () => void
+  onToggleLanguage: () => void
+  onOpenShortcuts: () => void
+  onNewCanvas: () => void
+  onOpenTemplates: () => void
+  onOpenImportExport: () => void
+  onOpenCommands: () => void
+  onToggleFocusMode: () => void
+  focusMode: boolean
+  theme: ThemeMode
+  onToggleTheme: () => void
 }
 
 export function TopBar({
-  sampleKey,
-  docTitle,
+  title,
+  onTitleChange,
+  sample,
+  onSampleChange,
   routeMode,
+  onRouteModeChange,
   canUndo,
   canRedo,
-  showGrid,
-  onNewCanvas,
-  onRenameDocument,
-  onSwitchSample,
-  onChangeRouteMode,
   onUndo,
   onRedo,
-  onAutoLayout,
-  onZoomIn,
-  onZoomOut,
-  onZoomToFit,
+  onLayout,
+  layoutBusy,
   onExportSvg,
   onExportPng,
   onExportPdf,
-  onToggleGrid,
-  onShowShortcuts,
   historyOpen,
   onToggleHistory,
   onSaveProject,
+  onToggleLanguage,
+  onOpenShortcuts,
+  onNewCanvas,
+  onOpenTemplates,
+  onOpenImportExport,
+  onOpenCommands,
+  onToggleFocusMode,
+  focusMode,
+  theme,
+  onToggleTheme,
 }: TopBarProps) {
-  const { lang, t, toggleLang } = useI18n()
-  const [titleDraft, setTitleDraft] = useState(docTitle)
-  const [prevDocTitle, setPrevDocTitle] = useState(docTitle)
-  const skipBlurCommitRef = useRef(false)
+  const { t, lang } = useI18n()
+  const [draftTitle, setDraftTitle] = useState(title)
+  const [exportOpen, setExportOpen] = useState(false)
+  const [moreOpen, setMoreOpen] = useState(false)
+  const headerRef = useRef<HTMLElement>(null)
+  const exportTriggerRef = useRef<HTMLButtonElement>(null)
+  const moreTriggerRef = useRef<HTMLButtonElement>(null)
 
-  if (prevDocTitle !== docTitle) {
-    setPrevDocTitle(docTitle)
-    setTitleDraft(docTitle)
-  }
+  useEffect(() => {
+    setDraftTitle(title)
+  }, [title])
+
+  useEffect(() => {
+    if (!exportOpen && !moreOpen) return
+    const handlePointerDown = (event: PointerEvent) => {
+      if (!headerRef.current?.contains(event.target as Node)) {
+        setExportOpen(false)
+        setMoreOpen(false)
+      }
+    }
+    const handleKeyDown = (event: globalThis.KeyboardEvent) => {
+      if (event.key !== 'Escape') return
+      if (exportOpen) {
+        setExportOpen(false)
+        exportTriggerRef.current?.focus()
+      }
+      if (moreOpen) {
+        setMoreOpen(false)
+        moreTriggerRef.current?.focus()
+      }
+      event.preventDefault()
+      event.stopPropagation()
+    }
+    document.addEventListener('pointerdown', handlePointerDown)
+    document.addEventListener('keydown', handleKeyDown, true)
+    return () => {
+      document.removeEventListener('pointerdown', handlePointerDown)
+      document.removeEventListener('keydown', handleKeyDown, true)
+    }
+  }, [exportOpen, moreOpen])
 
   const commitTitle = () => {
-    const trimmed = titleDraft.trim()
-    if (!trimmed) {
-      setTitleDraft(docTitle)
-      return
-    }
-    setTitleDraft(trimmed)
-    if (trimmed !== docTitle) {
-      onRenameDocument(trimmed)
-    }
+    const next = draftTitle.trim() || t('sheet.defaultName')
+    setDraftTitle(next)
+    if (next !== title) onTitleChange(next)
+  }
+
+  const closeMenus = () => {
+    setExportOpen(false)
+    setMoreOpen(false)
+  }
+
+  const runMenuAction = (action: () => void) => {
+    closeMenus()
+    action()
+  }
+
+  const handleMenuKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
+    if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return
+    const items = Array.from(
+      event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="menuitem"]:not(:disabled)'),
+    )
+    if (items.length === 0) return
+    event.preventDefault()
+    const currentIndex = items.indexOf(document.activeElement as HTMLButtonElement)
+    const nextIndex =
+      event.key === 'Home'
+        ? 0
+        : event.key === 'End'
+          ? items.length - 1
+          : event.key === 'ArrowDown'
+            ? (currentIndex + 1 + items.length) % items.length
+            : (currentIndex - 1 + items.length) % items.length
+    items[nextIndex]?.focus()
   }
 
   return (
-    <header className="topbar">
+    <header className="topbar" ref={headerRef}>
       <div className="brand">
-        <Zap size={18} color="#38bdf8" />
-        <span>
-          elecanvs <span className="brand-version">v{packageJson.version}</span>
+        <span className="brand-mark">
+          <Zap size={14} aria-hidden="true" />
         </span>
-        <span className="brand-badge">dsh · MIT</span>
+        <span className="brand-name">elecanvs</span>
+        <span className="brand-version">v{packageJson.version}</span>
       </div>
 
       <div className="toolbar-group toolbar-main">
-        <button className="tb-btn" onClick={onNewCanvas} title={t('topbar.newCanvasTitle')}>
-          <FilePlus2 size={14} />
-          <span>{t('topbar.newCanvas')}</span>
-        </button>
+        <div className="toolbar-group toolbar-new-group">
+          <button
+            type="button"
+            className="tb-btn btn-open-templates"
+            onClick={onNewCanvas}
+            title={t('topbar.newCanvasTitle')}
+          >
+            <FilePlus2 size={15} aria-hidden="true" />
+            <span>{t('topbar.newCanvas')}</span>
+          </button>
+        </div>
 
         <input
-          type="text"
           className="topbar-title-input"
           aria-label={t('topbar.docTitleAria')}
           title={t('topbar.docTitleTitle')}
-          value={titleDraft}
-          onChange={(e) => setTitleDraft(e.target.value)}
-          onBlur={() => {
-            if (skipBlurCommitRef.current) {
-              skipBlurCommitRef.current = false
-              return
-            }
-            commitTitle()
-          }}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') {
-              e.preventDefault()
-              e.currentTarget.blur()
-            } else if (e.key === 'Escape') {
-              e.preventDefault()
-              skipBlurCommitRef.current = true
-              setTitleDraft(docTitle)
-              e.currentTarget.blur()
+          value={draftTitle}
+          onChange={(event) => setDraftTitle(event.target.value)}
+          onBlur={commitTitle}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter') {
+              event.preventDefault()
+              commitTitle()
+              event.currentTarget.blur()
             }
           }}
         />
 
         <select
           className="toolbar-select sample-select"
-          value={sampleKey}
           aria-label={t('topbar.sampleAria')}
-          onChange={(e) => {
-            const val = e.target.value as DocumentSourceKey
-            if (val !== 'custom') onSwitchSample(val)
-          }}
+          title={
+            sample === 'custom' ? t('topbar.sampleCurrent', { title }) : t('topbar.sampleAria')
+          }
+          value={sample}
+          onChange={(event) => onSampleChange(event.target.value as DocumentSourceKey)}
         >
-          {sampleKey === 'custom' && (
-            <option value="custom">{t('topbar.sampleCurrent', { title: docTitle })}</option>
-          )}
           <option value="10kv">{t('topbar.sample10kv')}</option>
           <option value="cabinet">{t('topbar.sampleCabinet')}</option>
           <option value="robotics">{t('topbar.sampleRobotics')}</option>
           <option value="ld-b10-field">{t('topbar.sampleLdB10')}</option>
-          <option value="nested-cabinet">
-            {lang === 'en' ? '3-layer Nested Cabinet' : '3 层嵌套控制柜'}
-          </option>
+          <option value="nested-cabinet">{t('topbar.sampleNested')}</option>
+          <option value="custom">{t('topbar.sampleCurrent', { title })}</option>
         </select>
 
         <select
           className="toolbar-select route-select"
-          value={routeMode}
-          onChange={(e) => onChangeRouteMode(e.target.value as RouteMode)}
+          aria-label={t('topbar.routeTitle')}
           title={t('topbar.routeTitle')}
+          value={routeMode}
+          onChange={(event) => onRouteModeChange(event.target.value as RouteMode)}
         >
           <option value="manhattan">{t('topbar.routeManhattan')}</option>
           <option value="orth">{t('topbar.routeOrth')}</option>
@@ -172,99 +235,208 @@ export function TopBar({
 
       <div className="toolbar-group toolbar-actions">
         <button
+          type="button"
           className="tb-btn icon-only"
           onClick={onUndo}
           disabled={!canUndo}
           title={t('topbar.undo')}
+          aria-label={t('topbar.undo')}
         >
-          <Undo2 size={14} />
+          <Undo2 size={15} aria-hidden="true" />
         </button>
         <button
+          type="button"
           className="tb-btn icon-only"
           onClick={onRedo}
           disabled={!canRedo}
           title={t('topbar.redo')}
+          aria-label={t('topbar.redo')}
         >
-          <Redo2 size={14} />
+          <Redo2 size={15} aria-hidden="true" />
         </button>
-        <button className="tb-btn" onClick={onAutoLayout} title={t('topbar.layoutTitle')}>
-          <LayoutGrid size={14} />
-          <span>{t('topbar.layout')}</span>
-        </button>
-        <button className="tb-btn icon-only" onClick={onZoomIn} title={t('topbar.zoomIn')}>
-          <ZoomIn size={14} />
-        </button>
-        <button className="tb-btn icon-only" onClick={onZoomOut} title={t('topbar.zoomOut')}>
-          <ZoomOut size={14} />
-        </button>
-        <button className="tb-btn icon-only" onClick={onZoomToFit} title={t('topbar.zoomFit')}>
-          <Maximize2 size={14} />
-        </button>
+
         <button
-          className={`tb-btn icon-only ${showGrid ? 'active' : ''}`}
-          onClick={onToggleGrid}
-          title={t('topbar.gridTitle')}
-          aria-label={showGrid ? t('topbar.gridOn') : t('topbar.gridOff')}
-          aria-pressed={showGrid}
+          type="button"
+          className="tb-btn command-trigger"
+          onClick={onOpenCommands}
+          title={t('topbar.commandsTitle')}
+          aria-label={t('topbar.commandsTitle')}
         >
-          <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
-            <path
-              d="M1 4.5h12M1 9.5h12M4.5 1v12M9.5 1v12"
-              stroke="currentColor"
-              strokeWidth="1.2"
-              fill="none"
-            />
-          </svg>
+          <Search size={14} aria-hidden="true" />
+          <span className="command-trigger-label">{t('topbar.commands')}</span>
+          <kbd>⌘K</kbd>
         </button>
+
+        <div className="topbar-menu-wrap">
+          <button
+            ref={exportTriggerRef}
+            type="button"
+            className="tb-btn primary export-trigger"
+            data-testid="export-menu-btn"
+            aria-haspopup="menu"
+            aria-expanded={exportOpen}
+            title={t('topbar.export')}
+            onClick={() => {
+              setExportOpen((open) => !open)
+              setMoreOpen(false)
+            }}
+          >
+            <Download size={15} aria-hidden="true" />
+            <span>{t('topbar.export')}</span>
+            <ChevronDown size={12} aria-hidden="true" />
+          </button>
+          {exportOpen && (
+            <div
+              className="topbar-menu export-menu"
+              role="menu"
+              aria-label={t('topbar.export')}
+              onKeyDown={handleMenuKeyDown}
+            >
+              <button
+                type="button"
+                role="menuitem"
+                autoFocus
+                title={t('topbar.exportSvg')}
+                onClick={() => runMenuAction(onExportSvg)}
+              >
+                <FileCode2 size={15} aria-hidden="true" />
+                <span>{t('topbar.exportSvg')}</span>
+                <small>SVG</small>
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                title={t('topbar.exportPng')}
+                onClick={() => runMenuAction(onExportPng)}
+              >
+                <ImageIcon size={15} aria-hidden="true" />
+                <span>{t('topbar.exportPng')}</span>
+                <small>PNG</small>
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                title={t('topbar.exportPdf')}
+                onClick={() => runMenuAction(onExportPdf)}
+              >
+                <FileText size={15} aria-hidden="true" />
+                <span>{t('topbar.exportPdf')}</span>
+                <small>PDF</small>
+              </button>
+            </div>
+          )}
+        </div>
+
         <button
-          className="tb-btn icon-only"
-          onClick={onShowShortcuts}
-          title={t('topbar.shortcutsTitle')}
-          aria-label={t('topbar.shortcuts')}
-        >
-          <Keyboard size={14} />
-        </button>
-        <button
-          className={`tb-btn icon-only ${historyOpen ? 'active' : ''}`}
-          onClick={onToggleHistory}
-          title={t('topbar.historyTitle')}
-          aria-label={t('topbar.history')}
-          aria-pressed={historyOpen}
+          type="button"
+          className="tb-btn icon-only history-toggle-btn"
           data-testid="history-toggle-btn"
+          onClick={onToggleHistory}
+          aria-pressed={historyOpen}
+          title={t('topbar.historyTitle')}
+          aria-label={t('topbar.historyTitle')}
         >
-          <History size={14} />
+          <History size={15} aria-hidden="true" />
         </button>
         <button
-          className="tb-btn icon-only"
+          type="button"
+          className="tb-btn icon-only topbar-save-project-btn"
+          data-testid="topbar-save-project-btn"
           onClick={onSaveProject}
           title={t('topbar.saveProjectTitle')}
-          aria-label={t('topbar.saveProject')}
-          data-testid="topbar-save-project-btn"
+          aria-label={t('topbar.saveProjectTitle')}
         >
-          <Package size={14} />
+          <Package size={15} aria-hidden="true" />
         </button>
         <button
+          type="button"
           className="tb-btn lang-btn"
-          onClick={toggleLang}
+          data-lang={lang}
+          onClick={onToggleLanguage}
           title={t('topbar.languageTitle')}
           aria-label={t('topbar.languageTitle')}
-          data-lang={lang}
         >
-          <Languages size={14} />
+          <Languages size={14} aria-hidden="true" />
           <span>{t('topbar.language')}</span>
         </button>
-        <button className="tb-btn primary" onClick={onExportSvg} title={t('topbar.exportSvg')}>
-          <Download size={14} />
-          <span>SVG</span>
-        </button>
-        <button className="tb-btn primary" onClick={onExportPng} title={t('topbar.exportPng')}>
-          <ImageDown size={14} />
-          <span>PNG</span>
-        </button>
-        <button className="tb-btn primary" onClick={onExportPdf} title={t('topbar.exportPdf')}>
-          <Download size={14} />
-          <span>PDF</span>
-        </button>
+
+        <div className="topbar-menu-wrap">
+          <button
+            ref={moreTriggerRef}
+            type="button"
+            className={`tb-btn icon-only${moreOpen ? ' is-active' : ''}`}
+            aria-haspopup="menu"
+            aria-expanded={moreOpen}
+            title={t('topbar.moreTitle')}
+            aria-label={t('topbar.moreTitle')}
+            onClick={() => {
+              setMoreOpen((open) => !open)
+              setExportOpen(false)
+            }}
+          >
+            <MoreHorizontal size={17} aria-hidden="true" />
+          </button>
+          {moreOpen && (
+            <div
+              className="topbar-menu more-menu"
+              role="menu"
+              aria-label={t('topbar.moreTitle')}
+              onKeyDown={handleMenuKeyDown}
+            >
+              <button
+                type="button"
+                role="menuitem"
+                autoFocus
+                onClick={() => runMenuAction(onOpenTemplates)}
+              >
+                <LayoutTemplate size={15} aria-hidden="true" />
+                <span>{t('topbar.templates')}</span>
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => runMenuAction(onOpenImportExport)}
+              >
+                <FolderOpen size={15} aria-hidden="true" />
+                <span>{t('topbar.importExport')}</span>
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                disabled={layoutBusy}
+                onClick={() => runMenuAction(onLayout)}
+              >
+                <LayoutGrid size={15} aria-hidden="true" />
+                <span>{layoutBusy ? t('topbar.layoutBusy') : t('topbar.layoutTitle')}</span>
+              </button>
+              <div className="topbar-menu-separator" role="separator" />
+              <button type="button" role="menuitem" onClick={() => runMenuAction(onOpenShortcuts)}>
+                <Keyboard size={15} aria-hidden="true" />
+                <span>{t('topbar.shortcutsTitle')}</span>
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                className={focusMode ? 'is-selected' : undefined}
+                onClick={() => runMenuAction(onToggleFocusMode)}
+              >
+                <Focus size={15} aria-hidden="true" />
+                <span>{t('topbar.focusMode')}</span>
+                <kbd>⌘\\</kbd>
+              </button>
+              <button type="button" role="menuitem" onClick={() => runMenuAction(onToggleTheme)}>
+                {theme === 'light' ? (
+                  <Moon size={15} aria-hidden="true" />
+                ) : (
+                  <Sun size={15} aria-hidden="true" />
+                )}
+                <span>
+                  {theme === 'light' ? t('topbar.themeToDark') : t('topbar.themeToLight')}
+                </span>
+              </button>
+            </div>
+          )}
+        </div>
       </div>
     </header>
   )

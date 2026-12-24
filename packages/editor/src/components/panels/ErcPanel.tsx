@@ -82,7 +82,7 @@ export function ErcPanel({ ercIssues, onFocusIssue }: ErcPanelProps) {
         </button>
         {problemCount === 0 && infoCount > 0 && (
           <span className="badge ok">
-            <CheckCircle2 size={11} style={{ marginRight: 3 }} />
+            <CheckCircle2 size={11} className="erc-inline-icon" />
             {lt('无错误/告警')}
           </span>
         )}
@@ -110,7 +110,7 @@ export function ErcPanel({ ercIssues, onFocusIssue }: ErcPanelProps) {
 
       {ercIssues.length === 0 ? (
         <div className="hint-box">
-          <CheckCircle2 size={14} color="#16a34a" style={{ verticalAlign: -2, marginRight: 4 }} />
+          <CheckCircle2 size={14} className="erc-check-icon" />
           {lt('未发现电气规则问题！')}
         </div>
       ) : (
@@ -123,9 +123,9 @@ export function ErcPanel({ ercIssues, onFocusIssue }: ErcPanelProps) {
             >
               <div className="erc-code">
                 {issue.severity === 'info' ? (
-                  <Info size={11} style={{ verticalAlign: -1, marginRight: 4 }} />
+                  <Info size={11} className="erc-inline-icon" />
                 ) : (
-                  <AlertTriangle size={11} style={{ verticalAlign: -1, marginRight: 4 }} />
+                  <AlertTriangle size={11} className="erc-inline-icon" />
                 )}
                 {issue.code}
               </div>

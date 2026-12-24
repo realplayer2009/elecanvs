@@ -140,7 +140,7 @@ const devices: Device[] = [
     '温度采集与风机控制模块',
     '柜内通用图元',
     360,
-    170,
+    180,
     220,
     160,
     [
@@ -355,7 +355,7 @@ export const SAMPLE_CABINET_WIRING: ElecanvsDocument = {
     { id: 'S2', name: '风机回路', description: '跨图引用目标' },
   ],
   groups: [
-    { id: 'g1', label: '测量与控制', x: 330, y: 118, width: 290, height: 237, color: '#2563eb' },
+    { id: 'g1', label: '测量与控制', x: 330, y: 118, width: 290, height: 249, color: '#2563eb' },
     { id: 'g2', label: '操作与指示', x: 640, y: 118, width: 380, height: 462, color: '#64748b' },
   ],
   powerBuses: [],

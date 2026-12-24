@@ -15,9 +15,11 @@ import {
 import type { HighlightedTerminalUnit, TabKey } from '../constants.js'
 import type { ContextMenuState } from '../components/CanvasContextMenu.js'
 import { clampDeviceScale, getDeviceBaseSize } from '../deviceScale.js'
+import { getDeviceLockId, getDeviceLockPositionFromBox, isDeviceLocked } from '../deviceLock.js'
 import {
   getGenericPortLocalPosition,
   getGenericPortOffsetFromGraphPoint,
+  getGenericPortOffsetForMove,
   isGenericComponent,
 } from '../genericComponent.js'
 import { localize } from '../i18n.js'
@@ -81,23 +83,37 @@ export function useElecanvsGraph({
   useEffect(() => {
     if (!containerRef.current) return
     containerRef.current.replaceChildren()
+    const readCanvasTheme = () => {
+      const rootStyle = getComputedStyle(document.documentElement)
+      const isDark = document.documentElement.dataset.theme === 'dark'
+      return {
+        background:
+          rootStyle.getPropertyValue('--canvas-bg').trim() || (isDark ? '#0f172a' : '#f8fafc'),
+        gridColor:
+          rootStyle.getPropertyValue('--canvas-grid').trim() || (isDark ? '#334155' : '#d7e0ea'),
+      }
+    }
+    const initialCanvasTheme = readCanvasTheme()
     const graph = new Graph({
       container: containerRef.current,
       async: false,
       autoResize: true,
-      background: { color: '#f8fafc' },
+      background: { color: initialCanvasTheme.background },
       grid: {
         visible: true,
-        type: 'doubleMesh',
+        type: 'dot',
         size: 10,
-        args: [
-          { color: '#e2e8f0', thickness: 1 },
-          { color: '#cbd5e1', thickness: 1, factor: 5 },
-        ],
+        args: [{ color: initialCanvasTheme.gridColor, thickness: 1 }],
       },
       panning: { enabled: true, modifiers: ['space'] },
       mousewheel: { enabled: true, modifiers: ['ctrl', 'meta'], minScale: 0.35, maxScale: 2.5 },
       interacting: {
+        nodeMovable: (cellView) => {
+          const data = cellView.cell.getData() as { kind?: string } | undefined
+          if (data?.kind !== 'device') return true
+          const device = baseDocRef.current.devices.find((item) => item.id === cellView.cell.id)
+          return !isDeviceLocked(device)
+        },
         edgeLabelMovable: true,
         vertexAddable: true,
         vertexMovable: true,
@@ -151,6 +167,16 @@ export function useElecanvsGraph({
       },
     })
 
+    const applyCanvasTheme = () => {
+      const canvasTheme = readCanvasTheme()
+      graph.drawBackground({ color: canvasTheme.background })
+      graph.drawGrid({
+        type: 'dot',
+        args: [{ color: canvasTheme.gridColor, thickness: 1 }],
+      })
+    }
+    window.addEventListener('elecanvs-theme-change', applyCanvasTheme)
+
     graph.use(new Snapline({ enabled: true, sharp: true }))
     graph.use(
       new Selection({
@@ -165,12 +191,16 @@ export function useElecanvsGraph({
         resizing: {
           enabled: (node) => {
             const data = node.getData() as { kind?: string; symbolId?: string } | undefined
-            return (
-              data?.kind === 'device' &&
-              !['text_annotation', 'group_box', 'cross_sheet_reference'].includes(
+            if (
+              data?.kind !== 'device' ||
+              ['text_annotation', 'group_box', 'cross_sheet_reference'].includes(
                 data.symbolId ?? '',
               )
-            )
+            ) {
+              return false
+            }
+            const device = baseDocRef.current.devices.find((item) => item.id === node.id)
+            return !isDeviceLocked(device)
           },
           minWidth: 24,
           minHeight: 24,
@@ -182,12 +212,16 @@ export function useElecanvsGraph({
           grid: 15,
           enabled: (node) => {
             const data = node.getData() as { kind?: string; symbolId?: string } | undefined
-            return (
-              data?.kind === 'device' &&
-              !['text_annotation', 'group_box', 'cross_sheet_reference'].includes(
+            if (
+              data?.kind !== 'device' ||
+              ['text_annotation', 'group_box', 'cross_sheet_reference'].includes(
                 data.symbolId ?? '',
               )
-            )
+            ) {
+              return false
+            }
+            const device = baseDocRef.current.devices.find((item) => item.id === node.id)
+            return !isDeviceLocked(device)
           },
         },
       }),
@@ -261,6 +295,10 @@ export function useElecanvsGraph({
           },
           { silent: true },
         )
+      }
+      const lockNode = graph.getCellById(getDeviceLockId(device.id))
+      if (lockNode?.isNode()) {
+        lockNode.setPosition(getDeviceLockPositionFromBox(deviceNode.getBBox()), { silent: true })
       }
     }
 
@@ -491,7 +529,13 @@ export function useElecanvsGraph({
         const currentPort = currentDevice?.ports.find((item) => item.id === portId)
         if (!currentDevice || !currentPort) return
         const point = graph.clientToLocal(moveEvent.clientX, moveEvent.clientY)
-        latestOffset = getGenericPortOffsetFromGraphPoint(currentDevice, currentPort, point)
+        const rawOffset = getGenericPortOffsetFromGraphPoint(currentDevice, currentPort, point)
+        latestOffset = getGenericPortOffsetForMove(
+          currentDevice,
+          currentDevice.ports,
+          currentPort.id,
+          rawOffset,
+        )
         changed = Math.abs(latestOffset - targetPort.offset) > 0.001
         const nextPosition = getGenericPortLocalPosition(
           { ...currentPort, offset: latestOffset },
@@ -545,6 +589,45 @@ export function useElecanvsGraph({
       document.addEventListener('mouseup', onUp, true)
     }
     graph.container.addEventListener('mousedown', onGenericPortMouseDown, true)
+
+    const onDeviceLockMouseDown = (event: MouseEvent) => {
+      const target = event.target as Element | null
+      if (!target?.closest('[data-lock-toggle="true"]')) return
+      event.preventDefault()
+      event.stopImmediatePropagation()
+    }
+
+    const onDeviceLockClick = (event: MouseEvent) => {
+      const target = event.target as Element | null
+      const lockElement = target?.closest('[data-lock-toggle="true"]')
+      const deviceId = lockElement?.getAttribute('data-device-id')
+      if (!deviceId) return
+      event.preventDefault()
+      event.stopImmediatePropagation()
+      if (docRef.current !== baseDocRef.current) {
+        setStatusMsg(localize('Diff 预览期间不能切换锁定状态，请先应用或拒绝补丁。'))
+        return
+      }
+      const currentDoc = baseDocRef.current
+      const device = currentDoc.devices.find((item) => item.id === deviceId)
+      if (!device) return
+      const locked = !isDeviceLocked(device)
+      commitDoc({
+        ...currentDoc,
+        devices: currentDoc.devices.map((item) =>
+          item.id === deviceId ? { ...item, meta: { ...item.meta, locked } } : item,
+        ),
+      })
+      setSelectedId(deviceId)
+      setActiveTab('props')
+      setStatusMsg(
+        locked
+          ? localize('{tag} 已锁定，位置与尺寸保持不变', { tag: device.tag })
+          : localize('{tag} 已解锁，可以重新调整', { tag: device.tag }),
+      )
+    }
+    graph.container.addEventListener('mousedown', onDeviceLockMouseDown, true)
+    graph.container.addEventListener('click', onDeviceLockClick, true)
 
     graph.on('blank:click', () => {
       setSelectedId(null)
@@ -700,6 +783,7 @@ export function useElecanvsGraph({
       const data = node.getData() as { kind?: string; symbolId?: string } | undefined
       if (data?.kind !== 'device') return
       const device = baseDocRef.current.devices.find((item) => item.id === node.id)
+      if (!device || isDeviceLocked(device)) return
       if (device) syncDeviceLabels(node, device)
     })
 
@@ -708,6 +792,7 @@ export function useElecanvsGraph({
       const data = node.getData() as { kind?: string } | undefined
       if (data?.kind !== 'device') return
       const device = baseDocRef.current.devices.find((item) => item.id === node.id)
+      if (!device || isDeviceLocked(device)) return
       if (device) syncDeviceLabels(node, device)
     })
 
@@ -748,6 +833,9 @@ export function useElecanvsGraph({
         currentDoc.groups?.find((g) => g.id === node.id) ??
         currentDoc.references?.find((r) => r.id === node.id) ??
         currentDoc.powerBuses?.find((b) => b.id === node.id)
+      if (currentDoc.devices.some((device) => device.id === node.id && isDeviceLocked(device))) {
+        return
+      }
       const pos = node.getPosition()
       const step = snapGridRef.current ? 10 : 1
       const rx = Math.round(pos.x / step) * step
@@ -773,6 +861,7 @@ export function useElecanvsGraph({
       const currentDoc = baseDocRef.current
       const device = currentDoc.devices.find((item) => item.id === node.id)
       if (!device) return
+      if (isDeviceLocked(device)) return
       const rotation = ((Math.round(node.angle()) % 360) + 360) % 360
       if ((device.rotation ?? 0) === rotation) return
       commitDoc({
@@ -791,6 +880,7 @@ export function useElecanvsGraph({
       if (data?.kind === 'device') {
         const device = currentDoc.devices.find((item) => item.id === node.id)
         if (!device) return
+        if (isDeviceLocked(device)) return
         const size = node.getSize()
         const pos = node.getPosition()
         const base = getDeviceBaseSize(device)
@@ -919,8 +1009,11 @@ export function useElecanvsGraph({
 
     graphRef.current = graph
     return () => {
+      window.removeEventListener('elecanvs-theme-change', applyCanvasTheme)
       genericPortDragCleanup?.()
       graph.container.removeEventListener('mousedown', onGenericPortMouseDown, true)
+      graph.container.removeEventListener('mousedown', onDeviceLockMouseDown, true)
+      graph.container.removeEventListener('click', onDeviceLockClick, true)
       attachEdgeToolsRef.current = null
       const schedule = (
         graph.renderer as unknown as { schedule?: { queue?: { clearJobs(): void } } }

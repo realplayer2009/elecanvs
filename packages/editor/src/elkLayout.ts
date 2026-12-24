@@ -5,6 +5,7 @@ import {
   type ElecanvsDocument,
   type PowerBus,
 } from '@elecanvs/ir'
+import { isDeviceLocked } from './deviceLock.js'
 
 const elk = new ELK()
 
@@ -143,6 +144,7 @@ export async function runElkAutoLayout(doc: ElecanvsDocument): Promise<ElecanvsD
   }
 
   const nextDevices = doc.devices.map((d) => {
+    if (isDeviceLocked(d)) return d
     const pos = posMap.get(d.id)
     return pos ? { ...d, x: pos.x, y: pos.y } : d
   })

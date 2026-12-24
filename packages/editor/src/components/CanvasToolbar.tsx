@@ -30,6 +30,8 @@ export function CanvasToolbar({ selectedCount, onAlign, onDistribute }: CanvasTo
   const { t } = useI18n()
   const disabled = selectedCount < 2
   const distributeDisabled = selectedCount < 3
+  if (selectedCount < 2) return null
+
   return (
     <div className="align-bar" role="toolbar" aria-label={t('align.barLabel')}>
       <span className={`align-count ${selectedCount > 0 ? 'has-selection' : ''}`}>

@@ -3,6 +3,7 @@ import { countSheetItems, countSheetReferences } from '@elecanvs/ir'
 import type { ElecanvsDocument, Sheet } from '@elecanvs/ir'
 import { ArrowLeft, ArrowRight, Copy, Plus } from 'lucide-react'
 import { useI18n } from '../i18n.js'
+import { useModalFocusTrap } from '../hooks/useModalFocusTrap.js'
 
 interface SheetTabsProps {
   doc: ElecanvsDocument
@@ -34,6 +35,7 @@ export function SheetTabs({
   const { t } = useI18n()
   const sheetTabsRef = useRef<HTMLDivElement | null>(null)
   const renameGuardRef = useRef<string | null>(null)
+  const confirmDialogRef = useRef<HTMLDivElement>(null)
 
   const [sheetTabsOverflow, setSheetTabsOverflow] = useState(false)
   const [editingSheetId, setEditingSheetId] = useState<string | null>(null)
@@ -112,6 +114,7 @@ export function SheetTabs({
   const confirmSheet = confirmSheetId ? sheets.find((s) => s.id === confirmSheetId) : undefined
   const confirmCount = confirmSheet ? countSheetItems(doc, confirmSheet.id).total : 0
   const confirmRefs = confirmSheet ? countSheetReferences(doc, confirmSheet.id) : null
+  useModalFocusTrap(confirmDialogRef, Boolean(confirmSheet && confirmRefs))
 
   const handleDropOn = (targetSheet: Sheet) => {
     if (!dragSheetId || dragSheetId === targetSheet.id) {
@@ -319,9 +322,11 @@ export function SheetTabs({
           onClick={() => setConfirmSheetId(null)}
         >
           <div
+            ref={confirmDialogRef}
             className="sheet-confirm"
             role="alertdialog"
             aria-modal="true"
+            tabIndex={-1}
             aria-label={t('sheet.confirmTitle')}
             onClick={(e) => e.stopPropagation()}
           >
@@ -339,7 +344,12 @@ export function SheetTabs({
               )}
             </div>
             <div className="sheet-confirm-actions">
-              <button type="button" className="btn" onClick={() => setConfirmSheetId(null)}>
+              <button
+                type="button"
+                className="btn"
+                data-autofocus
+                onClick={() => setConfirmSheetId(null)}
+              >
                 {t('sheet.cancel')}
               </button>
               <button

@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import type { CSSProperties, ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import {
   ClipboardPaste,
   Copy,
@@ -13,6 +13,7 @@ import {
   Trash2,
 } from 'lucide-react'
 import { useI18n } from '../i18n.js'
+import './CanvasContextMenu.css'
 
 export type ContextMenuState = {
   x: number
@@ -53,57 +54,6 @@ type MenuEntry = MenuItemDef | { kind: 'separator'; id: string }
 const VIEWPORT_MARGIN = 8
 const ESTIMATED_WIDTH = 220
 const ESTIMATED_HEIGHT = 240
-
-const menuStyle: CSSProperties = {
-  position: 'fixed',
-  zIndex: 1200,
-  minWidth: 204,
-  padding: '5px',
-  background: '#ffffff',
-  border: '1px solid #dbe3ee',
-  borderRadius: 8,
-  boxShadow: '0 10px 28px rgba(15, 23, 42, 0.14), 0 2px 6px rgba(15, 23, 42, 0.06)',
-  color: '#0f172a',
-  fontSize: 12.5,
-  userSelect: 'none',
-  fontFamily:
-    "-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif",
-}
-
-const separatorStyle: CSSProperties = {
-  height: 1,
-  margin: '4px 6px',
-  background: '#e2e8f0',
-}
-
-function getItemStyle(hovered: boolean, danger?: boolean, disabled?: boolean): CSSProperties {
-  let background = 'transparent'
-  let color = danger ? '#dc2626' : '#0f172a'
-  if (disabled) {
-    color = '#94a3b8'
-  } else if (hovered) {
-    background = danger ? '#fef2f2' : '#eff6ff'
-    color = danger ? '#b91c1c' : '#1d4ed8'
-  }
-  return {
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 12,
-    width: '100%',
-    padding: '6px 9px',
-    border: 'none',
-    borderRadius: 5,
-    background,
-    color,
-    fontSize: 12.5,
-    lineHeight: '16px',
-    textAlign: 'left',
-    cursor: disabled ? 'default' : 'pointer',
-    outline: 'none',
-    opacity: disabled ? 0.65 : 1,
-  }
-}
 
 function compactSeparators(groups: MenuItemDef[][]): MenuEntry[] {
   const nonEmpty = groups.filter((group) => group.length > 0)
@@ -153,7 +103,6 @@ export function CanvasContextMenu({
   const { lang } = useI18n()
   const isEn = lang === 'en'
   const menuRef = useRef<HTMLDivElement | null>(null)
-  const [hoveredId, setHoveredId] = useState<string | null>(null)
   const [pos, setPos] = useState<{ left: number; top: number }>(() =>
     menu ? clampPosition(menu.x, menu.y, ESTIMATED_WIDTH, ESTIMATED_HEIGHT) : { left: 0, top: 0 },
   )
@@ -319,7 +268,6 @@ export function CanvasContextMenu({
     const width = rect?.width || ESTIMATED_WIDTH
     const height = rect?.height || ESTIMATED_HEIGHT
     setPos(clampPosition(menu.x, menu.y, width, height))
-    setHoveredId(null)
   }, [menu, entries.length])
 
   useEffect(() => {
@@ -363,16 +311,15 @@ export function CanvasContextMenu({
       ref={menuRef}
       role="menu"
       aria-label={isEn ? 'Canvas context menu' : '画布右键菜单'}
-      style={{ ...menuStyle, left: pos.left, top: pos.top }}
+      className="canvas-context-menu"
+      style={{ left: pos.left, top: pos.top }}
       onContextMenu={(event) => event.preventDefault()}
-      onMouseLeave={() => setHoveredId(null)}
     >
       {entries.map((entry) => {
         if ('kind' in entry && entry.kind === 'separator') {
-          return <div key={entry.id} role="separator" style={separatorStyle} />
+          return <div key={entry.id} role="separator" className="canvas-context-menu-separator" />
         }
         const item = entry as MenuItemDef
-        const hovered = hoveredId === item.id && !item.disabled
         return (
           <button
             key={item.id}
@@ -380,36 +327,16 @@ export function CanvasContextMenu({
             role="menuitem"
             aria-disabled={item.disabled || undefined}
             disabled={item.disabled}
-            style={getItemStyle(hovered, item.danger, item.disabled)}
-            onMouseEnter={() => {
-              if (!item.disabled) setHoveredId(item.id)
-            }}
-            onFocus={() => {
-              if (!item.disabled) setHoveredId(item.id)
-            }}
-            onBlur={() => setHoveredId(null)}
+            className={`canvas-context-menu-item${item.danger ? ' is-danger' : ''}`}
             onClick={() => {
               if (!item.disabled) item.onClick()
             }}
           >
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-              <span style={{ display: 'inline-flex', color: 'inherit', opacity: 0.85 }}>
-                {item.icon}
-              </span>
+            <span className="canvas-context-menu-label">
+              <span className="canvas-context-menu-icon">{item.icon}</span>
               <span>{item.label}</span>
             </span>
-            {item.shortcut && (
-              <span
-                style={{
-                  fontSize: 11,
-                  color: hovered && item.danger ? '#b91c1c' : '#64748b',
-                  fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
-                  letterSpacing: 0.1,
-                }}
-              >
-                {item.shortcut}
-              </span>
-            )}
+            {item.shortcut && <span className="canvas-context-menu-shortcut">{item.shortcut}</span>}
           </button>
         )
       })}

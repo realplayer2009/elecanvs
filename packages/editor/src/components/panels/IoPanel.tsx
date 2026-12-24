@@ -95,23 +95,14 @@ export function IoPanel({
   return (
     <div>
       {isPreviewing && (
-        <div
-          className="hint-box"
-          role="status"
-          style={{
-            marginBottom: 8,
-            borderColor: '#d97706',
-            background: '#fffbeb',
-            color: '#92400e',
-          }}
-        >
+        <div className="hint-box io-preview-notice" role="status">
           {lang === 'en'
             ? 'AI patch preview is active. Exports reflect the previewed document (-preview suffix).'
             : '当前正在预览 AI 补丁，导出内容为预览态文档（文件名将附加 -preview）。'}
         </div>
       )}
       {sheets.length > 1 && (
-        <div className="field" style={{ marginBottom: 8 }}>
+        <div className="field io-scope-field">
           <label htmlFor="io-export-scope">{lang === 'en' ? 'Export scope' : '导出范围'}</label>
           <select
             id="io-export-scope"
@@ -127,20 +118,19 @@ export function IoPanel({
           </select>
         </div>
       )}
-      <div className="btn-row" style={{ marginBottom: 8 }}>
+      <div className="btn-row io-format-row">
         {FORMAT_LABELS.map((fmt) => (
           <button
             key={fmt.key}
-            className={`btn ${ioFormat === fmt.key ? 'primary' : ''}`}
+            className={`btn ${ioFormat === fmt.key ? 'format-active' : 'ghost'}`}
             onClick={() => setIoFormat(fmt.key)}
+            aria-pressed={ioFormat === fmt.key}
           >
             {lt(fmt.label)}
           </button>
         ))}
       </div>
-      <div className="code-preview" style={{ marginBottom: 10 }}>
-        {exportContent}
-      </div>
+      <div className="code-preview io-code-preview">{exportContent}</div>
       {(onSaveProject || onImportProject) && (
         <div className="project-io-box">
           <div className="project-io-title">
@@ -156,7 +146,7 @@ export function IoPanel({
             {onSaveProject && (
               <button
                 type="button"
-                className="btn primary"
+                className="btn secondary"
                 onClick={onSaveProject}
                 data-testid="save-project-btn"
               >
@@ -165,39 +155,9 @@ export function IoPanel({
               </button>
             )}
             {onImportProject && (
-              <label className="btn" style={{ cursor: 'pointer' }}>
+              <label className="btn secondary io-file-button" htmlFor="project-file-input">
                 <FolderOpen size={13} />{' '}
                 {lang === 'en' ? 'Open project (.elecanvs)' : '打开项目 (.elecanvs)'}
-                <input
-                  type="file"
-                  accept=".elecanvs,application/json"
-                  hidden
-                  data-testid="project-file-input"
-                  onChange={async (e) => {
-                    const input = e.currentTarget
-                    try {
-                      const file = input.files?.[0]
-                      if (!file) return
-                      const text = await file.text()
-                      const result = parseProjectPackage(text)
-                      if (!result.ok) {
-                        onStatusMsg(
-                          localize('导入失败：{msg}', {
-                            msg: result.issues
-                              .map((issue) => `[${issue.code}] ${issue.message}`)
-                              .join('; '),
-                          }),
-                        )
-                        return
-                      }
-                      onImportProject(result.project)
-                    } catch (err) {
-                      onStatusMsg(localize('导入失败：{msg}', { msg: (err as Error).message }))
-                    } finally {
-                      input.value = ''
-                    }
-                  }}
-                />
               </label>
             )}
           </div>
@@ -299,7 +259,7 @@ export function IoPanel({
             : '可导入 .json / .yml / .qet / .kicad_sch / .elecanvs'}
         </span>
         <button
-          className="btn"
+          className="btn ghost"
           onClick={async () => {
             onStatusMsg(localize('正在生成 XLSX...'))
             const result = await exportWorkbookXlsx(
@@ -314,7 +274,7 @@ export function IoPanel({
         {onExportBookletPdf && sheets.length > 1 && (
           <button
             type="button"
-            className="btn"
+            className="btn ghost"
             onClick={onExportBookletPdf}
             title={
               lang === 'en'

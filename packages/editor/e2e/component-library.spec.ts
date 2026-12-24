@@ -3,6 +3,25 @@ import { expect, test } from '@playwright/test'
 const genericDeviceSelector =
   '.x6-node[data-cell-id^="dev_generic_component_"]:not([data-cell-id*="__label_"])'
 
+test('left symbol sidebar scrolls within the available height', async ({ page }) => {
+  await page.goto('/')
+  const scroll = page.locator('.palette-scroll')
+  await expect(scroll).toBeVisible()
+
+  const metrics = await scroll.evaluate((element) => ({
+    clientHeight: element.clientHeight,
+    scrollHeight: element.scrollHeight,
+  }))
+  expect(metrics.scrollHeight).toBeGreaterThan(metrics.clientHeight)
+
+  await scroll.evaluate((element) => {
+    element.scrollTop = 600
+  })
+  await expect
+    .poll(() => scroll.evaluate((element) => element.scrollTop))
+    .toBeGreaterThan(0)
+})
+
 test('localizes the generic component name and keeps its SVG language-neutral', async ({
   page,
 }) => {
@@ -21,7 +40,7 @@ test('localizes the generic component name and keeps its SVG language-neutral', 
     .first()
     .getAttribute('xlink:href')
   const svg = decodeURIComponent(href ?? '')
-  expect(svg).toContain('CUSTOM PORTS')
+  expect(svg).toContain('Configurable Custom Component')
   expect(svg).not.toContain('可配置端口')
 })
 
@@ -41,7 +60,7 @@ test('blocks removing a custom symbol while a device still uses it', async ({ pa
     svgBody: '<rect x="4" y="4" width="72" height="52" rx="4" fill="white" stroke="#0f172a"/>',
     ports: [{ id: 'A1', label: 'A1', side: 'left', offset: 0.5, electricalType: 'signal_io' }],
   }
-  await page.locator('input[type="file"]').setInputFiles({
+  await page.locator('.palette-file-input').setInputFiles({
     name: 'test-sensor.json',
     mimeType: 'application/json',
     buffer: Buffer.from(JSON.stringify(symbol)),
@@ -124,7 +143,7 @@ test('drops deleted custom symbols from favorite and recent counts', async ({ pa
     svgBody: '<rect x="4" y="4" width="72" height="52" rx="4" fill="white" stroke="#0f172a"/>',
     ports: [{ id: 'A1', label: 'A1', side: 'left', offset: 0.5, electricalType: 'signal_io' }],
   }
-  await page.locator('input[type="file"]').setInputFiles({
+  await page.locator('.palette-file-input').setInputFiles({
     name: 'test-sensor.json',
     mimeType: 'application/json',
     buffer: Buffer.from(JSON.stringify(symbol)),
@@ -164,7 +183,7 @@ test('saves a configured generic component to the left library for reuse', async
   const customCard = page.locator('[data-symbol-id^="custom_"] .symbol-card').filter({
     hasText: 'Servo Drive',
   })
-  await expect(page.locator('.palette-scroll .palette-cat').first()).toHaveText('自定义符号')
+  await expect(page.locator('[data-palette-group="custom"]')).toContainText('自定义符号')
   await expect(customCard).toBeVisible()
   await expect(page.locator('.statusbar')).toContainText('已保存到元件库：Servo Drive')
 

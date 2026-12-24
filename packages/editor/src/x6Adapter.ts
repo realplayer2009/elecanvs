@@ -18,6 +18,7 @@ import {
   clampGenericOffset,
   isGenericComponent,
 } from './genericComponent.js'
+import { deviceLockToX6Node, getDeviceLockId, isDeviceLocked } from './deviceLock.js'
 import { localize } from './i18n.js'
 import { Model, type Graph } from '@antv/x6'
 
@@ -279,7 +280,14 @@ export function deviceToX6Node(device: Device): Record<string, unknown> {
                 textAnchor: 'middle',
               },
             },
-            label: { position: { name: 'top', args: { x: 0, y: isHorizontalStrip ? -8 : -7 } } },
+            label: isGeneric
+              ? { position: { name: 'inside', args: { offset: 8 } } }
+              : {
+                  position: {
+                    name: 'top',
+                    args: { x: 0, y: isHorizontalStrip ? -8 : -7 },
+                  },
+                },
           },
           bottom: {
             position: { name: 'absolute' },
@@ -291,23 +299,34 @@ export function deviceToX6Node(device: Device): Record<string, unknown> {
                 textAnchor: 'middle',
               },
             },
-            label: { position: { name: 'bottom', args: { x: 0, y: isHorizontalStrip ? 8 : 7 } } },
+            label: isGeneric
+              ? { position: { name: 'inside', args: { offset: 8 } } }
+              : {
+                  position: {
+                    name: 'bottom',
+                    args: { x: 0, y: isHorizontalStrip ? 8 : 7 },
+                  },
+                },
           },
           left: {
             position: { name: 'absolute' },
             attrs: {
               circle: { r: 4, magnet: true, stroke: '#2563eb', strokeWidth: 1.5, fill: '#fff' },
-              text: { fontSize: 8.5, fill: '#334155', textAnchor: 'end' },
+              text: { fontSize: 8.5, fill: '#334155', textAnchor: isGeneric ? 'start' : 'end' },
             },
-            label: { position: { name: 'left', args: { x: -7, y: 0 } } },
+            label: isGeneric
+              ? { position: { name: 'inside', args: { offset: 8 } } }
+              : { position: { name: 'left', args: { x: -7, y: 0 } } },
           },
           right: {
             position: { name: 'absolute' },
             attrs: {
               circle: { r: 4, magnet: true, stroke: '#2563eb', strokeWidth: 1.5, fill: '#fff' },
-              text: { fontSize: 8.5, fill: '#334155', textAnchor: 'start' },
+              text: { fontSize: 8.5, fill: '#334155', textAnchor: isGeneric ? 'end' : 'start' },
             },
-            label: { position: { name: 'right', args: { x: 7, y: 0 } } },
+            label: isGeneric
+              ? { position: { name: 'inside', args: { offset: 8 } } }
+              : { position: { name: 'right', args: { x: 7, y: 0 } } },
           },
         }
       : {
@@ -518,6 +537,7 @@ export function getManhattanExcludeNodes(doc: ElecanvsDocument): string[] {
   for (const g of doc.groups ?? []) ids.add(g.id)
   for (const d of doc.devices) {
     if (d.symbolId === 'group_box') ids.add(d.id)
+    ids.add(getDeviceLockId(d.id))
     if (shouldRenderDeviceLabels(d)) {
       ids.add(getDeviceLabelId(d.id, 'tag'))
       ids.add(getDeviceLabelId(d.id, 'name'))
@@ -533,7 +553,10 @@ export function wireToX6Edge(
   const color = getWireColor(wire)
   const hasManualVertices = Boolean(wire.vertices && wire.vertices.length > 0)
   const useManualOrth = Boolean(wire.manualRoute && hasManualVertices)
-  const routerName = wire.routeMode ?? 'manhattan'
+  // X6's ER router routes between bounding-box centers instead of port anchors,
+  // which can create diagonal first/last segments. Keep legacy `er` documents
+  // and the compatibility option on a strictly orthogonal router.
+  const routerName = wire.routeMode === 'er' ? 'orth' : (wire.routeMode ?? 'manhattan')
   const router = useManualOrth
     ? {
         name: 'orth',
@@ -622,8 +645,12 @@ export function renderDocumentToGraph(graph: Graph, doc: ElecanvsDocument): void
   const groups = (doc.groups ?? []).map(groupBoxToX6Node)
   const buses = (doc.powerBuses ?? []).map(powerBusToX6Node)
   const references = (doc.references ?? []).map(crossSheetReferenceToX6Node)
-  const nodes = doc.devices.map(deviceToX6Node)
+  const nodes = doc.devices.map((device) => ({
+    ...deviceToX6Node(device),
+    movable: !isDeviceLocked(device),
+  }))
   const labels = doc.devices.flatMap(getDeviceLabelNodes)
+  const locks = doc.devices.map(deviceLockToX6Node)
   const excludeNodes = getManhattanExcludeNodes(doc)
   const edges = doc.wires.map((wire) => wireToX6Edge(wire, { excludeNodes }))
   const schedule = (graph.renderer as unknown as { schedule?: { queue?: { clearJobs(): void } } })
@@ -632,7 +659,7 @@ export function renderDocumentToGraph(graph: Graph, doc: ElecanvsDocument): void
   graph.removeCells(graph.getEdges())
   graph.removeCells(graph.getNodes())
   const nextCells = Model.fromJSON({
-    cells: [...groups, ...labels, ...buses, ...references, ...nodes, ...edges],
+    cells: [...groups, ...labels, ...buses, ...references, ...nodes, ...locks, ...edges],
   })
   nextCells.forEach((cell) => graph.addCell(cell))
 }

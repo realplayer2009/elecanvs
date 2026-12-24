@@ -53,6 +53,11 @@
       "type": "number",
       "exclusiveMinimum": 0
     },
+    "minPortSpacing": {
+      "type": "number",
+      "minimum": 12,
+      "maximum": 120
+    },
     "accent": {
       "type": "string",
       "minLength": 1,

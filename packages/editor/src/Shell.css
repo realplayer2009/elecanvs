@@ -1,0 +1,1362 @@
+/* Shell layout and light chrome. Loaded after the base editor stylesheet. */
+.app-shell {
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  --shell-left-width: 216px;
+  --shell-right-width: 272px;
+  --shell-left-grip: 5px;
+  --shell-right-grip: 5px;
+  --shell-collapsed-width: 48px;
+  --shell-resize-color: var(--border-subtle, var(--border, #e2e8f0));
+  --shell-hover: var(--surface-hover, var(--surface-raised, #f1f5f9));
+  --shell-active: var(--surface-sunken, var(--surface-raised, #e8eef8));
+  --shell-text: var(--text-primary, var(--text, #1e293b));
+  --shell-muted: var(--text-secondary, var(--muted, #64748b));
+  --shell-faint: var(--text-tertiary, #94a3b8);
+  --shell-accent: var(--accent, var(--color-accent, #2563eb));
+  --shell-accent-soft: var(--accent-soft, var(--color-accent-soft, #eff6ff));
+  --shell-radius: var(--radius-md, var(--radius, 8px));
+  --shell-radius-sm: var(--radius-sm, 6px);
+  --shell-radius-lg: var(--radius-lg, 12px);
+  --shell-shadow: var(--shadow-lg, 0 12px 32px rgba(15, 23, 42, 0.12));
+}
+
+.app-shell .workspace {
+  position: relative;
+  display: grid;
+  grid-template-columns:
+    var(--shell-left-width) var(--shell-left-grip) minmax(0, 1fr)
+    var(--shell-right-grip) var(--shell-right-width);
+  min-height: 0;
+  overflow: hidden;
+}
+
+.app-shell .workspace.shell-left-collapsed {
+  --shell-left-width: var(--shell-collapsed-width);
+  --shell-left-grip: 0px;
+}
+
+.app-shell .workspace.shell-right-collapsed {
+  --shell-right-width: var(--shell-collapsed-width);
+  --shell-right-grip: 0px;
+}
+
+.app-shell .main-column {
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--surface-raised, #ffffff);
+}
+
+.app-shell .symbol-sidebar {
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+}
+
+.app-shell .shell-resize-handle {
+  position: relative;
+  z-index: 20;
+  cursor: col-resize;
+  background: transparent;
+  outline: none;
+  touch-action: none;
+}
+
+.app-shell .sidebar-edge-toggle {
+  position: absolute;
+  top: 50%;
+  left: var(--shell-left-width);
+  z-index: 40;
+  width: 22px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--shell-resize-color);
+  border-radius: 999px;
+  background: var(--surface-raised, #ffffff);
+  color: var(--shell-muted);
+  box-shadow: var(--shadow-sm, 0 2px 8px rgba(15, 23, 42, 0.12));
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transform: translate(-50%, -50%);
+  transition:
+    left 160ms ease,
+    color 120ms ease,
+    border-color 120ms ease,
+    background 120ms ease;
+}
+
+.app-shell .sidebar-edge-toggle:hover {
+  border-color: var(--shell-accent);
+  background: var(--shell-accent-soft);
+  color: var(--shell-accent);
+}
+
+.app-shell .sidebar-edge-toggle:focus-visible {
+  outline: 2px solid var(--shell-accent);
+  outline-offset: 2px;
+}
+
+.app-shell .shell-resize-handle::after {
+  content: '';
+  position: absolute;
+  inset: 0 -2px;
+  border-radius: 999px;
+  background: transparent;
+  transition: background 120ms ease;
+}
+
+.app-shell .shell-resize-handle:hover::after,
+.app-shell .shell-resize-handle:focus-visible::after,
+.app-shell .shell-resize-handle.is-dragging::after {
+  background: var(--shell-accent);
+}
+
+.app-shell .shell-left-collapsed .shell-resize-left,
+.app-shell .shell-right-collapsed .shell-resize-right {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* Collapsed rails keep an accessible reopen control. */
+.app-shell .sidebar-collapse {
+  width: 100%;
+  min-height: 40px;
+  border: 0;
+  border-bottom: 1px solid var(--shell-resize-color);
+  background: var(--surface-raised, #ffffff);
+  color: var(--shell-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-8, 8px);
+  cursor: pointer;
+  font: inherit;
+}
+
+.app-shell .sidebar-collapse:hover {
+  background: var(--shell-hover);
+  color: var(--shell-accent);
+}
+
+.app-shell .sidebar-collapse-label {
+  font-size: var(--text-xs, 11px);
+  font-weight: 600;
+}
+
+.app-shell .sidebar-collapsed-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-8, 8px);
+  padding: var(--space-8, 8px) 0;
+}
+
+.app-shell .sidebar-collapsed-content .tb-btn {
+  width: 36px;
+  height: 36px;
+}
+
+/* Left library / sheet-tree switcher. */
+.app-shell .sidebar {
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  border-right: 1px solid var(--shell-resize-color);
+  background: var(--surface-raised, #ffffff);
+  color: var(--shell-text);
+  display: flex;
+  flex-direction: column;
+}
+
+.app-shell .sidebar-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4, 4px);
+  padding: var(--space-8, 8px);
+  border-bottom: 1px solid var(--shell-resize-color);
+  background: var(--surface-raised, #ffffff);
+}
+
+.app-shell .sidebar-tab {
+  min-width: 0;
+  height: 34px;
+  border: 1px solid transparent;
+  border-radius: var(--shell-radius-sm);
+  background: transparent;
+  color: var(--shell-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-8, 8px);
+  cursor: pointer;
+  font: inherit;
+  font-size: var(--text-xs, 11px);
+  font-weight: 600;
+}
+
+.app-shell .sidebar-tab:hover {
+  background: var(--shell-hover);
+  color: var(--shell-text);
+}
+
+.app-shell .sidebar-tab.is-active {
+  border-color: var(--border-subtle, #e2e8f0);
+  background: var(--shell-accent-soft);
+  color: var(--shell-accent);
+}
+
+.app-shell .sidebar-body {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.app-shell .symbol-sidebar,
+.app-shell .sheet-tree {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+
+.app-shell .symbol-sidebar {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.app-shell .symbol-sidebar > .sidebar {
+  flex: 1;
+  height: auto;
+  min-height: 0;
+}
+
+/* Right inspector remains the same component, but uses light chrome. */
+.app-shell .inspector {
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  border-left: 1px solid var(--shell-resize-color);
+  background: var(--surface-raised, #ffffff);
+  color: var(--shell-text);
+}
+
+/* Light top bar and menus. */
+.app-shell .topbar {
+  min-height: 52px;
+  border-bottom: 1px solid var(--shell-resize-color);
+  background: var(--surface-raised, #ffffff);
+  color: var(--shell-text);
+  box-shadow: 0 1px 0 rgba(15, 23, 42, 0.02);
+}
+
+.app-shell .topbar .brand {
+  color: var(--shell-text);
+}
+
+.app-shell .topbar .brand-mark {
+  background: var(--shell-accent);
+  color: var(--accent-contrast, #ffffff);
+}
+
+.app-shell .topbar .brand-name {
+  color: var(--shell-text);
+}
+
+.app-shell .topbar .brand-version {
+  border-color: var(--shell-resize-color);
+  background: var(--surface-sunken, #f8fafc);
+  color: var(--shell-muted);
+}
+
+.app-shell .topbar .toolbar-main,
+.app-shell .topbar .toolbar-actions,
+.app-shell .topbar .toolbar-new-group {
+  min-width: 0;
+}
+
+.app-shell .topbar .topbar-title-input {
+  border-color: transparent;
+  background: transparent;
+  color: var(--shell-text);
+}
+
+.app-shell .topbar .topbar-title-input:hover,
+.app-shell .topbar .topbar-title-input:focus {
+  border-color: var(--border-subtle, #e2e8f0);
+  background: var(--surface-sunken, #f8fafc);
+}
+
+.app-shell .topbar .toolbar-select {
+  border-color: var(--shell-resize-color);
+  background: var(--surface-raised, #ffffff);
+  color: var(--shell-muted);
+}
+
+.app-shell .topbar .tb-btn {
+  border-color: transparent;
+  background: transparent;
+  color: var(--shell-muted);
+}
+
+.app-shell .topbar .tb-btn:hover:not(:disabled),
+.app-shell .topbar .tb-btn.is-active {
+  border-color: var(--shell-resize-color);
+  background: var(--shell-hover);
+  color: var(--shell-text);
+}
+
+.app-shell .topbar .tb-btn.primary {
+  border-color: var(--shell-accent);
+  background: var(--shell-accent);
+  color: var(--accent-contrast, #ffffff);
+}
+
+.app-shell .topbar .tb-btn.primary:hover:not(:disabled) {
+  background: var(--accent-hover, var(--color-accent-hover, #1d4ed8));
+  color: var(--accent-contrast, #ffffff);
+}
+
+.app-shell .topbar .topbar-save-project-btn {
+  border-color: var(--shell-resize-color);
+  background: var(--surface-raised, #ffffff);
+  color: var(--shell-accent);
+}
+
+.app-shell .topbar .command-trigger {
+  gap: var(--space-8, 8px);
+}
+
+.app-shell .topbar .command-trigger kbd,
+.app-shell .topbar .topbar-menu kbd {
+  border-color: var(--shell-resize-color);
+  background: var(--surface-sunken, #f8fafc);
+  color: var(--shell-faint);
+  font-size: var(--text-xs, 11px);
+}
+
+.app-shell .topbar-menu-wrap {
+  position: relative;
+}
+
+.app-shell .topbar .topbar-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 1300;
+  width: 224px;
+  padding: var(--space-4, 4px);
+  border: 1px solid var(--shell-resize-color);
+  border-radius: var(--shell-radius);
+  background: var(--surface-raised, #ffffff);
+  box-shadow: var(--shell-shadow);
+  color: var(--shell-text);
+}
+
+.app-shell .topbar .topbar-menu button {
+  width: 100%;
+  min-height: 36px;
+  border: 0;
+  border-radius: var(--shell-radius-sm);
+  background: transparent;
+  color: var(--shell-text);
+  display: flex;
+  align-items: center;
+  gap: var(--space-12, 12px);
+  padding: 0 var(--space-12, 12px);
+  cursor: pointer;
+  font: inherit;
+  font-size: var(--text-xs, 11px);
+  text-align: left;
+}
+
+.app-shell .topbar .topbar-menu button:hover:not(:disabled),
+.app-shell .topbar .topbar-menu button.is-selected {
+  background: var(--shell-accent-soft);
+  color: var(--shell-accent);
+}
+
+.app-shell .topbar .topbar-menu button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.app-shell .topbar .topbar-menu button span {
+  flex: 1;
+}
+
+.app-shell .topbar .topbar-menu button small {
+  color: var(--shell-faint);
+  font-size: var(--text-xs, 11px);
+}
+
+.app-shell .topbar-menu-separator {
+  height: 1px;
+  margin: var(--space-4, 4px);
+  background: var(--shell-resize-color);
+}
+
+/* Sheet tabs and breadcrumb use surfaces rather than dark slabs. */
+.app-shell .sheet-bar,
+.app-shell .sheet-tabs {
+  border-color: var(--shell-resize-color);
+  background: var(--surface-raised, #ffffff);
+  color: var(--shell-text);
+}
+
+.app-shell .sheet-tab {
+  border-color: transparent;
+  background: transparent;
+  color: var(--shell-muted);
+}
+
+.app-shell .sheet-tab:hover {
+  background: var(--shell-hover);
+  color: var(--shell-text);
+}
+
+.app-shell .sheet-tab.active {
+  border-color: var(--shell-resize-color);
+  background: var(--surface-sunken, #f8fafc);
+  color: var(--shell-text);
+  box-shadow: inset 0 2px 0 var(--shell-accent);
+}
+
+.app-shell .sheet-breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4, 4px);
+  min-width: 0;
+  overflow: hidden;
+  padding: 0 var(--space-8, 8px);
+  min-height: 34px;
+  border-bottom: 1px solid var(--shell-resize-color);
+  background: var(--surface-raised, #ffffff);
+  color: var(--shell-muted);
+}
+
+.app-shell .breadcrumb-toggle,
+.app-shell .breadcrumb-parent {
+  min-height: 24px;
+  padding: 0 var(--space-8, 8px);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-4, 4px);
+  flex-shrink: 0;
+  cursor: pointer;
+  font: inherit;
+  font-size: var(--text-xs, 11px);
+  border: 1px solid var(--shell-resize-color);
+  border-radius: var(--shell-radius-sm);
+  background: var(--surface-raised, #ffffff);
+  color: var(--shell-muted);
+}
+
+.app-shell .breadcrumb-list {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4, 4px);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  list-style: none;
+}
+
+.app-shell .breadcrumb-item,
+.app-shell .breadcrumb-current,
+.app-shell .breadcrumb-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4, 4px);
+  min-width: 0;
+}
+
+.app-shell .breadcrumb-link {
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  font: inherit;
+  font-size: var(--text-xs, 11px);
+}
+
+.app-shell .breadcrumb-current,
+.app-shell .breadcrumb-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.app-shell .breadcrumb-folio,
+.app-shell .breadcrumb-kind {
+  flex-shrink: 0;
+  padding: 1px var(--space-4, 4px);
+  border-radius: var(--radius-sm, 4px);
+  font-size: 10px;
+}
+
+.app-shell .breadcrumb-hints {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4, 4px);
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
+.app-shell .breadcrumb-menu-wrap {
+  position: relative;
+}
+
+.app-shell .breadcrumb-chip {
+  min-height: 24px;
+  border-style: solid;
+  border-width: 1px;
+  border-radius: var(--shell-radius-sm);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4, 4px);
+  padding: 0 var(--space-8, 8px);
+  cursor: pointer;
+  font: inherit;
+  font-size: var(--text-xs, 11px);
+}
+
+.app-shell .breadcrumb-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 900;
+  min-width: 180px;
+  max-height: 280px;
+  overflow: auto;
+  padding: var(--space-4, 4px);
+  border-style: solid;
+  border-width: 1px;
+  border-radius: var(--shell-radius-sm);
+}
+
+.app-shell .breadcrumb-menu button {
+  width: 100%;
+  min-height: 30px;
+  border: 0;
+  border-radius: var(--radius-sm, 4px);
+  background: transparent;
+  color: inherit;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-8, 8px);
+  padding: 0 var(--space-8, 8px);
+  cursor: pointer;
+  font: inherit;
+  font-size: var(--text-xs, 11px);
+  text-align: left;
+}
+
+.app-shell .breadcrumb-toggle:hover,
+.app-shell .breadcrumb-toggle.is-active,
+.app-shell .breadcrumb-parent:hover {
+  background: var(--shell-accent-soft);
+  color: var(--shell-accent);
+}
+
+.app-shell .breadcrumb-separator {
+  color: var(--shell-faint);
+}
+
+.app-shell .breadcrumb-link {
+  color: var(--shell-muted);
+}
+
+.app-shell .breadcrumb-link:hover {
+  color: var(--shell-accent);
+}
+
+.app-shell .breadcrumb-folio {
+  color: var(--shell-faint);
+}
+
+.app-shell .breadcrumb-kind {
+  background: var(--surface-sunken, #f8fafc);
+  color: var(--shell-muted);
+}
+
+.app-shell .breadcrumb-chip {
+  border-color: var(--shell-resize-color);
+  background: var(--surface-raised, #ffffff);
+  color: var(--shell-muted);
+}
+
+.app-shell .breadcrumb-chip:hover {
+  background: var(--shell-accent-soft);
+  color: var(--shell-accent);
+}
+
+.app-shell .breadcrumb-menu {
+  border-color: var(--shell-resize-color);
+  background: var(--surface-raised, #ffffff);
+  box-shadow: var(--shell-shadow);
+  color: var(--shell-text);
+}
+
+.app-shell .breadcrumb-menu button:hover {
+  background: var(--shell-accent-soft);
+  color: var(--shell-accent);
+}
+
+.app-shell .breadcrumb-menu-id {
+  color: var(--shell-faint);
+}
+
+/* Sheet tree. */
+.app-shell .sheet-tree {
+  display: flex;
+  flex-direction: column;
+  border: 0;
+  background: var(--surface-raised, #ffffff);
+  color: var(--shell-text);
+}
+
+.app-shell .sheet-tree-header {
+  min-height: 42px;
+  padding: 0 var(--space-8, 8px) 0 var(--space-12, 12px);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-8, 8px);
+  border-bottom-color: var(--shell-resize-color);
+  background: var(--surface-raised, #ffffff);
+}
+
+.app-shell .sheet-tree-heading {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-8, 8px);
+  min-width: 0;
+  font-size: var(--text-sm, 12px);
+  font-weight: 700;
+  color: var(--shell-text);
+}
+
+.app-shell .sheet-tree-total {
+  min-width: 20px;
+  height: 18px;
+  padding: 0 var(--space-4, 4px);
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  font-weight: 700;
+  background: var(--surface-sunken, #f8fafc);
+  color: var(--shell-muted);
+}
+
+.app-shell .sheet-tree-list {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: var(--space-4, 4px);
+  background: var(--surface-raised, #ffffff);
+}
+
+.app-shell .sheet-tree-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4, 4px);
+  min-height: 30px;
+  padding: 0 var(--space-8, 8px) 0 12px;
+  border-radius: var(--shell-radius-sm);
+  cursor: pointer;
+  font-size: var(--text-xs, 11px);
+  color: var(--shell-muted);
+}
+
+.app-shell .sheet-tree-row[data-depth='1'],
+.app-shell .sheet-tree-parent-picker[data-depth='1'],
+.app-shell .sheet-tree-confirm[data-depth='1'] {
+  padding-left: 26px;
+}
+.app-shell .sheet-tree-row[data-depth='2'],
+.app-shell .sheet-tree-parent-picker[data-depth='2'],
+.app-shell .sheet-tree-confirm[data-depth='2'] {
+  padding-left: 40px;
+}
+.app-shell .sheet-tree-row[data-depth='3'],
+.app-shell .sheet-tree-parent-picker[data-depth='3'],
+.app-shell .sheet-tree-confirm[data-depth='3'] {
+  padding-left: 54px;
+}
+.app-shell .sheet-tree-row[data-depth='4'],
+.app-shell .sheet-tree-parent-picker[data-depth='4'],
+.app-shell .sheet-tree-confirm[data-depth='4'] {
+  padding-left: 68px;
+}
+.app-shell .sheet-tree-row[data-depth='5'],
+.app-shell .sheet-tree-parent-picker[data-depth='5'],
+.app-shell .sheet-tree-confirm[data-depth='5'] {
+  padding-left: 82px;
+}
+.app-shell .sheet-tree-row[data-depth='6'],
+.app-shell .sheet-tree-parent-picker[data-depth='6'],
+.app-shell .sheet-tree-confirm[data-depth='6'] {
+  padding-left: 96px;
+}
+.app-shell .sheet-tree-row[data-depth='7'],
+.app-shell .sheet-tree-parent-picker[data-depth='7'],
+.app-shell .sheet-tree-confirm[data-depth='7'] {
+  padding-left: 110px;
+}
+.app-shell .sheet-tree-row[data-depth='8'],
+.app-shell .sheet-tree-parent-picker[data-depth='8'],
+.app-shell .sheet-tree-confirm[data-depth='8'] {
+  padding-left: 124px;
+}
+
+.app-shell .sheet-tree-chevron,
+.app-shell .sheet-tree-chevron-spacer {
+  width: 16px;
+  height: 22px;
+  flex-shrink: 0;
+}
+
+.app-shell .sheet-tree-chevron {
+  border: 0;
+  background: transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.app-shell .sheet-kind-icon,
+.app-shell .sheet-tree-folio {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.app-shell .sheet-kind-icon {
+  width: 14px;
+  height: 18px;
+}
+
+.app-shell .sheet-tree-folio {
+  min-width: 20px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10px;
+}
+
+.app-shell .sheet-tree-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.app-shell .sheet-tree-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
+.app-shell .sheet-tree-row:hover,
+.app-shell .sheet-tree-row.is-hovered {
+  background: var(--shell-hover);
+  color: var(--shell-text);
+}
+
+.app-shell .sheet-tree-row.is-active {
+  background: var(--shell-accent-soft);
+  color: var(--shell-accent);
+  box-shadow: inset 2px 0 0 var(--shell-accent);
+}
+
+.app-shell .sheet-tree-row.is-picking-parent {
+  outline-color: var(--shell-accent);
+}
+
+.app-shell .sheet-tree-row.is-confirming-delete {
+  background: var(--danger-soft, var(--color-danger-soft, #fef2f2));
+}
+
+.app-shell .sheet-tree-icon-btn {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm, 4px);
+  background: transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  cursor: pointer;
+  color: var(--shell-faint);
+}
+
+.app-shell .sheet-tree-icon-btn:hover,
+.app-shell .sheet-tree-icon-btn.is-selected {
+  background: var(--shell-active);
+  color: var(--shell-accent);
+}
+
+.app-shell .sheet-tree-delete:hover,
+.app-shell .sheet-tree-delete.is-confirming {
+  background: var(--danger-soft, var(--color-danger-soft, #fef2f2));
+  color: var(--danger, #dc2626);
+}
+
+.app-shell .sheet-tree-folio,
+.app-shell .sheet-tree-count {
+  color: var(--shell-faint);
+}
+
+.app-shell .sheet-tree-rename {
+  border-color: var(--shell-accent);
+  background: var(--surface-raised, #ffffff);
+  color: var(--shell-text);
+}
+
+.app-shell .sheet-kind-icon {
+  color: var(--shell-muted);
+}
+
+.app-shell .sheet-kind-icon.kind-overview {
+  color: var(--shell-accent);
+}
+
+.app-shell .sheet-kind-icon.kind-subdiagram {
+  color: var(--success, #16a34a);
+}
+
+.app-shell .sheet-kind-icon.kind-detail {
+  color: var(--warning, #d97706);
+}
+
+.app-shell .sheet-kind-badge {
+  background: var(--surface-sunken, #f8fafc);
+  color: var(--shell-muted);
+}
+
+.app-shell .sheet-tree-erc-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  flex-shrink: 0;
+  background: var(--danger, #dc2626);
+}
+
+.app-shell .sheet-kind-badge,
+.app-shell .sheet-tree-count {
+  flex-shrink: 0;
+  font-size: 9px;
+  line-height: 16px;
+  min-width: 16px;
+  padding: 0 var(--space-4, 4px);
+  border-radius: 999px;
+  text-align: center;
+}
+
+.app-shell .sheet-tree-parent-picker,
+.app-shell .sheet-tree-confirm {
+  margin: var(--space-4, 4px) var(--space-8, 8px);
+  padding: var(--space-8, 8px);
+  border-style: solid;
+  border-width: 1px;
+  border-radius: var(--shell-radius-sm);
+  border-color: var(--shell-resize-color);
+  background: var(--surface-raised, #ffffff);
+  box-shadow: var(--shell-shadow);
+  color: var(--shell-text);
+}
+
+.app-shell .sheet-tree-picker-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-8, 8px);
+  margin-bottom: var(--space-4, 4px);
+  font-size: var(--text-xs, 11px);
+  font-weight: 600;
+}
+
+.app-shell .sheet-tree-parent-select {
+  width: 100%;
+  min-width: 0;
+  height: 28px;
+  border-radius: var(--radius-sm, 4px);
+  padding: 0 var(--space-4, 4px);
+  font: inherit;
+  font-size: var(--text-xs, 11px);
+  border-color: var(--shell-resize-color);
+  background: var(--surface-raised, #ffffff);
+  color: var(--shell-text);
+}
+
+.app-shell .sheet-tree-confirm-button {
+  min-height: 28px;
+  border-style: solid;
+  border-width: 1px;
+  border-radius: var(--radius-sm, 4px);
+  padding: 0 var(--space-8, 8px);
+  cursor: pointer;
+  font: inherit;
+  font-size: var(--text-xs, 11px);
+  border-color: var(--shell-resize-color);
+  background: var(--surface-raised, #ffffff);
+  color: var(--shell-text);
+}
+
+.app-shell .sheet-tree-confirm-copy {
+  margin-bottom: var(--space-8, 8px);
+  font-size: var(--text-xs, 11px);
+  line-height: 1.5;
+}
+
+.app-shell .sheet-tree-confirm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4, 4px);
+}
+
+.app-shell .sheet-tree-confirm-button.danger {
+  border-color: var(--danger, #dc2626);
+  background: var(--danger, #dc2626);
+  color: var(--surface-raised, #ffffff);
+}
+
+.app-shell .sheet-tree-footer {
+  padding: var(--space-8, 8px);
+  display: flex;
+  border-top-color: var(--shell-resize-color);
+  background: var(--surface-raised, #ffffff);
+}
+
+.app-shell .sheet-tree-add {
+  width: 100%;
+  min-height: 30px;
+  border-style: solid;
+  border-width: 1px;
+  border-radius: var(--shell-radius-sm);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-4, 4px);
+  cursor: pointer;
+  font: inherit;
+  font-size: var(--text-xs, 11px);
+  font-weight: 600;
+  border-color: var(--shell-resize-color);
+  background: var(--surface-sunken, #f8fafc);
+  color: var(--shell-accent);
+}
+
+.app-shell .sheet-tree-empty {
+  color: var(--shell-faint);
+}
+
+/* Canvas chrome and status bar. */
+.app-shell .canvas-wrap {
+  background: var(--canvas-bg, var(--surface-base));
+}
+
+.app-shell .canvas-minimap {
+  position: absolute;
+  right: 12px;
+  bottom: 52px;
+  z-index: 15;
+}
+
+.app-shell .minimap-toggle {
+  min-height: 30px;
+  border: 1px solid var(--shell-resize-color);
+  border-radius: 999px;
+  background: var(--surface-raised, #ffffff);
+  color: var(--shell-muted);
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-8, 8px);
+  padding: 0 var(--space-12, 12px);
+  cursor: pointer;
+  font: inherit;
+  font-size: var(--text-xs, 11px);
+}
+
+.app-shell .minimap-toggle:hover {
+  color: var(--shell-accent);
+  border-color: var(--shell-accent);
+}
+
+.app-shell .canvas-minimap .minimap-box {
+  width: 176px;
+  height: 118px;
+  margin-bottom: var(--space-8, 8px);
+  border: 1px solid var(--shell-resize-color);
+  border-radius: var(--shell-radius);
+  background: var(--surface-raised, #ffffff);
+  box-shadow: var(--shell-shadow);
+  overflow: hidden;
+}
+
+.app-shell .canvas-minimap .minimap-box.is-hidden {
+  display: none;
+}
+
+.app-shell .canvas-view-controls {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  z-index: 16;
+  min-height: 32px;
+  border: 1px solid var(--shell-resize-color);
+  border-radius: 999px;
+  background: var(--surface-raised, #ffffff);
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+}
+
+.app-shell .canvas-view-controls button {
+  min-width: 30px;
+  height: 30px;
+  border: 0;
+  border-right: 1px solid var(--shell-resize-color);
+  background: transparent;
+  color: var(--shell-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-4, 4px);
+  cursor: pointer;
+  font: inherit;
+  font-size: var(--text-xs, 11px);
+}
+
+.app-shell .canvas-view-controls button:last-child {
+  border-right: 0;
+}
+
+.app-shell .canvas-view-controls button:hover,
+.app-shell .canvas-view-controls button.is-active {
+  background: var(--shell-accent-soft);
+  color: var(--shell-accent);
+}
+
+.app-shell .zoom-level {
+  min-width: 42px;
+  color: var(--shell-muted);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.app-shell .statusbar {
+  border-top: 1px solid var(--shell-resize-color);
+  background: var(--surface-raised, #ffffff);
+  color: var(--shell-muted);
+}
+
+.app-shell .status-message {
+  color: var(--shell-muted);
+}
+
+.app-shell .status-counts {
+  color: var(--shell-faint);
+}
+
+.app-shell .align-bar {
+  border-color: var(--shell-resize-color);
+  background: var(--surface-raised, #ffffff);
+  color: var(--shell-text);
+  box-shadow: var(--shell-shadow);
+}
+
+/* New drawing dialog. */
+.app-shell .new-canvas-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1500;
+  background: var(--overlay-backdrop, rgba(15, 23, 42, 0.45));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-24, 20px);
+}
+
+.app-shell .new-canvas-dialog {
+  display: flex;
+  flex-direction: column;
+  width: min(620px, 100%);
+  max-height: min(760px, calc(100vh - 40px));
+  overflow: auto;
+  border: 1px solid var(--shell-resize-color);
+  border-radius: var(--shell-radius-lg);
+  background: var(--surface-raised, #ffffff);
+  color: var(--shell-text);
+  box-shadow: var(--shell-shadow);
+}
+
+.app-shell .new-canvas-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-12, 12px);
+  padding: var(--space-20, 20px);
+  border-bottom-color: var(--shell-resize-color);
+}
+
+.app-shell .new-canvas-header h2 {
+  margin: 0;
+  font-size: var(--text-lg, 16px);
+  line-height: 1.4;
+}
+
+.app-shell .new-canvas-header p {
+  margin: var(--space-4, 4px) 0 0;
+  font-size: var(--text-xs, 11px);
+  line-height: 1.6;
+}
+
+.app-shell .new-canvas-header h2 {
+  color: var(--shell-text);
+}
+
+.app-shell .new-canvas-header p,
+.app-shell .new-canvas-template-description {
+  color: var(--shell-muted);
+}
+
+.app-shell .new-canvas-close {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--shell-radius-sm);
+  background: transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  cursor: pointer;
+  color: var(--shell-muted);
+}
+
+.app-shell .new-canvas-close:hover {
+  background: var(--shell-hover);
+  color: var(--shell-text);
+}
+
+.app-shell .new-canvas-field {
+  display: grid;
+  gap: var(--space-8, 8px);
+  margin-bottom: var(--space-16, 16px);
+  font-size: var(--text-xs, 11px);
+  font-weight: 600;
+  color: var(--shell-text);
+}
+
+.app-shell .new-canvas-field input {
+  width: 100%;
+  height: 36px;
+  border-style: solid;
+  border-width: 1px;
+  border-radius: var(--shell-radius-sm);
+  padding: 0 var(--space-12, 12px);
+  font: inherit;
+  font-size: var(--text-sm, 12px);
+  border-color: var(--shell-resize-color);
+  background: var(--surface-raised, #ffffff);
+  color: var(--shell-text);
+}
+
+.app-shell .new-canvas-body {
+  min-height: 0;
+  overflow: auto;
+  padding: var(--space-20, 20px);
+}
+
+.app-shell .new-canvas-template-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8, 8px);
+  margin-bottom: var(--space-8, 8px);
+  font-size: var(--text-xs, 11px);
+  font-weight: 600;
+}
+
+.app-shell .new-canvas-template-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-12, 12px);
+}
+
+.app-shell .new-canvas-field input:focus {
+  border-color: var(--shell-accent);
+  box-shadow: 0 0 0 3px var(--shell-accent-soft);
+}
+
+.app-shell .new-canvas-template-head h3,
+.app-shell .new-canvas-template-head span {
+  color: var(--shell-muted);
+}
+
+.app-shell .new-canvas-template-card {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr);
+  column-gap: var(--space-12, 12px);
+  row-gap: var(--space-4, 4px);
+  min-width: 0;
+  padding: var(--space-12, 12px);
+  border-style: solid;
+  border-width: 1px;
+  border-radius: var(--shell-radius);
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+  border-color: var(--shell-resize-color);
+  background: var(--surface-raised, #ffffff);
+  color: var(--shell-text);
+}
+
+.app-shell .new-canvas-template-card:hover {
+  border-color: var(--shell-accent);
+}
+
+.app-shell .new-canvas-template-card.is-selected {
+  border-color: var(--shell-accent);
+  background: var(--shell-accent-soft);
+  box-shadow: 0 0 0 2px var(--shell-accent-soft);
+}
+
+.app-shell .new-canvas-template-icon {
+  grid-row: 1 / span 3;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--shell-radius-sm);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--surface-sunken, #f8fafc);
+  color: var(--shell-accent);
+}
+
+.app-shell .new-canvas-tag {
+  padding: 2px var(--space-4, 4px);
+  border-radius: 999px;
+  font-size: 10px;
+  line-height: 1.4;
+  background: var(--surface-sunken, #f8fafc);
+  color: var(--shell-muted);
+}
+
+.app-shell .new-canvas-template-title {
+  min-width: 0;
+  font-size: var(--text-sm, 12px);
+  font-weight: 700;
+}
+
+.app-shell .new-canvas-template-description {
+  min-width: 0;
+  font-size: var(--text-xs, 11px);
+  line-height: 1.55;
+}
+
+.app-shell .new-canvas-tags {
+  grid-column: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4, 4px);
+}
+
+.app-shell .new-canvas-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-8, 8px);
+  padding: var(--space-12, 12px) var(--space-20, 20px);
+  border-top-color: var(--shell-resize-color);
+}
+
+.app-shell .new-canvas-button {
+  min-height: 34px;
+  border-style: solid;
+  border-width: 1px;
+  border-radius: var(--shell-radius-sm);
+  padding: 0 var(--space-16, 16px);
+  cursor: pointer;
+  font: inherit;
+  font-size: var(--text-xs, 11px);
+  font-weight: 600;
+  border-color: var(--shell-resize-color);
+  background: var(--surface-raised, #ffffff);
+  color: var(--shell-text);
+}
+
+.app-shell .new-canvas-button.primary {
+  border-color: var(--shell-accent);
+  background: var(--shell-accent);
+  color: var(--accent-contrast, #ffffff);
+}
+
+@media (max-width: 1380px) {
+  .app-shell .topbar .command-trigger-label {
+    display: none;
+  }
+
+  .app-shell .topbar .route-select {
+    display: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .app-shell .new-canvas-template-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 1180px) {
+  .app-shell .topbar .sample-select,
+  .app-shell .topbar .brand-version {
+    display: none;
+  }
+
+  .app-shell .topbar {
+    flex-wrap: nowrap;
+    gap: 8px;
+    padding-inline: 10px;
+  }
+
+  .app-shell .topbar .toolbar-main {
+    flex: 0 1 auto;
+  }
+
+  .app-shell .topbar .topbar-title-input,
+  .app-shell .topbar .command-trigger kbd {
+    display: none;
+  }
+
+  .app-shell .topbar .toolbar-new-group .tb-btn span {
+    display: none;
+  }
+
+  .app-shell .topbar .toolbar-actions {
+    flex: 0 0 auto;
+    gap: 2px;
+  }
+
+  .app-shell .topbar .tb-btn {
+    height: 32px;
+    padding-inline: 6px;
+  }
+}

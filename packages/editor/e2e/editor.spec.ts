@@ -208,7 +208,7 @@ test.describe('elecanvs editor E2E', () => {
     await expect(detail).toBeHidden()
 
     await search.fill('')
-    const recentToggle = page.locator('.palette-toggle').filter({ hasText: /Recent \(1\)/ })
+    const recentToggle = page.getByRole('button', { name: 'Recent (1)', exact: true })
     await expect(recentToggle).toBeVisible()
     await recentToggle.click()
     await expect(page.locator('.symbol-card')).toHaveCount(1)
@@ -222,7 +222,8 @@ test.describe('elecanvs editor E2E', () => {
     await expect(page.locator('.statusbar')).toContainText('saved')
 
     // ELK layout runs inside a Web Worker and writes positions back.
-    await page.locator('.tb-btn[title="ELK automatic orthogonal layout"]').click()
+    await page.getByRole('button', { name: 'More actions', exact: true }).click()
+    await page.getByRole('menuitem', { name: 'ELK automatic orthogonal layout' }).click()
     await expect(page.locator('.statusbar')).toContainText(
       'ELK automatic orthogonal layout complete',
       { timeout: 15000 },
@@ -360,6 +361,7 @@ test.describe('elecanvs editor E2E', () => {
 
   test('creates a new blank canvas and allows adding symbols from palette', async ({ page }) => {
     await page.locator('.tb-btn[title="新建空白画布"]').click()
+    await page.getByRole('button', { name: '创建图纸' }).click()
 
     await expect(page.locator('.canvas-host .x6-node')).toHaveCount(0)
     await expect(page.locator('.empty-sheet-hint')).toBeVisible()
@@ -404,6 +406,7 @@ test.describe('elecanvs editor E2E', () => {
     await expect(page).toHaveTitle('10kV 配电柜测试图 — elecanvs')
 
     await page.locator('.tab-btn', { hasText: '属性' }).click()
+    await page.locator('button[aria-controls="props-document-settings"]').click()
     const propsTitleInput = page.locator('#doc-title-input')
     await expect(propsTitleInput).toHaveValue('10kV 配电柜测试图')
     await propsTitleInput.fill('属性面板改名图')
@@ -432,7 +435,8 @@ test.describe('elecanvs editor E2E', () => {
       if (message.text().includes('Unable to look up font')) fontWarnings.push(message.text())
     })
     const svgDownloadPromise = page.waitForEvent('download')
-    await page.locator('.tb-btn[title="导出 SVG"]').click()
+    await page.getByTestId('export-menu-btn').click()
+    await page.locator('[role="menuitem"][title="导出 SVG"]').click()
     const svgDownload = await svgDownloadPromise
     expect(svgDownload.suggestedFilename()).toMatch(/\.svg$/)
     const svgPath = await svgDownload.path()
@@ -450,7 +454,8 @@ test.describe('elecanvs editor E2E', () => {
     expect(Number(heightMatch?.[1] ?? 0)).toBeGreaterThan(0)
 
     const pngDownloadPromise = page.waitForEvent('download')
-    await page.locator('.tb-btn[title="导出 PNG"]').click()
+    await page.getByTestId('export-menu-btn').click()
+    await page.locator('[role="menuitem"][title="导出 PNG"]').click()
     const pngDownload = await pngDownloadPromise
     expect(pngDownload.suggestedFilename()).toMatch(/\.png$/)
     const pngPath = await pngDownload.path()
@@ -466,7 +471,8 @@ test.describe('elecanvs editor E2E', () => {
     expect(pngWidth).toBeGreaterThan(0)
     expect(pngHeight).toBeGreaterThan(0)
 
-    await page.locator('.text-tool').click()
+    await page.getByRole('button', { name: '展开高级筛选' }).click()
+    await page.getByRole('button', { name: '文字注释', exact: true }).click()
     const annotationText = page
       .locator('.inspector .field')
       .filter({ hasText: '文字内容' })
@@ -474,7 +480,8 @@ test.describe('elecanvs editor E2E', () => {
     await annotationText.fill('120Ω → ≥ ≤ − ∞ √ ℃ 中文')
 
     const pdfDownloadPromise = page.waitForEvent('download')
-    await page.locator('.tb-btn[title="导出 PDF"]').click()
+    await page.getByTestId('export-menu-btn').click()
+    await page.locator('[role="menuitem"][title="导出 PDF"]').click()
     const pdfDownload = await pdfDownloadPromise
     expect(pdfDownload.suggestedFilename()).toMatch(/\.pdf$/)
     const pdfPath = await pdfDownload.path()
@@ -515,15 +522,19 @@ test.describe('elecanvs editor E2E', () => {
 
   test('blank canvas export shows empty hint in statusbar without errors', async ({ page }) => {
     await page.locator('.tb-btn[title="新建空白画布"]').click()
+    await page.getByRole('button', { name: '创建图纸' }).click()
     await expect(page.locator('.empty-sheet-hint')).toBeVisible()
 
-    await page.locator('.tb-btn[title="导出 SVG"]').click()
+    await page.getByTestId('export-menu-btn').click()
+    await page.locator('[role="menuitem"][title="导出 SVG"]').click()
     await expect(page.locator('.statusbar')).toContainText('当前画布为空')
 
-    await page.locator('.tb-btn[title="导出 PNG"]').click()
+    await page.getByTestId('export-menu-btn').click()
+    await page.locator('[role="menuitem"][title="导出 PNG"]').click()
     await expect(page.locator('.statusbar')).toContainText('当前画布为空')
 
-    await page.locator('.tb-btn[title="导出 PDF"]').click()
+    await page.getByTestId('export-menu-btn').click()
+    await page.locator('[role="menuitem"][title="导出 PDF"]').click()
     await expect(page.locator('.statusbar')).toContainText('当前画布为空')
   })
 
@@ -539,7 +550,8 @@ test.describe('elecanvs editor E2E', () => {
     expect(download.suggestedFilename()).toMatch(/\.xlsx$/)
     await expect(page.locator('.statusbar')).toContainText('Exported')
 
-    const pdfButton = page.locator('.tb-btn[title="Export PDF"]')
+    await page.getByTestId('export-menu-btn').click()
+    const pdfButton = page.locator('[role="menuitem"][title="Export PDF"]')
     await expect(pdfButton).toBeVisible()
     const pdfDownloadPromise = page.waitForEvent('download')
     await pdfButton.click()

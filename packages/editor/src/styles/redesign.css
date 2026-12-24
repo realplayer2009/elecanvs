@@ -1,0 +1,663 @@
+/**
+ * Precision CAD Light — shared shell and surface treatment.
+ * Component-specific CSS may override these rules later in the cascade.
+ * Colors in this file must come from tokens.css.
+ */
+
+/* Base surfaces and typography */
+html,
+body,
+#root {
+  background: var(--surface-base);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: var(--text-base);
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+}
+
+.app-shell {
+  background: var(--surface-base);
+  color: var(--text-primary);
+}
+
+.panel,
+.inspector {
+  background: var(--surface-raised);
+  color: var(--text-primary);
+  border-color: var(--border-subtle);
+}
+
+.canvas-wrap,
+.canvas-stage,
+.canvas-host {
+  background: var(--canvas-bg);
+}
+
+/* Top bar: light CAD chrome with a single brand accent */
+.topbar {
+  background: var(--surface-raised);
+  color: var(--text-primary);
+  border-bottom-color: var(--border-subtle);
+  box-shadow: var(--shadow-xs);
+}
+
+.brand {
+  color: var(--text-primary);
+}
+
+.brand-badge {
+  background: var(--accent);
+  color: var(--accent-contrast);
+  border-radius: var(--radius-full);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.brand-version {
+  background: var(--surface-sunken);
+  color: var(--text-tertiary);
+  border-radius: var(--radius-full);
+  padding: 1px 6px;
+  font-size: var(--text-xs);
+  font-weight: 600;
+}
+
+.toolbar-divider {
+  background: var(--border-subtle);
+}
+
+.toolbar-select,
+.sample-select,
+.route-select,
+.topbar-title-input {
+  background: var(--surface-raised);
+  color: var(--text-primary);
+  border-color: var(--border-subtle);
+  font-size: var(--text-sm);
+}
+
+.toolbar-select:hover,
+.sample-select:hover,
+.route-select:hover,
+.topbar-title-input:hover {
+  border-color: var(--border-strong);
+}
+
+.toolbar-select:focus,
+.sample-select:focus,
+.route-select:focus,
+.topbar-title-input:focus {
+  background: var(--surface-raised);
+  border-color: var(--accent);
+}
+
+.tb-btn {
+  background: var(--surface-raised);
+  color: var(--text-secondary);
+  border-color: var(--border-subtle);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.tb-btn:hover:not(:disabled) {
+  background: var(--surface-hover);
+  color: var(--text-primary);
+  border-color: var(--border-strong);
+}
+
+.tb-btn.active {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-color: var(--accent-border);
+}
+
+.tb-btn.primary {
+  background: var(--accent);
+  color: var(--accent-contrast);
+  border-color: var(--accent);
+}
+
+.tb-btn.primary:hover:not(:disabled) {
+  background: var(--accent-hover);
+  color: var(--accent-contrast);
+  border-color: var(--accent-hover);
+}
+
+.tb-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* Sheet tabs */
+.sheet-bar {
+  background: var(--surface-raised);
+  color: var(--text-primary);
+  border-top-color: var(--border-subtle);
+  border-bottom-color: var(--border-subtle);
+  box-shadow: var(--shadow-xs);
+}
+
+.sheet-tabs {
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+}
+
+.sheet-tabs::-webkit-scrollbar {
+  height: 5px;
+}
+
+.sheet-tabs::-webkit-scrollbar-track {
+  background: var(--scrollbar-track);
+}
+
+.sheet-tabs::-webkit-scrollbar-thumb {
+  background: var(--scrollbar-thumb);
+  border-radius: var(--radius-full);
+}
+
+.sheet-tabs::-webkit-scrollbar-thumb:hover {
+  background: var(--scrollbar-thumb-hover);
+}
+
+.sheet-scroll-btn,
+.sheet-add-btn {
+  background: var(--surface-raised);
+  color: var(--text-secondary);
+  border-color: var(--border-subtle);
+  font-size: var(--text-xs);
+}
+
+.sheet-scroll-btn:hover,
+.sheet-add-btn:hover {
+  background: var(--surface-hover);
+  color: var(--text-primary);
+  border-color: var(--border-strong);
+}
+
+.sheet-tab {
+  background: var(--surface-sunken);
+  color: var(--text-secondary);
+  border-color: var(--border-subtle);
+  font-size: var(--text-xs);
+}
+
+.sheet-tab:hover {
+  background: var(--surface-hover);
+  color: var(--text-primary);
+  border-color: var(--border-strong);
+}
+
+.sheet-tab.active {
+  background: var(--surface-base);
+  color: var(--text-primary);
+  border-color: var(--accent-border);
+  border-bottom-color: var(--surface-base);
+  box-shadow: inset 0 2px 0 var(--accent);
+}
+
+.sheet-folio {
+  color: var(--text-tertiary);
+  font-size: var(--text-xs);
+}
+
+.sheet-tab.active .sheet-folio {
+  color: var(--text-secondary);
+}
+
+.sheet-id {
+  background: var(--surface-hover);
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
+}
+
+.sheet-tab.active .sheet-id {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.sheet-rename-input {
+  background: var(--surface-raised);
+  color: var(--text-primary);
+  border-color: var(--accent);
+  font-size: var(--text-xs);
+}
+
+.sheet-count {
+  background: var(--surface-hover);
+  color: var(--text-tertiary);
+  font-size: var(--text-xs);
+}
+
+.sheet-tab.active .sheet-count {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.sheet-close-btn {
+  color: var(--text-tertiary);
+}
+
+.sheet-close-btn:hover {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.sheet-action-btn {
+  background: var(--surface-raised);
+  color: var(--text-secondary);
+  border-color: var(--border-subtle);
+  font-size: var(--text-sm);
+}
+
+.sheet-action-btn:hover:not(:disabled) {
+  background: var(--surface-hover);
+  color: var(--text-primary);
+  border-color: var(--border-strong);
+}
+
+.sheet-action-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.sheet-tab.dragging {
+  opacity: 0.55;
+}
+
+.sheet-tab.drop-before {
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+
+.sheet-tab.drop-after {
+  box-shadow: inset -2px 0 0 var(--accent);
+}
+
+/* Status bar and canvas overlays */
+.statusbar {
+  background: var(--surface-raised);
+  color: var(--text-secondary);
+  border-top-color: var(--border-subtle);
+  font-size: var(--text-xs);
+}
+
+.pill,
+.minimap-box {
+  background: var(--surface-raised);
+  color: var(--text-secondary);
+  border-color: var(--border-subtle);
+  box-shadow: var(--shadow-sm);
+}
+
+.pill.info,
+.pill.diff,
+.pill.ref-incoming {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-color: var(--accent-border);
+}
+
+.pill button,
+.pill button.pill-action {
+  color: inherit;
+}
+
+.pill button.pill-action:hover {
+  background: var(--accent);
+  color: var(--accent-contrast);
+}
+
+/* Sidebars, tabs, and panel hierarchy */
+.palette,
+.inspector {
+  background: var(--surface-raised);
+}
+
+.tab-bar {
+  background: var(--surface-sunken);
+  border-bottom-color: var(--border-subtle);
+}
+
+.tab-btn {
+  color: var(--text-tertiary);
+  border-bottom-color: transparent;
+  font-size: var(--text-sm);
+}
+
+.tab-btn:hover {
+  background: var(--surface-hover);
+  color: var(--text-primary);
+}
+
+.tab-btn.active {
+  background: var(--surface-raised);
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+}
+
+.inspector-body {
+  background: var(--surface-raised);
+  color: var(--text-primary);
+}
+
+.palette-search,
+.palette-search-input,
+.symbol-search-input {
+  background: var(--surface-raised);
+  color: var(--text-primary);
+  border-color: var(--border-subtle);
+  font-size: var(--text-sm);
+}
+
+.palette-search:focus,
+.palette-search-input:focus,
+.symbol-search-input:focus {
+  border-color: var(--accent);
+}
+
+.palette-cat,
+.palette-count,
+.palette-empty,
+.symbol-card,
+.symbol-card span,
+.field label,
+.section-label,
+.muted {
+  color: var(--text-secondary);
+}
+
+.palette-cat,
+.section-label {
+  color: var(--text-tertiary);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.symbol-card {
+  background: var(--surface-raised);
+  border-color: var(--border-subtle);
+}
+
+.symbol-card:hover {
+  background: var(--accent-soft);
+  border-color: var(--accent-border);
+  color: var(--accent);
+}
+
+.symbol-card:hover span {
+  color: var(--accent);
+}
+
+/* Empty and helper states */
+.empty-state,
+.empty-sheet-hint,
+.hint-box {
+  background: var(--surface-sunken);
+  color: var(--text-tertiary);
+  border-color: var(--border-subtle);
+}
+
+.empty-state h3,
+.empty-state h4,
+.empty-sheet-hint strong {
+  color: var(--text-secondary);
+}
+
+/* Code preview: quiet, readable light surface */
+.code-preview {
+  background: var(--code-bg);
+  color: var(--code-text);
+  border: 1px solid var(--code-border);
+  border-radius: var(--radius-md);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  line-height: 1.55;
+  box-shadow: var(--shadow-xs);
+}
+
+/* Terminal preview: soften the generated SVG header without touching exports. */
+.terminal-svg-box {
+  background: var(--surface-raised);
+  border-color: var(--border-subtle);
+}
+
+.terminal-svg-box svg > rect:nth-of-type(1) {
+  fill: var(--surface-raised);
+}
+
+.terminal-svg-box svg > rect[x='12'][y='10'] {
+  fill: var(--terminal-header-bg);
+  stroke: var(--border-subtle);
+}
+
+.terminal-svg-box svg > text:nth-of-type(-n + 2) {
+  fill: var(--terminal-header-text);
+}
+
+.terminal-svg-box svg > text:nth-of-type(2) {
+  fill: var(--terminal-header-subtext);
+}
+
+.terminal-svg-box svg circle[data-port-id] {
+  fill: var(--surface-raised);
+  stroke: var(--text-tertiary);
+}
+
+/* Status badges */
+.badge {
+  border-radius: var(--radius-full);
+  font-size: var(--text-xs);
+}
+
+.badge.err {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.badge.warn {
+  background: var(--warning-soft);
+  color: var(--warning);
+}
+
+.badge.ok {
+  background: var(--success-soft);
+  color: var(--success);
+}
+
+.badge.info {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.badge.neutral {
+  background: var(--surface-hover);
+  color: var(--text-secondary);
+}
+
+/* Dialogs and overlays */
+.symbol-detail-backdrop,
+.shortcuts-backdrop,
+.sheet-confirm-backdrop,
+.history-backdrop {
+  background: var(--overlay-backdrop);
+}
+
+.symbol-detail-card,
+.shortcuts-dialog,
+.sheet-confirm,
+.history-drawer {
+  background: var(--surface-raised);
+  color: var(--text-primary);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-xl);
+}
+
+.symbol-detail-head,
+.shortcuts-head,
+.history-head {
+  border-bottom-color: var(--border-subtle);
+}
+
+.symbol-detail-title,
+.shortcuts-head h3,
+.history-title {
+  color: var(--text-primary);
+  font-size: var(--text-md);
+}
+
+.symbol-detail-sub,
+.shortcuts-head p,
+.history-subtitle {
+  color: var(--text-tertiary);
+  font-size: var(--text-sm);
+}
+
+.symbol-detail-preview {
+  background: var(--surface-sunken);
+  border-color: var(--border-subtle);
+}
+
+.symbol-detail-doc,
+.symbol-detail-meta dt,
+.shortcuts-row,
+.shortcuts-row kbd {
+  color: var(--text-secondary);
+}
+
+.symbol-detail-doc-lang {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.shortcuts-row {
+  border-bottom-color: var(--border-subtle);
+}
+
+.shortcuts-row kbd {
+  background: var(--surface-sunken);
+  border-color: var(--border-strong);
+  border-bottom-width: 2px;
+  border-radius: var(--radius-sm);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+}
+
+/* Consistent keyboard focus */
+button:focus-visible,
+[role='button']:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+a[href]:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 3px var(--focus-ring);
+}
+
+/* Dark theme canvas adaptation (screen-only; exports remain engineering black-on-white). */
+[data-theme='dark'] .canvas-host .x6-edge path[stroke='#0f172a'],
+[data-theme='dark'] .canvas-host .x6-edge path[stroke='#334155'],
+[data-theme='dark'] .canvas-host .x6-edge path[stroke='#1e293b'] {
+  stroke: #cbd5e1;
+}
+
+[data-theme='dark'] .canvas-host .x6-edge path[fill='#0f172a'],
+[data-theme='dark'] .canvas-host .x6-edge path[fill='#334155'],
+[data-theme='dark'] .canvas-host .x6-edge path[fill='#1e293b'] {
+  fill: #cbd5e1;
+}
+
+[data-theme='dark'] .canvas-host .x6-edge-label rect[stroke='#0f172a'],
+[data-theme='dark'] .canvas-host .x6-edge-label rect[stroke='#334155'],
+[data-theme='dark'] .canvas-host .x6-edge-label rect[stroke='#1e293b'] {
+  fill: #1e293b;
+  stroke: #94a3b8;
+}
+
+[data-theme='dark'] .canvas-host .x6-edge-label rect {
+  fill: #1e293b;
+}
+
+[data-theme='dark'] .canvas-host .x6-edge-label text[fill='#0f172a'],
+[data-theme='dark'] .canvas-host .x6-edge-label text[fill='#334155'],
+[data-theme='dark'] .canvas-host .x6-edge-label text[fill='#1e293b'] {
+  fill: #f1f5f9;
+}
+
+[data-theme='dark'] .canvas-host .x6-node[data-cell-id$='__label_tag'] text {
+  fill: #f1f5f9;
+}
+
+[data-theme='dark'] .canvas-host .x6-node[data-cell-id$='__label_name'] text {
+  fill: #cbd5e1;
+}
+
+[data-theme='dark'] .canvas-host .x6-node[data-shape='rect'] text[fill='#64748b'] {
+  fill: #94a3b8;
+}
+
+[data-theme='dark'] .canvas-host .x6-node[data-shape='rect'] text[fill='#2563eb'] {
+  fill: #60a5fa;
+}
+
+[data-theme='dark'] .canvas-host .x6-node[data-shape='image'] .x6-port-label[fill='#475569'],
+[data-theme='dark'] .canvas-host .x6-node[data-shape='image'] .x6-port-label[fill='#334155'] {
+  fill: #cbd5e1;
+}
+
+[data-theme='dark'] .canvas-host .x6-node[data-shape='image'] .x6-port-body {
+  stroke: #60a5fa;
+  fill: #0f172a;
+}
+
+/* White-backed generic component internal ports sit inside its light body; keep them dark. */
+[data-theme='dark'] .canvas-host .x6-node[data-shape='rect'] .x6-port-label[fill='#334155'],
+[data-theme='dark'] .canvas-host .x6-node[data-shape='rect'] .x6-port-label[fill='#475569'] {
+  fill: #334155;
+}
+
+/* Quiet scrollbars */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+}
+
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+*::-webkit-scrollbar-track {
+  background: var(--scrollbar-track);
+}
+
+*::-webkit-scrollbar-thumb {
+  background: var(--scrollbar-thumb);
+  border: 2px solid transparent;
+  background-clip: padding-box;
+  border-radius: var(--radius-full);
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background: var(--scrollbar-thumb-hover);
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+
+*::-webkit-scrollbar-corner {
+  background: var(--scrollbar-track);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}

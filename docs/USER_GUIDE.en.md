@@ -121,8 +121,8 @@ pnpm dsh --profile web --patch /path/to/elecanvs/cordis.patch.yml
 
 | Region | What it does |
 | --- | --- |
-| Top toolbar | Sample selector, undo/redo, zoom, grid, language switch, `?` shortcuts, save, SVG/PNG/PDF export |
-| Left sidebar | Symbol library (search, category/standard/domain filters, favourites, recents, custom JSON import) |
+| Top toolbar | New drawing, sample selector, undo/redo, layout, command palette, focus mode, zoom, grid, language switch, save, SVG/PNG/PDF export |
+| Left sidebar | Symbol library (search, grouped categories, advanced standard/domain filters, favourites, recents, custom JSON import) |
 | Center canvas | Draw, select, move, rotate, wire; multi-sheet tabs on top |
 | Right inspector | Six tabs: **Properties**, **Trace**, **ERC**, **Terminal strip**, **AI patch**, **Import/Export** |
 | Bottom status bar | Hints, status messages and the active sheet |
@@ -148,7 +148,7 @@ pnpm dsh --profile web --patch /path/to/elecanvs/cordis.patch.yml
 4. **Set properties.** With the device selected, edit tag, name, model, location and rotation in the **Properties** tab.
 5. **Check.** Open the **ERC** tab and run the check. Fix any errors (dangling wires, duplicate tags, missing power, etc.).
 6. **Save.** Press `Ctrl/⌘+S` to download the IR JSON, or use **Import / Export → IR JSON**.
-7. **Export deliverables.** Still in **Import / Export**, choose WireViz YAML, BOM CSV, wire list CSV, terminal CSV, DXF R12 or the multi-sheet XLSX workbook and download. The toolbar also exports the current view as SVG, PNG or vector PDF with embedded CJK text.
+7. **Export deliverables.** Still in **Import / Export**, choose WireViz YAML, BOM CSV, wire list CSV, terminal CSV, DXF R12 or the multi-sheet XLSX workbook and download. The toolbar also exports the current view as SVG, PNG or vector PDF with embedded CJK text. Press `Ctrl/⌘+Shift+S` for an `.elecanvs` project package that includes custom symbols.
 
 ### Try the sample files
 
@@ -233,6 +233,16 @@ Select a regular device and use the **Device scale** area in Properties to resiz
 - The scale range is **25%–400%**; the − / + buttons scale around the device center, the canvas handle anchors the opposite corner, and ports and attached wires follow;
 - The original size is stored in `Device.meta.originalWidth / originalHeight` in the IR; scaling is undoable / redoable;
 - Text annotations, group boxes and cross-sheet references cannot be scaled.
+
+### 5.10 Locking devices
+
+Every device has a small lock button at its top-right corner to prevent accidental movement after layout:
+
+- Click **🔓** to lock the device; the button becomes **🔒**. Click again to unlock;
+- A locked device cannot be dragged, nudged with arrow keys, moved by align/distribute, rotated or scaled. ELK auto-layout also preserves its position;
+- The **Component lock** area in Properties provides the same action and disables rotation / scaling controls while locked;
+- The state is stored in `Device.meta.locked` in the IR, so it survives save/import and supports undo / redo;
+- Locking only restricts position and size. Tag, name, specification and port configuration remain editable.
 
 ---
 
@@ -568,10 +578,11 @@ In **Import / Export**, choose a file with **Import JSON / YAML / QET**. The doc
 
 ### 12.3 Saving and recovery
 
-- **No auto-save for documents**: the editor keeps custom symbols, UI language, favourites and recents in `localStorage`, but the drawing itself is saved only when you download/export or when the AI writes a file.
+- **Local draft auto-save**: the drawing is saved to IndexedDB in this browser and can be restored after a reload. UI language, favourites and custom symbols are kept in `localStorage`; version history keeps up to 30 snapshots.
 - Press `Ctrl/⌘+S` to download the IR JSON.
+- Press `Ctrl/⌘+Shift+S` to save an `.elecanvs` project package with custom symbols.
 - **Undo / redo**: `Ctrl/⌘+Z` / `Ctrl/⌘+Shift+Z` (history is in memory only and is cleared by import / new document).
-- **New blank canvas** and switching samples replace the current document without a confirmation dialog — export first.
+- **New** opens a template dialog (blank, control cabinet, PLC IO or device block); choose **Create drawing** to replace the document. Switching samples replaces it immediately — export important work first.
 
 ### 12.4 Data safety
 
@@ -590,6 +601,9 @@ In **Import / Export**, choose a file with **Import JSON / YAML / QET**. The doc
 | `Ctrl/⌘+Shift+Z` | Redo |
 | `Delete` / `Backspace` | Delete selection |
 | `Ctrl/⌘+S` | Download IR JSON |
+| `Ctrl/⌘+Shift+S` | Save an `.elecanvs` project package |
+| `Ctrl/⌘+K` | Open / close the command palette |
+| `Ctrl/⌘+\` | Toggle focus mode |
 | `Esc` | Cancel selection / close dialogs |
 | Arrow keys | Move selection 10 px (hold `Shift` to keep moving) |
 | `Ctrl/⌘+` `+` / `-` / `0` | Zoom in / out / reset |
@@ -607,7 +621,7 @@ In **Import / Export**, choose a file with **Import JSON / YAML / QET**. The doc
 ## 14. FAQ and known limitations
 
 **Q: Where is my drawing saved?**
-A: Documents are not auto-saved. Use `Ctrl/⌘+S` to download the IR JSON, or let the AI write to a file under `rootDir`. Only UI preferences (language, favourites, custom symbols) are kept in `localStorage`.
+A: The editor auto-saves a local draft to IndexedDB and offers **Restore draft** after a reload. This is browser-local, not cloud sync; clear site data and the draft is gone. Use `Ctrl/⌘+S` for IR JSON or save an `.elecanvs` project package for durable storage.
 
 **Q: I deleted a device — what happens to its wires?**
 A: Deleting a device, bus, group box or reference also deletes the wires attached to it. `Ctrl/⌘+Z` restores the device and its wires together.
@@ -628,7 +642,7 @@ A: A terminal can be in only one internal shorting group. Remove the old group (
 A: Labels do not rotate with the device; they keep `Device.meta.*LabelDx/Dy` relative to the center. Drag the label to a better spot, or clear the meta offset to return to the default position.
 
 **Q: I clicked a new sample and lost my edits.**
-A: Switching samples and **New blank canvas** replace the document immediately without confirmation. Export first.
+A: **New** asks you to choose a template and confirm **Create drawing**. Switching samples replaces the document immediately. Export important work first; undo history is cleared after replacement.
 
 **Q: The editor UI language is English but the AI answers in Chinese.**
 A: The UI language only affects the editor chrome. The AI answers in the conversation's language.

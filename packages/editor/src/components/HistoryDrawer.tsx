@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { GitCompareArrows, History, RotateCcw, Save, Trash2, X } from 'lucide-react'
 import { createVersionSnapshot, diffVersionSnapshots, summarizeVersionDiff } from '@elecanvs/ir'
 import type { ElecanvsDocument, VersionSnapshot, VersionSnapshotReason } from '@elecanvs/ir'
 import { deleteSnapshot, listSnapshots, putSnapshot } from '../historyStore.js'
 import { useI18n } from '../i18n.js'
+import { useModalFocusTrap } from '../hooks/useModalFocusTrap.js'
 
 interface HistoryDrawerProps {
   open: boolean
@@ -51,6 +52,8 @@ export function HistoryDrawer({
   const [label, setLabel] = useState('')
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const dialogRef = useRef<HTMLElement>(null)
+  useModalFocusTrap(dialogRef, open)
 
   const reload = useCallback(async () => {
     setLoading(true)
@@ -198,9 +201,11 @@ export function HistoryDrawer({
   return (
     <div className="history-backdrop" role="presentation" onClick={onClose}>
       <aside
+        ref={dialogRef}
         className="history-drawer"
         role="dialog"
         aria-modal="true"
+        tabIndex={-1}
         aria-label={lt('版本历史')}
         onClick={(e) => e.stopPropagation()}
       >
@@ -219,6 +224,7 @@ export function HistoryDrawer({
           <input
             type="text"
             className="history-input"
+            data-autofocus
             value={label}
             aria-label={lt('版本标签（可选）')}
             placeholder={lt('版本标签（可选），例如：短接修改前')}

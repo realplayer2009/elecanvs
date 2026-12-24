@@ -7,6 +7,9 @@ import {
   buildDeviceSvgDataUrl,
   getSymbol,
   instantiateDeviceFromSymbol,
+  normalizeCustomSymbol,
+  registerCustomSymbol,
+  unregisterCustomSymbol,
   validateSymbolDefinition,
   validateSymbolLibrary,
   type SymbolDefinition,
@@ -73,7 +76,14 @@ describe('@elecanvs/symbols library validation', () => {
       expect(schema.required).toContain(key)
       expect(schema.properties).toHaveProperty(key)
     }
-    for (const optKey of ['defaultSpec', 'itemKind', 'standardReference', 'usage', 'keywords']) {
+    for (const optKey of [
+      'defaultSpec',
+      'itemKind',
+      'standardReference',
+      'usage',
+      'keywords',
+      'minPortSpacing',
+    ]) {
       expect(schema.properties).toHaveProperty(optKey)
     }
   })
@@ -135,6 +145,17 @@ describe('validateSymbolDefinition & validateSymbolLibrary', () => {
     }
   })
 
+  it('validates optional minimum port spacing', () => {
+    for (const minPortSpacing of [12, 32, 120]) {
+      expect(validateSymbolDefinition({ ...VALID_SAMPLE, minPortSpacing }).valid).toBe(true)
+    }
+    for (const minPortSpacing of [11, 121, Number.NaN, Number.POSITIVE_INFINITY]) {
+      const result = validateSymbolDefinition({ ...VALID_SAMPLE, minPortSpacing })
+      expect(result.valid).toBe(false)
+      expect(result.issues.some((issue) => issue.code === 'INVALID_MIN_PORT_SPACING')).toBe(true)
+    }
+  })
+
   it('rejects invalid domain, standard, and port side enums', () => {
     const result = validateSymbolDefinition({
       ...VALID_SAMPLE,
@@ -178,6 +199,23 @@ describe('symbol helpers', () => {
   it('uses the English symbol name when an English locale is requested', () => {
     const dev = instantiateDeviceFromSymbol('generic_component', 1, 0, 0, 'en')
     expect(dev.name).toBe('Configurable Custom Component')
+  })
+
+  it('round-trips minimum port spacing through custom symbol registration', () => {
+    const normalized = normalizeCustomSymbol({ ...VALID_SAMPLE, minPortSpacing: 48 })
+    expect(normalized.valid).toBe(true)
+    expect(normalized.symbol?.minPortSpacing).toBe(48)
+    expect(registerCustomSymbol({ ...VALID_SAMPLE, minPortSpacing: 48 }).valid).toBe(true)
+    try {
+      const device = instantiateDeviceFromSymbol(VALID_SAMPLE.id, 1, 0, 0)
+      expect(device.meta?.genericMinPortSpacing).toBe(48)
+    } finally {
+      unregisterCustomSymbol(VALID_SAMPLE.id)
+    }
+
+    const invalid = normalizeCustomSymbol({ ...VALID_SAMPLE, minPortSpacing: 121 })
+    expect(invalid.valid).toBe(false)
+    expect(invalid.issues.some((issue) => issue.code === 'INVALID_MIN_PORT_SPACING')).toBe(true)
   })
 
   it('throws for unknown symbol id', () => {

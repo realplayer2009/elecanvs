@@ -123,6 +123,20 @@ export function normalizeCustomSymbol(input: unknown): CustomSymbolResult {
   if (!Number.isFinite(height) || height < 8 || height > 2000) {
     push('INVALID_HEIGHT', 'height', 'height must be a number between 8 and 2000')
   }
+  const minPortSpacing = typeof input.minPortSpacing === 'number' ? input.minPortSpacing : undefined
+  if (
+    input.minPortSpacing !== undefined &&
+    (minPortSpacing === undefined ||
+      !Number.isFinite(minPortSpacing) ||
+      minPortSpacing < 12 ||
+      minPortSpacing > 120)
+  ) {
+    push(
+      'INVALID_MIN_PORT_SPACING',
+      'minPortSpacing',
+      'minPortSpacing must be a number between 12 and 120',
+    )
+  }
 
   const accent = optionalString(input.accent) ?? '#0f172a'
   if (!COLOR_PATTERN.test(accent)) {
@@ -162,6 +176,7 @@ export function normalizeCustomSymbol(input: unknown): CustomSymbolResult {
     standard: (optionalString(input.standard) ?? 'CUSTOM') as SymbolDefinition['standard'],
     width,
     height,
+    ...(minPortSpacing !== undefined ? { minPortSpacing } : {}),
     accent,
     svgBody,
     ports,

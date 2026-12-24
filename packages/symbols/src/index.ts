@@ -18,6 +18,7 @@ export interface SymbolDefinition {
   standard: 'GB/T 4728' | 'IEC 60617' | 'CUSTOM'
   width: number
   height: number
+  minPortSpacing?: number
   accent: string
   /** Inline SVG inner elements rendered inside viewBox="0 0 width height". */
   svgBody: string
@@ -978,12 +979,13 @@ const BASE_SYMBOL_LIBRARY: SymbolDefinition[] = [
     accent: '#2563eb',
     defaultSpec: '通用功能模块',
     svgBody: `
-      <rect x="4" y="4" width="212" height="152" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
-      <rect x="16" y="16" width="188" height="28" rx="4" fill="#dbeafe"/>
-      <text x="110" y="35" text-anchor="middle" font-size="13" font-weight="700" fill="#1e40af">功能模块 / FUNCTION</text>
-      <text x="110" y="82" text-anchor="middle" font-size="12" fill="#475569">测量 · 控制 · 信号处理</text>
-      <line x1="40" y1="100" x2="180" y2="100" stroke="#93c5fd" stroke-width="1.5"/>
-      <text x="110" y="124" text-anchor="middle" font-size="11" fill="#64748b">可编辑端口</text>
+      <rect x="3.5" y="3.5" width="213" height="153" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.25"/>
+      <path d="M9.5 3.5H210.5Q216.5 3.5 216.5 9.5V38H3.5V9.5Q3.5 3.5 9.5 3.5Z" fill="#f1f5f9"/>
+      <line x1="3.5" y1="38" x2="216.5" y2="38" stroke="#e2e8f0" stroke-width="1"/>
+      <text x="110" y="25" text-anchor="middle" font-size="12" font-weight="600" fill="#334155">功能模块 / FUNCTION</text>
+      <text x="110" y="78" text-anchor="middle" font-size="11" fill="#64748b">测量 · 控制 · 信号处理</text>
+      <line x1="54" y1="96" x2="166" y2="96" stroke="#cbd5e1" stroke-width="1"/>
+      <text x="110" y="118" text-anchor="middle" font-size="10" fill="#64748b">可编辑端口</text>
     `,
     ports: [
       { id: '1', label: '1', side: 'left', offset: 0.14, electricalType: 'power_pos' },
@@ -1024,15 +1026,13 @@ const BASE_SYMBOL_LIBRARY: SymbolDefinition[] = [
     itemKind: 'electrical',
     width: 220,
     height: 160,
-    accent: '#0f766e',
+    accent: '#475569',
     defaultSpec: 'CUSTOM COMPONENT',
     svgBody: `
-      <rect x="4" y="4" width="212" height="152" rx="8" fill="#f0fdfa" stroke="#0f766e" stroke-width="2"/>
-      <path d="M12 4 H208 Q216 4 216 12 V34 H4 V12 Q4 4 12 4 Z" fill="#ccfbf1"/>
-      <text x="110" y="24" text-anchor="middle" font-size="13" font-weight="700" fill="#115e59">CUSTOM COMPONENT</text>
-      <text x="110" y="80" text-anchor="middle" font-size="11" fill="#475569">CUSTOM COMPONENT</text>
-      <line x1="40" y1="102" x2="180" y2="102" stroke="#5eead4" stroke-width="1.5"/>
-      <text x="110" y="128" text-anchor="middle" font-size="10" fill="#64748b">CUSTOM PORTS</text>
+      <rect x="3.5" y="3.5" width="213" height="153" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.25"/>
+      <path d="M9.5 3.5H210.5Q216.5 3.5 216.5 9.5V34H3.5V9.5Q3.5 3.5 9.5 3.5Z" fill="#f1f5f9"/>
+      <line x1="3.5" y1="34" x2="216.5" y2="34" stroke="#e2e8f0" stroke-width="1"/>
+      <text x="110" y="23" text-anchor="middle" font-size="12" font-weight="600" fill="#334155">CUSTOM COMPONENT</text>
     `,
     ports: [
       { id: 'L1', label: 'IN1', side: 'left', offset: 0.3, electricalType: 'signal_io' },
@@ -1059,26 +1059,26 @@ const BASE_SYMBOL_LIBRARY: SymbolDefinition[] = [
     accent: '#475569',
     defaultSpec: 'UK-2.5N 四位直通',
     svgBody: `
-      <rect x="6" y="4" width="128" height="172" rx="5" fill="#f8fafc" stroke="#475569" stroke-width="1.8"/>
-      <rect x="12" y="10" width="116" height="18" rx="2" fill="#e2e8f0"/>
+      <rect x="4.5" y="3.5" width="131" height="173" rx="5" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.25"/>
+      <rect x="10.5" y="9.5" width="119" height="19" rx="2" fill="#f1f5f9"/>
       <text x="70" y="23" text-anchor="middle" font-size="10" font-weight="700" fill="#334155">DIN TERMINALS</text>
-      <line x1="12" y1="32" x2="128" y2="32" stroke="#94a3b8"/>
-      <line x1="12" y1="73" x2="128" y2="73" stroke="#94a3b8"/>
-      <line x1="12" y1="114" x2="128" y2="114" stroke="#94a3b8"/>
-      <line x1="12" y1="155" x2="128" y2="155" stroke="#94a3b8"/>
-      <g fill="#fff" stroke="#475569" stroke-width="1.5">
+      <line x1="10.5" y1="31.5" x2="129.5" y2="31.5" stroke="#e2e8f0"/>
+      <line x1="10.5" y1="73" x2="129.5" y2="73" stroke="#e2e8f0"/>
+      <line x1="10.5" y1="114" x2="129.5" y2="114" stroke="#e2e8f0"/>
+      <line x1="10.5" y1="155" x2="129.5" y2="155" stroke="#e2e8f0"/>
+      <g fill="#ffffff" stroke="#64748b" stroke-width="1.25">
         <circle cx="42" cy="52" r="7"/><circle cx="98" cy="52" r="7"/>
         <circle cx="42" cy="93" r="7"/><circle cx="98" cy="93" r="7"/>
         <circle cx="42" cy="134" r="7"/><circle cx="98" cy="134" r="7"/>
         <circle cx="42" cy="165" r="7"/><circle cx="98" cy="165" r="7"/>
       </g>
-      <g stroke="#475569" stroke-width="1.5">
+      <g stroke="#94a3b8" stroke-width="1.25">
         <line x1="49" y1="52" x2="91" y2="52"/><line x1="49" y1="93" x2="91" y2="93"/>
         <line x1="49" y1="134" x2="91" y2="134"/>
         <line x1="49" y1="165" x2="91" y2="165"/>
       </g>
-      <g font-size="10" fill="#334155" text-anchor="middle">
-        <text x="70" y="46">1</text><text x="70" y="87">2</text><text x="70" y="128">3</text><text x="70" y="169">4</text>
+      <g font-size="9" fill="#475569" text-anchor="middle">
+        <text x="70" y="48">1</text><text x="70" y="89">2</text><text x="70" y="130">3</text><text x="70" y="161">4</text>
       </g>
     `,
     ports: [
@@ -1178,10 +1178,10 @@ const BASE_SYMBOL_LIBRARY: SymbolDefinition[] = [
     height: 180,
     accent: '#64748b',
     svgBody: `
-      <rect x="3" y="3" width="314" height="174" rx="5" fill="#f8fafc" fill-opacity="0.7" stroke="#64748b" stroke-width="1.8" stroke-dasharray="7 5"/>
-      <path d="M3 8a5 5 0 0 1 5-5h304a5 5 0 0 1 5 5v25H3Z" fill="#e2e8f0"/>
-      <line x1="3" y1="33" x2="317" y2="33" stroke="#94a3b8" stroke-width="1.2"/>
-      <text x="16" y="23" font-size="12" font-weight="700" fill="#475569">功能分组 / GROUP</text>
+      <rect x="3.5" y="3.5" width="313" height="173" rx="5" fill="#ffffff" fill-opacity="0.55" stroke="#94a3b8" stroke-width="1.25" stroke-dasharray="6 5"/>
+      <path d="M3.5 8.5a5 5 0 0 1 5-5h303a5 5 0 0 1 5 5v25H3.5Z" fill="#f1f5f9" fill-opacity="0.9"/>
+      <line x1="3.5" y1="33.5" x2="316.5" y2="33.5" stroke="#cbd5e1" stroke-width="1"/>
+      <text x="16" y="23" font-size="11.5" font-weight="600" fill="#475569">功能分组 / GROUP</text>
     `,
     ports: [],
   },
@@ -1199,9 +1199,9 @@ const BASE_SYMBOL_LIBRARY: SymbolDefinition[] = [
     height: 54,
     accent: '#0284c7',
     svgBody: `
-      <path d="M5 7h112l26 20-26 20H5Z" fill="#f0f9ff" stroke="#0284c7" stroke-width="1.8"/>
-      <text x="20" y="33" font-size="13" font-weight="600" fill="#0369a1">至：</text>
-      <line x1="54" y1="38" x2="130" y2="38" stroke="#7dd3fc" stroke-width="1.2"/>
+      <path d="M5.5 7.5h112l26 20-26 20h-112Z" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.25"/>
+      <text x="20" y="33" font-size="12" font-weight="600" fill="#475569">至：</text>
+      <line x1="54" y1="38" x2="130" y2="38" stroke="#cbd5e1" stroke-width="1"/>
     `,
     ports: [],
   },
@@ -1221,9 +1221,9 @@ const BASE_SYMBOL_LIBRARY: SymbolDefinition[] = [
     accent: '#b45309',
     defaultSpec: 'AC220/380V',
     svgBody: `
-      <rect x="3" y="3" width="254" height="54" rx="5" fill="#fffbeb" stroke="#b45309" stroke-width="1.6"/>
-      <line x1="12" y1="25" x2="248" y2="25" stroke="#92400e" stroke-width="6"/>
-      <g font-size="11" font-weight="600" fill="#78350f" text-anchor="middle">
+      <rect x="3.5" y="3.5" width="253" height="53" rx="5" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.25"/>
+      <line x1="12" y1="25" x2="248" y2="25" stroke="#b45309" stroke-width="2.5"/>
+      <g font-size="10.5" font-weight="600" fill="#92400e" text-anchor="middle">
         <text x="22" y="47">N</text><text x="65" y="47">L1</text><text x="108" y="47">L2</text>
         <text x="151" y="47">L3</text><text x="195" y="47">N</text><text x="238" y="47">PE</text>
       </g>
@@ -2304,6 +2304,9 @@ export function instantiateDeviceFromSymbol(
     spec: sym.defaultSpec,
     ports: sym.ports.map((p) => ({ ...p })),
     ...(sym.itemKind ? { itemKind: sym.itemKind } : {}),
+    ...(sym.minPortSpacing !== undefined
+      ? { meta: { genericMinPortSpacing: sym.minPortSpacing } }
+      : {}),
   }
 }
 

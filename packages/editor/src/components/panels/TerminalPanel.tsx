@@ -324,9 +324,9 @@ export function TerminalPanel({
 
   return (
     <div>
-      <div className="btn-row" style={{ marginBottom: 8 }}>
+      <div className="btn-row terminal-actions">
         <button
-          className="btn primary"
+          className={`btn ${terminalStrips.length === 0 ? 'primary' : 'secondary'}`}
           onClick={() => {
             const nextIdx = terminalStrips.length + 1
             const tag = `XT${nextIdx}`
@@ -347,7 +347,7 @@ export function TerminalPanel({
         {activeStripView && (
           <>
             <button
-              className="btn"
+              className="btn secondary"
               onClick={() => {
                 onCommitDoc(
                   appendTerminals(
@@ -363,7 +363,7 @@ export function TerminalPanel({
               {lt('+1 端子位')}
             </button>
             <button
-              className="btn"
+              className="btn ghost"
               onClick={() => {
                 onCommitDoc(autoRenumberTerminals(doc, activeStripView.tag))
                 onStatusMsg(localize('已自动重排 {tag} 端子号', { tag: activeStripView.tag }))
@@ -553,7 +553,7 @@ export function TerminalPanel({
                   </div>
                   <div className="btn-row">
                     <button
-                      className="btn primary"
+                      className="btn secondary"
                       onClick={() => {
                         const targetDeviceId = activeStripView.deviceId
                         const res = configureTerminalStrip(doc, activeStripView.tag, specDraft)
@@ -641,16 +641,6 @@ export function TerminalPanel({
                             <div
                               className="term-shorting-preview"
                               data-valid={preview.ok ? 'true' : 'false'}
-                              style={{
-                                fontSize: 10.5,
-                                lineHeight: 1.35,
-                                marginTop: 2,
-                                paddingLeft: 8,
-                                fontFamily: preview.ok
-                                  ? 'ui-monospace, SFMono-Regular, Menlo, monospace'
-                                  : undefined,
-                                color: preview.ok ? '#64748b' : '#b45309',
-                              }}
                             >
                               {preview.text}
                             </div>
@@ -661,7 +651,11 @@ export function TerminalPanel({
                   )}
                 </div>
                 <div className="btn-row">
-                  <button type="button" className="btn term-shorting-add" onClick={addShortingRow}>
+                  <button
+                    type="button"
+                    className="btn secondary term-shorting-add"
+                    onClick={addShortingRow}
+                  >
                     {lt('+ 新增一组')}
                   </button>
                   <button
@@ -673,7 +667,7 @@ export function TerminalPanel({
                   </button>
                   <button
                     type="button"
-                    className="btn term-shorting-clear"
+                    className="btn ghost term-shorting-clear"
                     disabled={shortingGroups.length === 0}
                     onClick={clearAllShortings}
                   >
@@ -772,9 +766,9 @@ export function TerminalPanel({
                   }),
                 }}
               />
-              <div className="btn-row" style={{ marginBottom: 10 }}>
+              <div className="btn-row terminal-export-actions">
                 <button
-                  className="btn"
+                  className="btn ghost"
                   onClick={() =>
                     downloadText(
                       `${doc.id}-${activeStripView.tag}.svg`,
@@ -786,7 +780,7 @@ export function TerminalPanel({
                   <Download size={12} /> {lt('SVG 图')}
                 </button>
                 <button
-                  className="btn"
+                  className="btn ghost"
                   onClick={() =>
                     downloadText(
                       `${doc.id}-${activeStripView.tag}.html`,
@@ -798,7 +792,7 @@ export function TerminalPanel({
                   <Download size={12} /> {lt('打印卡 HTML')}
                 </button>
                 <button
-                  className="btn"
+                  className="btn ghost"
                   onClick={() =>
                     downloadText(
                       `${doc.id}-${activeStripView.tag}.csv`,
@@ -814,11 +808,7 @@ export function TerminalPanel({
                 <label>{lt('端子排专项校核（{n}）', { n: terminalIssues.length })}</label>
                 {terminalIssues.length === 0 ? (
                   <div className="hint-box">
-                    <CheckCircle2
-                      size={13}
-                      color="#16a34a"
-                      style={{ verticalAlign: -2, marginRight: 4 }}
-                    />
+                    <CheckCircle2 size={13} className="terminal-check-icon" />
                     {lt(
                       '端子排 {tag} 校核通过（无单侧悬空 / 过压接 / 混接网络 / CT 端子类型异常）。',
                       { tag: activeStripView.tag },

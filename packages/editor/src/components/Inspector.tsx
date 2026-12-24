@@ -16,6 +16,7 @@ import type {
   TerminalStripSummary,
   TerminalStripView,
 } from '@elecanvs/terminal-plugin'
+import { ArrowDownUp, ListOrdered, Settings2, ShieldCheck, Sparkles, Waypoints } from 'lucide-react'
 import type { HighlightedTerminalUnit, RouteMode, TabKey } from '../constants.js'
 import { PropsPanel } from './panels/PropsPanel.js'
 import { TracePanel } from './panels/TracePanel.js'
@@ -24,6 +25,7 @@ import { TerminalPanel } from './panels/TerminalPanel.js'
 import { AiPatchPanel } from './panels/AiPatchPanel.js'
 import { IoPanel } from './panels/IoPanel.js'
 import { useI18n } from '../i18n.js'
+import './Inspector.css'
 
 interface InspectorProps {
   activeTab: TabKey
@@ -96,7 +98,6 @@ export function Inspector(props: InspectorProps) {
     (issue) => issue.severity === 'error' || issue.severity === 'warning',
   ).length
   const ercInfoCount = ercIssues.filter((issue) => issue.severity === 'info').length
-  const ercTabLabel = ercProblemCount > 0 ? `${t('tab.erc')} (${ercProblemCount})` : t('tab.erc')
   const ercTabTitle =
     ercInfoCount > 0
       ? lt('ERC：{problems} 个错误/告警，{info} 条提示（共 {total} 条）', {
@@ -105,48 +106,65 @@ export function Inspector(props: InspectorProps) {
           total: ercIssues.length,
         })
       : undefined
+  const tabs: Array<{
+    key: TabKey
+    label: string
+    shortLabel: string
+    icon: typeof Settings2
+    count?: number
+    title?: string
+  }> = [
+    { key: 'props', label: t('tab.props'), shortLabel: t('tab.short.props'), icon: Settings2 },
+    { key: 'trace', label: t('tab.trace'), shortLabel: t('tab.short.trace'), icon: Waypoints },
+    {
+      key: 'erc',
+      label: t('tab.erc'),
+      shortLabel: t('tab.short.erc'),
+      icon: ShieldCheck,
+      count: ercProblemCount,
+      title: ercTabTitle,
+    },
+    {
+      key: 'terminal',
+      label: t('tab.terminal'),
+      shortLabel: t('tab.short.terminal'),
+      icon: ListOrdered,
+      count: terminalStrips.length,
+    },
+    { key: 'ai', label: t('tab.ai'), shortLabel: t('tab.short.ai'), icon: Sparkles },
+    {
+      key: 'io',
+      label: t('tab.io'),
+      shortLabel: t('tab.short.io'),
+      icon: ArrowDownUp,
+    },
+  ]
 
   return (
     <aside className="inspector" aria-label={t('inspector.aria')}>
       <div className="tab-bar">
-        <button
-          className={`tab-btn ${activeTab === 'props' ? 'active' : ''}`}
-          onClick={() => onChangeTab('props')}
-        >
-          {t('tab.props')}
-        </button>
-        <button
-          className={`tab-btn ${activeTab === 'trace' ? 'active' : ''}`}
-          onClick={() => onChangeTab('trace')}
-        >
-          {t('tab.trace')}
-        </button>
-        <button
-          className={`tab-btn ${activeTab === 'erc' ? 'active' : ''}`}
-          onClick={() => onChangeTab('erc')}
-          title={ercTabTitle}
-          aria-label={ercTabTitle}
-        >
-          {ercTabLabel}
-        </button>
-        <button
-          className={`tab-btn ${activeTab === 'terminal' ? 'active' : ''}`}
-          onClick={() => onChangeTab('terminal')}
-        >
-          {t('tab.terminal')} {terminalStrips.length > 0 ? `(${terminalStrips.length})` : ''}
-        </button>
-        <button
-          className={`tab-btn ${activeTab === 'ai' ? 'active' : ''}`}
-          onClick={() => onChangeTab('ai')}
-        >
-          {t('tab.ai')}
-        </button>
-        <button
-          className={`tab-btn ${activeTab === 'io' ? 'active' : ''}`}
-          onClick={() => onChangeTab('io')}
-        >
-          {t('tab.io')}
-        </button>
+        {tabs.map(({ key, label, shortLabel, icon: Icon, count, title }) => {
+          const isActive = activeTab === key
+          const accessibleLabel = title ?? `${label}${count ? ` (${count})` : ''}`
+          return (
+            <button
+              key={key}
+              type="button"
+              className={`tab-btn ${isActive ? 'active' : ''}`}
+              onClick={() => onChangeTab(key)}
+              title={accessibleLabel}
+              aria-label={accessibleLabel}
+              aria-pressed={isActive}
+            >
+              <Icon className="tab-icon" size={15} strokeWidth={1.8} aria-hidden="true" />
+              <span className="tab-label">
+                {shortLabel}
+                {shortLabel !== label && <span className="sr-only"> {label}</span>}
+                {count ? <span className="tab-count"> ({count})</span> : null}
+              </span>
+            </button>
+          )
+        })}
       </div>
 
       <div className="inspector-body">

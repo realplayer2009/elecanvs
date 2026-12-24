@@ -138,6 +138,19 @@ export function validateSymbolDefinition(symbol: SymbolDefinition): SymbolValida
   if (!isPositiveFiniteNumber(symbol.height)) {
     push('INVALID_HEIGHT', 'height', 'Symbol height must be a positive finite number')
   }
+  if (
+    symbol.minPortSpacing !== undefined &&
+    (typeof symbol.minPortSpacing !== 'number' ||
+      !Number.isFinite(symbol.minPortSpacing) ||
+      symbol.minPortSpacing < 12 ||
+      symbol.minPortSpacing > 120)
+  ) {
+    push(
+      'INVALID_MIN_PORT_SPACING',
+      'minPortSpacing',
+      'minPortSpacing must be a finite number between 12 and 120',
+    )
+  }
   if (!isNonEmptyString(symbol.accent)) {
     push('INVALID_ACCENT', 'accent', 'Symbol accent must be a non-empty string')
   }

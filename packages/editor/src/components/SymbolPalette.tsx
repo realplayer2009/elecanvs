@@ -1,3 +1,4 @@
+import './SymbolPalette.css'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { ChangeEvent } from 'react'
 import {
@@ -9,12 +10,45 @@ import {
   type SymbolDefinition,
 } from '@elecanvs/symbols'
 import type { DiagramDomain, DiagramStandard } from '@elecanvs/ir'
-import { History, Info, Star, Trash2, Type, Upload, X } from 'lucide-react'
+import {
+  ChevronDown,
+  History,
+  Info,
+  SlidersHorizontal,
+  Star,
+  Trash2,
+  Type,
+  Upload,
+  X,
+} from 'lucide-react'
 import { useI18n } from '../i18n.js'
+import { useModalFocusTrap } from '../hooks/useModalFocusTrap.js'
 
 const FAVORITES_KEY = 'elecanvs.favorites'
 const RECENT_KEY = 'elecanvs.recent'
+const COLLAPSED_GROUPS_KEY = 'elecanvs.palette.collapsedGroups'
 const RECENT_LIMIT = 8
+const GROUP_ORDER = ['basic', 'equipment', 'cabinet', 'custom', 'recent'] as const
+
+type PaletteGroupId = (typeof GROUP_ORDER)[number]
+
+const GROUP_LABEL_KEYS = {
+  basic: 'palette.groups.basic',
+  equipment: 'palette.groups.equipment',
+  cabinet: 'palette.groups.cabinet',
+  custom: 'palette.groups.custom',
+  recent: 'palette.groups.recent',
+} as const
+
+interface PaletteGroupSection {
+  category: string | null
+  symbols: SymbolDefinition[]
+}
+
+interface PaletteGroup {
+  id: PaletteGroupId
+  sections: PaletteGroupSection[]
+}
 
 interface SymbolPaletteProps {
   customSymbols: SymbolDefinition[]
@@ -42,6 +76,30 @@ function readRecent(): string[] {
   return readStringList(RECENT_KEY)
 }
 
+function readCollapsedGroups(): Record<string, boolean> {
+  try {
+    const raw = window.localStorage.getItem(COLLAPSED_GROUPS_KEY)
+    const parsed = raw ? (JSON.parse(raw) as unknown) : {}
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {}
+    const result: Record<string, boolean> = {}
+    for (const [key, value] of Object.entries(parsed)) {
+      if (typeof value === 'boolean') result[key] = value
+    }
+    return result
+  } catch {
+    return {}
+  }
+}
+
+function getPaletteGroupId(category: string): Exclude<PaletteGroupId, 'recent'> {
+  if (category === '自定义符号') return 'custom'
+  if (category === '柜内通用图元') return 'cabinet'
+  if (category.startsWith('10kV ') || category.startsWith('机器人') || category === '动力设备') {
+    return 'equipment'
+  }
+  return 'basic'
+}
+
 const DOMAIN_LABELS: Record<string, { zh: string; en: string }> = {
   'power-secondary': { zh: '电力二次', en: 'Power secondary' },
   'robotics-harness': { zh: '机器人线束', en: 'Robotics harness' },
@@ -66,7 +124,11 @@ export function SymbolPalette({
   const [recent, setRecent] = useState<string[]>(() => readRecent())
   const [detailId, setDetailId] = useState<string | null>(null)
   const [importMsg, setImportMsg] = useState('')
+  const [advancedOpen, setAdvancedOpen] = useState(false)
+  const [collapsedGroups, setCollapsedGroups] =
+    useState<Record<string, boolean>>(readCollapsedGroups)
   const fileInputRef = useRef<HTMLInputElement | null>(null)
+  const detailDialogRef = useRef<HTMLDivElement>(null)
 
   const library = useMemo(() => [...customSymbols, ...SYMBOL_LIBRARY], [customSymbols])
   const customIds = useMemo(() => new Set(customSymbols.map((s) => s.id)), [customSymbols])
@@ -93,6 +155,14 @@ export function SymbolPalette({
       // ignore storage failures
     }
   }, [recent])
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(COLLAPSED_GROUPS_KEY, JSON.stringify(collapsedGroups))
+    } catch {
+      // ignore storage failures
+    }
+  }, [collapsedGroups])
 
   const markRecent = (id: string) => {
     setRecent((prev) => [id, ...prev.filter((item) => item !== id)].slice(0, RECENT_LIMIT))
@@ -153,20 +223,38 @@ export function SymbolPalette({
     activeRecent,
   ])
 
-  const groupedSymbols = useMemo(() => {
-    const map = new Map<string, SymbolDefinition[]>()
-    for (const hit of hits) {
-      const s = hit.symbol
-      const list = map.get(s.category) ?? []
-      list.push(s)
-      map.set(s.category, list)
+  const groupedSymbols = useMemo<PaletteGroup[]>(() => {
+    if (hits.length === 0) return []
+    if (recentOnly && !favoritesOnly) {
+      return [
+        {
+          id: 'recent',
+          sections: [{ category: null, symbols: hits.map((hit) => hit.symbol) }],
+        },
+      ]
     }
-    return Array.from(map.entries()).sort(([a], [b]) => {
-      if (a === '自定义符号') return -1
-      if (b === '自定义符号') return 1
-      return 0
-    })
-  }, [hits])
+
+    const groups = new Map<PaletteGroupId, Map<string, PaletteGroupSection>>()
+    for (const hit of hits) {
+      const symbol = hit.symbol
+      const groupId =
+        customIds.has(symbol.id) || symbol.category === '自定义符号'
+          ? 'custom'
+          : getPaletteGroupId(symbol.category)
+      const sections = groups.get(groupId) ?? new Map<string, PaletteGroupSection>()
+      const section = sections.get(symbol.category) ?? { category: symbol.category, symbols: [] }
+      section.symbols.push(symbol)
+      sections.set(symbol.category, section)
+      groups.set(groupId, sections)
+    }
+
+    const result: PaletteGroup[] = []
+    for (const id of GROUP_ORDER) {
+      const sections = groups.get(id)
+      if (sections) result.push({ id, sections: Array.from(sections.values()) })
+    }
+    return result
+  }, [hits, customIds, favoritesOnly, recentOnly])
 
   const hasActiveFilter = Boolean(
     query.trim() || category || standard || domain || favoritesOnly || recentOnly,
@@ -185,8 +273,14 @@ export function SymbolPalette({
     setFavorites((prev) => (prev.includes(id) ? prev.filter((f) => f !== id) : [...prev, id]))
   }
 
+  const toggleGroup = (id: PaletteGroupId) => {
+    setCollapsedGroups((prev) => ({ ...prev, [id]: !prev[id] }))
+  }
+
   const displayName = (sym: SymbolDefinition) =>
     lang === 'en' ? (sym.nameEn ?? sym.name) : sym.name
+
+  const groupLabel = (id: PaletteGroupId) => t(GROUP_LABEL_KEYS[id])
 
   const handleFiles = async (event: ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(event.target.files ?? [])
@@ -222,7 +316,11 @@ export function SymbolPalette({
         const isFav = favoriteSet.has(sym.id)
         const isCustom = customIds.has(sym.id)
         return (
-          <div key={sym.id} className="symbol-card-wrap" data-symbol-id={sym.id}>
+          <div
+            key={sym.id}
+            className={`symbol-card-wrap ${isFav ? 'has-favorite' : ''}`}
+            data-symbol-id={sym.id}
+          >
             <button
               type="button"
               className="symbol-card"
@@ -292,12 +390,37 @@ export function SymbolPalette({
 
   const detailDoc = detailSymbol
   const detailOtherLang: 'zh' | 'en' = lang === 'zh' ? 'en' : 'zh'
+  useModalFocusTrap(detailDialogRef, Boolean(detailDoc))
+
+  useEffect(() => {
+    if (!detailDoc) return
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return
+      event.stopPropagation()
+      setDetailId(null)
+    }
+    window.addEventListener('keydown', onKeyDown, true)
+    return () => window.removeEventListener('keydown', onKeyDown, true)
+  }, [detailDoc])
 
   return (
-    <aside className="sidebar">
+    <aside className="sidebar" data-testid="symbol-palette">
       <div className="sidebar-header">
         <span>{t('palette.title')}</span>
-        <span className="badge ok">{library.length}</span>
+        <div className="palette-header-actions">
+          <span className="badge ok">{library.length}</span>
+          <button
+            type="button"
+            className={`palette-advanced-toggle ${advancedOpen ? 'active' : ''}`}
+            aria-label={advancedOpen ? t('palette.hideFilters') : t('palette.showFilters')}
+            aria-expanded={advancedOpen}
+            aria-controls="palette-advanced-filters"
+            title={advancedOpen ? t('palette.hideFilters') : t('palette.showFilters')}
+            onClick={() => setAdvancedOpen((open) => !open)}
+          >
+            <SlidersHorizontal size={14} aria-hidden="true" />
+          </button>
+        </div>
       </div>
       <div className="palette-search-row">
         <input
@@ -310,106 +433,120 @@ export function SymbolPalette({
         />
       </div>
       <div className="palette-filters">
-        <select
-          className="palette-filter"
-          aria-label={t('palette.category')}
-          value={category}
-          onChange={(e) => setCategory(e.target.value)}
-        >
-          <option value="">{t('palette.allCategories')}</option>
-          {categories.map((cat) => (
-            <option key={cat} value={cat}>
-              {getCategoryLabel(cat, lang)}
-            </option>
-          ))}
-        </select>
-        <div className="palette-filter-row">
-          <select
-            className="palette-filter"
-            aria-label={t('palette.standard')}
-            value={standard}
-            onChange={(e) => setStandard(e.target.value as DiagramStandard | '')}
+        <div className="palette-filter-row palette-primary-filters">
+          <div
+            className="palette-filter-segments"
+            role="group"
+            aria-label={t('palette.filterGroupAria')}
           >
-            <option value="">{t('palette.allStandards')}</option>
-            <option value="GB/T 4728">GB/T 4728</option>
-            <option value="IEC 60617">IEC 60617</option>
-            <option value="CUSTOM">CUSTOM</option>
-          </select>
-          <select
-            className="palette-filter"
-            aria-label={t('palette.domain')}
-            value={domain}
-            onChange={(e) => setDomain(e.target.value as DiagramDomain | '')}
-          >
-            <option value="">{t('palette.allDomains')}</option>
-            {Object.entries(DOMAIN_LABELS).map(([value, label]) => (
-              <option key={value} value={value}>
-                {lang === 'en' ? label.en : label.zh}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div className="palette-filter-row">
+            <select
+              className="palette-filter palette-category-filter"
+              aria-label={t('palette.category')}
+              value={category}
+              onChange={(e) => setCategory(e.target.value)}
+            >
+              <option value="">{t('palette.allCategories')}</option>
+              {categories.map((cat) => (
+                <option key={cat} value={cat}>
+                  {getCategoryLabel(cat, lang)}
+                </option>
+              ))}
+            </select>
+            <select
+              className="palette-filter palette-standard-filter"
+              aria-label={t('palette.standard')}
+              value={standard}
+              onChange={(e) => setStandard(e.target.value as DiagramStandard | '')}
+            >
+              <option value="">{t('palette.allStandards')}</option>
+              <option value="GB/T 4728">GB/T 4728</option>
+              <option value="IEC 60617">IEC 60617</option>
+              <option value="CUSTOM">CUSTOM</option>
+            </select>
+          </div>
           <button
             type="button"
-            className={`palette-toggle ${favoritesOnly ? 'active' : ''}`}
+            className={`palette-toggle palette-icon-toggle ${favoritesOnly ? 'active' : ''}`}
+            aria-label={t('palette.favoritesOnly', { n: activeFavorites.length })}
+            title={t('palette.favoritesOnly', { n: activeFavorites.length })}
             aria-pressed={favoritesOnly}
             onClick={() => {
               setRecentOnly(false)
               setFavoritesOnly((v) => !v)
             }}
           >
-            <Star size={11} fill={favoritesOnly ? 'currentColor' : 'none'} />
-            {t('palette.favoritesOnly', { n: activeFavorites.length })}
+            <Star size={14} fill={favoritesOnly ? 'currentColor' : 'none'} aria-hidden="true" />
           </button>
           <button
             type="button"
-            className={`palette-toggle ${recentOnly ? 'active' : ''}`}
-            aria-pressed={recentOnly}
+            className={`palette-toggle palette-icon-toggle ${recentOnly ? 'active' : ''}`}
+            aria-label={t('palette.recentOnly', { n: activeRecent.length })}
             title={t('palette.recentTitle')}
+            aria-pressed={recentOnly}
             onClick={() => {
               setFavoritesOnly(false)
               setRecentOnly((v) => !v)
             }}
           >
-            <History size={11} />
-            {t('palette.recentOnly', { n: activeRecent.length })}
+            <History size={14} aria-hidden="true" />
           </button>
-          <button
-            type="button"
-            className="palette-toggle"
-            title={t('palette.importTitle')}
-            onClick={() => fileInputRef.current?.click()}
-          >
-            <Upload size={11} />
-            {t('palette.import')}
-          </button>
-          <input
-            ref={fileInputRef}
-            type="file"
-            className="palette-file-input"
-            accept=".json,application/json"
-            multiple
-            aria-label={t('palette.import')}
-            onChange={(e) => void handleFiles(e)}
-          />
         </div>
+        {advancedOpen && (
+          <div className="palette-advanced" id="palette-advanced-filters">
+            <div className="palette-advanced-title">{t('palette.advancedFilters')}</div>
+            <label className="palette-advanced-field">
+              <span>{t('palette.domain')}</span>
+              <select
+                className="palette-filter"
+                aria-label={t('palette.domain')}
+                value={domain}
+                onChange={(e) => setDomain(e.target.value as DiagramDomain | '')}
+              >
+                <option value="">{t('palette.allDomains')}</option>
+                {Object.entries(DOMAIN_LABELS).map(([value, label]) => (
+                  <option key={value} value={value}>
+                    {lang === 'en' ? label.en : label.zh}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <div className="palette-advanced-actions">
+              <button
+                type="button"
+                className="palette-toggle"
+                title={t('palette.textToolTitle')}
+                onClick={onAddText}
+              >
+                <Type size={14} aria-hidden="true" />
+                <span>{t('palette.textTool')}</span>
+              </button>
+              <button
+                type="button"
+                className="palette-toggle palette-import-btn"
+                title={t('palette.importTitle')}
+                onClick={() => fileInputRef.current?.click()}
+              >
+                <Upload size={14} aria-hidden="true" />
+                <span>{t('palette.import')}</span>
+              </button>
+            </div>
+          </div>
+        )}
+        <input
+          ref={fileInputRef}
+          type="file"
+          className="palette-file-input"
+          accept=".json,application/json"
+          multiple
+          aria-label={t('palette.import')}
+          onChange={(e) => void handleFiles(e)}
+        />
         {importMsg && (
           <div className="palette-import-msg" role="status">
             {importMsg}
           </div>
         )}
       </div>
-      <div className="palette-cat">{t('palette.textCat')}</div>
-      <button
-        type="button"
-        className="text-tool"
-        onClick={onAddText}
-        title={t('palette.textToolTitle')}
-      >
-        <Type size={14} />
-        <span>{t('palette.textTool')}</span>
-      </button>
       <div className="palette-scroll">
         {hasActiveFilter && (
           <div className="palette-meta">
@@ -433,12 +570,51 @@ export function SymbolPalette({
             </button>
           </div>
         ) : (
-          groupedSymbols.map(([cat, list]) => (
-            <div key={cat}>
-              <div className="palette-cat">{getCategoryLabel(cat, lang)}</div>
-              {renderCards(list)}
-            </div>
-          ))
+          groupedSymbols.map((group) => {
+            const label = groupLabel(group.id)
+            const isCollapsed = Boolean(collapsedGroups[group.id])
+            const count = group.sections.reduce(
+              (total, section) => total + section.symbols.length,
+              0,
+            )
+            const panelId = `palette-group-panel-${group.id}`
+            return (
+              <section
+                key={group.id}
+                className={`palette-group ${isCollapsed ? 'is-collapsed' : ''}`}
+                data-palette-group={group.id}
+              >
+                <button
+                  type="button"
+                  className="palette-group-toggle"
+                  aria-expanded={!isCollapsed}
+                  aria-controls={panelId}
+                  aria-label={
+                    isCollapsed
+                      ? t('palette.expandGroup', { name: label })
+                      : t('palette.collapseGroup', { name: label })
+                  }
+                  onClick={() => toggleGroup(group.id)}
+                >
+                  <ChevronDown size={14} className="palette-group-chevron" aria-hidden="true" />
+                  <span className="palette-group-title">{label}</span>
+                  <span className="palette-group-count">{count}</span>
+                </button>
+                <div id={panelId} className="palette-group-panel" hidden={isCollapsed}>
+                  {group.sections.map((section) => (
+                    <div className="palette-group-section" key={section.category ?? group.id}>
+                      {section.category && (
+                        <div className="palette-cat">
+                          {getCategoryLabel(section.category, lang)}
+                        </div>
+                      )}
+                      {renderCards(section.symbols)}
+                    </div>
+                  ))}
+                </div>
+              </section>
+            )
+          })
         )}
       </div>
 
@@ -449,9 +625,11 @@ export function SymbolPalette({
           onClick={() => setDetailId(null)}
         >
           <div
+            ref={detailDialogRef}
             className="symbol-detail-card"
             role="dialog"
             aria-modal="true"
+            tabIndex={-1}
             aria-label={`${t('palette.detailsTitle')} · ${displayName(detailDoc)}`}
             onClick={(e) => e.stopPropagation()}
           >
@@ -466,6 +644,7 @@ export function SymbolPalette({
               <button
                 type="button"
                 className="icon-btn"
+                data-autofocus
                 aria-label={t('palette.closeDetails')}
                 title={t('palette.closeDetails')}
                 onClick={() => setDetailId(null)}

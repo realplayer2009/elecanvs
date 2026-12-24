@@ -1,0 +1,158 @@
+/* Sheet tabs: actions, drag & drop, confirm dialog */
+.sheet-actions {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  flex-shrink: 0;
+}
+
+.sheet-action-btn {
+  width: 24px;
+  height: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 5px;
+  border: 1px solid #334155;
+  background: #0f172a;
+  color: #cbd5e1;
+  cursor: pointer;
+  padding: 0;
+}
+
+.sheet-action-btn:hover:not(:disabled) {
+  background: #334155;
+  color: #fff;
+}
+
+.sheet-action-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.sheet-tab.dragging {
+  opacity: 0.5;
+}
+
+.sheet-tab.drop-before {
+  box-shadow: inset 3px 0 0 #38bdf8;
+}
+
+.sheet-tab.drop-after {
+  box-shadow: inset -3px 0 0 #38bdf8;
+}
+
+.sheet-tab:focus-visible {
+  outline: 2px solid #38bdf8;
+  outline-offset: -2px;
+}
+
+.sheet-confirm-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.45);
+  z-index: 70;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+
+.sheet-confirm {
+  width: min(380px, 100%);
+  background: #fff;
+  border-radius: 12px;
+  padding: 16px 18px;
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.3);
+}
+
+.sheet-confirm-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.sheet-confirm-body {
+  font-size: 12px;
+  line-height: 1.6;
+  color: #334155;
+  margin-top: 6px;
+}
+
+.sheet-confirm-warn {
+  color: #b45309;
+  font-size: 11.5px;
+  margin-top: 6px;
+  line-height: 1.5;
+}
+
+.sheet-confirm-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+/* Current sheet properties card */
+.sheet-props-card {
+  background: #f8fafc;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 10px 6px;
+  margin-bottom: 10px;
+}
+
+.sheet-props-id {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--muted);
+  margin-bottom: 8px;
+}
+
+.sheet-id-chip {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10.5px;
+  background: #e0f2fe;
+  color: #0369a1;
+  padding: 1px 6px;
+  border-radius: 4px;
+  font-weight: 700;
+}
+
+.sheet-props-card .field {
+  margin-bottom: 8px;
+}
+
+.sheet-props-card .field label {
+  font-size: 11px;
+}
+
+.field-row {
+  display: flex;
+  gap: 8px;
+}
+
+.field-row .field {
+  flex: 1;
+  min-width: 0;
+}
+
+.sheet-props-actions {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+  margin-bottom: 4px;
+}
+
+.sheet-props-actions .btn {
+  padding: 4px 7px;
+  font-size: 11px;
+}
+
+@media (max-width: 1280px) {
+  .align-count {
+    max-width: 130px;
+  }
+}

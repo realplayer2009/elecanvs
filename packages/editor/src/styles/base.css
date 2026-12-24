@@ -1,0 +1,44 @@
+:root {
+  /* Legacy aliases keep existing component rules working on the new tokens. */
+  --bg: var(--surface-base);
+  --panel: var(--surface-raised);
+  --border: var(--border-subtle);
+  --text: var(--text-primary);
+  --muted: var(--text-secondary);
+  --primary: var(--accent);
+  --primary-soft: var(--accent-soft);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+button:focus-visible,
+[role='button']:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+a[href]:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 3px var(--focus-ring);
+}
+
+.app-shell {
+  display: grid;
+  grid-template-rows: 48px 1fr 26px;
+  height: 100%;
+}

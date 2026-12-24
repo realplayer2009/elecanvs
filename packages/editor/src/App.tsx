@@ -1,4 +1,13 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type PointerEvent as ReactPointerEvent,
+} from 'react'
 import { Export, Graph } from '@antv/x6'
 import {
   SAMPLE_CABINET_WIRING,
@@ -13,6 +22,7 @@ import {
   getDefaultSheetId,
   getDocumentSheets,
   getProjectCustomSymbols,
+  parseProjectPackage,
   removeSheetCascade,
   removeSheetPromoteChildren,
   removeSheetSubtree,
@@ -50,7 +60,38 @@ import {
   unregisterCustomSymbol,
 } from '@elecanvs/symbols'
 import type { SymbolDefinition } from '@elecanvs/symbols'
-import { GitCompareArrows, Route } from 'lucide-react'
+import {
+  ChevronLeft,
+  ChevronRight,
+  Download,
+  FileCode2,
+  FilePlus2,
+  FileText,
+  Focus,
+  FolderOpen,
+  FolderTree,
+  GitCompareArrows,
+  Grid3X3,
+  History,
+  Image as ImageIcon,
+  Keyboard,
+  Languages,
+  LayoutGrid,
+  LayoutTemplate,
+  Map as MapIcon,
+  Maximize2,
+  Minus,
+  Moon,
+  Package,
+  PanelLeftOpen,
+  PanelRightOpen,
+  Plus,
+  Redo2,
+  Route,
+  Shapes,
+  Sun,
+  Undo2,
+} from 'lucide-react'
 import {
   checkTerminalStrips,
   inspectTerminalStrip,
@@ -63,19 +104,10 @@ import {
   renderDocumentToGraph,
 } from './x6Adapter.js'
 import { runElkAutoLayout } from './elkLayout.js'
-import {
-  DEFAULT_PATCH_PRESETS,
-  SAMPLE_DOCS,
-  createBlankDocument,
-  downloadText,
-} from './constants.js'
-import type {
-  DocumentSourceKey,
-  HighlightedTerminalUnit,
-  RouteMode,
-  SampleKey,
-  TabKey,
-} from './constants.js'
+import { isDeviceLocked } from './deviceLock.js'
+import type { TemplateKey } from './templates.js'
+import { DEFAULT_PATCH_PRESETS, SAMPLE_DOCS, downloadText } from './constants.js'
+import type { DocumentSourceKey, HighlightedTerminalUnit, RouteMode, TabKey } from './constants.js'
 import {
   exportGraphPdf,
   exportGraphPng,
@@ -92,7 +124,6 @@ import { SheetTabs } from './components/SheetTabs.js'
 import { SheetTree } from './components/SheetTree.js'
 import { SheetBreadcrumb } from './components/SheetBreadcrumb.js'
 import { NewCanvasDialog } from './components/NewCanvasDialog.js'
-import type { TemplateKey } from './templates.js'
 import { CanvasContextMenu } from './components/CanvasContextMenu.js'
 import type { ContextMenuState } from './components/CanvasContextMenu.js'
 import {
@@ -114,8 +145,107 @@ import type { AlignMode, DistributeAxis, RectLike } from './canvasOps.js'
 import { CanvasToolbar } from './components/CanvasToolbar.js'
 import { ShortcutsDialog } from './components/ShortcutsDialog.js'
 import { createSymbolFromGenericComponent } from './genericComponent.js'
+import { CommandPalette, type CommandPaletteItem } from './components/CommandPalette.js'
+import { useTheme } from './theme.js'
+import './Shell.css'
 
 const CUSTOM_SYMBOLS_KEY = 'elecanvs.customSymbols'
+const SHELL_LEFT_WIDTH_KEY = 'elecanvs.shell.leftWidth'
+const SHELL_RIGHT_WIDTH_KEY = 'elecanvs.shell.rightWidth'
+const SHELL_LEFT_COLLAPSED_KEY = 'elecanvs.shell.leftCollapsed'
+const SHELL_RIGHT_COLLAPSED_KEY = 'elecanvs.shell.rightCollapsed'
+
+function clamp(value: number, min: number, max: number) {
+  return Math.min(max, Math.max(min, value))
+}
+
+function readShellNumber(key: string, fallback: number, min: number, max: number) {
+  try {
+    const raw = window.localStorage.getItem(key)
+    if (!raw) return fallback
+    const parsed = Number(raw)
+    return Number.isFinite(parsed) ? clamp(parsed, min, max) : fallback
+  } catch {
+    return fallback
+  }
+}
+
+function readShellBoolean(key: string, fallback = false) {
+  try {
+    const stored = window.localStorage.getItem(key)
+    return stored === null ? fallback : stored === 'true'
+  } catch {
+    return fallback
+  }
+}
+
+interface SidebarResizeHandleProps {
+  side: 'left' | 'right'
+  value: number
+  min: number
+  max: number
+  label: string
+  onChange: (value: number) => void
+}
+
+function SidebarResizeHandle({ side, value, min, max, label, onChange }: SidebarResizeHandleProps) {
+  const [dragging, setDragging] = useState(false)
+  const draggingRef = useRef(false)
+
+  const stopDragging = (event: ReactPointerEvent<HTMLDivElement>) => {
+    draggingRef.current = false
+    setDragging(false)
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId)
+    }
+  }
+
+  return (
+    <div
+      className={`shell-resize-handle shell-resize-${side}${dragging ? ' is-dragging' : ''}`}
+      role="separator"
+      aria-label={label}
+      aria-orientation="vertical"
+      aria-valuemin={min}
+      aria-valuemax={max}
+      aria-valuenow={Math.round(value)}
+      tabIndex={0}
+      onPointerDown={(event) => {
+        event.preventDefault()
+        draggingRef.current = true
+        setDragging(true)
+        event.currentTarget.setPointerCapture(event.pointerId)
+      }}
+      onPointerMove={(event) => {
+        if (!draggingRef.current) return
+        const workspace = event.currentTarget.closest('.workspace')?.getBoundingClientRect()
+        if (!workspace) return
+        const next =
+          side === 'left' ? event.clientX - workspace.left : workspace.right - event.clientX
+        onChange(clamp(next, min, max))
+      }}
+      onPointerUp={stopDragging}
+      onPointerCancel={stopDragging}
+      onLostPointerCapture={() => {
+        draggingRef.current = false
+        setDragging(false)
+      }}
+      onKeyDown={(event: ReactKeyboardEvent<HTMLDivElement>) => {
+        const previous = event.key === 'ArrowLeft' ? -16 : event.key === 'ArrowRight' ? 16 : 0
+        if (previous !== 0) {
+          event.preventDefault()
+          onChange(clamp(value + (side === 'left' ? previous : -previous), min, max))
+        } else if (event.key === 'Home') {
+          event.preventDefault()
+          onChange(min)
+        } else if (event.key === 'End') {
+          event.preventDefault()
+          onChange(max)
+        }
+      }}
+    />
+  )
+}
 
 function loadCustomSymbols(): SymbolDefinition[] {
   try {
@@ -139,7 +269,8 @@ function persistCustomSymbols() {
 }
 
 function EditorApp() {
-  const { t, lang } = useI18n()
+  const { t, lang, toggleLang } = useI18n()
+  const { theme, toggleTheme } = useTheme()
   const containerRef = useRef<HTMLDivElement | null>(null)
   const minimapRef = useRef<HTMLDivElement | null>(null)
   const graphRef = useRef<Graph | null>(null)
@@ -174,6 +305,7 @@ function EditorApp() {
   const undoRef = useRef<(() => void) | null>(null)
   const redoRef = useRef<(() => void) | null>(null)
   const saveProjectRef = useRef<(() => void) | null>(null)
+  const projectFileInputRef = useRef<HTMLInputElement>(null)
 
   const [sampleKey, setSampleKey] = useState<DocumentSourceKey>('cabinet')
   const [doc, setDoc] = useState<ElecanvsDocument>(() => structuredClone(SAMPLE_CABINET_WIRING))
@@ -191,10 +323,28 @@ function EditorApp() {
     useState<HighlightedTerminalUnit | null>(null)
   const [routeMode, setRouteMode] = useState<RouteMode>('manhattan')
   const [showGrid, setShowGrid] = useState(true)
+  const [zoomPercent, setZoomPercent] = useState(100)
   const [shortcutsOpen, setShortcutsOpen] = useState(false)
   const [selectedNodeIds, setSelectedNodeIds] = useState<string[]>([])
   const [customSymbols, setCustomSymbols] = useState<SymbolDefinition[]>(() => loadCustomSymbols())
-  const [sheetTreeOpen, setSheetTreeOpen] = useState(false)
+  const [leftTab, setLeftTab] = useState<'symbols' | 'sheets'>('symbols')
+  const [leftWidth, setLeftWidth] = useState(() =>
+    readShellNumber(SHELL_LEFT_WIDTH_KEY, 216, 200, 320),
+  )
+  const [rightWidth, setRightWidth] = useState(() =>
+    readShellNumber(SHELL_RIGHT_WIDTH_KEY, 272, 240, 360),
+  )
+  const [leftCollapsed, setLeftCollapsed] = useState(() =>
+    readShellBoolean(SHELL_LEFT_COLLAPSED_KEY, window.innerWidth <= 1024),
+  )
+  const [rightCollapsed, setRightCollapsed] = useState(() =>
+    readShellBoolean(SHELL_RIGHT_COLLAPSED_KEY, window.innerWidth <= 1024),
+  )
+  const [focusMode, setFocusMode] = useState(false)
+  const [minimapOpen, setMinimapOpen] = useState(false)
+  const [commandPaletteOpen, setCommandPaletteOpen] = useState(false)
+  const focusSnapshotRef = useRef<{ left: boolean; right: boolean } | null>(null)
+  const sheetTreeOpen = !leftCollapsed && leftTab === 'sheets'
   const [templatesOpen, setTemplatesOpen] = useState(false)
   const [contextMenu, setContextMenu] = useState<ContextMenuState>(null)
   const [hasClipboard, setHasClipboard] = useState(false)
@@ -216,6 +366,68 @@ function EditorApp() {
   const [patchMsg, setPatchMsg] = useState('')
 
   const [statusMsg, setStatusMsg] = useState<string | null>(null)
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(SHELL_LEFT_WIDTH_KEY, String(leftWidth))
+      window.localStorage.setItem(SHELL_RIGHT_WIDTH_KEY, String(rightWidth))
+      window.localStorage.setItem(SHELL_LEFT_COLLAPSED_KEY, String(leftCollapsed))
+      window.localStorage.setItem(SHELL_RIGHT_COLLAPSED_KEY, String(rightCollapsed))
+    } catch {
+      // Ignore persistence failures in private/sandboxed contexts.
+    }
+  }, [leftWidth, rightWidth, leftCollapsed, rightCollapsed])
+
+  const showLeftSidebar = useCallback((tab: 'symbols' | 'sheets') => {
+    setLeftTab(tab)
+    setLeftCollapsed(false)
+    setFocusMode(false)
+    focusSnapshotRef.current = null
+  }, [])
+
+  const toggleLeftSidebar = useCallback(() => {
+    setLeftCollapsed((value) => !value)
+    setFocusMode(false)
+    focusSnapshotRef.current = null
+  }, [])
+
+  const toggleRightSidebar = useCallback(() => {
+    setRightCollapsed((value) => !value)
+    setFocusMode(false)
+    focusSnapshotRef.current = null
+  }, [])
+
+  const openRightSidebar = useCallback((tab?: TabKey) => {
+    if (tab) setActiveTab(tab)
+    setRightCollapsed(false)
+    setFocusMode(false)
+    focusSnapshotRef.current = null
+  }, [])
+
+  const toggleTreeSidebar = useCallback(() => {
+    if (focusMode || leftCollapsed) {
+      showLeftSidebar('sheets')
+      return
+    }
+    if (leftTab === 'sheets') setLeftCollapsed(true)
+    else setLeftTab('sheets')
+  }, [focusMode, leftCollapsed, leftTab, showLeftSidebar])
+
+  const toggleFocusMode = useCallback(() => {
+    if (focusMode) {
+      const snapshot = focusSnapshotRef.current
+      if (snapshot) {
+        setLeftCollapsed(snapshot.left)
+        setRightCollapsed(snapshot.right)
+      }
+      focusSnapshotRef.current = null
+    } else {
+      focusSnapshotRef.current = { left: leftCollapsed, right: rightCollapsed }
+      setLeftCollapsed(true)
+      setRightCollapsed(true)
+    }
+    setFocusMode((value) => !value)
+  }, [focusMode, leftCollapsed, rightCollapsed])
 
   const effectiveDoc = previewDoc ?? doc
   snapGridRef.current = showGrid
@@ -513,6 +725,17 @@ function EditorApp() {
     else graph.hideGrid()
   }, [showGrid, sampleKey])
 
+  useEffect(() => {
+    const graph = graphRef.current
+    if (!graph) return
+    const updateZoom = () => setZoomPercent(Math.round(graph.zoom() * 100))
+    updateZoom()
+    graph.on('scale:change', updateZoom)
+    return () => {
+      graph.off('scale:change', updateZoom)
+    }
+  }, [])
+
   // Keyboard shortcuts: undo/redo, zoom, nudge, align, grid, help
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -538,6 +761,18 @@ function EditorApp() {
         const input = document.querySelector<HTMLInputElement>('.sidebar-search')
         input?.focus()
         input?.select()
+        return
+      }
+      if (mod && key === 'k') {
+        const openModal = document.querySelector('[aria-modal="true"]')
+        if (openModal && !openModal.classList.contains('command-palette')) return
+        e.preventDefault()
+        setCommandPaletteOpen((open) => !open)
+        return
+      }
+      if (mod && e.key === '\\') {
+        e.preventDefault()
+        toggleFocusMode()
         return
       }
       const target = e.target as HTMLElement | null
@@ -610,6 +845,10 @@ function EditorApp() {
         setShowGrid(next)
         setStatusMsg(next ? t('statusbar.gridOn') : t('statusbar.gridOff'))
       } else if (e.key === 'Escape') {
+        if (commandPaletteOpen) {
+          setCommandPaletteOpen(false)
+          return
+        }
         if (shortcutsOpen) {
           setShortcutsOpen(false)
           return
@@ -620,7 +859,7 @@ function EditorApp() {
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [t, lang, shortcutsOpen])
+  }, [t, lang, shortcutsOpen, commandPaletteOpen, toggleFocusMode])
 
   // Validate highlighted terminal unit when doc or active strip changes
   useEffect(() => {
@@ -850,32 +1089,6 @@ function EditorApp() {
     setStatusMsg(next ? t('statusbar.gridOn') : t('statusbar.gridOff'))
   }
 
-  const handleNewCanvas = () => {
-    const blank = createBlankDocument()
-    setSampleKey('custom')
-    baseDocRef.current = blank
-    docRef.current = blank
-    previewDocRef.current = null
-    bridgeRevisionRef.current += 1
-    setDoc(blank)
-    setActiveSheetId('S1')
-    bumpSheetEditingReset()
-    pendingFocusIdRef.current = null
-    setPast([])
-    setFuture([])
-    setSelectedId(null)
-    setSelectedNodeIds([])
-    setShortcutsOpen(false)
-    setHighlightedTerminalUnit(null)
-    setTraceResult(null)
-    setTraceFrom('')
-    setTraceTo('')
-    setPreviewDoc(null)
-    setPreviewDiff(null)
-    setPatchMsg('')
-    setStatusMsg(localize('已新建空白画布：{title}', { title: blank.title }))
-  }
-
   const handleRenameDocument = (nextTitle: string) => {
     const trimmed = nextTitle.trim()
     if (!trimmed || trimmed === baseDocRef.current.title) return
@@ -890,7 +1103,8 @@ function EditorApp() {
     setStatusMsg(localize('已将图纸重命名为：{title}', { title: trimmed }))
   }
 
-  const switchSample = (key: SampleKey) => {
+  const switchSample = (key: DocumentSourceKey) => {
+    if (key === 'custom') return
     const next = structuredClone(SAMPLE_DOCS[key])
     setSampleKey(key)
     setDoc(next)
@@ -993,7 +1207,10 @@ function EditorApp() {
     void clearDraft()
   }
 
-  const handleCreateFromTemplate = (nextDoc: ElecanvsDocument, _templateKey: TemplateKey) => {
+  const handleCreateFromTemplate = (
+    nextDoc: ElecanvsDocument,
+    _templateKey: TemplateKey | null,
+  ) => {
     setTemplatesOpen(false)
     setPendingDraft(null)
     setSampleKey('custom')
@@ -1224,35 +1441,31 @@ function EditorApp() {
   }
 
   const handleUndo = () => {
-    setPast((p) => {
-      if (p.length === 0) return p
-      const prev = p[p.length - 1]
-      setFuture((f) => [structuredClone(baseDocRef.current), ...f])
-      setPreviewDoc(null)
-      setPreviewDiff(null)
-      baseDocRef.current = prev
-      docRef.current = prev
-      previewDocRef.current = null
-      bridgeRevisionRef.current += 1
-      setDoc(prev)
-      return p.slice(0, -1)
-    })
+    if (past.length === 0) return
+    const prev = past[past.length - 1]
+    setFuture((f) => [structuredClone(baseDocRef.current), ...f])
+    setPreviewDoc(null)
+    setPreviewDiff(null)
+    baseDocRef.current = prev
+    docRef.current = prev
+    previewDocRef.current = null
+    bridgeRevisionRef.current += 1
+    setDoc(prev)
+    setPast((p) => p.slice(0, -1))
   }
 
   const handleRedo = () => {
-    setFuture((f) => {
-      if (f.length === 0) return f
-      const next = f[0]
-      setPast((p) => [...p, structuredClone(baseDocRef.current)])
-      setPreviewDoc(null)
-      setPreviewDiff(null)
-      baseDocRef.current = next
-      docRef.current = next
-      previewDocRef.current = null
-      bridgeRevisionRef.current += 1
-      setDoc(next)
-      return f.slice(1)
-    })
+    if (future.length === 0) return
+    const next = future[0]
+    setPast((p) => [...p, structuredClone(baseDocRef.current)])
+    setPreviewDoc(null)
+    setPreviewDiff(null)
+    baseDocRef.current = next
+    docRef.current = next
+    previewDocRef.current = null
+    bridgeRevisionRef.current += 1
+    setDoc(next)
+    setFuture((f) => f.slice(1))
   }
   undoRef.current = handleUndo
   redoRef.current = handleRedo
@@ -1524,6 +1737,28 @@ function EditorApp() {
     )
   }
 
+  const handleProjectFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const input = event.currentTarget
+    try {
+      const file = input.files?.[0]
+      if (!file) return
+      const result = parseProjectPackage(await file.text())
+      if (!result.ok) {
+        setStatusMsg(
+          localize('导入失败：{msg}', {
+            msg: result.issues.map((issue) => `[${issue.code}] ${issue.message}`).join('; '),
+          }),
+        )
+        return
+      }
+      handleImportProject(result.project)
+    } catch (err) {
+      setStatusMsg(localize('导入失败：{msg}', { msg: (err as Error).message }))
+    } finally {
+      input.value = ''
+    }
+  }
+
   const handleRestoreSnapshot = (snapshot: VersionSnapshot) => {
     if (previewDocRef.current) {
       setStatusMsg(localize('请先应用或取消 AI 补丁预览，再回退版本。'))
@@ -1640,7 +1875,11 @@ function EditorApp() {
     const graph = graphRef.current
     const rects: RectLike[] = []
     if (!graph) return rects
+    const lockedDeviceIds = new Set(
+      baseDocRef.current.devices.filter(isDeviceLocked).map((device) => device.id),
+    )
     for (const id of selectedNodeIdsRef.current) {
+      if (lockedDeviceIds.has(id)) continue
       const cell = graph.getCellById(id)
       if (cell && cell.isNode()) {
         const p = cell.getPosition()
@@ -1654,10 +1893,13 @@ function EditorApp() {
   function applyNodePositions(positions: RectLike[], message: string) {
     const currentDoc = baseDocRef.current
     const byId = new Map(positions.map((p) => [p.id, p]))
+    const lockedDeviceIds = new Set(
+      currentDoc.devices.filter(isDeviceLocked).map((device) => device.id),
+    )
     let changed = false
     function move<T extends { id: string; x: number; y: number }>(item: T): T {
       const p = byId.get(item.id)
-      if (!p || (item.x === p.x && item.y === p.y)) return item
+      if (!p || lockedDeviceIds.has(item.id) || (item.x === p.x && item.y === p.y)) return item
       changed = true
       return { ...item, x: p.x, y: p.y }
     }
@@ -1677,7 +1919,11 @@ function EditorApp() {
     const graph = graphRef.current
     if (!graph) return
     const positions: RectLike[] = []
+    const lockedDeviceIds = new Set(
+      baseDocRef.current.devices.filter(isDeviceLocked).map((device) => device.id),
+    )
     for (const id of selectedNodeIdsRef.current) {
+      if (lockedDeviceIds.has(id)) continue
       const cell = graph.getCellById(id)
       if (cell && cell.isNode()) {
         const p = cell.getPosition()
@@ -1732,58 +1978,425 @@ function EditorApp() {
 
   const summary = useMemo(() => summarizeDocument(effectiveDoc), [effectiveDoc])
 
+  const commandItems: CommandPaletteItem[] = [
+    {
+      id: 'new-drawing',
+      label: t('topbar.newCanvas'),
+      description: t('topbar.newCanvasTitle'),
+      group: 'file',
+      keywords: '新建 图纸 create new drawing blank',
+      icon: <FilePlus2 size={15} aria-hidden="true" />,
+      onSelect: () => setTemplatesOpen(true),
+    },
+    {
+      id: 'templates',
+      label: t('topbar.templates'),
+      description: t('topbar.templatesTitle'),
+      group: 'file',
+      keywords: '模板 示例 template gallery',
+      icon: <LayoutTemplate size={15} aria-hidden="true" />,
+      onSelect: () => setTemplatesOpen(true),
+    },
+    {
+      id: 'open-project',
+      label: lang === 'zh' ? '打开项目包' : 'Open project package',
+      description: lang === 'zh' ? '导入 .elecanvs 项目文件' : 'Import an .elecanvs project file',
+      group: 'file',
+      keywords: '导入 打开 项目 import open project elecanvs',
+      icon: <FolderOpen size={15} aria-hidden="true" />,
+      onSelect: () => projectFileInputRef.current?.click(),
+    },
+    {
+      id: 'save-project',
+      label: t('topbar.saveProject'),
+      description: t('topbar.saveProjectTitle'),
+      group: 'file',
+      shortcut: '⇧⌘S',
+      keywords: '保存 项目 包 save project package',
+      icon: <Package size={15} aria-hidden="true" />,
+      onSelect: handleSaveProject,
+    },
+    {
+      id: 'export-svg',
+      label: t('topbar.exportSvg'),
+      group: 'file',
+      keywords: '导出 svg export vector',
+      icon: <FileCode2 size={15} aria-hidden="true" />,
+      onSelect: handleExportSvg,
+    },
+    {
+      id: 'export-png',
+      label: t('topbar.exportPng'),
+      group: 'file',
+      keywords: '导出 png export image',
+      icon: <ImageIcon size={15} aria-hidden="true" />,
+      onSelect: handleExportPng,
+    },
+    {
+      id: 'export-pdf',
+      label: t('topbar.exportPdf'),
+      group: 'file',
+      keywords: '导出 pdf export document',
+      icon: <FileText size={15} aria-hidden="true" />,
+      onSelect: handleExportPdf,
+    },
+    {
+      id: 'sample-10kv',
+      label: t('topbar.sample10kv'),
+      group: 'examples',
+      keywords: '10kv 示例 example 高压',
+      onSelect: () => switchSample('10kv'),
+    },
+    {
+      id: 'sample-cabinet',
+      label: t('topbar.sampleCabinet'),
+      group: 'examples',
+      keywords: 'cabinet 示例 example 柜内',
+      onSelect: () => switchSample('cabinet'),
+    },
+    {
+      id: 'sample-robotics',
+      label: t('topbar.sampleRobotics'),
+      group: 'examples',
+      keywords: 'robot robotics 机器人 示例 example',
+      onSelect: () => switchSample('robotics'),
+    },
+    {
+      id: 'sample-nested',
+      label: lang === 'zh' ? '示例：层级柜内端子接线图' : 'Sample: nested cabinet terminal wiring',
+      group: 'examples',
+      keywords: 'nested 层级 子图 示例 example',
+      onSelect: () => switchSample('nested-cabinet'),
+    },
+    {
+      id: 'zoom-in',
+      label: t('topbar.zoomIn'),
+      shortcut: '⌘+',
+      group: 'view',
+      keywords: '放大 视图 zoom in',
+      icon: <Plus size={15} aria-hidden="true" />,
+      onSelect: () => graphRef.current?.zoom(0.15),
+    },
+    {
+      id: 'zoom-out',
+      label: t('topbar.zoomOut'),
+      shortcut: '⌘-',
+      group: 'view',
+      keywords: '缩小 视图 zoom out',
+      icon: <Minus size={15} aria-hidden="true" />,
+      onSelect: () => graphRef.current?.zoom(-0.15),
+    },
+    {
+      id: 'zoom-fit',
+      label: t('topbar.zoomFit'),
+      shortcut: '⌘0',
+      group: 'view',
+      keywords: '适应 画布 视图 fit view',
+      icon: <Maximize2 size={15} aria-hidden="true" />,
+      onSelect: () => graphRef.current?.zoomToFit({ padding: 48, maxScale: 1 }),
+    },
+    {
+      id: 'toggle-grid',
+      label: t('topbar.gridTitle'),
+      shortcut: 'G',
+      group: 'view',
+      keywords: '网格 吸附 grid snap',
+      icon: <Grid3X3 size={15} aria-hidden="true" />,
+      active: showGrid,
+      onSelect: handleToggleGrid,
+    },
+    {
+      id: 'toggle-minimap',
+      label: minimapOpen ? t('canvas.minimapHide') : t('canvas.minimapShow'),
+      group: 'view',
+      keywords: '小地图 minimap map',
+      icon: <MapIcon size={15} aria-hidden="true" />,
+      active: minimapOpen,
+      onSelect: () => setMinimapOpen((open) => !open),
+    },
+    {
+      id: 'show-symbols',
+      label: t('shell.symbols'),
+      group: 'panels',
+      keywords: '符号 元件 库 symbols palette library',
+      icon: <Shapes size={15} aria-hidden="true" />,
+      active: !leftCollapsed && leftTab === 'symbols',
+      onSelect: () => showLeftSidebar('symbols'),
+    },
+    {
+      id: 'show-sheets',
+      label: t('shell.sheets'),
+      group: 'panels',
+      keywords: '目录 图纸 树 sheets tree',
+      icon: <FolderTree size={15} aria-hidden="true" />,
+      active: sheetTreeOpen,
+      onSelect: () => showLeftSidebar('sheets'),
+    },
+    {
+      id: 'toggle-left',
+      label: t('shell.toggleLeft'),
+      group: 'panels',
+      keywords: '折叠 左侧栏 left sidebar collapse',
+      icon: <PanelLeftOpen size={15} aria-hidden="true" />,
+      onSelect: toggleLeftSidebar,
+    },
+    {
+      id: 'toggle-right',
+      label: t('shell.toggleRight'),
+      group: 'panels',
+      keywords: '折叠 右侧栏 属性 inspector right sidebar collapse',
+      icon: <PanelRightOpen size={15} aria-hidden="true" />,
+      onSelect: toggleRightSidebar,
+    },
+    {
+      id: 'inspector',
+      label: t('shell.inspector'),
+      group: 'panels',
+      keywords: '属性 追踪 erc 端子排 inspector',
+      icon: <LayoutGrid size={15} aria-hidden="true" />,
+      onSelect: () => openRightSidebar(),
+    },
+    {
+      id: 'import-export',
+      label: t('topbar.importExport'),
+      group: 'panels',
+      keywords: '导入 导出 import export io',
+      icon: <Download size={15} aria-hidden="true" />,
+      onSelect: () => openRightSidebar('io'),
+    },
+    {
+      id: 'history',
+      label: t('topbar.history'),
+      group: 'history',
+      keywords: '历史 版本 快照 history versions',
+      icon: <History size={15} aria-hidden="true" />,
+      onSelect: () => setHistoryOpen(true),
+    },
+    {
+      id: 'undo',
+      label: t('topbar.undo'),
+      shortcut: '⌘Z',
+      group: 'history',
+      keywords: '撤销 undo',
+      icon: <Undo2 size={15} aria-hidden="true" />,
+      onSelect: handleUndo,
+    },
+    {
+      id: 'redo',
+      label: t('topbar.redo'),
+      shortcut: '⇧⌘Z',
+      group: 'history',
+      keywords: '重做 redo',
+      icon: <Redo2 size={15} aria-hidden="true" />,
+      onSelect: handleRedo,
+    },
+    {
+      id: 'language',
+      label: lang === 'zh' ? 'Switch to English' : '切换到中文',
+      group: 'settings',
+      keywords: '语言 中文 英文 language english chinese',
+      icon: <Languages size={15} aria-hidden="true" />,
+      onSelect: toggleLang,
+    },
+    {
+      id: 'theme',
+      label: theme === 'light' ? t('topbar.themeToDark') : t('topbar.themeToLight'),
+      group: 'settings',
+      keywords: '主题 深色 浅色 theme dark light',
+      icon:
+        theme === 'light' ? (
+          <Moon size={15} aria-hidden="true" />
+        ) : (
+          <Sun size={15} aria-hidden="true" />
+        ),
+      onSelect: toggleTheme,
+    },
+    {
+      id: 'focus-mode',
+      label: t('topbar.focusMode'),
+      shortcut: '⌘\\',
+      group: 'settings',
+      keywords: '专注 模式 focus mode',
+      icon: <Focus size={15} aria-hidden="true" />,
+      active: focusMode,
+      onSelect: toggleFocusMode,
+    },
+    {
+      id: 'shortcuts',
+      label: t('topbar.shortcuts'),
+      shortcut: '?',
+      group: 'settings',
+      keywords: '快捷键 帮助 keyboard shortcuts help',
+      icon: <Keyboard size={15} aria-hidden="true" />,
+      onSelect: () => setShortcutsOpen(true),
+    },
+  ]
+
   return (
-    <div className="app-shell">
+    <div
+      className="app-shell"
+      style={
+        {
+          '--shell-left-width': `${leftWidth}px`,
+          '--shell-right-width': `${rightWidth}px`,
+        } as CSSProperties
+      }
+    >
+      <input
+        ref={projectFileInputRef}
+        type="file"
+        accept=".elecanvs,application/json"
+        hidden
+        data-testid="project-file-input"
+        onChange={(event) => void handleProjectFileChange(event)}
+      />
       <TopBar
-        sampleKey={sampleKey}
-        docTitle={doc.title}
+        title={doc.title}
+        onTitleChange={handleRenameDocument}
+        sample={sampleKey}
+        onSampleChange={switchSample}
         routeMode={routeMode}
+        onRouteModeChange={setRouteMode}
         canUndo={past.length > 0}
         canRedo={future.length > 0}
-        showGrid={showGrid}
-        onToggleGrid={handleToggleGrid}
-        onShowShortcuts={() => setShortcutsOpen(true)}
-        onNewCanvas={handleNewCanvas}
-        onRenameDocument={handleRenameDocument}
-        onSwitchSample={switchSample}
-        onChangeRouteMode={setRouteMode}
         onUndo={handleUndo}
         onRedo={handleRedo}
-        onAutoLayout={handleAutoLayout}
-        onZoomIn={() => graphRef.current?.zoom(0.15)}
-        onZoomOut={() => graphRef.current?.zoom(-0.15)}
-        onZoomToFit={() => graphRef.current?.zoomToFit({ padding: 48, maxScale: 1 })}
+        onLayout={handleAutoLayout}
+        layoutBusy={false}
+        onNewCanvas={() => setTemplatesOpen(true)}
+        onOpenTemplates={() => setTemplatesOpen(true)}
+        onOpenImportExport={() => openRightSidebar('io')}
+        onOpenCommands={() => setCommandPaletteOpen(true)}
+        onToggleFocusMode={toggleFocusMode}
+        focusMode={focusMode}
+        theme={theme}
+        onToggleTheme={toggleTheme}
         onExportSvg={handleExportSvg}
         onExportPng={handleExportPng}
         onExportPdf={handleExportPdf}
         historyOpen={historyOpen}
         onToggleHistory={() => setHistoryOpen((open) => !open)}
         onSaveProject={handleSaveProject}
+        onToggleLanguage={toggleLang}
+        onOpenShortcuts={() => setShortcutsOpen(true)}
       />
 
-      <div className={`workspace${sheetTreeOpen ? ' with-sheet-tree' : ''}`}>
-        <SymbolPalette
-          customSymbols={customSymbols}
-          onAddSymbol={(symbolId) => handleAddSymbol(symbolId)}
-          onAddText={handleAddText}
-          onImportCustomSymbols={handleImportCustomSymbols}
-          onRemoveCustomSymbol={handleRemoveCustomSymbol}
+      <div
+        className={`workspace${leftCollapsed ? ' shell-left-collapsed' : ''}${rightCollapsed ? ' shell-right-collapsed' : ''}${sheetTreeOpen ? ' with-sheet-tree' : ''}`}
+      >
+        <aside
+          id="left-sidebar"
+          className="sidebar shell-left-sidebar"
+          aria-label={t('shell.leftSidebar')}
+        >
+          {leftCollapsed ? (
+            <div className="sidebar-collapsed-content">
+              <button
+                type="button"
+                className="tb-btn icon-only"
+                onClick={() => showLeftSidebar('symbols')}
+                title={t('shell.expandLeft')}
+                aria-label={t('shell.symbols')}
+              >
+                <Shapes size={17} aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                className="tb-btn icon-only"
+                onClick={() => showLeftSidebar('sheets')}
+                title={t('shell.sheets')}
+                aria-label={t('shell.sheets')}
+              >
+                <FolderTree size={17} aria-hidden="true" />
+              </button>
+            </div>
+          ) : (
+            <>
+              <div className="sidebar-tabs" role="tablist" aria-label={t('shell.leftSidebar')}>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={leftTab === 'symbols'}
+                  className={`sidebar-tab${leftTab === 'symbols' ? ' is-active' : ''}`}
+                  onClick={() => setLeftTab('symbols')}
+                >
+                  <Shapes size={14} aria-hidden="true" />
+                  <span>{t('shell.symbols')}</span>
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={leftTab === 'sheets'}
+                  className={`sidebar-tab${leftTab === 'sheets' ? ' is-active' : ''}`}
+                  onClick={() => setLeftTab('sheets')}
+                >
+                  <FolderTree size={14} aria-hidden="true" />
+                  <span>{t('shell.sheets')}</span>
+                </button>
+              </div>
+              <div className="sidebar-body">
+                {leftTab === 'symbols' ? (
+                  <div className="symbol-sidebar">
+                    <SymbolPalette
+                      customSymbols={customSymbols}
+                      onAddSymbol={(symbolId) => handleAddSymbol(symbolId)}
+                      onAddText={handleAddText}
+                      onImportCustomSymbols={handleImportCustomSymbols}
+                      onRemoveCustomSymbol={handleRemoveCustomSymbol}
+                    />
+                  </div>
+                ) : (
+                  <SheetTree
+                    open
+                    doc={effectiveDoc}
+                    activeSheetId={resolvedActiveSheetId}
+                    ercCountBySheet={ercCountBySheet}
+                    onSelectSheet={(sheetId) => jumpToSheet(sheetId)}
+                    onAddChildSheet={handleAddChildSheet}
+                    onRenameSheet={handleRenameSheet}
+                    onSetSheetParent={handleSetSheetParent}
+                    onDeleteSheet={handleDeleteSheetHierarchical}
+                    onClose={() => setLeftCollapsed(true)}
+                  />
+                )}
+              </div>
+              <button
+                type="button"
+                className="sidebar-collapse"
+                onClick={toggleLeftSidebar}
+                title={t('shell.collapseLeft')}
+                aria-label={t('shell.collapseLeft')}
+              >
+                <PanelLeftOpen size={15} aria-hidden="true" />
+                <span className="sidebar-collapse-label">{t('shell.collapseLeft')}</span>
+              </button>
+            </>
+          )}
+        </aside>
+        <SidebarResizeHandle
+          side="left"
+          value={leftWidth}
+          min={200}
+          max={320}
+          label={t('shell.resizeLeft')}
+          onChange={setLeftWidth}
         />
-
-        <SheetTree
-          open={sheetTreeOpen}
-          doc={effectiveDoc}
-          activeSheetId={resolvedActiveSheetId}
-          ercCountBySheet={ercCountBySheet}
-          onSelectSheet={(sheetId) => {
-            jumpToSheet(sheetId)
-          }}
-          onAddChildSheet={handleAddChildSheet}
-          onRenameSheet={handleRenameSheet}
-          onSetSheetParent={handleSetSheetParent}
-          onDeleteSheet={handleDeleteSheetHierarchical}
-          onClose={() => setSheetTreeOpen(false)}
-        />
+        <button
+          type="button"
+          className="sidebar-edge-toggle"
+          onClick={toggleLeftSidebar}
+          title={leftCollapsed ? t('shell.expandLeft') : t('shell.collapseLeft')}
+          aria-label={leftCollapsed ? t('shell.expandLeft') : t('shell.collapseLeft')}
+          aria-expanded={!leftCollapsed}
+          aria-controls="left-sidebar"
+          data-testid="left-sidebar-edge-toggle"
+        >
+          {leftCollapsed ? (
+            <ChevronRight size={15} aria-hidden="true" />
+          ) : (
+            <ChevronLeft size={15} aria-hidden="true" />
+          )}
+        </button>
 
         <main className="canvas-wrap">
           <SheetBreadcrumb
@@ -1796,8 +2409,7 @@ function EditorApp() {
             onJumpToParentBlock={(parentSheetId, deviceId) => {
               jumpToSheet(parentSheetId, { focusCellId: deviceId })
             }}
-            onToggleTree={() => setSheetTreeOpen((v) => !v)}
-            onOpenTemplates={() => setTemplatesOpen(true)}
+            onToggleTree={toggleTreeSidebar}
           />
           <div
             className="canvas-stage"
@@ -1883,8 +2495,67 @@ function EditorApp() {
                 </div>
               ))}
             </div>
+            <div className="canvas-minimap">
+              <div
+                ref={minimapRef}
+                className={`minimap-box${minimapOpen ? '' : ' is-hidden'}`}
+                aria-hidden={!minimapOpen}
+              />
+              <button
+                type="button"
+                className="minimap-toggle"
+                onClick={() => setMinimapOpen((open) => !open)}
+                aria-expanded={minimapOpen}
+                title={minimapOpen ? t('canvas.minimapHide') : t('canvas.minimapShow')}
+              >
+                <MapIcon size={13} aria-hidden="true" />
+                <span>{minimapOpen ? t('canvas.minimapHide') : t('canvas.minimapShow')}</span>
+              </button>
+            </div>
+            <div
+              className="canvas-view-controls"
+              role="toolbar"
+              aria-label={t('canvas.viewControls')}
+            >
+              <button
+                type="button"
+                onClick={() => graphRef.current?.zoom(-0.15)}
+                title={t('topbar.zoomOut')}
+                aria-label={t('topbar.zoomOut')}
+              >
+                <Minus size={13} aria-hidden="true" />
+              </button>
+              <span className="zoom-level" aria-live="polite">
+                {zoomPercent}%
+              </span>
+              <button
+                type="button"
+                onClick={() => graphRef.current?.zoom(0.15)}
+                title={t('topbar.zoomIn')}
+                aria-label={t('topbar.zoomIn')}
+              >
+                <Plus size={13} aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                onClick={() => graphRef.current?.zoomToFit({ padding: 48, maxScale: 1 })}
+                title={t('topbar.zoomFit')}
+                aria-label={t('topbar.zoomFit')}
+              >
+                <Maximize2 size={13} aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                className={showGrid ? 'is-active' : undefined}
+                onClick={handleToggleGrid}
+                aria-pressed={showGrid}
+                title={t('topbar.gridTitle')}
+                aria-label={t('topbar.gridTitle')}
+              >
+                <Grid3X3 size={13} aria-hidden="true" />
+              </button>
+            </div>
           </div>
-          <div ref={minimapRef} className="minimap-box" />
           <SheetTabs
             doc={effectiveDoc}
             sheets={sheets}
@@ -1899,75 +2570,98 @@ function EditorApp() {
           />
         </main>
 
-        <Inspector
-          activeTab={activeTab}
-          onChangeTab={setActiveTab}
-          doc={doc}
-          effectiveDoc={effectiveDoc}
-          sheets={sheets}
-          activeSheetId={resolvedActiveSheetId}
-          summary={summary}
-          routeMode={routeMode}
-          selectedDevice={selectedDevice}
-          selectedGroup={selectedGroup}
-          selectedReference={selectedReference}
-          selectedPowerBus={selectedPowerBus}
-          selectedWire={selectedWire}
-          ercIssues={ercIssues}
-          ercErrorCount={ercErrorCount}
-          ercWarnCount={ercWarnCount}
-          terminalStrips={terminalStrips}
-          activeStripTag={activeStripTag}
-          activeStripView={activeStripView}
-          activeStripDevice={activeStripDevice}
-          terminalIssues={terminalIssues}
-          highlightedTerminalUnit={highlightedTerminalUnit}
-          traceFrom={traceFrom}
-          traceTo={traceTo}
-          traceResult={traceResult}
-          patchJson={patchJson}
-          patchMsg={patchMsg}
-          previewDoc={previewDoc}
-          onCommitDoc={commitDoc}
-          onUpdateBaseDoc={updateBaseDoc}
-          onDeleteSelected={handleDeleteSelected}
-          onTraceFromDevice={(device) => {
-            setTraceFrom(device.tag)
-            setTraceTo('')
-            setTraceResult(traceConnectedComponent(effectiveDoc, device.id))
-            setActiveTab('trace')
-          }}
-          onJumpToSheet={jumpToSheet}
-          onDuplicateSheet={handleDuplicateSheet}
-          onReorderSheet={handleReorderSheet}
-          onChangeTraceFrom={setTraceFrom}
-          onChangeTraceTo={setTraceTo}
-          onRunTrace={handleRunTrace}
-          onClearTrace={() => setTraceResult(null)}
-          onFocusIssue={focusIssue}
-          onSelectStripTag={setSelectedStripTag}
-          onHighlightUnit={setHighlightedTerminalUnit}
-          onSelectNode={setSelectedId}
-          onEnsureNodeVisible={ensureNodeVisible}
-          onEnsureNodeInArea={ensureNodeInArea}
-          onChangePatchJson={setPatchJson}
-          onChangePatchMsg={setPatchMsg}
-          onPreviewPatch={handlePreviewPatch}
-          onApplyPreview={handleApplyPreview}
-          onRejectPreview={handleRejectPreview}
-          onImportDocument={handleImportDocument}
-          onStatusMsg={setStatusMsg}
-          onSaveGenericComponent={handleSaveGenericComponent}
-          onEnterSubdiagram={handleEnterSubdiagram}
-          onWrapAsSubdiagram={(deviceId) => handleWrapAsSubdiagram(deviceId)}
-          onExportBookletPdf={handleExportBookletPdf}
-          onImportProject={handleImportProject}
-          onSaveProject={handleSaveProject}
+        <SidebarResizeHandle
+          side="right"
+          value={rightWidth}
+          min={240}
+          max={360}
+          label={t('shell.resizeRight')}
+          onChange={setRightWidth}
         />
+        {rightCollapsed ? (
+          <aside className="inspector shell-right-sidebar" aria-label={t('shell.rightSidebar')}>
+            <button
+              type="button"
+              className="sidebar-collapse"
+              onClick={toggleRightSidebar}
+              title={t('shell.expandRight')}
+              aria-label={t('shell.expandRight')}
+            >
+              <PanelRightOpen size={17} aria-hidden="true" />
+              <span className="sidebar-collapse-label">{t('shell.inspector')}</span>
+            </button>
+          </aside>
+        ) : (
+          <Inspector
+            activeTab={activeTab}
+            onChangeTab={setActiveTab}
+            doc={doc}
+            effectiveDoc={effectiveDoc}
+            sheets={sheets}
+            activeSheetId={resolvedActiveSheetId}
+            summary={summary}
+            routeMode={routeMode}
+            selectedDevice={selectedDevice}
+            selectedGroup={selectedGroup}
+            selectedReference={selectedReference}
+            selectedPowerBus={selectedPowerBus}
+            selectedWire={selectedWire}
+            ercIssues={ercIssues}
+            ercErrorCount={ercErrorCount}
+            ercWarnCount={ercWarnCount}
+            terminalStrips={terminalStrips}
+            activeStripTag={activeStripTag}
+            activeStripView={activeStripView}
+            activeStripDevice={activeStripDevice}
+            terminalIssues={terminalIssues}
+            highlightedTerminalUnit={highlightedTerminalUnit}
+            traceFrom={traceFrom}
+            traceTo={traceTo}
+            traceResult={traceResult}
+            patchJson={patchJson}
+            patchMsg={patchMsg}
+            previewDoc={previewDoc}
+            onCommitDoc={commitDoc}
+            onUpdateBaseDoc={updateBaseDoc}
+            onDeleteSelected={handleDeleteSelected}
+            onTraceFromDevice={(device) => {
+              setTraceFrom(device.tag)
+              setTraceTo('')
+              setTraceResult(traceConnectedComponent(effectiveDoc, device.id))
+              setActiveTab('trace')
+            }}
+            onJumpToSheet={jumpToSheet}
+            onDuplicateSheet={handleDuplicateSheet}
+            onReorderSheet={handleReorderSheet}
+            onChangeTraceFrom={setTraceFrom}
+            onChangeTraceTo={setTraceTo}
+            onRunTrace={handleRunTrace}
+            onClearTrace={() => setTraceResult(null)}
+            onFocusIssue={focusIssue}
+            onSelectStripTag={setSelectedStripTag}
+            onHighlightUnit={setHighlightedTerminalUnit}
+            onSelectNode={setSelectedId}
+            onEnsureNodeVisible={ensureNodeVisible}
+            onEnsureNodeInArea={ensureNodeInArea}
+            onChangePatchJson={setPatchJson}
+            onChangePatchMsg={setPatchMsg}
+            onPreviewPatch={handlePreviewPatch}
+            onApplyPreview={handleApplyPreview}
+            onRejectPreview={handleRejectPreview}
+            onImportDocument={handleImportDocument}
+            onStatusMsg={setStatusMsg}
+            onSaveGenericComponent={handleSaveGenericComponent}
+            onEnterSubdiagram={handleEnterSubdiagram}
+            onWrapAsSubdiagram={(deviceId) => handleWrapAsSubdiagram(deviceId)}
+            onExportBookletPdf={handleExportBookletPdf}
+            onImportProject={handleImportProject}
+          />
+        )}
       </div>
 
       <footer className="statusbar">
         <span>{statusMsg ?? t('statusbar.ready')}</span>
+        <span>{showGrid ? t('statusbar.gridOn') : t('statusbar.gridOff')}</span>
         <span>
           {t('statusbar.counts', {
             standard: effectiveDoc.standard,
@@ -1988,11 +2682,16 @@ function EditorApp() {
         onStatusMsg={setStatusMsg}
       />
       <ShortcutsDialog open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
-      <NewCanvasDialog
-        open={templatesOpen}
-        onClose={() => setTemplatesOpen(false)}
-        onCreate={handleCreateFromTemplate}
-      />
+      {templatesOpen && (
+        <NewCanvasDialog
+          defaultSheetId={getDefaultSheetId(effectiveDoc)}
+          onClose={() => setTemplatesOpen(false)}
+          onCreate={handleCreateFromTemplate}
+        />
+      )}
+      {commandPaletteOpen && (
+        <CommandPalette items={commandItems} onClose={() => setCommandPaletteOpen(false)} />
+      )}
       <CanvasContextMenu
         menu={contextMenu}
         canPaste={hasClipboard}

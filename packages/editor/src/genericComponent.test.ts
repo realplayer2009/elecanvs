@@ -1,0 +1,161 @@
+import { describe, expect, it } from 'vitest'
+import type { Device, DevicePort } from '@elecanvs/ir'
+import {
+  canAddGenericPort,
+  canSetGenericMinPortSpacing,
+  createGenericPort,
+  createSymbolFromGenericComponent,
+  distributeGenericPorts,
+  enforceGenericPortSpacing,
+  getGenericMinPortSpacing,
+  getGenericPortCapacity,
+  getGenericPortOffsetForMove,
+  resizeGenericComponent,
+} from './genericComponent'
+
+function port(id: string, side: DevicePort['side'], offset: number): DevicePort {
+  return { id, label: id, side, offset, electricalType: 'generic' }
+}
+
+function device(overrides: Partial<Device> = {}): Device {
+  return {
+    id: 'dev1',
+    tag: 'CU1',
+    symbolId: 'generic_component',
+    name: 'Custom Component',
+    category: '柜内通用图元',
+    width: 200,
+    height: 120,
+    x: 0,
+    y: 0,
+    ports: [],
+    ...overrides,
+  }
+}
+
+describe('generic component port spacing', () => {
+  it('defaults to 32px and derives side capacity from the usable span', () => {
+    const current = device({
+      height: 120,
+      meta: { genericMinPortSpacing: 40 },
+      ports: [port('L1', 'left', 0.1), port('L2', 'left', 0.9)],
+    })
+
+    expect(getGenericMinPortSpacing(current)).toBe(40)
+    expect(getGenericPortCapacity(current, 'left')).toBe(3)
+    expect(getGenericPortCapacity(current, 'top')).toBe(5)
+    expect(canAddGenericPort(current, 'left', current.ports)).toBe(true)
+    expect(canAddGenericPort(current, 'left', [...current.ports, port('L3', 'left', 0.5)])).toBe(
+      false,
+    )
+  })
+
+  it('adds a port at the nearest legal offset instead of overlapping its neighbours', () => {
+    const current = device({
+      height: 200,
+      meta: { genericMinPortSpacing: 40 },
+      ports: [port('L1', 'left', 0.25), port('L2', 'left', 0.75)],
+    })
+
+    const added = createGenericPort('left', current.ports, current)
+    expect(added.id).toBe('L3')
+    expect(added.offset).toBe(0.5)
+  })
+
+  it('snaps a moved port to the closest offset that preserves minimum spacing', () => {
+    const current = device({
+      height: 200,
+      meta: { genericMinPortSpacing: 40 },
+      ports: [port('L1', 'left', 0.25), port('L2', 'left', 0.75)],
+    })
+
+    expect(getGenericPortOffsetForMove(current, current.ports, 'L1', 0.7)).toBe(0.55)
+    expect(getGenericPortOffsetForMove(current, current.ports, 'L1', 0.05)).toBe(0.1)
+  })
+
+  it('distributes ports inside the configured edge padding', () => {
+    const current = device({ height: 200, meta: { genericMinPortSpacing: 40 } })
+    const distributed = distributeGenericPorts(
+      [port('L1', 'left', 0.2), port('L2', 'left', 0.4), port('L3', 'left', 0.6)],
+      current,
+    )
+
+    expect(distributed.map((item) => item.offset)).toEqual([0.1, 0.5, 0.9])
+  })
+
+  it('grows a resized component enough to keep every side legally spaced', () => {
+    const current = device({
+      height: 120,
+      meta: { genericMinPortSpacing: 40 },
+      ports: [
+        port('L1', 'left', 0.1),
+        port('L2', 'left', 0.5),
+        port('L3', 'left', 0.9),
+        port('T1', 'top', 0.1),
+        port('T2', 'top', 0.5),
+        port('T3', 'top', 0.9),
+      ],
+    })
+
+    const resized = resizeGenericComponent(current, 100, 100)
+    expect(resized.width).toBe(120)
+    expect(resized.height).toBe(120)
+  })
+
+  it('rejects a spacing increase when the current port count no longer fits', () => {
+    const current = device({
+      height: 120,
+      meta: { genericMinPortSpacing: 40 },
+      ports: [port('L1', 'left', 0.1), port('L2', 'left', 0.5), port('L3', 'left', 0.9)],
+    })
+
+    expect(canSetGenericMinPortSpacing(current, 40)).toBe(true)
+    expect(canSetGenericMinPortSpacing(current, 60)).toBe(false)
+  })
+
+  it('redistributes ports when resizing would break their pixel spacing', () => {
+    const current = device({
+      height: 200,
+      meta: { genericMinPortSpacing: 40 },
+      ports: [port('L1', 'left', 0.3), port('L2', 'left', 0.5)],
+    })
+
+    const resized = resizeGenericComponent(current, 200, 120)
+    expect(
+      (resized.ports[1].offset - resized.ports[0].offset) * resized.height,
+    ).toBeGreaterThanOrEqual(39.99)
+  })
+
+  it('redistributes ports when a larger minimum spacing is applied', () => {
+    const current = device({
+      height: 200,
+      meta: { genericMinPortSpacing: 40 },
+      ports: [port('L1', 'left', 0.3), port('L2', 'left', 0.5)],
+    })
+
+    const next = enforceGenericPortSpacing({
+      ...current,
+      meta: { genericMinPortSpacing: 60 },
+    })
+    expect((next.ports[1].offset - next.ports[0].offset) * next.height).toBeGreaterThanOrEqual(
+      59.99,
+    )
+  })
+
+  it('persists minimum spacing in saved symbols and their identity', () => {
+    const current = device({
+      height: 200,
+      meta: { genericMinPortSpacing: 40 },
+      ports: [port('L1', 'left', 0.25)],
+    })
+    const first = createSymbolFromGenericComponent(current)
+    const second = createSymbolFromGenericComponent({
+      ...current,
+      meta: { genericMinPortSpacing: 60 },
+    })
+
+    expect(first.minPortSpacing).toBe(40)
+    expect(second.minPortSpacing).toBe(60)
+    expect(second.id).not.toBe(first.id)
+  })
+})

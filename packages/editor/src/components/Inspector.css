@@ -1,0 +1,623 @@
+/* Right-side inspector and its panels. Tokens fall back to the light theme until
+   the shared theme stylesheet is loaded, so the panel also works in isolation. */
+
+.inspector {
+  min-width: 0;
+  color: var(--text-primary, #0f172a);
+  background: var(--surface-raised, #ffffff);
+}
+
+.inspector .sr-only {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0, 0, 0, 0) !important;
+  clip-path: inset(50%) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+}
+
+/* Six equal, icon-led tabs stay on one line even in the 312px inspector. */
+.inspector .tab-bar {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 2px;
+  flex: 0 0 auto;
+  padding: 6px;
+  border-bottom: 1px solid var(--border-subtle, #e2e8f0);
+  background: var(--surface-sunken, #f8fafc);
+}
+
+.inspector .tab-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-width: 0;
+  height: 48px;
+  padding: 4px 2px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: var(--radius-sm, 6px) var(--radius-sm, 6px) 0 0;
+  background: transparent;
+  color: var(--text-secondary, #475569);
+  font-size: var(--text-xs, 11px);
+  font-weight: 600;
+  line-height: 1.1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 140ms ease,
+    border-color 140ms ease,
+    color 140ms ease;
+}
+
+.inspector .tab-btn:hover {
+  background: var(--surface-hover, #f1f5f9);
+  color: var(--text-primary, #0f172a);
+}
+
+.inspector .tab-btn.active {
+  background: var(--accent-soft, #eff6ff);
+  color: var(--accent, #2563eb);
+  border-bottom-color: var(--accent, #2563eb);
+}
+
+.inspector .tab-btn:focus-visible {
+  outline: 2px solid var(--accent, #2563eb);
+  outline-offset: -2px;
+}
+
+.inspector .tab-icon {
+  flex: none;
+}
+
+.inspector .tab-label {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  max-width: 100%;
+  white-space: nowrap;
+}
+
+.inspector .tab-count {
+  font-size: 9px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.inspector .inspector-body {
+  min-width: 0;
+  padding: 14px 12px;
+}
+
+/* Consistent, quieter control hierarchy. */
+.inspector .btn {
+  min-height: 32px;
+  padding: 5px 10px;
+  border: 1px solid var(--border-subtle, #e2e8f0);
+  border-radius: var(--radius-sm, 6px);
+  background: var(--surface-raised, #ffffff);
+  color: var(--text-primary, #334155);
+  font-size: var(--text-sm, 12px);
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 140ms ease,
+    border-color 140ms ease,
+    color 140ms ease,
+    box-shadow 140ms ease;
+}
+
+.inspector .btn:hover:not(:disabled) {
+  border-color: var(--border-strong, #cbd5e1);
+  background: var(--surface-hover, #f1f5f9);
+  color: var(--text-primary, #0f172a);
+}
+
+.inspector .btn:focus-visible {
+  outline: 2px solid var(--accent, #2563eb);
+  outline-offset: 2px;
+}
+
+.inspector .btn.primary {
+  border-color: var(--accent, #2563eb);
+  background: var(--accent, #2563eb);
+  color: var(--accent-contrast, #ffffff);
+}
+
+.inspector .btn.primary:hover:not(:disabled) {
+  border-color: var(--accent-hover, #1d4ed8);
+  background: var(--accent-hover, #1d4ed8);
+  color: var(--accent-contrast, #ffffff);
+}
+
+.inspector .btn.secondary {
+  border-color: var(--border-subtle, #e2e8f0);
+  background: var(--surface-raised, #ffffff);
+  color: var(--text-primary, #334155);
+}
+
+.inspector .btn.ghost {
+  border-color: transparent;
+  background: transparent;
+  color: var(--text-secondary, #475569);
+  box-shadow: none;
+}
+
+.inspector .btn.ghost:hover:not(:disabled) {
+  border-color: transparent;
+  background: var(--surface-hover, #f1f5f9);
+  color: var(--text-primary, #0f172a);
+}
+
+.inspector .btn.danger {
+  border-color: color-mix(in srgb, var(--danger, #dc2626) 24%, transparent);
+  background: color-mix(in srgb, var(--danger, #dc2626) 7%, var(--surface-raised, #ffffff));
+  color: var(--danger, #dc2626);
+}
+
+.inspector .btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.inspector .btn svg {
+  flex: none;
+}
+
+.inspector .btn.full-width,
+.inspector .full-width {
+  width: 100%;
+}
+
+.inspector .btn-row {
+  gap: 6px;
+}
+
+.inspector .btn-row-compact {
+  margin-bottom: 8px;
+}
+
+.inspector .btn-row-spaced {
+  margin-bottom: 10px;
+}
+
+.inspector .btn.success {
+  border-color: var(--success);
+  background: var(--success);
+  color: var(--accent-contrast);
+}
+
+.inspector .btn.success:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--success) 88%, var(--text-primary));
+  background: color-mix(in srgb, var(--success) 88%, var(--text-primary));
+  color: var(--accent-contrast);
+}
+
+.inspector .hint-box-spaced {
+  margin-bottom: 10px;
+}
+
+.inspector .hint-box-pre {
+  white-space: pre-wrap;
+}
+
+.inspector .erc-inline-icon {
+  margin-right: 4px;
+  vertical-align: -1px;
+}
+
+.inspector .erc-check-icon {
+  margin-right: 4px;
+  color: var(--success);
+  vertical-align: -2px;
+}
+
+/* Form fields use the same surface and border tokens as the shell. */
+.inspector .field {
+  margin-bottom: 12px;
+}
+
+.inspector .field > label {
+  margin-bottom: 4px;
+  color: var(--text-secondary, #475569);
+  font-size: var(--text-xs, 11px);
+  font-weight: 600;
+}
+
+.inspector .field input:not([type='checkbox']):not([type='color']),
+.inspector .field select,
+.inspector .field textarea {
+  min-height: 32px;
+  padding: 6px 8px;
+  border: 1px solid var(--border-subtle, #e2e8f0);
+  border-radius: var(--radius-sm, 6px);
+  background: var(--surface-raised, #ffffff);
+  color: var(--text-primary, #0f172a);
+  font-size: var(--text-sm, 12px);
+  font-variant-numeric: tabular-nums;
+  transition:
+    border-color 140ms ease,
+    box-shadow 140ms ease;
+}
+
+.inspector .field input:focus,
+.inspector .field select:focus,
+.inspector .field textarea:focus {
+  border-color: var(--accent, #2563eb);
+  outline: none;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent, #2563eb) 14%, transparent);
+}
+
+.inspector .field input[type='color'] {
+  height: 32px;
+  padding: 3px;
+  border: 1px solid var(--border-subtle, #e2e8f0);
+  border-radius: var(--radius-sm, 6px);
+  background: var(--surface-raised, #ffffff);
+}
+
+.inspector .field input[type='checkbox'] {
+  accent-color: var(--accent, #2563eb);
+}
+
+.inspector .field label:has(.checkbox-input) {
+  display: flex;
+  align-items: center;
+  font-weight: 500;
+}
+
+.inspector .checkbox-input {
+  width: auto !important;
+  min-height: auto !important;
+  margin: 0 6px 0 0 !important;
+}
+
+.inspector .scale-value,
+.inspector .sheet-folio,
+.inspector .subdiagram-chip,
+.inspector .term-shorting-input,
+.inspector .term-shorting-chip-label {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Compact section editors replace one-off inline styles. */
+.inspector .panel-section-summary {
+  margin-bottom: 8px;
+  color: var(--text-primary, #0f172a);
+  font-size: var(--text-sm, 12px);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.inspector .port-editor textarea {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: var(--text-xs, 11px);
+  line-height: 1.5;
+}
+
+.inspector .hint-spaced {
+  margin-top: 6px;
+}
+
+.inspector .port-apply {
+  margin-top: 6px;
+}
+
+.inspector .port-message {
+  margin-top: 6px;
+  color: var(--text-secondary, #475569);
+  font-size: var(--text-xs, 11px);
+  line-height: 1.45;
+}
+
+.inspector .port-message[data-state='error'] {
+  color: var(--danger, #dc2626);
+}
+
+.inspector .port-message[data-state='success'] {
+  color: var(--success, #15803d);
+}
+
+.inspector .subdiagram-field {
+  padding: 8px 10px;
+  border: 1px solid var(--border-subtle, #e2e8f0);
+  border-radius: var(--radius-sm, 6px);
+  background: var(--surface-sunken, #f8fafc);
+}
+
+.inspector .subdiagram-field.is-linked {
+  border-color: color-mix(in srgb, var(--accent, #2563eb) 22%, var(--border-subtle, #e2e8f0));
+  background: var(--accent-soft, #eff6ff);
+}
+
+.inspector .subdiagram-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--text-primary, #334155);
+  font-size: var(--text-sm, 12px);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.inspector .subdiagram-chip {
+  padding: 1px 6px;
+  border-radius: var(--radius-sm, 6px);
+  background: var(--surface-raised, #ffffff);
+  color: var(--accent, #2563eb);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.inspector .subdiagram-content {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.inspector .subdiagram-warning {
+  color: var(--warning, #b45309);
+  font-size: var(--text-xs, 11px);
+  line-height: 1.45;
+}
+
+.inspector .wire-hint {
+  margin-bottom: 10px;
+}
+
+.inspector .wire-hint-detail {
+  display: block;
+  margin-top: 4px;
+  color: var(--text-tertiary, #64748b);
+  font-size: var(--text-xs, 11px);
+  line-height: 1.5;
+}
+
+/* Empty state: one calm explanation and one optional settings action. */
+.inspector .props-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 260px;
+  padding: 32px 16px;
+  text-align: center;
+}
+
+.inspector .props-empty-icon {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  margin-bottom: 14px;
+  border: 1px solid var(--border-subtle, #e2e8f0);
+  border-radius: var(--radius-lg, 10px);
+  background: var(--surface-sunken, #f8fafc);
+  color: var(--text-tertiary, #64748b);
+}
+
+.inspector .props-empty p {
+  max-width: 250px;
+  margin: 0 0 16px;
+  color: var(--text-secondary, #475569);
+  font-size: var(--text-sm, 12px);
+  line-height: 1.65;
+}
+
+.inspector .props-document-settings {
+  margin-top: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-subtle, #e2e8f0);
+}
+
+.inspector .props-document-settings[hidden] {
+  display: none;
+}
+
+.inspector .props-document-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 10px;
+  padding: 10px;
+  border: 1px solid var(--border-subtle, #e2e8f0);
+  border-radius: var(--radius-md, 8px);
+  background: var(--surface-sunken, #f8fafc);
+  color: var(--text-secondary, #475569);
+  font-size: var(--text-xs, 11px);
+  line-height: 1.5;
+}
+
+.inspector .props-document-summary strong {
+  color: var(--text-primary, #0f172a);
+  font-size: var(--text-sm, 12px);
+}
+
+.inspector .sheet-props-card {
+  border-color: var(--border-subtle, #e2e8f0);
+  background: var(--surface-sunken, #f8fafc);
+}
+
+/* Terminal strip actions and shorting rows. */
+.inspector .terminal-actions {
+  margin-bottom: 8px;
+}
+
+.inspector .terminal-export-actions {
+  margin-bottom: 10px;
+}
+
+.inspector .term-config-box,
+.inspector .term-shorting-box {
+  border-color: var(--border-subtle, #e2e8f0);
+  background: var(--surface-sunken, #f8fafc);
+}
+
+.inspector .term-config-box summary,
+.inspector .term-shorting-box summary {
+  color: var(--text-primary, #0f172a);
+}
+
+.inspector .term-shorting-row {
+  gap: 4px;
+  padding: 2px 4px;
+  border-color: var(--border-subtle, #e2e8f0);
+  border-left: 2px solid
+    color-mix(in srgb, var(--accent, #2563eb) 42%, var(--border-subtle, #e2e8f0));
+  background: var(--surface-raised, #ffffff);
+}
+
+.inspector .term-shorting-row:focus-within {
+  border-color: var(--accent, #2563eb);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent, #2563eb) 12%, transparent);
+}
+
+.inspector .term-shorting-row .term-shorting-input {
+  height: 26px;
+  min-height: 26px;
+  padding: 2px 6px;
+  border-color: transparent;
+  background: var(--surface-sunken, #f8fafc);
+  font-size: var(--text-xs, 11px);
+}
+
+.inspector .term-shorting-row-remove {
+  width: 22px;
+  height: 22px;
+  color: var(--text-tertiary, #64748b);
+}
+
+.inspector .term-shorting-preview {
+  margin-top: 2px;
+  padding-left: 6px;
+  color: var(--text-tertiary, #64748b);
+  font-size: 10px;
+  line-height: 1.3;
+}
+
+.inspector .term-shorting-preview[data-valid='true'] {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.inspector .term-shorting-preview[data-valid='false'] {
+  color: var(--warning, #b45309);
+}
+
+.inspector .terminal-check-icon {
+  margin-right: 4px;
+  color: var(--success, #16a34a);
+  vertical-align: -2px;
+}
+
+/* Light preview surfaces; SVG export still uses the unchanged renderer. */
+.inspector .terminal-svg-box {
+  border-color: var(--border-subtle, #e2e8f0);
+  background: var(--surface-sunken, #f8fafc);
+}
+
+.inspector .terminal-svg-box > svg > rect:nth-of-type(2) {
+  fill: var(--surface-sunken, #f1f5f9);
+  stroke: var(--border-subtle, #e2e8f0);
+}
+
+.inspector .terminal-svg-box > svg > text:nth-of-type(1) {
+  fill: var(--text-primary, #0f172a);
+}
+
+.inspector .terminal-svg-box > svg > text:nth-of-type(2) {
+  fill: var(--text-secondary, #475569);
+}
+
+.inspector .code-preview {
+  border: 1px solid var(--border-subtle, #e2e8f0);
+  background: var(--surface-sunken, #f8fafc);
+  color: var(--text-primary, #334155);
+}
+
+.inspector .io-code-preview {
+  margin-bottom: 10px;
+  tab-size: 2;
+}
+
+.inspector .io-format-row {
+  gap: 4px;
+  margin-bottom: 8px;
+}
+
+.inspector .io-format-row .btn {
+  min-height: 28px;
+  padding: 4px 8px;
+  font-size: var(--text-xs, 11px);
+}
+
+.inspector .btn.format-active {
+  border-color: color-mix(in srgb, var(--accent, #2563eb) 32%, var(--border-subtle, #e2e8f0));
+  background: var(--accent-soft, #eff6ff);
+  color: var(--accent, #2563eb);
+}
+
+.inspector .io-file-button {
+  cursor: pointer;
+  user-select: none;
+}
+
+.inspector .io-scope-field {
+  margin-bottom: 8px;
+}
+
+.inspector .io-preview-notice {
+  border-color: color-mix(in srgb, var(--warning, #d97706) 38%, var(--border-subtle, #e2e8f0));
+  background: color-mix(in srgb, var(--warning, #d97706) 8%, var(--surface-raised, #ffffff));
+  color: var(--warning, #92400e);
+}
+
+.inspector .project-io-box {
+  border-color: var(--border-subtle, #e2e8f0);
+  background: var(--surface-sunken, #f8fafc);
+}
+
+.inspector .project-io-title {
+  color: var(--text-primary, #0f172a);
+}
+
+.inspector .project-io-hint {
+  color: var(--text-secondary, #475569);
+}
+
+@media (max-width: 1280px) {
+  .inspector .tab-bar {
+    gap: 1px;
+    padding: 4px;
+  }
+
+  .inspector .tab-btn {
+    height: 46px;
+  }
+
+  .inspector .inspector-body {
+    padding: 10px;
+  }
+
+  .inspector .term-config-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.inspector .io-import-hint {
+  flex-basis: 100%;
+  font-size: 11px;
+  color: var(--muted, #64748b);
+  line-height: 1.4;
+}

@@ -1,6 +1,7 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { X } from 'lucide-react'
 import { useI18n } from '../i18n.js'
+import { useModalFocusTrap } from '../hooks/useModalFocusTrap.js'
 import type { MessageKey } from '../i18n.js'
 
 interface ShortcutsDialogProps {
@@ -21,6 +22,7 @@ const GROUPS: Array<{ title: MessageKey; rows: Row[] }> = [
       { keys: ['⌘/Ctrl', 'Shift', 'Z'], label: 'shortcuts.redo' },
       { keys: ['Delete'], label: 'shortcuts.delete' },
       { keys: ['⌘/Ctrl', 'S'], label: 'shortcuts.save' },
+      { keys: ['⌘/Ctrl', 'Shift', 'S'], label: 'shortcuts.saveProject' },
       { keys: ['Esc'], label: 'shortcuts.escape' },
       { keys: ['↑', '↓', '←', '→'], label: 'shortcuts.nudge' },
     ],
@@ -32,6 +34,8 @@ const GROUPS: Array<{ title: MessageKey; rows: Row[] }> = [
       { keys: ['⌘/Ctrl', '−'], label: 'shortcuts.zoomOut' },
       { keys: ['⌘/Ctrl', '0'], label: 'shortcuts.zoomFit' },
       { keys: ['⌘/Ctrl', 'F'], label: 'shortcuts.find' },
+      { keys: ['⌘/Ctrl', 'K'], label: 'shortcuts.commandPalette' },
+      { keys: ['⌘/Ctrl', '\\'], label: 'shortcuts.focusMode' },
       { keys: ['G'], label: 'shortcuts.grid' },
       { keys: ['?'], label: 'shortcuts.help' },
     ],
@@ -48,6 +52,8 @@ const GROUPS: Array<{ title: MessageKey; rows: Row[] }> = [
 
 export function ShortcutsDialog({ open, onClose }: ShortcutsDialogProps) {
   const { t } = useI18n()
+  const dialogRef = useRef<HTMLDivElement>(null)
+  useModalFocusTrap(dialogRef, open)
 
   useEffect(() => {
     if (!open) return
@@ -66,9 +72,11 @@ export function ShortcutsDialog({ open, onClose }: ShortcutsDialogProps) {
   return (
     <div className="shortcuts-backdrop" role="presentation" onClick={onClose}>
       <div
+        ref={dialogRef}
         className="shortcuts-dialog"
         role="dialog"
         aria-modal="true"
+        tabIndex={-1}
         aria-label={t('shortcuts.title')}
         onClick={(e) => e.stopPropagation()}
       >
@@ -77,6 +85,7 @@ export function ShortcutsDialog({ open, onClose }: ShortcutsDialogProps) {
           <button
             type="button"
             className="icon-btn"
+            data-autofocus
             aria-label={t('shortcuts.close')}
             title={t('shortcuts.close')}
             onClick={onClose}

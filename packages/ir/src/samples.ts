@@ -256,7 +256,7 @@ export const SAMPLE_10KV_SECONDARY: ElecanvsDocument = {
       width: 92,
       height: 64,
       x: 354,
-      y: 250,
+      y: 258,
       location: '=K01+RELAY',
       spec: 'NO 220VDC 5A',
       crossRefGroup: 'K1',

@@ -70,6 +70,7 @@ test.describe('Phase B & C: templates, UX, ERC filter, and nested wiring', () =>
 
   test('duplicate shortcut (Ctrl+D) copies selected device with undo support', async ({ page }) => {
     await page.locator('.tb-btn[title="新建空白画布"]').click()
+    await page.getByRole('button', { name: '创建图纸' }).click()
     await expect(page.locator('.canvas-host .x6-node')).toHaveCount(0)
 
     const symbolCard = page
@@ -115,6 +116,7 @@ test.describe('Phase B & C: templates, UX, ERC filter, and nested wiring', () =>
 
   test('IndexedDB draft autosave prompts restore after reload', async ({ page }) => {
     await page.locator('.tb-btn[title="新建空白画布"]').click()
+    await page.getByRole('button', { name: '创建图纸' }).click()
     const symbolCard = page
       .locator('.symbol-card')
       .filter({ hasText: /接触器|断路器|线圈/ })
@@ -123,12 +125,12 @@ test.describe('Phase B & C: templates, UX, ERC filter, and nested wiring', () =>
     await symbolCard.click()
     await expect(page.locator('.canvas-host .x6-node[data-shape="image"]')).toHaveCount(1)
 
-    // Wait for debounced autosave (1.2s + margin)
-    await page.waitForTimeout(1600)
+    // Wait for debounced autosave (1.2s + margin under parallel workers)
+    await page.waitForTimeout(3000)
     await page.reload()
 
     const banner = page.locator('.canvas-overlay .pill', { hasText: '发现上次未保存草稿' })
-    await expect(banner).toBeVisible()
+    await expect(banner).toBeVisible({ timeout: 10000 })
     await banner.getByRole('button', { name: '恢复草稿' }).click()
     await expect(page.locator('.topbar-title-input')).toHaveValue('未命名电气图')
     await expect(page.locator('.canvas-host .x6-node[data-shape="image"]')).toHaveCount(1)

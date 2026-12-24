@@ -48,7 +48,7 @@ export function TracePanel({
           ))}
         </select>
       </div>
-      <div className="btn-row" style={{ marginBottom: 10 }}>
+      <div className="btn-row btn-row-spaced">
         <button className="btn primary" onClick={onRunTrace}>
           <Route size={13} /> {lt('开始追踪')}
         </button>

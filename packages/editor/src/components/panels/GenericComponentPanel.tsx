@@ -1,11 +1,20 @@
 import { useEffect, useState } from 'react'
 import { Plus, Save, Trash2 } from 'lucide-react'
 import type { Device, DevicePort, ElectricalType, PortSide } from '@elecanvs/ir'
+import { isDeviceLocked } from '../../deviceLock.js'
 import {
+  canAddGenericPort,
+  canSetGenericMinPortSpacing,
   createGenericPort,
   distributeGenericPorts,
+  enforceGenericPortSpacing,
+  GENERIC_COMPONENT_MAX_PORT_SPACING,
   GENERIC_COMPONENT_MAX_SIZE,
+  GENERIC_COMPONENT_MIN_PORT_SPACING,
   GENERIC_COMPONENT_MIN_SIZE,
+  getGenericMinPortSpacing,
+  getGenericPortCapacity,
+  getGenericPortOffsetForMove,
   resizeGenericComponent,
 } from '../../genericComponent.js'
 import { localize, useI18n } from '../../i18n.js'
@@ -46,6 +55,10 @@ const ELECTRICAL_TYPE_LABELS: Record<ElectricalType, { zh: string; en: string }>
   generic: { zh: '通用', en: 'Generic' },
 }
 
+function getPortPercent(offset: number): number {
+  return Math.round(offset * 1000) / 10
+}
+
 function PortPositionInput({
   port,
   onCommit,
@@ -53,7 +66,7 @@ function PortPositionInput({
   port: DevicePort
   onCommit: (offset: number) => void
 }) {
-  const value = String(Math.round(port.offset * 100))
+  const value = String(getPortPercent(port.offset))
   const [draft, setDraft] = useState(value)
 
   useEffect(() => {
@@ -66,7 +79,7 @@ function PortPositionInput({
       setDraft(value)
       return
     }
-    const percent = Math.min(100, Math.max(0, Math.round(parsed)))
+    const percent = Math.min(100, Math.max(0, Math.round(parsed * 10) / 10))
     setDraft(String(percent))
     if (percent / 100 !== port.offset) onCommit(percent / 100)
   }
@@ -98,6 +111,9 @@ export function GenericComponentPanel({
   const [newPortSide, setNewPortSide] = useState<PortSide>('left')
   const [widthDraft, setWidthDraft] = useState(String(device.width))
   const [heightDraft, setHeightDraft] = useState(String(device.height))
+  const deviceLocked = isDeviceLocked(device)
+  const minPortSpacing = getGenericMinPortSpacing(device)
+  const [spacingDraft, setSpacingDraft] = useState(String(minPortSpacing))
 
   useEffect(() => {
     setWidthDraft(String(device.width))
@@ -107,7 +123,16 @@ export function GenericComponentPanel({
     setHeightDraft(String(device.height))
   }, [device.height])
 
+  useEffect(() => {
+    setSpacingDraft(String(minPortSpacing))
+  }, [minPortSpacing])
+
   const commitSize = (axis: 'width' | 'height', raw: string) => {
+    if (deviceLocked) {
+      setWidthDraft(String(device.width))
+      setHeightDraft(String(device.height))
+      return
+    }
     const parsed = Number(raw)
     if (raw.trim() === '' || !Number.isFinite(parsed)) {
       setWidthDraft(String(device.width))
@@ -124,16 +149,88 @@ export function GenericComponentPanel({
     if (next.width !== device.width || next.height !== device.height) onChange(next)
   }
 
+  const commitSpacing = (raw: string) => {
+    const parsed = Number(raw)
+    if (raw.trim() === '' || !Number.isFinite(parsed)) {
+      setSpacingDraft(String(minPortSpacing))
+      return
+    }
+    const next = Math.round(
+      Math.min(
+        GENERIC_COMPONENT_MAX_PORT_SPACING,
+        Math.max(GENERIC_COMPONENT_MIN_PORT_SPACING, parsed),
+      ),
+    )
+    setSpacingDraft(String(next))
+    if (next === minPortSpacing) return
+    if (!canSetGenericMinPortSpacing(device, next)) {
+      setSpacingDraft(String(minPortSpacing))
+      onStatusMsg(t('generic.spacingCapacityError'))
+      return
+    }
+    onChange(
+      enforceGenericPortSpacing({
+        ...device,
+        meta: { ...device.meta, genericMinPortSpacing: next },
+      }),
+    )
+    onStatusMsg(t('generic.spacingUpdated', { n: next }))
+  }
+
   const updatePort = (portId: string, changes: Partial<DevicePort>) => {
+    const current = device.ports.find((port) => port.id === portId)
+    if (!current) return
+    if (changes.side && changes.side !== current.side) {
+      const targetCount = device.ports.filter(
+        (port) => port.id !== portId && port.side === changes.side,
+      ).length
+      if (targetCount + 1 > getGenericPortCapacity(device, changes.side)) {
+        onStatusMsg(t('generic.portCapacityError'))
+        return
+      }
+    }
+    const nextChanges = { ...changes }
+    if (changes.side !== undefined || changes.offset !== undefined) {
+      const nextPorts = device.ports.map((port) =>
+        port.id === portId ? { ...port, ...changes } : port,
+      )
+      const nextPort = nextPorts.find((port) => port.id === portId)
+      if (nextPort) {
+        nextChanges.offset = getGenericPortOffsetForMove(
+          device,
+          nextPorts,
+          portId,
+          changes.offset ?? nextPort.offset,
+        )
+      }
+    }
     onChange({
       ...device,
-      ports: device.ports.map((port) => (port.id === portId ? { ...port, ...changes } : port)),
+      ports: device.ports.map((port) => (port.id === portId ? { ...port, ...nextChanges } : port)),
     })
   }
 
   const addPort = () => {
-    const port = createGenericPort(newPortSide, device.ports)
-    onChange({ ...device, ports: [...device.ports, port] })
+    if (!canAddGenericPort(device, newPortSide, device.ports)) {
+      onStatusMsg(t('generic.portCapacityError'))
+      return
+    }
+    const port = createGenericPort(newPortSide, device.ports, device)
+    const nextPorts = [...device.ports, port]
+    const enforcedPorts = enforceGenericPortSpacing({ ...device, ports: nextPorts }).ports
+    const sideOffsets = new Map(
+      enforcedPorts
+        .filter((item) => item.side === newPortSide)
+        .map((item) => [item.id, item.offset]),
+    )
+    onChange({
+      ...device,
+      ports: nextPorts.map((item) =>
+        item.side === newPortSide
+          ? { ...item, offset: sideOffsets.get(item.id) ?? item.offset }
+          : item,
+      ),
+    })
     onStatusMsg(
       localize('已为 {tag} 添加{side}端口 {port}', {
         tag: device.tag,
@@ -178,6 +275,7 @@ export function GenericComponentPanel({
             max={GENERIC_COMPONENT_MAX_SIZE}
             step={1}
             value={widthDraft}
+            disabled={deviceLocked}
             onChange={(event) => setWidthDraft(event.target.value)}
             onBlur={(event) => commitSize('width', event.currentTarget.value)}
             onKeyDown={(event) => {
@@ -193,6 +291,7 @@ export function GenericComponentPanel({
             max={GENERIC_COMPONENT_MAX_SIZE}
             step={1}
             value={heightDraft}
+            disabled={deviceLocked}
             onChange={(event) => setHeightDraft(event.target.value)}
             onBlur={(event) => commitSize('height', event.currentTarget.value)}
             onKeyDown={(event) => {
@@ -200,6 +299,28 @@ export function GenericComponentPanel({
             }}
           />
         </label>
+      </div>
+
+      <label className="generic-spacing-field">
+        {t('generic.minPortSpacing')}
+        <input
+          type="number"
+          min={GENERIC_COMPONENT_MIN_PORT_SPACING}
+          max={GENERIC_COMPONENT_MAX_PORT_SPACING}
+          step={1}
+          value={spacingDraft}
+          onChange={(event) => setSpacingDraft(event.target.value)}
+          onBlur={(event) => commitSpacing(event.currentTarget.value)}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter') commitSpacing(event.currentTarget.value)
+          }}
+        />
+      </label>
+      <div className="generic-component-hint">
+        {t('generic.minPortSpacingHint', {
+          n: minPortSpacing,
+          capacity: getGenericPortCapacity(device, newPortSide),
+        })}
       </div>
 
       <div className="hint-box generic-component-hint">
@@ -218,7 +339,17 @@ export function GenericComponentPanel({
             </option>
           ))}
         </select>
-        <button type="button" className="btn primary" onClick={addPort}>
+        <button
+          type="button"
+          className="btn primary"
+          onClick={addPort}
+          disabled={!canAddGenericPort(device, newPortSide, device.ports)}
+          title={
+            canAddGenericPort(device, newPortSide, device.ports)
+              ? t('generic.addPort')
+              : t('generic.portCapacityError')
+          }
+        >
           <Plus size={13} /> {lt('添加端口')}
         </button>
       </div>
@@ -284,15 +415,15 @@ export function GenericComponentPanel({
             </label>
             <label className="generic-port-position">
               <span>
-                {lt('位置')} {Math.round(port.offset * 100)}%
+                {lt('位置')} {getPortPercent(port.offset)}%
               </span>
               <div className="generic-port-range-row">
                 <input
                   type="range"
                   min={0}
                   max={100}
-                  step={1}
-                  value={Math.round(port.offset * 100)}
+                  step={0.1}
+                  value={getPortPercent(port.offset)}
                   onChange={(event) =>
                     updatePort(port.id, { offset: Number(event.target.value) / 100 })
                   }
@@ -312,7 +443,7 @@ export function GenericComponentPanel({
         className="btn generic-port-distribute"
         disabled={device.ports.length === 0}
         onClick={() => {
-          onChange({ ...device, ports: distributeGenericPorts(device.ports) })
+          onChange({ ...device, ports: distributeGenericPorts(device.ports, device) })
           onStatusMsg(localize('已按侧别均分 {tag} 的端口', { tag: device.tag }))
         }}
       >
