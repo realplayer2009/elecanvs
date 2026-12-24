@@ -1,13 +1,92 @@
-# elecanvs 开发计划（分轮次独立推进）
+# elecanvs 开发计划与阶段评估
 
-> 更新日期：2026-12-23
-> 原则：**拆成独立小轮次**，每轮单独交付、单独测试验证；端子排聚焦**简单实用款（数量可设 + 多进多出）**。
+> 更新日期：2026-12-24
+> 基线：`main` @ `eb6e13f`（0.2.0）
+> 路线图全文：`.hermes/plans/2026-12-24_152546-elecanvs-roadmap.md`（本地规划文件，不纳入版本控制）
 
-| 轮次 | 范围 | 独立交付与验收 |
+## 1. 已交付（Round 1–4 与后续迭代）
+
+| 轮次 / 主题 | 交付内容 |
+| --- | --- |
+| **第 1 轮：线段独立移动与持久化** | `Wire` 增加 `manualRoute`、`vertices`、`labelPosition`；画布支持拖拽平行线段、增删/拖动折点、拖动线号标签并回写 IR；Undo/Redo、JSON、DXF R12 同步生效；无头 Chrome 拖拽验证 |
+| **第 2 轮：参数化端子排** | `TerminalStripSpec`（`unitCount` 1–128、`inCount`/`outCount` 1–4、`orientation`、`numbering`、`kind`）；无损扩缩容，拟删孔位已接线时阻断并提示；新增 `terminal_configure`（`terminal_*` 9 个，总计 21 个 dsh 工具）；画布动态 SVG + 右侧精简表单 |
+| **第 3 轮：交互联动与视觉收口** | 画布端子孔 ↔ 右侧端子排面板双向高亮并联动关联导线；机器人 CAN 总线、10kV、柜内样例标签避让（0 重叠） |
+| **第 4 轮：DSH 实机联调与基线** | 真实 Cordis/ToolRuntime 挂载 21 工具并实测 `terminal_configure`/`elecanvs_erc`/`elecanvs_export_dxf`；`postMessage` 安全握手（origin/session/revision 校验）；Playwright E2E；git 基线 |
+| **后续迭代** | 多页图纸与跨图引用跳转；母线语义与 ELK 分组框修复；Phase 0 工程化（ESLint/Prettier/CI/`@elecanvs/dsh-utils` 原子写入/Playwright）；Phase 1 IR 强化（JSON Schema/迁移/Patch 扩展/Netlist/可插拔 ERC/修订元数据）；`App.tsx` 拆分（2986 → 891 行）；67 个符号校验与 provenance；SVG/PNG 紧凑导出（SVG 3.0 MB → 63.8 KB，2× HiDPI PNG）；新建空白画布与画布重命名；`pnpm start` 独立静态服务 |
+
+## 2. 路线图进度（Phase 0–6，共 36 项任务）
+
+| 阶段 | 状态 | 说明 |
 | --- | --- | --- |
-| **第 1 轮** | **线段独立移动与持久化** | 在 AntV X6 上启用 `segments`（平行拖横/竖线段）与 `vertices`（折点增删拖动），支持线号标签位置拖动；`Wire` 增加 `manualRoute` 与 `labelPosition` 并回写 `wire.vertices`；Undo/Redo、JSON、DXF R12 同步生效；补充无头 Chrome 自动化拖拽验证 |
-| **第 2 轮** | **简单参数化端子排（数量 + 多进多出）** | 定义精简 `TerminalStripSpec`：`unitCount`（1~128）、`inCount`（1/2/3/4）、`outCount`（1/2/3/4）、`orientation`（竖排/横排）、`numbering`（起始号/前缀/步长）、简单 `kind`（直通/试验/接地）；支持无损扩缩容（拟删孔有线时阻断提示）；画布端动态生成 SVG 与精确孔位；右侧面板精简参数表单；`dsh` 新增 `terminal_configure` 工具 |
-| **第 3 轮** | **交互联动与视觉收口** | 画布点端子孔 ↔ 右侧端子排面板双向高亮；重抓截图核验端子排 SVG 标题间距；调整机器人密集 CAN 总线标签位置 |
-| **第 4 轮** | **`dsh` 实机联调与版本基线** | `elecanvs` 执行 `git init` 建立首个基线提交；在 `dsh web --patch` 下实测大模型对话调工具 + 右侧栏 `postMessage` 联动 |
+| Phase 0 工程化与可信基线 | ✅ 基本完成（6/6） | 0.1–0.6 已交付；CI 已修复并纳入 `format:check`（2026-12-24）；**覆盖率阈值尚未接入** |
+| Phase 1 IR Schema/Patch/Netlist/ERC | ✅ 完成（6/6） | Draft 2020-12 Schema、迁移层、扩展 Patch、Netlist、ERC 插件化、revision 元数据 |
+| Phase 2 编辑器拆分、体验与性能 | 🟡 部分（2.1 完成；2.2/2.3/2.5 部分；2.4 未开始） | 已拆分组件与 hooks、多页签/重命名/删除保护/跨图引用、折点与标签拖动；**缺**符号收藏/自定义、页属性/复制/排序、性能基准与 Web Worker、系统快捷键与可访问性 |
+| Phase 3 符号库工程化与模板 | 🟡 部分（3.1/3.2 完成；3.3–3.5 未开始） | 67 个符号、Schema 校验测试、来源清单；**缺** QET/symblr 批量导入、领域模板包、后续扩充 |
+| Phase 4 导入导出与制造交付 | 🟡 部分（4.3/4.4 部分；4.1/4.2/4.5 未开始） | SVG/PNG 已完成；CSV 已有；QET/WireViz 导入、DXF R12 导出为既有能力；**缺** PDF、Excel 报表、QET 增强、KiCad、往返保真度测试 |
+| Phase 5 DSH/AI 真实闭环 | 🟡 部分（5.1 完成；5.2–5.4 未开始） | 安全握手与协议测试完成；**缺**提示词与工具编排、真实模型 E2E、统一错误码与恢复 |
+| Phase 6 项目、协作、发布与生态 | ⬜ 未开始（0/5） | 项目包/自动保存、版本历史、云同步、npm/Release、教程文档 |
 
-后续如有多页图纸（Sheet/Folio）、符号库批量扩充、KiCad 导入或双层/三层/熔断等复杂端子形态，再按实际需要单独排期。
+**统计：** 16 项完成、5 项部分完成、15 项未开始（按任务数约完成 45%）。
+
+**阶段结论：**
+- **已满足的需求**：第 1–4 轮的全部验收目标；"可编辑、可校验、可导出 SVG/PNG、可多页、可被 DSH 工具读写"的工程底座成立。
+- **尚未满足的关键需求**：用户用自然语言完成真实多页图纸的端到端闭环（Sprint 3 出口条件）**尚未达成**——目前只有桥接协议与 Mock 测试，没有真实模型评测集与轨迹；制造交付（PDF/Excel）与长期项目持久化（自动保存/项目包/历史）也缺失。
+- **进度判断**：相当于完成 Sprint 1、Sprint 2，并部分进入 Sprint 3；距 Sprint 3 出口条件仍有明确差距。路线图未给日历截止日，无法判断"是否延期"，但若以"Sprint 3 完成 AI 真实闭环"为目标，当前**未达标**，下一冲刺应集中补齐 5.2–5.4。
+
+## 3. 下一步计划
+
+### Sprint 4（约 1 周）：质量门禁收口 + AI 真实闭环
+
+1. **P0 工程门禁**：确认 CI（Node 22 + pnpm 11，`format:check → lint → build → typecheck → test`）全绿；接入 `test:coverage` 并设阈值（IR/`dsh-utils` ≥ 85%，核心包 ≥ 70%）；处理 Dependabot PR（`dev-tooling` 组升级后 E2E 失败需排查）。
+2. **Task 5.2 提示词与工具编排**：新增 `packages/dsh-plugin/src/prompts/system.md`、`examples.md`、`orchestrator.ts`；工作流固定为"读上下文 → 选模板/符号 → 生成 Patch → Schema/ERC 校验 → 预览 → 用户确认 → 应用"；关键参数缺失先追问；建立 10 条真实指令评测集。
+3. **Task 5.3 真实模型 E2E**：新增 `scripts/verify-model-e2e.mjs`，用独立测试 profile 跑真实 DSH 会话，验证 `elecanvs_summary/apply_patch/erc/export_*` 调用与侧栏预览/应用/撤销；记录工具轨迹与失败分类。
+4. **Task 5.4 工具结果可读性与错误恢复**：统一错误码，错误包含 `path/expected/actual/suggestion`；Patch 失败给修复建议且不回传半截文档；错误快照测试。
+
+**出口条件：** 10 条指令 ≥ 8 条可直接生成合法 Patch；真实模型会话完整跑通预览/确认/应用/撤销；失败能定位到模型、工具、Schema 或桥接层。
+
+### Sprint 5（约 1 周）：编辑器日常体验与大图性能
+
+- **Task 2.2**：符号收藏、最近使用、自定义符号（本地持久化），完善搜索面板。
+- **Task 2.3 收口**：页属性编辑、复制页、页排序；跨页连线或明确不支持提示。
+- **Task 2.4**：建立 500/1000/2000 图元基准脚本；ELK 布局移入 Web Worker 或批量更新；按页渲染；性能结果写入文档。
+- **Task 2.5**：系统快捷键（Delete/Ctrl+Z/Ctrl+S/Ctrl+F）与可访问性（焦点管理、aria、键盘导航）。
+
+**出口条件：** 基准数据可复现并达标；快捷键与键盘操作有 E2E 覆盖。
+
+### Sprint 6（约 1–2 周）：制造交付闭环
+
+- **Task 4.3**：PDF 矢量导出（与 SVG 同源、字体/标签不乱码）。
+- **Task 4.4**：Excel 报表（BOM、接线表、端子排表多 sheet）。
+- **Task 4.1 / 4.5**：QET 导入增强（wire/terminal 映射）与 DXF/WireViz 往返保真度测试，输出保真度等级说明。
+- **Task 4.2**：KiCad 导入/导出按用户优先级排期。
+
+**出口条件：** 导出文件可被 Excel/PDF 阅读器打开；字段与 IR 一致并有 golden 测试；往返差异有报告。
+
+### Sprint 7（约 1–2 周）：项目化、文档与发布
+
+- **Task 6.1**：`.elecanvs` 项目包 + 本地自动保存/崩溃恢复 + 资源清单与安全校验。
+- **Task 6.2**：版本历史、差异视图、回退（以新 Patch 实现）。
+- **Task 6.4**：先做 GitHub Release 与版本脚本，npm 公开发布待确认。
+- **Task 6.5**：中文主文档 + 英文摘要、教程（首张图/多页/端子排/AI 工作流/导入导出），文档示例脚本校验。
+- **Task 6.3**：云同步（Obsidian/Flowus/Google Drive/百度网盘）放在最后，要求幂等、可重试、可审计、不自动删除远端文件。
+
+**出口条件：** 新用户按教程独立完成第一张图；项目跨机器可打开；Release 可追溯。
+
+## 4. 风险与待确认
+
+1. **发布方式**：是否发布 npm 公共包（`@elecanvs/*`）还是先只做 GitHub Release？
+2. **格式优先级**：PDF、Excel、QET 增强、KiCad 哪个最急需？
+3. **外部符号**：是否接受经 MIT/Apache 许可的外部符号（需记录 provenance）？
+4. **协作范围**：是否需要多人实时协作？建议先做项目包 + 自动保存 + 备份，暂不做实时协作。
+5. **云同步**：凭据由用户自有、最小权限；同步失败不得影响本地工程。
+
+## 5. 验收命令
+
+```bash
+pnpm run format:check
+pnpm run lint
+pnpm run build
+pnpm run typecheck
+pnpm run test
+env -u CI pnpm run test:e2e   # 本地 shell 设置了 CI=1，需取消以使用系统 Chrome
+```
