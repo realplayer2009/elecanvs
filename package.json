@@ -7,6 +7,7 @@
   "type": "module",
   "scripts": {
     "dev": "pnpm --filter @elecanvs/editor dev",
+    "start": "node scripts/standalone-server.mjs",
     "build": "pnpm -r build",
     "test": "pnpm --filter @elecanvs/dsh-utils test && pnpm --filter @elecanvs/symbols test && pnpm --filter @elecanvs/ir test && pnpm --filter @elecanvs/importers test && pnpm --filter @elecanvs/terminal-plugin test && pnpm --filter @elecanvs/dsh-plugin test",
     "test:e2e": "pnpm --filter @elecanvs/editor test:e2e",

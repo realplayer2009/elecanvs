@@ -42,8 +42,15 @@ import {
   renderDocumentToGraph,
 } from './x6Adapter.js'
 import { runElkAutoLayout } from './elkLayout.js'
-import { DEFAULT_PATCH_PRESETS, SAMPLE_DOCS } from './constants.js'
-import type { HighlightedTerminalUnit, RouteMode, SampleKey, TabKey } from './constants.js'
+import { DEFAULT_PATCH_PRESETS, SAMPLE_DOCS, createBlankDocument } from './constants.js'
+import type {
+  DocumentSourceKey,
+  HighlightedTerminalUnit,
+  RouteMode,
+  SampleKey,
+  TabKey,
+} from './constants.js'
+import { exportGraphPng, exportGraphSvg } from './exportImage.js'
 import { SymbolPalette } from './components/SymbolPalette.js'
 import { SheetTabs } from './components/SheetTabs.js'
 import { TopBar } from './components/TopBar.js'
@@ -69,7 +76,7 @@ export default function App() {
   const dirtyLabelEdgesRef = useRef<Set<string>>(new Set())
   const attachEdgeToolsRef = useRef<((edge: ReturnType<Graph['getCellById']>, mode: 'hover' | 'selected') => void) | null>(null)
 
-  const [sampleKey, setSampleKey] = useState<SampleKey>('cabinet')
+  const [sampleKey, setSampleKey] = useState<DocumentSourceKey>('cabinet')
   const [doc, setDoc] = useState<ElecanvsDocument>(() => structuredClone(SAMPLE_CABINET_WIRING))
   const [activeSheetId, setActiveSheetId] = useState<string>(() => getDefaultSheetId(SAMPLE_CABINET_WIRING))
   const [sheetEditingResetKey, setSheetEditingResetKey] = useState(0)
@@ -278,11 +285,21 @@ export default function App() {
     }
   }, [resolvedActiveSheetId, sheetDoc, isSheetEmpty])
 
+  // Keep browser tab title synchronized with the active document title
+  useEffect(() => {
+    document.title = `${doc.title || '未命名电气图'} — elecanvs`
+  }, [doc.title])
+
   // Initial fit on mount and sample change
   useEffect(() => {
+    if (sampleKey === 'custom') return
     const timer = setTimeout(() => graphRef.current?.zoomToFit({ padding: 48, maxScale: 1 }), 50)
     return () => clearTimeout(timer)
   }, [sampleKey])
+
+  const handleBridgeDocumentLoaded = useCallback(() => {
+    setSampleKey('custom')
+  }, [])
 
   useDshBridge({
     graphRef,
@@ -295,6 +312,7 @@ export default function App() {
     commitDoc,
     setDoc,
     setActiveSheetId,
+    onDocumentLoaded: handleBridgeDocumentLoaded,
     bumpSheetEditingReset,
     setPreviewDoc,
     setPreviewDiff,
@@ -466,6 +484,44 @@ export default function App() {
     setStatusMsg(res.message)
   }
 
+  const handleNewCanvas = () => {
+    const blank = createBlankDocument()
+    setSampleKey('custom')
+    baseDocRef.current = blank
+    docRef.current = blank
+    previewDocRef.current = null
+    bridgeRevisionRef.current += 1
+    setDoc(blank)
+    setActiveSheetId('S1')
+    bumpSheetEditingReset()
+    pendingFocusIdRef.current = null
+    setPast([])
+    setFuture([])
+    setSelectedId(null)
+    setHighlightedTerminalUnit(null)
+    setTraceResult(null)
+    setTraceFrom('')
+    setTraceTo('')
+    setPreviewDoc(null)
+    setPreviewDiff(null)
+    setPatchMsg('')
+    setStatusMsg(`已新建空白画布：${blank.title}`)
+  }
+
+  const handleRenameDocument = (nextTitle: string) => {
+    const trimmed = nextTitle.trim()
+    if (!trimmed || trimmed === baseDocRef.current.title) return
+    commitDoc({
+      ...baseDocRef.current,
+      title: trimmed,
+      metadata: {
+        ...baseDocRef.current.metadata,
+        updatedAt: new Date().toISOString(),
+      },
+    })
+    setStatusMsg(`已将图纸重命名为：${trimmed}`)
+  }
+
   const switchSample = (key: SampleKey) => {
     const next = structuredClone(SAMPLE_DOCS[key])
     setSampleKey(key)
@@ -589,9 +645,18 @@ export default function App() {
     setStatusMsg('ELK 自动正交布局完成。')
   }
 
-  const handleExportSvg = () => {
-    graphRef.current?.exportSVG(`${doc.id}.svg`)
-    setStatusMsg(`已导出 ${doc.id}.svg`)
+  const handleExportSvg = async () => {
+    const graph = graphRef.current
+    if (!graph) return
+    const result = await exportGraphSvg(graph, doc.title || doc.id)
+    setStatusMsg(result.message)
+  }
+
+  const handleExportPng = async () => {
+    const graph = graphRef.current
+    if (!graph) return
+    const result = await exportGraphPng(graph, doc.title || doc.id)
+    setStatusMsg(result.message)
   }
 
   const handleDeleteSelected = () => {
@@ -652,6 +717,7 @@ export default function App() {
   }
 
   const handleImportDocument = (imported: ElecanvsDocument) => {
+    setSampleKey('custom')
     commitDoc(imported)
     setActiveSheetId(getDefaultSheetId(imported))
     bumpSheetEditingReset()
@@ -734,9 +800,12 @@ export default function App() {
     <div className="app-shell">
       <TopBar
         sampleKey={sampleKey}
+        docTitle={doc.title}
         routeMode={routeMode}
         canUndo={past.length > 0}
         canRedo={future.length > 0}
+        onNewCanvas={handleNewCanvas}
+        onRenameDocument={handleRenameDocument}
         onSwitchSample={switchSample}
         onChangeRouteMode={setRouteMode}
         onUndo={handleUndo}
@@ -746,6 +815,7 @@ export default function App() {
         onZoomOut={() => graphRef.current?.zoom(-0.15)}
         onZoomToFit={() => graphRef.current?.zoomToFit({ padding: 48, maxScale: 1 })}
         onExportSvg={handleExportSvg}
+        onExportPng={handleExportPng}
       />
 
       <div className="workspace">

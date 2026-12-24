@@ -8,6 +8,8 @@ import {
 import type {
   CrossSheetReference,
   Device,
+  DiagramDomain,
+  DiagramStandard,
   DocumentSummary,
   ElecanvsDocument,
   GroupBox,
@@ -663,14 +665,103 @@ export function PropsPanel({
           </div>
         </>
       ) : (
-        <div className="hint-box">
-          <strong>{summary.title}</strong>
-          <br />
-          标准：{summary.standard} · 设备：{summary.deviceCount} · 导线：{summary.wireCount} · 网络：{summary.netCount}
-          <br />
-          <br />
-          点击画布上的任意设备或导线，即可编辑属性并查看 AI 引脚级解释。按住 <kbd>Space</kbd> 拖动画布，按住 <kbd>⌘/Ctrl</kbd> 滚轮缩放。
-        </div>
+        <>
+          <div className="hint-box" style={{ marginBottom: 10 }}>
+            <strong>{summary.title}</strong>
+            <br />
+            标准：{summary.standard} · 设备：{summary.deviceCount} · 导线：{summary.wireCount} · 网络：{summary.netCount}
+            <br />
+            <br />
+            点击画布上的任意设备或导线，即可编辑属性并查看 AI 引脚级解释。按住 <kbd>Space</kbd> 拖动画布，按住 <kbd>⌘/Ctrl</kbd> 滚轮缩放。
+          </div>
+
+          <div className="field">
+            <label htmlFor="doc-title-input">图纸名称</label>
+            <input
+              id="doc-title-input"
+              value={doc.title}
+              onChange={(e) =>
+                onCommitDoc({
+                  ...doc,
+                  title: e.target.value,
+                  metadata: { ...doc.metadata, updatedAt: new Date().toISOString() },
+                })
+              }
+            />
+          </div>
+          <div className="field">
+            <label htmlFor="doc-standard-select">标准</label>
+            <select
+              id="doc-standard-select"
+              value={doc.standard}
+              onChange={(e) =>
+                onCommitDoc({
+                  ...doc,
+                  standard: e.target.value as DiagramStandard,
+                  metadata: { ...doc.metadata, updatedAt: new Date().toISOString() },
+                })
+              }
+            >
+              <option value="GB/T 4728">GB/T 4728</option>
+              <option value="IEC 60617">IEC 60617</option>
+              <option value="CUSTOM">CUSTOM</option>
+            </select>
+          </div>
+          <div className="field">
+            <label htmlFor="doc-domain-select">领域</label>
+            <select
+              id="doc-domain-select"
+              value={doc.domain}
+              onChange={(e) =>
+                onCommitDoc({
+                  ...doc,
+                  domain: e.target.value as DiagramDomain,
+                  metadata: { ...doc.metadata, updatedAt: new Date().toISOString() },
+                })
+              }
+            >
+              <option value="power-secondary">power-secondary（电力二次）</option>
+              <option value="robotics-harness">robotics-harness（机器人线束）</option>
+              <option value="hybrid">hybrid（混合）</option>
+            </select>
+          </div>
+          <div className="field">
+            <label htmlFor="doc-project-input">项目名称</label>
+            <input
+              id="doc-project-input"
+              value={doc.metadata.project ?? ''}
+              placeholder="输入项目名称"
+              onChange={(e) =>
+                onCommitDoc({
+                  ...doc,
+                  metadata: {
+                    ...doc.metadata,
+                    project: e.target.value,
+                    updatedAt: new Date().toISOString(),
+                  },
+                })
+              }
+            />
+          </div>
+          <div className="field">
+            <label htmlFor="doc-revision-input">修订版</label>
+            <input
+              id="doc-revision-input"
+              value={doc.metadata.revision ?? ''}
+              placeholder="如 v0.1"
+              onChange={(e) =>
+                onCommitDoc({
+                  ...doc,
+                  metadata: {
+                    ...doc.metadata,
+                    revision: e.target.value,
+                    updatedAt: new Date().toISOString(),
+                  },
+                })
+              }
+            />
+          </div>
+        </>
       )}
     </div>
   )

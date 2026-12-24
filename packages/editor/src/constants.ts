@@ -7,6 +7,7 @@ import type { ElecanvsDocument, PatchOperation } from '@elecanvs/ir'
 
 export type TabKey = 'props' | 'trace' | 'erc' | 'terminal' | 'ai' | 'io'
 export type SampleKey = '10kv' | 'cabinet' | 'robotics'
+export type DocumentSourceKey = SampleKey | 'custom'
 export type RouteMode = 'manhattan' | 'orth' | 'er'
 export type IoFormat = 'json' | 'wirelist' | 'bom' | 'terminal' | 'wireviz' | 'dxf'
 
@@ -115,6 +116,30 @@ export const DEFAULT_PATCH_PRESETS: Array<{ label: string; domain: string; ops: 
     ],
   },
 ]
+
+export function createBlankDocument(title = '未命名电气图'): ElecanvsDocument {
+  return {
+    schemaVersion: '0.1.0',
+    id: `drawing_${Date.now()}`,
+    title,
+    domain: 'power-secondary',
+    standard: 'GB/T 4728',
+    metadata: {
+      author: '',
+      project: '',
+      revision: 'v0.1',
+      updatedAt: new Date().toISOString(),
+    },
+    sheets: [{ id: 'S1', name: '主图纸', folioNumber: '01' }],
+    devices: [],
+    wires: [],
+    nets: [],
+    harnesses: [],
+    groups: [],
+    references: [],
+    powerBuses: [],
+  }
+}
 
 export function downloadText(filename: string, content: string, mime = 'text/plain;charset=utf-8') {
   const blob = new Blob([content], { type: mime })

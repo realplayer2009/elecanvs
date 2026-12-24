@@ -27,6 +27,7 @@ interface UseDshBridgeOptions {
   commitDoc: (next: ElecanvsDocument, recordHistory?: boolean) => void
   setDoc: (doc: ElecanvsDocument) => void
   setActiveSheetId: (id: string) => void
+  onDocumentLoaded?: () => void
   bumpSheetEditingReset: () => void
   setPreviewDoc: (doc: ElecanvsDocument | null) => void
   setPreviewDiff: (diff: DocumentDiff | null) => void
@@ -50,6 +51,7 @@ export function useDshBridge({
   commitDoc,
   setDoc,
   setActiveSheetId,
+  onDocumentLoaded,
   bumpSheetEditingReset,
   setPreviewDoc,
   setPreviewDiff,
@@ -156,6 +158,7 @@ export function useDshBridge({
         previewDocRef.current = null
         bridgeRevisionRef.current += 1
         setDoc(res.document)
+        onDocumentLoaded?.()
         setActiveSheetId(getDefaultSheetId(res.document))
         bumpSheetEditingReset()
         pendingFocusIdRef.current = null
@@ -286,6 +289,7 @@ export function useDshBridge({
     pendingFocusIdRef,
     previewDocRef,
     setActiveSheetId,
+    onDocumentLoaded,
     setActiveTab,
     setDoc,
     setPatchJson,

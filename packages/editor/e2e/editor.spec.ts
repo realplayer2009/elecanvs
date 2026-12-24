@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises'
 import { expect, test, type Page } from '@playwright/test'
 
 interface ErrorCollectors {
@@ -177,5 +178,129 @@ test.describe('elecanvs editor E2E', () => {
 
     await expect(page.locator('.symbol-card')).toHaveCount(0)
     await expect(page.locator('.palette-empty')).toContainText(`未找到与「${query}」匹配的符号`)
+  })
+
+  test('creates a new blank canvas and allows adding symbols from palette', async ({ page }) => {
+    await page.locator('.tb-btn[title="新建空白画布"]').click()
+
+    await expect(page.locator('.canvas-host .x6-node')).toHaveCount(0)
+    await expect(page.locator('.empty-sheet-hint')).toBeVisible()
+    await expect(page.locator('.topbar-title-input')).toHaveValue('未命名电气图')
+    await expect(page.locator('.sample-select')).toHaveValue('custom')
+    await expect(page.locator('.sample-select option[value="custom"]')).toHaveText('当前：未命名电气图')
+    await expect(page).toHaveTitle('未命名电气图 — elecanvs')
+
+    const symbolCard = page.locator('.symbol-card').filter({ hasText: /接触器|断路器|线圈/ }).first()
+    await symbolCard.scrollIntoViewIfNeeded()
+    await symbolCard.click()
+
+    await expect(page.locator('.canvas-host .x6-node')).toHaveCount(1)
+    await expect(page.locator('.empty-sheet-hint')).toBeHidden()
+  })
+
+  test('renames canvas title in topbar and props panel with undo/redo sync', async ({ page }) => {
+    const topTitleInput = page.locator('.topbar-title-input')
+    await topTitleInput.fill('10kV 配电柜测试图')
+    await topTitleInput.press('Enter')
+
+    await expect(page).toHaveTitle('10kV 配电柜测试图 — elecanvs')
+    await page.locator('.tab-btn', { hasText: '导入导出' }).click()
+    await page.getByRole('button', { name: 'IR JSON' }).click()
+    await expect(page.locator('.inspector .code-preview')).toContainText('"title": "10kV 配电柜测试图"')
+
+    await page.locator('.tb-btn[title="撤销"]').click()
+    await expect(topTitleInput).not.toHaveValue('10kV 配电柜测试图')
+    await expect(page.locator('.inspector .code-preview')).not.toContainText('"title": "10kV 配电柜测试图"')
+
+    await page.locator('.tb-btn[title="重做"]').click()
+    await expect(topTitleInput).toHaveValue('10kV 配电柜测试图')
+    await expect(page).toHaveTitle('10kV 配电柜测试图 — elecanvs')
+
+    await page.locator('.tab-btn', { hasText: '属性' }).click()
+    const propsTitleInput = page.locator('#doc-title-input')
+    await expect(propsTitleInput).toHaveValue('10kV 配电柜测试图')
+    await propsTitleInput.fill('属性面板改名图')
+
+    await expect(topTitleInput).toHaveValue('属性面板改名图')
+    await expect(page).toHaveTitle('属性面板改名图 — elecanvs')
+    await page.locator('.tab-btn', { hasText: '导入导出' }).click()
+    await page.getByRole('button', { name: 'IR JSON' }).click()
+    await expect(page.locator('.inspector .code-preview')).toContainText('"title": "属性面板改名图"')
+  })
+
+  test('exports compact SVG and valid PNG images with positive dimensions', async ({ page }) => {
+    const svgDownloadPromise = page.waitForEvent('download')
+    await page.locator('.tb-btn[title="导出 SVG"]').click()
+    const svgDownload = await svgDownloadPromise
+    expect(svgDownload.suggestedFilename()).toMatch(/\.svg$/)
+    const svgPath = await svgDownload.path()
+    expect(svgPath).toBeTruthy()
+    const svgBuffer = await readFile(svgPath!)
+    const svgText = svgBuffer.toString('utf8')
+
+    expect(svgBuffer.byteLength).toBeGreaterThan(500)
+    expect(svgBuffer.byteLength).toBeLessThan(300 * 1024)
+    expect(svgText).not.toContain('style="accent-color')
+    expect(svgText).toContain('fill="#ffffff"')
+    const widthMatch = svgText.match(/\bwidth="(\d+(?:\.\d+)?)"/)
+    const heightMatch = svgText.match(/\bheight="(\d+(?:\.\d+)?)"/)
+    expect(Number(widthMatch?.[1] ?? 0)).toBeGreaterThan(0)
+    expect(Number(heightMatch?.[1] ?? 0)).toBeGreaterThan(0)
+
+    const pngDownloadPromise = page.waitForEvent('download')
+    await page.locator('.tb-btn[title="导出 PNG"]').click()
+    const pngDownload = await pngDownloadPromise
+    expect(pngDownload.suggestedFilename()).toMatch(/\.png$/)
+    const pngPath = await pngDownload.path()
+    expect(pngPath).toBeTruthy()
+    const pngBuffer = await readFile(pngPath!)
+
+    expect(pngBuffer.byteLength).toBeGreaterThan(100)
+    expect(pngBuffer.subarray(0, 8)).toEqual(
+      Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    )
+    const pngWidth = pngBuffer.readUInt32BE(16)
+    const pngHeight = pngBuffer.readUInt32BE(20)
+    expect(pngWidth).toBeGreaterThan(0)
+    expect(pngHeight).toBeGreaterThan(0)
+  })
+
+  test('blank canvas export shows empty hint in statusbar without errors', async ({ page }) => {
+    await page.locator('.tb-btn[title="新建空白画布"]').click()
+    await expect(page.locator('.empty-sheet-hint')).toBeVisible()
+
+    await page.locator('.tb-btn[title="导出 SVG"]').click()
+    await expect(page.locator('.statusbar')).toContainText('当前画布为空')
+
+    await page.locator('.tb-btn[title="导出 PNG"]').click()
+    await expect(page.locator('.statusbar')).toContainText('当前画布为空')
+  })
+
+  test('topbar fits without horizontal overflow or wrapping across desktop viewports', async ({ page }) => {
+    for (const viewport of [
+      { width: 1440, height: 900 },
+      { width: 1280, height: 720 },
+      { width: 1024, height: 700 },
+    ]) {
+      await page.setViewportSize(viewport)
+      const metrics = await page.evaluate(() => {
+        const topbar = document.querySelector('.topbar') as HTMLElement
+        const rect = topbar.getBoundingClientRect()
+        const items = Array.from(topbar.querySelectorAll('button, input, select'))
+        const overflowing = items.filter((el) => el.getBoundingClientRect().right > rect.right + 1).length
+        const wrapped = items.filter((el) => el.getBoundingClientRect().height > 34).length
+        return {
+          scrollWidth: topbar.scrollWidth,
+          clientWidth: topbar.clientWidth,
+          overflowing,
+          wrapped,
+        }
+      })
+      expect(metrics.scrollWidth, `viewport ${viewport.width}x${viewport.height}`).toBeLessThanOrEqual(
+        metrics.clientWidth + 1,
+      )
+      expect(metrics.overflowing, `overflowing items at ${viewport.width}`).toBe(0)
+      expect(metrics.wrapped, `wrapped items at ${viewport.width}`).toBe(0)
+    }
   })
 })
