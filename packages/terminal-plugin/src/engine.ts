@@ -1014,6 +1014,16 @@ export function parseTerminalShortingText(text: string): ParsedTerminalShortingT
         for (let n = a; n <= b; n++) units.push(`${p1}${n}`)
         continue
       }
+      if (token.includes('-')) {
+        const parts = token.split('-')
+        if (
+          parts.length >= 3 &&
+          parts.every((p) => /^\d+$/.test(p) || /^[A-Za-z_][A-Za-z0-9_]*$/.test(p))
+        ) {
+          units.push(...parts)
+          continue
+        }
+      }
       if (/^-?\d+$/.test(token) || /^[A-Za-z_][A-Za-z0-9_]*$/.test(token)) {
         units.push(token)
         continue

@@ -85,7 +85,20 @@ interface InspectorProps {
 
 export function Inspector(props: InspectorProps) {
   const { activeTab, onChangeTab, ercIssues, terminalStrips } = props
-  const { t } = useI18n()
+  const { t, lt } = useI18n()
+  const ercProblemCount = ercIssues.filter(
+    (issue) => issue.severity === 'error' || issue.severity === 'warning',
+  ).length
+  const ercInfoCount = ercIssues.filter((issue) => issue.severity === 'info').length
+  const ercTabLabel = ercProblemCount > 0 ? `${t('tab.erc')} (${ercProblemCount})` : t('tab.erc')
+  const ercTabTitle =
+    ercInfoCount > 0
+      ? lt('ERC：{problems} 个错误/告警，{info} 条提示（共 {total} 条）', {
+          problems: ercProblemCount,
+          info: ercInfoCount,
+          total: ercIssues.length,
+        })
+      : undefined
 
   return (
     <aside className="inspector" aria-label={t('inspector.aria')}>
@@ -105,8 +118,10 @@ export function Inspector(props: InspectorProps) {
         <button
           className={`tab-btn ${activeTab === 'erc' ? 'active' : ''}`}
           onClick={() => onChangeTab('erc')}
+          title={ercTabTitle}
+          aria-label={ercTabTitle}
         >
-          {t('tab.erc')} {ercIssues.length > 0 ? `(${ercIssues.length})` : ''}
+          {ercTabLabel}
         </button>
         <button
           className={`tab-btn ${activeTab === 'terminal' ? 'active' : ''}`}

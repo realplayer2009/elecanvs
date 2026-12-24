@@ -1,10 +1,12 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { exportDxf, importQetXml, importWireVizYaml } from '@elecanvs/importers'
 import {
   exportBomCsv,
   exportTerminalStripCsv,
   exportWireListCsv,
   exportWireVizYaml,
+  filterDocumentBySheet,
+  getDocumentSheets,
   validateDocument,
 } from '@elecanvs/ir'
 import type { ElecanvsDocument } from '@elecanvs/ir'
@@ -31,20 +33,78 @@ const FORMAT_LABELS: Array<{ key: IoFormat; label: string }> = [
 ]
 
 export function IoPanel({ doc, effectiveDoc, onImportDocument, onStatusMsg }: IoPanelProps) {
-  const { t, lt } = useI18n()
+  const { lang, t, lt } = useI18n()
   const [ioFormat, setIoFormat] = useState<IoFormat>('wireviz')
+  const [selectedSheetId, setSelectedSheetId] = useState<string>('all')
+
+  const isPreviewing = effectiveDoc !== doc
+  const sheets = useMemo(() => getDocumentSheets(effectiveDoc), [effectiveDoc])
+  const sheetExists =
+    selectedSheetId === 'all' || sheets.some((sheet) => sheet.id === selectedSheetId)
+  const resolvedSheetId = sheetExists ? selectedSheetId : 'all'
+
+  useEffect(() => {
+    if (!sheetExists) {
+      setSelectedSheetId('all')
+    }
+  }, [sheetExists])
+
+  const exportDoc = useMemo(
+    () =>
+      resolvedSheetId === 'all'
+        ? effectiveDoc
+        : filterDocumentBySheet(effectiveDoc, resolvedSheetId),
+    [effectiveDoc, resolvedSheetId],
+  )
+
+  const fileSuffix = `${resolvedSheetId === 'all' ? '' : `-${resolvedSheetId}`}${
+    isPreviewing ? '-preview' : ''
+  }`
 
   const exportContent = useMemo(() => {
-    if (ioFormat === 'wirelist') return exportWireListCsv(effectiveDoc)
-    if (ioFormat === 'bom') return exportBomCsv(effectiveDoc)
-    if (ioFormat === 'terminal') return exportTerminalStripCsv(effectiveDoc)
-    if (ioFormat === 'wireviz') return exportWireVizYaml(effectiveDoc)
-    if (ioFormat === 'dxf') return exportDxf(effectiveDoc)
-    return JSON.stringify(effectiveDoc, null, 2)
-  }, [effectiveDoc, ioFormat])
+    if (ioFormat === 'wirelist') return exportWireListCsv(exportDoc)
+    if (ioFormat === 'bom') return exportBomCsv(exportDoc)
+    if (ioFormat === 'terminal') return exportTerminalStripCsv(exportDoc)
+    if (ioFormat === 'wireviz') return exportWireVizYaml(exportDoc)
+    if (ioFormat === 'dxf') return exportDxf(exportDoc)
+    return JSON.stringify(exportDoc, null, 2)
+  }, [exportDoc, ioFormat])
 
   return (
     <div>
+      {isPreviewing && (
+        <div
+          className="hint-box"
+          role="status"
+          style={{
+            marginBottom: 8,
+            borderColor: '#d97706',
+            background: '#fffbeb',
+            color: '#92400e',
+          }}
+        >
+          {lang === 'en'
+            ? 'AI patch preview is active. Exports reflect the previewed document (-preview suffix).'
+            : '当前正在预览 AI 补丁，导出内容为预览态文档（文件名将附加 -preview）。'}
+        </div>
+      )}
+      {sheets.length > 1 && (
+        <div className="field" style={{ marginBottom: 8 }}>
+          <label htmlFor="io-export-scope">{lang === 'en' ? 'Export scope' : '导出范围'}</label>
+          <select
+            id="io-export-scope"
+            value={resolvedSheetId}
+            onChange={(e) => setSelectedSheetId(e.target.value)}
+          >
+            <option value="all">{lang === 'en' ? 'All sheets' : '全部图纸'}</option>
+            {sheets.map((sheet) => (
+              <option key={sheet.id} value={sheet.id}>
+                {sheet.id} · {sheet.name}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
       <div className="btn-row" style={{ marginBottom: 8 }}>
         {FORMAT_LABELS.map((fmt) => (
           <button
@@ -71,7 +131,7 @@ export function IoPanel({ doc, effectiveDoc, onImportDocument, onStatusMsg }: Io
                   : ioFormat === 'dxf'
                     ? 'dxf'
                     : 'csv'
-            downloadText(`${doc.id}.${ext}`, exportContent)
+            downloadText(`${doc.id}${fileSuffix}.${ext}`, exportContent)
           }}
         >
           <Download size={13} /> {lt('下载当前文件')}
@@ -83,11 +143,12 @@ export function IoPanel({ doc, effectiveDoc, onImportDocument, onStatusMsg }: Io
             accept=".json,.yml,.yaml,.qet,.xml"
             hidden
             onChange={async (e) => {
-              const file = e.target.files?.[0]
-              if (!file) return
-              const text = await file.text()
-              const lower = file.name.toLowerCase()
+              const input = e.currentTarget
               try {
+                const file = input.files?.[0]
+                if (!file) return
+                const text = await file.text()
+                const lower = file.name.toLowerCase()
                 let imported: ElecanvsDocument
                 if (lower.endsWith('.yml') || lower.endsWith('.yaml')) {
                   imported = importWireVizYaml(text)
@@ -108,6 +169,8 @@ export function IoPanel({ doc, effectiveDoc, onImportDocument, onStatusMsg }: Io
                 onImportDocument(imported)
               } catch (err) {
                 onStatusMsg(localize('导入失败：{msg}', { msg: (err as Error).message }))
+              } finally {
+                input.value = ''
               }
             }}
           />
@@ -116,7 +179,10 @@ export function IoPanel({ doc, effectiveDoc, onImportDocument, onStatusMsg }: Io
           className="btn"
           onClick={async () => {
             onStatusMsg(localize('正在生成 XLSX...'))
-            const result = await exportWorkbookXlsx(effectiveDoc, doc.title || doc.id)
+            const result = await exportWorkbookXlsx(
+              exportDoc,
+              `${doc.title || doc.id}${fileSuffix}`,
+            )
             onStatusMsg(result.message)
           }}
         >

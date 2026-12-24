@@ -45,6 +45,39 @@ function isInternalShortingBar(g: TerminalShortingGroup): boolean {
   return g.side === 'internal' && g.kind === 'shorting_bar'
 }
 
+function renderShortingPreview(
+  text: string,
+  index: number,
+  lt: (zhText: string, vars?: Record<string, string | number>) => string,
+): { ok: boolean; text: string } | null {
+  if (!text.trim()) return null
+  const parsed = parseTerminalShortingText(text)
+  if (parsed.errors.length > 0) {
+    return {
+      ok: false,
+      text: lt('第 {i} 组端子号无效，请输入如 3 4 5 或 3-5', { i: index + 1 }),
+    }
+  }
+  if (parsed.groups.length === 0) return null
+  if (parsed.groups.length > 1) {
+    return {
+      ok: false,
+      text: lt('每行只能写一组端子；多组请点击「+ 新增一组」'),
+    }
+  }
+  const units = parsed.groups[0].units.map((u) => String(u))
+  if (units.length < 2) {
+    return {
+      ok: false,
+      text: lt('第 {i} 组至少需要 2 个端子', { i: index + 1 }),
+    }
+  }
+  return {
+    ok: true,
+    text: `→ ${units.join(', ')}`,
+  }
+}
+
 function shortingDraftRows(groups: TerminalShortingGroup[]): ShortingDraftRow[] {
   return groups.filter(isInternalShortingBar).map((g) => ({
     key: g.groupId,
@@ -571,38 +604,60 @@ export function TerminalPanel({
                       {lt('暂无短接组。点击「+ 新增一组」添加，如 1 2。')}
                     </div>
                   ) : (
-                    shortingRows.map((row, idx) => (
-                      <div
-                        key={row.key}
-                        className="term-shorting-row"
-                        data-side="internal"
-                        data-kind="shorting_bar"
-                      >
-                        <input
-                          className="term-shorting-input"
-                          type="text"
-                          aria-label={lt('第 {i} 组端子号', { i: idx + 1 })}
-                          placeholder={lt('端子号，如 1 2 或 3-5')}
-                          value={row.unitsText}
-                          onChange={(e) => updateShortingRow(row.key, e.target.value)}
-                          onKeyDown={(e) => {
-                            if (e.key === 'Enter') {
-                              e.preventDefault()
-                              applyShorting()
-                            }
-                          }}
-                        />
-                        <button
-                          type="button"
-                          className="term-shorting-row-remove"
-                          title={lt('移除第 {i} 组', { i: idx + 1 })}
-                          aria-label={lt('移除第 {i} 组', { i: idx + 1 })}
-                          onClick={() => removeShortingRow(row.key)}
-                        >
-                          ×
-                        </button>
-                      </div>
-                    ))
+                    shortingRows.map((row, idx) => {
+                      const preview = renderShortingPreview(row.unitsText, idx, lt)
+                      return (
+                        <div key={row.key}>
+                          <div
+                            className="term-shorting-row"
+                            data-side="internal"
+                            data-kind="shorting_bar"
+                          >
+                            <input
+                              className="term-shorting-input"
+                              type="text"
+                              aria-label={lt('第 {i} 组端子号', { i: idx + 1 })}
+                              placeholder={lt('端子号，如 1 2 或 3-5')}
+                              value={row.unitsText}
+                              onChange={(e) => updateShortingRow(row.key, e.target.value)}
+                              onKeyDown={(e) => {
+                                if (e.key === 'Enter') {
+                                  e.preventDefault()
+                                  applyShorting()
+                                }
+                              }}
+                            />
+                            <button
+                              type="button"
+                              className="term-shorting-row-remove"
+                              title={lt('移除第 {i} 组', { i: idx + 1 })}
+                              aria-label={lt('移除第 {i} 组', { i: idx + 1 })}
+                              onClick={() => removeShortingRow(row.key)}
+                            >
+                              ×
+                            </button>
+                          </div>
+                          {preview && (
+                            <div
+                              className="term-shorting-preview"
+                              data-valid={preview.ok ? 'true' : 'false'}
+                              style={{
+                                fontSize: 10.5,
+                                lineHeight: 1.35,
+                                marginTop: 2,
+                                paddingLeft: 8,
+                                fontFamily: preview.ok
+                                  ? 'ui-monospace, SFMono-Regular, Menlo, monospace'
+                                  : undefined,
+                                color: preview.ok ? '#64748b' : '#b45309',
+                              }}
+                            >
+                              {preview.text}
+                            </div>
+                          )}
+                        </div>
+                      )
+                    })
                   )}
                 </div>
                 <div className="btn-row">

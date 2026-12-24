@@ -806,6 +806,30 @@ describe('@elecanvs/terminal-plugin', () => {
     ])
     expect(parseTerminalShortingText('abc-def').errors.length).toBeGreaterThan(0)
 
+    // Hyphen-chained multi-unit lists (3+ segments) are parsed as literal unit lists.
+    for (const [input, expected] of [
+      ['5-6-7', ['5', '6', '7']],
+      ['1-2-3', ['1', '2', '3']],
+      ['XT3-XT4-XT5', ['XT3', 'XT4', 'XT5']],
+      ['1-3-5', ['1', '3', '5']],
+    ] as const) {
+      const chained = parseTerminalShortingText(input)
+      expect(chained.errors).toEqual([])
+      expect(chained.groups.map((g) => g.units)).toEqual([expected])
+    }
+
+    // Existing 2-token range expansion and validation remain intact.
+    expect(parseTerminalShortingText('3-5')).toEqual({
+      groups: [{ units: ['3', '4', '5'] }],
+      errors: [],
+    })
+    expect(parseTerminalShortingText('XT3-5')).toEqual({
+      groups: [{ units: ['XT3', 'XT4', 'XT5'] }],
+      errors: [],
+    })
+    expect(parseTerminalShortingText('5-3').errors.length).toBeGreaterThan(0)
+    expect(parseTerminalShortingText('A3-B5').errors.length).toBeGreaterThan(0)
+
     const set1 = setTerminalShortings(
       created.document,
       'X24',
