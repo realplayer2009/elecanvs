@@ -118,6 +118,102 @@ export function getWireColor(wire: Wire): string {
   return SIGNAL_COLORS[wire.signalType] ?? '#334155'
 }
 
+export type DeviceLabelKind = 'tag' | 'name'
+
+export function getDeviceLabelId(deviceId: string, kind: DeviceLabelKind): string {
+  return `${deviceId}__label_${kind}`
+}
+
+export function shouldRenderDeviceLabels(device: Device): boolean {
+  return !['text_annotation', 'group_box', 'cross_sheet_reference'].includes(device.symbolId)
+}
+
+export function getDeviceLabelOffset(
+  device: Device,
+  kind: DeviceLabelKind,
+): { dx: number; dy: number } {
+  const fallbackDy = kind === 'tag' ? -device.height / 2 - 14 : device.height / 2 + 16
+  const dx = Number(device.meta?.[`${kind}LabelDx`] ?? 0)
+  const dy = Number(device.meta?.[`${kind}LabelDy`] ?? fallbackDy)
+  return {
+    dx: Number.isFinite(dx) ? dx : 0,
+    dy: Number.isFinite(dy) ? dy : fallbackDy,
+  }
+}
+
+export function deviceLabelToX6Node(
+  device: Device,
+  kind: DeviceLabelKind,
+): Record<string, unknown> {
+  const text = kind === 'tag' ? device.tag : device.name
+  const fontSize = kind === 'tag' ? 11.5 : 10.5
+  const width = Math.max(
+    kind === 'tag' ? 56 : 96,
+    Math.min(260, Math.ceil(text.length * (kind === 'tag' ? 8 : 11)) + 18),
+  )
+  const height = 20
+  const { dx, dy } = getDeviceLabelOffset(device, kind)
+  const centerX = device.x + device.width / 2 + dx
+  const centerY = device.y + device.height / 2 + dy
+  return {
+    id: getDeviceLabelId(device.id, kind),
+    shape: 'rect',
+    x: Math.round(centerX - width / 2),
+    y: Math.round(centerY - height / 2),
+    width,
+    height,
+    zIndex: 0,
+    selectable: false,
+    movable: true,
+    data: { kind: 'device_label', deviceId: device.id, labelKind: kind },
+    attrs: {
+      body: { fill: 'transparent', stroke: 'none' },
+      label: {
+        text,
+        fill: kind === 'tag' ? '#0f172a' : '#475569',
+        fontSize,
+        fontWeight: kind === 'tag' ? 700 : 500,
+        textAnchor: 'middle',
+        textVerticalAnchor: 'middle',
+        fontFamily:
+          kind === 'tag'
+            ? 'ui-monospace, SFMono-Regular, Menlo, monospace'
+            : 'Inter, system-ui, sans-serif',
+        textWrap: { width: width - 10, height: height - 2, ellipsis: true },
+      },
+    },
+    label: { position: { name: 'center' } },
+  }
+}
+
+export function getDeviceLabelNodes(device: Device): Array<Record<string, unknown>> {
+  if (!shouldRenderDeviceLabels(device)) return []
+  return [deviceLabelToX6Node(device, 'tag'), deviceLabelToX6Node(device, 'name')]
+}
+
+function portPairKey(port: Device['ports'][number]): string {
+  return port.pinNumber || port.label || port.id
+}
+
+export function getAlignedPortOffset(device: Device, port: Device['ports'][number]): number {
+  const oppositeSide =
+    port.side === 'left'
+      ? 'right'
+      : port.side === 'right'
+        ? 'left'
+        : port.side === 'top'
+          ? 'bottom'
+          : 'top'
+  const peers = device.ports.filter((candidate) => candidate.side === oppositeSide)
+  const paired = peers.find((candidate) => portPairKey(candidate) === portPairKey(port))
+  if (paired) return Math.round(((port.offset + paired.offset) / 2) * 10000) / 10000
+  const sameSide = device.ports.filter((candidate) => candidate.side === port.side)
+  if (sameSide.length === 1 && peers.length === 1) {
+    return Math.round(((port.offset + peers[0].offset) / 2) * 10000) / 10000
+  }
+  return port.offset
+}
+
 export function deviceToX6Node(device: Device): Record<string, unknown> {
   if (device.symbolId === 'text_annotation') {
     return textAnnotationToX6Node(device)
@@ -241,18 +337,15 @@ export function deviceToX6Node(device: Device): Record<string, unknown> {
       }
 
   const items = device.ports.map((p) => {
+    const offset = getAlignedPortOffset(device, p)
     const x =
-      p.side === 'left'
-        ? 0
-        : p.side === 'right'
-          ? device.width
-          : Math.round(device.width * p.offset)
+      p.side === 'left' ? 0 : p.side === 'right' ? device.width : Math.round(device.width * offset)
     const y =
       p.side === 'top'
         ? 0
         : p.side === 'bottom'
           ? device.height
-          : Math.round(device.height * p.offset)
+          : Math.round(device.height * offset)
     const displayLabel = isHorizontalStrip
       ? (p.label.match(/([LR]\d*)$/i)?.[1] ?? p.id.match(/([LR]\d*)$/i)?.[1] ?? p.label)
       : p.label
@@ -284,6 +377,8 @@ export function deviceToX6Node(device: Device): Record<string, unknown> {
     y: device.y,
     width: device.width,
     height: device.height,
+    angle: device.rotation ?? 0,
+    zIndex: 2,
     imageUrl: imageHref,
     attrs: {
       body: {
@@ -295,7 +390,7 @@ export function deviceToX6Node(device: Device): Record<string, unknown> {
         height: device.height,
       },
       label: {
-        text: isTerminalStrip ? '' : `${device.tag}`,
+        text: '',
         refX: '50%',
         refY: -16,
         textAnchor: 'middle',
@@ -359,6 +454,10 @@ export function getManhattanExcludeNodes(doc: ElecanvsDocument): string[] {
   for (const g of doc.groups ?? []) ids.add(g.id)
   for (const d of doc.devices) {
     if (d.symbolId === 'group_box') ids.add(d.id)
+    if (shouldRenderDeviceLabels(d)) {
+      ids.add(getDeviceLabelId(d.id, 'tag'))
+      ids.add(getDeviceLabelId(d.id, 'name'))
+    }
   }
   return Array.from(ids).sort()
 }
@@ -460,6 +559,7 @@ export function renderDocumentToGraph(graph: Graph, doc: ElecanvsDocument): void
   const buses = (doc.powerBuses ?? []).map(powerBusToX6Node)
   const references = (doc.references ?? []).map(crossSheetReferenceToX6Node)
   const nodes = doc.devices.map(deviceToX6Node)
+  const labels = doc.devices.flatMap(getDeviceLabelNodes)
   const excludeNodes = getManhattanExcludeNodes(doc)
   const edges = doc.wires.map((wire) => wireToX6Edge(wire, { excludeNodes }))
   const schedule = (graph.renderer as unknown as { schedule?: { queue?: { clearJobs(): void } } })
@@ -468,7 +568,7 @@ export function renderDocumentToGraph(graph: Graph, doc: ElecanvsDocument): void
   graph.removeCells(graph.getEdges())
   graph.removeCells(graph.getNodes())
   const nextCells = Model.fromJSON({
-    cells: [...groups, ...buses, ...references, ...nodes, ...edges],
+    cells: [...groups, ...labels, ...buses, ...references, ...nodes, ...edges],
   })
   nextCells.forEach((cell) => graph.addCell(cell))
 }
@@ -481,7 +581,7 @@ export function groupBoxToX6Node(group: GroupBox): Record<string, unknown> {
     y: group.y,
     width: group.width,
     height: group.height,
-    zIndex: 0,
+    zIndex: -1,
     attrs: {
       body: {
         fill: `${group.color ?? '#2563eb'}0d`,

@@ -18,8 +18,18 @@ import type {
   SignalType,
   Wire,
 } from '@elecanvs/ir'
-import { ArrowRight, Route, Trash2 } from 'lucide-react'
+import {
+  ArrowRight,
+  Maximize2,
+  RotateCcw,
+  RotateCw,
+  Route,
+  Trash2,
+  ZoomIn,
+  ZoomOut,
+} from 'lucide-react'
 import type { RouteMode } from '../../constants.js'
+import { getDeviceScale, resetDeviceSize, scaleDevice } from '../../deviceScale.js'
 import { localize, useI18n } from '../../i18n.js'
 import { SheetPropsCard } from './SheetPropsCard.js'
 
@@ -138,6 +148,43 @@ export function PropsPanel({
     }
   }
 
+  const setDeviceRotation = (rotation: number) => {
+    if (!selectedDevice) return
+    const normalized = ((Math.round(rotation) % 360) + 360) % 360
+    onCommitDoc({
+      ...doc,
+      devices: doc.devices.map((device) =>
+        device.id === selectedDevice.id ? { ...device, rotation: normalized } : device,
+      ),
+    })
+    onStatusMsg(localize('{tag} 已旋转至 {angle}°', { tag: selectedDevice.tag, angle: normalized }))
+  }
+
+  const scaleSelectedDevice = (factor: number) => {
+    if (!selectedDevice) return
+    const next = scaleDevice(selectedDevice, factor)
+    onCommitDoc({
+      ...doc,
+      devices: doc.devices.map((device) => (device.id === selectedDevice.id ? next : device)),
+    })
+    onStatusMsg(
+      localize('{tag} 已缩放至 {scale}%', {
+        tag: selectedDevice.tag,
+        scale: Math.round(getDeviceScale(next) * 100),
+      }),
+    )
+  }
+
+  const resetSelectedDeviceSize = () => {
+    if (!selectedDevice) return
+    const next = resetDeviceSize(selectedDevice)
+    onCommitDoc({
+      ...doc,
+      devices: doc.devices.map((device) => (device.id === selectedDevice.id ? next : device)),
+    })
+    onStatusMsg(localize('{tag} 尺寸已复原', { tag: selectedDevice.tag }))
+  }
+
   const updatePowerBus = (changes: Partial<Omit<PowerBus, 'id'>>) => {
     if (!selectedPowerBus) return
     onUpdateBaseDoc((currentDoc) => ({
@@ -229,6 +276,71 @@ export function PropsPanel({
               }
             />
           </div>
+          {selectedDevice.symbolId !== 'text_annotation' && (
+            <div className="field">
+              <label>{lt('旋转角度')}</label>
+              <div className="rotation-control">
+                <button
+                  type="button"
+                  className="btn icon-only"
+                  title={lt('逆时针旋转 90°')}
+                  onClick={() => setDeviceRotation((selectedDevice.rotation ?? 0) - 90)}
+                >
+                  <RotateCcw size={14} />
+                </button>
+                <input
+                  type="number"
+                  min={0}
+                  max={359}
+                  step={15}
+                  value={selectedDevice.rotation ?? 0}
+                  onChange={(event) => setDeviceRotation(Number(event.target.value))}
+                />
+                <button
+                  type="button"
+                  className="btn icon-only"
+                  title={lt('顺时针旋转 90°')}
+                  onClick={() => setDeviceRotation((selectedDevice.rotation ?? 0) + 90)}
+                >
+                  <RotateCw size={14} />
+                </button>
+              </div>
+            </div>
+          )}
+          {selectedDevice.symbolId !== 'text_annotation' && (
+            <div className="field">
+              <label>{lt('元件缩放')}</label>
+              <div className="scale-control">
+                <button
+                  type="button"
+                  className="btn icon-only"
+                  title={lt('等比例缩小')}
+                  onClick={() => scaleSelectedDevice(1 / 1.2)}
+                >
+                  <ZoomOut size={14} />
+                </button>
+                <span className="scale-value">
+                  {Math.round(getDeviceScale(selectedDevice) * 100)}%
+                </span>
+                <button
+                  type="button"
+                  className="btn icon-only"
+                  title={lt('等比例放大')}
+                  onClick={() => scaleSelectedDevice(1.2)}
+                >
+                  <ZoomIn size={14} />
+                </button>
+                <button
+                  type="button"
+                  className="btn scale-reset"
+                  title={lt('复原到缩放前的尺寸')}
+                  onClick={resetSelectedDeviceSize}
+                >
+                  <Maximize2 size={13} /> {lt('复原')}
+                </button>
+              </div>
+            </div>
+          )}
           {selectedDevice.symbolId === 'text_annotation' ? (
             <>
               <div className="field">

@@ -16,7 +16,7 @@
 - `packages/importers`：WireViz YAML 导入、QElectroTech `.qet` XML 导入、AutoCAD DXF R12 ASCII 导出。
 - `packages/terminal-plugin`：独立端子排插件（`.` 同构引擎 + 参数化孔位/DIN 导轨 SVG/HTML/CSV/MD 渲染；`./dsh` 提供 **10 个** `terminal_*` 工具，含第 2 轮 `terminal_configure` 与参数化短接组 `terminal_shorting`：`shortingGroups` 持久化在设备 `bridges`（共享 `groupId`），支持如 `3-4-5`、`20-21-22` 的成组设定/追加/取消/清空，自动参与网络合并、ERC 与 SVG/CSV 渲染）。
 - `packages/dsh-plugin`：主 `dsh` 插件（12 个 `elecanvs_*` 工具 + `src/client.ts` 右侧栏 Tab 桥接）；AI 提示词与编排（`src/prompts.ts`、`src/orchestrator.ts`、`prompts/elecanvs-assistant.md`、`eval/instructions.json`）；所有工具错误经 `normalizeToolError` 统一为 `[CODE] message | path | expected | actual | suggestion` 单行，`apply_patch` 原子失败返回 `issues[]`。
-- `packages/editor`：React 19 + AntV X6 v3 + `elkjs` 交互式画布编辑器（6 个右侧面板：属性 / 追踪 / ERC / 端子排 / AI 补丁 / 导入导出；支持导线线段/折点/标签独立移动与持久化、参数化端子排动态孔位 SVG、画布端子孔 ↔ 右侧端子排面板双向高亮、机器人 CAN 标签避让、母线端点编辑与 Diff/撤销同步、多页图纸切换/复制/拖拽排序/页属性/级联删除确认+Undo/跨图引用跳转、**中英文双语界面**（`i18n.tsx`，右上角 EN/中文 切换并持久化，`localize()` 用于非组件代码）、**符号搜索/分类·标准·领域过滤/收藏/最近使用/自定义 JSON 导入/双语元件说明卡**、对齐/分布/方向键微调/网格/`?` 快捷键面板、`Ctrl+S` 下载 IR JSON、`Ctrl+F` 聚焦搜索、**ELK 布局 Web Worker**（`elkWorker.ts`，失败回退主线程）；端子排面板「短接设定」可输入 `3 4 5; 20 21 22` / `3-5, 20-22` 成组设定与取消短接（中英文界面均支持）；支持**设备旋转**（`Device.rotation`，属性面板 0–359°/±90° 按钮 + 画布 15° 旋转手柄）与**位号/名称标签独立拖动**（`Device.meta.tagLabelDx/Dy`、`nameLabelDx/Dy`，不参与框选与对齐）；性能基准见 `docs/PERFORMANCE.md`）。说明书见 `docs/USER_GUIDE.md`（中文）与 `docs/USER_GUIDE.en.md`（English）。
+- `packages/editor`：React 19 + AntV X6 v3 + `elkjs` 交互式画布编辑器（6 个右侧面板：属性 / 追踪 / ERC / 端子排 / AI 补丁 / 导入导出；支持导线线段/折点/标签独立移动与持久化、参数化端子排动态孔位 SVG、画布端子孔 ↔ 右侧端子排面板双向高亮、机器人 CAN 标签避让、母线端点编辑与 Diff/撤销同步、多页图纸切换/复制/拖拽排序/页属性/级联删除确认+Undo/跨图引用跳转、**中英文双语界面**（`i18n.tsx`，右上角 EN/中文 切换并持久化，`localize()` 用于非组件代码）、**符号搜索/分类·标准·领域过滤/收藏/最近使用/自定义 JSON 导入/双语元件说明卡**、对齐/分布/方向键微调/网格/`?` 快捷键面板、`Ctrl+S` 下载 IR JSON、`Ctrl+F` 聚焦搜索、**ELK 布局 Web Worker**（`elkWorker.ts`，失败回退主线程）；端子排面板「短接设定」可输入 `3 4 5; 20 21 22` / `3-5, 20-22` 成组设定与取消短接（中英文界面均支持）；支持**设备旋转**（`Device.rotation`，属性面板 0–359°/±90° 按钮 + 画布 15° 旋转手柄）、**位号/名称标签独立拖动**（`Device.meta.tagLabelDx/Dy`、`nameLabelDx/Dy`，不参与框选与对齐）与**元件等比例缩放/尺寸复原**（`Device.meta.originalWidth/originalHeight`，属性面板放大/缩小/复原 + 画布等比例缩放手柄，25%–400%）；性能基准见 `docs/PERFORMANCE.md`）。说明书见 `docs/USER_GUIDE.md`（中文）与 `docs/USER_GUIDE.en.md`（English）。
 - `examples/`：可直接用于联调与测试的 10kV / 机器人示例文件。
 - `cordis.patch.yml`：挂载全部 22 个 `dsh` 工具（12 `elecanvs_*` + 10 `terminal_*`）的 overlay patch。
 
@@ -28,7 +28,7 @@ pnpm run build      # 构建全部 7 个 workspace 包（含 Vite 前端）
 pnpm run test       # 运行 6 个包单元测试（218/218）
 pnpm run test:coverage  # V8 覆盖率门禁（IR/dsh-utils ≥85%，其余 ≥70%）
 node scripts/verify-model-e2e.mjs  # 真实 dsh headless 模型 E2E（--dry-run 仅预演，见 docs/MODEL_E2E.md）
-env -u CI pnpm run test:e2e   # Playwright E2E（14 项，含端子排参数化短接组；本地 shell 设置了 CI=1 需取消以使用系统 Chrome）
+env -u CI pnpm run test:e2e   # Playwright E2E（15 项，含端子排参数化短接组与元件缩放；本地 shell 设置了 CI=1 需取消以使用系统 Chrome）
 node packages/editor/scripts/benchmark.mjs  # 500/1000/2000 图元性能基准
 node packages/editor/scripts/verify-phase2-ui.mjs  # 无头 Chrome 53 项交互核验（需 preview 在 4173 运行）
 pnpm run dev        # 启动编辑器 (http://127.0.0.1:5178)

@@ -406,7 +406,10 @@ function EditorApp() {
     const sync = () => {
       const ids = graph
         .getSelectedCells()
-        .filter((c) => c.isNode())
+        .filter((c) => {
+          if (!c.isNode()) return false
+          return (c.getData() as { kind?: string } | undefined)?.kind !== 'device_label'
+        })
         .map((c) => c.id)
       setSelectedNodeIds((prev) =>
         prev.length === ids.length && prev.every((id, i) => id === ids[i]) ? prev : ids,
@@ -489,7 +492,16 @@ function EditorApp() {
       } else if (mod && key === 'a') {
         e.preventDefault()
         const graph = graphRef.current
-        if (graph) graph.select(graph.getNodes())
+        if (graph) {
+          graph.select(
+            graph
+              .getNodes()
+              .filter(
+                (node) =>
+                  (node.getData() as { kind?: string } | undefined)?.kind !== 'device_label',
+              ),
+          )
+        }
       } else if (e.altKey && key === 'a') {
         e.preventDefault()
         handleAlignRef.current?.('left')

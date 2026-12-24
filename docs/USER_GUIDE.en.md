@@ -223,6 +223,17 @@ Rules:
 - Its **target sheet** selector lists all sheets. Click **Jump** to switch to the target sheet with the referenced device highlighted.
 - When a sheet is deleted, references pointing to it are reported and the delete dialog shows how many inbound references exist.
 
+### 5.9 Scaling devices
+
+Select a regular device and use the **Device scale** area in Properties to resize it proportionally:
+
+- **− / +** buttons step the scale down / up by a factor of 1.2 and show the current percentage;
+- **Restore** returns the device to its original size;
+- You can also drag the **resize handle** at a corner of the selected device on the canvas — the aspect ratio is preserved;
+- The scale range is **25%–400%**; the − / + buttons scale around the device center, the canvas handle anchors the opposite corner, and ports and attached wires follow;
+- The original size is stored in `Device.meta.originalWidth / originalHeight` in the IR; scaling is undoable / redoable;
+- Text annotations, group boxes and cross-sheet references cannot be scaled.
+
 ---
 
 ## 6. Symbol library

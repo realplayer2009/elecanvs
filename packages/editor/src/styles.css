@@ -1021,6 +1021,51 @@ body,
   flex-wrap: wrap;
 }
 
+.rotation-control {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) 34px;
+  gap: 6px;
+  align-items: center;
+}
+
+.rotation-control .btn {
+  height: 30px;
+  padding: 0;
+}
+
+.rotation-control input {
+  text-align: center;
+}
+
+.scale-control {
+  display: grid;
+  grid-template-columns: 32px minmax(48px, 1fr) 32px auto;
+  gap: 6px;
+  align-items: center;
+}
+
+.scale-control .btn {
+  height: 30px;
+  padding: 0;
+}
+
+.scale-control .scale-reset {
+  padding: 0 8px;
+  white-space: nowrap;
+}
+
+.scale-value {
+  min-width: 48px;
+  text-align: center;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+
+.x6-edge path[stroke='transparent'] {
+  pointer-events: none;
+}
+
 .erc-item {
   border: 1px solid var(--border);
   border-left: 3px solid var(--muted);

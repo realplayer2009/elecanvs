@@ -1,15 +1,19 @@
 import { useEffect } from 'react'
 import type { MutableRefObject } from 'react'
-import { Graph, Selection, Snapline, Keyboard, Export, MiniMap, Shape } from '@antv/x6'
-import type { ElecanvsDocument, Wire } from '@elecanvs/ir'
+import { Graph, Selection, Snapline, Keyboard, Export, MiniMap, Shape, Transform } from '@antv/x6'
+import type { Node } from '@antv/x6'
+import type { Device, ElecanvsDocument, Wire } from '@elecanvs/ir'
 import { inspectTerminalStrip } from '@elecanvs/terminal-plugin'
 import {
+  getDeviceLabelId,
+  getDeviceLabelOffset,
   getNonCollinearRoutePoints,
   normalizeWireLabelPosition,
   pointsEqual,
   roundVertices,
 } from '../x6Adapter.js'
 import type { HighlightedTerminalUnit, TabKey } from '../constants.js'
+import { clampDeviceScale, getDeviceBaseSize } from '../deviceScale.js'
 import { localize } from '../i18n.js'
 
 interface UseElecanvsGraphOptions {
@@ -106,7 +110,10 @@ export function useElecanvsGraph({
             excludeNodes: () =>
               graphRef.current
                 ?.getNodes()
-                .filter((n) => (n.getData() as { kind?: string } | undefined)?.kind === 'group')
+                .filter((n) => {
+                  const kind = (n.getData() as { kind?: string } | undefined)?.kind
+                  return kind === 'group' || kind === 'device_label'
+                })
                 .map((n) => n.id)
                 .sort() ?? [],
           },
@@ -145,10 +152,50 @@ export function useElecanvsGraph({
         showNodeSelectionBox: true,
       }),
     )
+    graph.use(
+      new Transform({
+        resizing: {
+          enabled: (node) => {
+            const data = node.getData() as { kind?: string; symbolId?: string } | undefined
+            return (
+              data?.kind === 'device' &&
+              !['text_annotation', 'group_box', 'cross_sheet_reference'].includes(
+                data.symbolId ?? '',
+              )
+            )
+          },
+          minWidth: 24,
+          minHeight: 24,
+          maxWidth: 1200,
+          maxHeight: 1200,
+          preserveAspectRatio: true,
+        },
+        rotating: {
+          grid: 15,
+          enabled: (node) => {
+            const data = node.getData() as { kind?: string; symbolId?: string } | undefined
+            return (
+              data?.kind === 'device' &&
+              !['text_annotation', 'group_box', 'cross_sheet_reference'].includes(
+                data.symbolId ?? '',
+              )
+            )
+          },
+        },
+      }),
+    )
     // X6's Selection plugin toggles multi-selection with Ctrl/Meta by default.
     // Also honor Shift+click, which the shortcut help advertises.
     let shiftSelectionSnapshot: string[] = []
-    graph.on('node:mousedown', ({ e }) => {
+    graph.on('node:mousedown', ({ node, e }) => {
+      const data = node.getData() as
+        { kind?: string; deviceId?: string; labelKind?: string } | undefined
+      if (data?.kind === 'device_label' && data.deviceId) {
+        graph.cleanSelection()
+        setSelectedId(data.deviceId)
+        setActiveTab('props')
+        return
+      }
       const mouse = e as unknown as MouseEvent
       shiftSelectionSnapshot = mouse.shiftKey
         ? graph
@@ -158,6 +205,15 @@ export function useElecanvsGraph({
         : []
     })
     graph.on('node:click', ({ node, e }) => {
+      const data = node.getData() as { kind?: string; deviceId?: string } | undefined
+      if (data?.kind === 'device_label' && data.deviceId) {
+        if (!graph.getSelectedCells().some((cell) => cell.id === data.deviceId)) {
+          graph.select([data.deviceId])
+        }
+        setSelectedId(data.deviceId)
+        setActiveTab('props')
+        return
+      }
       const mouse = e as unknown as MouseEvent
       if (!mouse.shiftKey) return
       const prev = shiftSelectionSnapshot
@@ -178,6 +234,26 @@ export function useElecanvsGraph({
           graphOptions: { async: false },
         }),
       )
+    }
+
+    const syncDeviceLabels = (deviceNode: Node, device: Device) => {
+      const pos = deviceNode.getPosition()
+      const size = deviceNode.getSize()
+      const centerX = pos.x + size.width / 2
+      const centerY = pos.y + size.height / 2
+      for (const kind of ['tag', 'name'] as const) {
+        const labelNode = graph.getCellById(getDeviceLabelId(device.id, kind))
+        if (!labelNode || !labelNode.isNode()) continue
+        const { dx, dy } = getDeviceLabelOffset(device, kind)
+        const labelSize = labelNode.getSize()
+        labelNode.setPosition(
+          {
+            x: Math.round(centerX + dx - labelSize.width / 2),
+            y: Math.round(centerY + dy - labelSize.height / 2),
+          },
+          { silent: true },
+        )
+      }
     }
 
     const attachEdgeTools = (
@@ -478,9 +554,54 @@ export function useElecanvsGraph({
       )
     })
 
+    graph.on('node:moving', ({ node }) => {
+      if (isSyncingRef.current) return
+      const data = node.getData() as { kind?: string; symbolId?: string } | undefined
+      if (data?.kind !== 'device') return
+      const device = baseDocRef.current.devices.find((item) => item.id === node.id)
+      if (device) syncDeviceLabels(node, device)
+    })
+
+    graph.on('node:resizing', ({ node }) => {
+      if (isSyncingRef.current) return
+      const data = node.getData() as { kind?: string } | undefined
+      if (data?.kind !== 'device') return
+      const device = baseDocRef.current.devices.find((item) => item.id === node.id)
+      if (device) syncDeviceLabels(node, device)
+    })
+
     graph.on('node:moved', ({ node }) => {
       if (isSyncingRef.current) return
       const currentDoc = baseDocRef.current
+      const data = node.getData() as
+        { kind?: string; deviceId?: string; labelKind?: 'tag' | 'name' } | undefined
+      if (data?.kind === 'device_label' && data.deviceId && data.labelKind) {
+        const device = currentDoc.devices.find((item) => item.id === data.deviceId)
+        if (!device) return
+        const pos = node.getPosition()
+        const size = node.getSize()
+        const dx = Math.round((pos.x + size.width / 2 - (device.x + device.width / 2)) * 10) / 10
+        const dy = Math.round((pos.y + size.height / 2 - (device.y + device.height / 2)) * 10) / 10
+        const key = `${data.labelKind}LabelDx` as 'tagLabelDx' | 'nameLabelDx'
+        const keyY = `${data.labelKind}LabelDy` as 'tagLabelDy' | 'nameLabelDy'
+        const currentOffset = getDeviceLabelOffset(device, data.labelKind)
+        if (currentOffset.dx === dx && currentOffset.dy === dy) return
+        commitDoc({
+          ...currentDoc,
+          devices: currentDoc.devices.map((item) =>
+            item.id === device.id
+              ? { ...item, meta: { ...item.meta, [key]: dx, [keyY]: dy } }
+              : item,
+          ),
+        })
+        setStatusMsg(
+          localize('已调整 {tag} 的{label}位置', {
+            tag: device.tag,
+            label: data.labelKind === 'tag' ? localize('位号') : localize('名称'),
+          }),
+        )
+        return
+      }
       const currentEntity =
         currentDoc.devices.find((d) => d.id === node.id) ??
         currentDoc.groups?.find((g) => g.id === node.id) ??
@@ -504,29 +625,100 @@ export function useElecanvsGraph({
       })
     })
 
+    graph.on('node:rotated', ({ node }) => {
+      if (isSyncingRef.current) return
+      const data = node.getData() as { kind?: string } | undefined
+      if (data?.kind !== 'device') return
+      const currentDoc = baseDocRef.current
+      const device = currentDoc.devices.find((item) => item.id === node.id)
+      if (!device) return
+      const rotation = ((Math.round(node.angle()) % 360) + 360) % 360
+      if ((device.rotation ?? 0) === rotation) return
+      commitDoc({
+        ...currentDoc,
+        devices: currentDoc.devices.map((item) =>
+          item.id === device.id ? { ...item, rotation } : item,
+        ),
+      })
+      setStatusMsg(localize('{tag} 已旋转至 {angle}°', { tag: device.tag, angle: rotation }))
+    })
+
     graph.on('node:resized', ({ node }) => {
       if (isSyncingRef.current) return
       const currentDoc = baseDocRef.current
+      const data = node.getData() as { kind?: string } | undefined
+      if (data?.kind === 'device') {
+        const device = currentDoc.devices.find((item) => item.id === node.id)
+        if (!device) return
+        const size = node.getSize()
+        const pos = node.getPosition()
+        const base = getDeviceBaseSize(device)
+        const currentScale = device.width / base.width
+        const requestedScale = size.width / device.width
+        const nextScale = clampDeviceScale(currentScale * requestedScale)
+        const width = Math.max(1, Math.round(base.width * nextScale))
+        const height = Math.max(1, Math.round(base.height * nextScale))
+        const step = snapGridRef.current ? 10 : 1
+        const x = Math.round(pos.x / step) * step
+        const y = Math.round(pos.y / step) * step
+        if (device.width === width && device.height === height && device.x === x && device.y === y)
+          return
+        commitDoc({
+          ...currentDoc,
+          devices: currentDoc.devices.map((item) =>
+            item.id === device.id
+              ? {
+                  ...item,
+                  x,
+                  y,
+                  width,
+                  height,
+                  meta: {
+                    ...item.meta,
+                    originalWidth: base.width,
+                    originalHeight: base.height,
+                  },
+                }
+              : item,
+          ),
+        })
+        setStatusMsg(
+          localize('{tag} 已缩放至 {scale}%', {
+            tag: device.tag,
+            scale: Math.round(nextScale * 100),
+          }),
+        )
+        return
+      }
       const currentEntity =
-        currentDoc.devices.find((d) => d.id === node.id) ??
         currentDoc.groups?.find((g) => g.id === node.id) ??
         currentDoc.references?.find((r) => r.id === node.id) ??
         currentDoc.powerBuses?.find((b) => b.id === node.id)
       const size = node.getSize()
+      const pos = node.getPosition()
       const step = snapGridRef.current ? 10 : 1
       const width = Math.max(40, Math.round(size.width / step) * step)
       const height = Math.max(30, Math.round(size.height / step) * step)
-      if (!currentEntity || (currentEntity.width === width && currentEntity.height === height))
+      const x = Math.round(pos.x / step) * step
+      const y = Math.round(pos.y / step) * step
+      if (
+        !currentEntity ||
+        (currentEntity.width === width &&
+          currentEntity.height === height &&
+          currentEntity.x === x &&
+          currentEntity.y === y)
+      )
         return
       commitDoc({
         ...currentDoc,
-        devices: currentDoc.devices.map((d) => (d.id === node.id ? { ...d, width, height } : d)),
-        groups: currentDoc.groups?.map((g) => (g.id === node.id ? { ...g, width, height } : g)),
+        groups: currentDoc.groups?.map((g) =>
+          g.id === node.id ? { ...g, x, y, width, height } : g,
+        ),
         references: currentDoc.references?.map((r) =>
-          r.id === node.id ? { ...r, width, height } : r,
+          r.id === node.id ? { ...r, x, y, width, height } : r,
         ),
         powerBuses: currentDoc.powerBuses?.map((b) =>
-          b.id === node.id ? { ...b, width, height } : b,
+          b.id === node.id ? { ...b, x, y, width, height } : b,
         ),
       })
     })
