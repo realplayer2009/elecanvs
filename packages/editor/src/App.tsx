@@ -5,17 +5,22 @@ import {
   addChildSheet,
   addSheet,
   applyPatch,
+  createProjectPackage,
+  createVersionSnapshot,
   duplicateSheet,
   filterDocumentBySheet,
   findIncomingReferences,
   getDefaultSheetId,
   getDocumentSheets,
+  getProjectCustomSymbols,
   removeSheetCascade,
   removeSheetPromoteChildren,
   removeSheetSubtree,
   reorderSheet,
   resolveItemSheetId,
+  restoreVersionSnapshot,
   runErc,
+  serializeProjectPackage,
   setSheetParent,
   summarizeDocument,
   traceConnectedComponent,
@@ -28,11 +33,13 @@ import type {
   Device,
   DocumentDiff,
   ElecanvsDocument,
+  ElecanvsProjectPackage,
   GroupBox,
   PatchOperation,
   PowerBus,
   Sheet,
   TraceResult,
+  VersionSnapshot,
   Wire,
 } from '@elecanvs/ir'
 import {
@@ -69,7 +76,16 @@ import type {
   SampleKey,
   TabKey,
 } from './constants.js'
-import { exportGraphPdf, exportGraphPng, exportGraphSvg, generateGraphSvg } from './exportImage.js'
+import {
+  exportGraphPdf,
+  exportGraphPng,
+  exportGraphSvg,
+  generateGraphSvg,
+  sanitizeFileName,
+} from './exportImage.js'
+import packageJson from '../package.json'
+import { HistoryDrawer } from './components/HistoryDrawer.js'
+import { listSnapshots, putSnapshot } from './historyStore.js'
 import { exportBookletPdf } from './exportBookletPdf.js'
 import { SymbolPalette } from './components/SymbolPalette.js'
 import { SheetTabs } from './components/SheetTabs.js'
@@ -157,6 +173,7 @@ function EditorApp() {
   const hasUserEditedRef = useRef(false)
   const undoRef = useRef<(() => void) | null>(null)
   const redoRef = useRef<(() => void) | null>(null)
+  const saveProjectRef = useRef<(() => void) | null>(null)
 
   const [sampleKey, setSampleKey] = useState<DocumentSourceKey>('cabinet')
   const [doc, setDoc] = useState<ElecanvsDocument>(() => structuredClone(SAMPLE_CABINET_WIRING))
@@ -182,6 +199,8 @@ function EditorApp() {
   const [contextMenu, setContextMenu] = useState<ContextMenuState>(null)
   const [hasClipboard, setHasClipboard] = useState(false)
   const [pendingDraft, setPendingDraft] = useState<SavedDraft | null>(null)
+  const [historyOpen, setHistoryOpen] = useState(false)
+  const [historyRefreshToken, setHistoryRefreshToken] = useState(0)
 
   // Trace state
   const [traceFrom, setTraceFrom] = useState('')
@@ -500,6 +519,11 @@ function EditorApp() {
       const mod = e.metaKey || e.ctrlKey
       const key = e.key.toLowerCase()
       // Save / find work even while typing inside an input.
+      if (mod && e.shiftKey && key === 's') {
+        e.preventDefault()
+        saveProjectRef.current?.()
+        return
+      }
       if (mod && key === 's') {
         e.preventDefault()
         const current = baseDocRef.current
@@ -902,19 +926,47 @@ function EditorApp() {
     }
   }, [])
 
-  // Debounced IndexedDB auto-save after user edits
+  // Debounced IndexedDB auto-save after user edits (custom symbols travel with the draft, 6.1)
   useEffect(() => {
     if (!hasUserEditedRef.current) return
     const timer = window.setTimeout(() => {
-      void saveDraft({ doc, sampleKey })
+      void saveDraft({ doc, sampleKey, customSymbols })
     }, 1200)
     return () => window.clearTimeout(timer)
-  }, [doc, sampleKey])
+  }, [doc, sampleKey, customSymbols])
+
+  // Idle auto snapshot (6.2): after ~20 s without edits, store a version snapshot (max 30 per doc)
+  useEffect(() => {
+    if (!hasUserEditedRef.current) return
+    const timer = window.setTimeout(() => {
+      void (async () => {
+        const current = baseDocRef.current
+        const existing = await listSnapshots(current.id)
+        const latest = existing[0]
+        if (latest && JSON.stringify(latest.doc) === JSON.stringify(current)) return
+        const snapshot = createVersionSnapshot(current, { reason: 'auto' })
+        const removed = await putSnapshot(snapshot)
+        if (removed !== null) setHistoryRefreshToken((value) => value + 1)
+      })()
+    }, 20000)
+    return () => window.clearTimeout(timer)
+  }, [doc])
 
   const handleRestoreDraft = () => {
     if (!pendingDraft) return
     const restored = structuredClone(pendingDraft.doc)
     setPendingDraft(null)
+    if (Array.isArray(pendingDraft.customSymbols)) {
+      for (const item of pendingDraft.customSymbols) {
+        try {
+          registerCustomSymbol(item)
+        } catch {
+          // Skip malformed symbols from older drafts.
+        }
+      }
+      persistCustomSymbols()
+      setCustomSymbols(getCustomSymbols())
+    }
     setSampleKey(pendingDraft.sampleKey || 'custom')
     baseDocRef.current = restored
     docRef.current = restored
@@ -1422,6 +1474,105 @@ function EditorApp() {
         wires: imported.wires.length,
       }),
     )
+    const initial = createVersionSnapshot(imported, { reason: 'import' })
+    void putSnapshot(initial).then((removed) => {
+      if (removed !== null) setHistoryRefreshToken((value) => value + 1)
+    })
+  }
+
+  const handleSaveProject = () => {
+    const base = baseDocRef.current
+    try {
+      const pkg = createProjectPackage({
+        document: base,
+        name: base.title || base.id,
+        appVersion: packageJson.version,
+        ...(customSymbols.length > 0 ? { customSymbols } : {}),
+      })
+      const text = serializeProjectPackage(pkg)
+      const filename = `${sanitizeFileName(base.title || base.id)}.elecanvs`
+      downloadText(filename, text, 'application/json')
+      setStatusMsg(localize('已保存项目：{name}', { name: filename }))
+    } catch (err) {
+      setStatusMsg(localize('保存项目失败：{msg}', { msg: (err as Error).message }))
+    }
+  }
+  saveProjectRef.current = handleSaveProject
+
+  const handleImportProject = (project: ElecanvsProjectPackage) => {
+    let added = 0
+    for (const item of getProjectCustomSymbols(project) ?? []) {
+      try {
+        registerCustomSymbol(item)
+        added++
+      } catch {
+        // Invalid custom symbols are ignored; the IR document is still imported.
+      }
+    }
+    if (added > 0) {
+      persistCustomSymbols()
+      setCustomSymbols(getCustomSymbols())
+    }
+    handleImportDocument(project.document)
+    setStatusMsg(
+      localize('已打开项目：{title}（{devices} 设备 / {wires} 导线，自定义符号 {n} 个）', {
+        title: project.document.title,
+        devices: project.document.devices.length,
+        wires: project.document.wires.length,
+        n: added,
+      }),
+    )
+  }
+
+  const handleRestoreSnapshot = (snapshot: VersionSnapshot) => {
+    if (previewDocRef.current) {
+      setStatusMsg(localize('请先应用或取消 AI 补丁预览，再回退版本。'))
+      return
+    }
+    const base = baseDocRef.current
+    const beforeSnap = createVersionSnapshot(base, {
+      reason: 'auto',
+      label: localize('回退前快照：{label}', { label: snapshot.label }),
+    })
+    const result = restoreVersionSnapshot(base, snapshot)
+    if (!result.ok) {
+      setStatusMsg(
+        localize('回退失败：{msg}', {
+          msg: result.issues.map((issue) => issue.message).join('; '),
+        }),
+      )
+      return
+    }
+    if (result.applied > 0) {
+      // Keep the pre-restore state recoverable from the history drawer as well.
+      void putSnapshot(beforeSnap)
+    }
+    commitDoc(result.document)
+    setSelectedId(null)
+    setSelectedNodeIds([])
+    setHighlightedTerminalUnit(null)
+    setTraceResult(null)
+    setPreviewDoc(null)
+    setPreviewDiff(null)
+    pendingFocusIdRef.current = null
+    const nextSheets = getDocumentSheets(result.document)
+    if (!nextSheets.some((sheet) => sheet.id === activeSheetIdRef.current)) {
+      setActiveSheetId(getDefaultSheetId(result.document))
+    }
+    bumpSheetEditingReset()
+    setTimeout(() => graphRef.current?.zoomToFit({ padding: 48, maxScale: 1 }), 40)
+    const restoredSnap = createVersionSnapshot(result.document, {
+      reason: 'restore',
+      label: localize('回退到：{label}', { label: snapshot.label }),
+    })
+    void putSnapshot(restoredSnap).then((removed) => {
+      if (removed !== null) setHistoryRefreshToken((value) => value + 1)
+    })
+    setStatusMsg(
+      localize('已回退到版本：{label}（已作为新版本应用，可用撤销恢复）', {
+        label: snapshot.label,
+      }),
+    )
   }
 
   const ensureNodeVisible = (stripDeviceId: string) => {
@@ -1605,6 +1756,9 @@ function EditorApp() {
         onExportSvg={handleExportSvg}
         onExportPng={handleExportPng}
         onExportPdf={handleExportPdf}
+        historyOpen={historyOpen}
+        onToggleHistory={() => setHistoryOpen((open) => !open)}
+        onSaveProject={handleSaveProject}
       />
 
       <div className={`workspace${sheetTreeOpen ? ' with-sheet-tree' : ''}`}>
@@ -1807,6 +1961,8 @@ function EditorApp() {
           onEnterSubdiagram={handleEnterSubdiagram}
           onWrapAsSubdiagram={(deviceId) => handleWrapAsSubdiagram(deviceId)}
           onExportBookletPdf={handleExportBookletPdf}
+          onImportProject={handleImportProject}
+          onSaveProject={handleSaveProject}
         />
       </div>
 
@@ -1823,6 +1979,14 @@ function EditorApp() {
         </span>
       </footer>
 
+      <HistoryDrawer
+        open={historyOpen}
+        doc={doc}
+        refreshToken={historyRefreshToken}
+        onClose={() => setHistoryOpen(false)}
+        onRestore={handleRestoreSnapshot}
+        onStatusMsg={setStatusMsg}
+      />
       <ShortcutsDialog open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
       <NewCanvasDialog
         open={templatesOpen}

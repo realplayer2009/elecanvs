@@ -5,7 +5,29 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased] - 0.2.0
+## [Unreleased]
+
+## [0.3.0] - 2026-12-24
+
+### Added
+
+- **Symbol library & bilingual documentation**: Expanded to **68** IEC 60617 / GB/T 4728 and robotics symbols, each with Chinese/English names and descriptions, usage, keywords, aliases and port metadata.
+- **Phase 2 editor experience**: Complete Chinese/English interface, weighted bilingual symbol search, category/standard/domain filters, favourites and recently-used symbols, multi-sheet properties/duplication/reordering, and ELK auto-layout in a Web Worker with main-thread fallback.
+- **Sprint 4 AI & engineering**: Bilingual prompts and few-shot examples, `planWorkflow` orchestration, real-model read-only E2E validation, structured single-line tool errors with actionable suggestions, and package coverage gates.
+- **Terminal strips**: Parameterized hole layouts and shorting groups such as `3-4-5` / `20-21-22`, with network merging, ERC and SVG/CSV rendering; canvas shorting bars use bold centre lines through the terminal number labels for legibility.
+- **Component editing**: Device rotation, independent tag/name labels, proportional scaling and restore, plus generic configurable components with ports on all four sides and save-to-library support.
+- **Manufacturing exports**: PDF and multi-sheet XLSX export, stronger QElectroTech XML import, and improved WireViz / AutoCAD DXF fidelity.
+- **Phase B productivity**: Starter templates, draft auto-save, copy/paste, context menus, ERC information-noise filtering, and selectable export scope.
+- **Phase C project navigation**: Multi-level nested sheets, cross-level Netlist and tracing, cross-level ERC, a sheet summary tree, drill-down navigation, and whole-project PDF export.
+- **Sprint 7 release & tutorials**: `.elecanvs` project packages and local auto-save, document version history with Diff and rollback, version/release scripts and GitHub Release workflow, plus Chinese and English tutorials.
+
+### Changed
+
+- Version scripts keep the root manifest and all seven workspace packages on the same stable SemVer version.
+- Release preflight validates package versions, changelog coverage, internal dependency ranges, required documentation, build artifacts and git state.
+- GitHub Releases distribute a static editor archive with examples, bilingual guides and a SHA-256 checksum; npm publication remains a separate maintainer-approved action.
+
+## [0.2.0] - 2026-12-24
 
 ### Added
 

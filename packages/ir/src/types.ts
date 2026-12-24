@@ -376,6 +376,15 @@ export interface TraceResult {
 }
 
 export type PatchOperation =
+  | {
+      op: 'update_document'
+      changes: {
+        title?: string
+        domain?: DiagramDomain
+        standard?: DiagramStandard
+        metadata?: Partial<DocumentMetadata>
+      }
+    }
   | { op: 'add_device'; device: Device }
   | { op: 'update_device'; id: string; changes: Partial<Omit<Device, 'id'>> }
   | { op: 'remove_device'; id: string }

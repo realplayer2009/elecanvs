@@ -7,10 +7,11 @@ import {
   exportWireVizYaml,
   filterDocumentBySheet,
   getDocumentSheets,
+  parseProjectPackage,
   validateDocument,
 } from '@elecanvs/ir'
-import type { ElecanvsDocument } from '@elecanvs/ir'
-import { Download, FileSpreadsheet } from 'lucide-react'
+import type { ElecanvsDocument, ElecanvsProjectPackage } from '@elecanvs/ir'
+import { Download, FileSpreadsheet, FolderOpen, Package } from 'lucide-react'
 import { downloadText } from '../../constants.js'
 import type { IoFormat } from '../../constants.js'
 import { localize, useI18n } from '../../i18n.js'
@@ -22,6 +23,10 @@ interface IoPanelProps {
   onImportDocument: (imported: ElecanvsDocument) => void
   onStatusMsg: (msg: string) => void
   onExportBookletPdf?: () => void
+  /** 6.1: import a self-contained `.elecanvs` project package (document + custom symbols). */
+  onImportProject?: (project: ElecanvsProjectPackage) => void
+  /** 6.1: save the current document (and custom symbols) as a `.elecanvs` project package. */
+  onSaveProject?: () => void
 }
 
 const FORMAT_LABELS: Array<{ key: IoFormat; label: string }> = [
@@ -39,6 +44,8 @@ export function IoPanel({
   onImportDocument,
   onStatusMsg,
   onExportBookletPdf,
+  onImportProject,
+  onSaveProject,
 }: IoPanelProps) {
   const { lang, t, lt } = useI18n()
   const [ioFormat, setIoFormat] = useState<IoFormat>('wireviz')
@@ -126,6 +133,68 @@ export function IoPanel({
       <div className="code-preview" style={{ marginBottom: 10 }}>
         {exportContent}
       </div>
+      {(onSaveProject || onImportProject) && (
+        <div className="project-io-box">
+          <div className="project-io-title">
+            <Package size={13} />{' '}
+            {lang === 'en' ? 'Project package (.elecanvs)' : '项目包（.elecanvs）'}
+          </div>
+          <div className="project-io-hint">
+            {lang === 'en'
+              ? 'A single self-contained file with the document, manifest and SHA-256 checksums (custom symbols included).'
+              : '单文件自包含：图纸 + 清单 + SHA-256 校验，并附带自定义符号；可在另一台电脑的「导入」中重新打开。'}
+          </div>
+          <div className="btn-row">
+            {onSaveProject && (
+              <button
+                type="button"
+                className="btn primary"
+                onClick={onSaveProject}
+                data-testid="save-project-btn"
+              >
+                <Package size={13} />{' '}
+                {lang === 'en' ? 'Save project (.elecanvs)' : '保存项目 (.elecanvs)'}
+              </button>
+            )}
+            {onImportProject && (
+              <label className="btn" style={{ cursor: 'pointer' }}>
+                <FolderOpen size={13} />{' '}
+                {lang === 'en' ? 'Open project (.elecanvs)' : '打开项目 (.elecanvs)'}
+                <input
+                  type="file"
+                  accept=".elecanvs,application/json"
+                  hidden
+                  data-testid="project-file-input"
+                  onChange={async (e) => {
+                    const input = e.currentTarget
+                    try {
+                      const file = input.files?.[0]
+                      if (!file) return
+                      const text = await file.text()
+                      const result = parseProjectPackage(text)
+                      if (!result.ok) {
+                        onStatusMsg(
+                          localize('导入失败：{msg}', {
+                            msg: result.issues
+                              .map((issue) => `[${issue.code}] ${issue.message}`)
+                              .join('; '),
+                          }),
+                        )
+                        return
+                      }
+                      onImportProject(result.project)
+                    } catch (err) {
+                      onStatusMsg(localize('导入失败：{msg}', { msg: (err as Error).message }))
+                    } finally {
+                      input.value = ''
+                    }
+                  }}
+                />
+              </label>
+            )}
+          </div>
+        </div>
+      )}
       <div className="btn-row">
         <button
           className="btn primary"
@@ -147,7 +216,7 @@ export function IoPanel({
           {lt('导入 JSON / YAML / QET')}
           <input
             type="file"
-            accept=".json,.yml,.yaml,.qet,.xml"
+            accept=".json,.yml,.yaml,.qet,.xml,.elecanvs"
             hidden
             onChange={async (e) => {
               const input = e.currentTarget
@@ -156,6 +225,21 @@ export function IoPanel({
                 if (!file) return
                 const text = await file.text()
                 const lower = file.name.toLowerCase()
+                if (lower.endsWith('.elecanvs') && onImportProject) {
+                  const parsed = parseProjectPackage(text)
+                  if (!parsed.ok) {
+                    onStatusMsg(
+                      localize('导入失败：{msg}', {
+                        msg: parsed.issues
+                          .map((issue) => `[${issue.code}] ${issue.message}`)
+                          .join('; '),
+                      }),
+                    )
+                    return
+                  }
+                  onImportProject(parsed.project)
+                  return
+                }
                 let imported: ElecanvsDocument
                 if (lower.endsWith('.yml') || lower.endsWith('.yaml')) {
                   imported = importWireVizYaml(text)

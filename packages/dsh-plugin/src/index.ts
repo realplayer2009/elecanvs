@@ -166,7 +166,8 @@ const SUMMARY_OUTPUT_SCHEMA = {
           id: { type: 'string' },
           name: { type: 'string' },
           folioNumber: { type: 'string' },
-          parentId: { type: ['string', 'null'] },
+          // dsh's JSON Schema subset rejects type arrays; express nullable via oneOf.
+          parentId: { oneOf: [{ type: 'string' }, { type: 'null' }] },
           depth: { type: 'integer' },
           sheetKind: { type: 'string' },
           itemCount: { type: 'integer' },

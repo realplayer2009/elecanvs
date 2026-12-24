@@ -2,11 +2,13 @@ import { useRef, useState } from 'react'
 import {
   Download,
   FilePlus2,
+  History,
   ImageDown,
   Keyboard,
   Languages,
   LayoutGrid,
   Maximize2,
+  Package,
   Redo2,
   Undo2,
   Zap,
@@ -39,6 +41,9 @@ interface TopBarProps {
   onExportPdf: () => void
   onToggleGrid: () => void
   onShowShortcuts: () => void
+  historyOpen: boolean
+  onToggleHistory: () => void
+  onSaveProject: () => void
 }
 
 export function TopBar({
@@ -63,6 +68,9 @@ export function TopBar({
   onExportPdf,
   onToggleGrid,
   onShowShortcuts,
+  historyOpen,
+  onToggleHistory,
+  onSaveProject,
 }: TopBarProps) {
   const { lang, t, toggleLang } = useI18n()
   const [titleDraft, setTitleDraft] = useState(docTitle)
@@ -215,6 +223,25 @@ export function TopBar({
           aria-label={t('topbar.shortcuts')}
         >
           <Keyboard size={14} />
+        </button>
+        <button
+          className={`tb-btn icon-only ${historyOpen ? 'active' : ''}`}
+          onClick={onToggleHistory}
+          title={t('topbar.historyTitle')}
+          aria-label={t('topbar.history')}
+          aria-pressed={historyOpen}
+          data-testid="history-toggle-btn"
+        >
+          <History size={14} />
+        </button>
+        <button
+          className="tb-btn icon-only"
+          onClick={onSaveProject}
+          title={t('topbar.saveProjectTitle')}
+          aria-label={t('topbar.saveProject')}
+          data-testid="topbar-save-project-btn"
+        >
+          <Package size={14} />
         </button>
         <button
           className="tb-btn lang-btn"

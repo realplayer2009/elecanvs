@@ -1,7 +1,7 @@
 {
   "name": "elecanvs",
   "private": true,
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Open-source AI electrical wiring diagram editor and dsh plugin (10kV secondary & robotics harness)",
   "license": "MIT",
   "type": "module",
@@ -12,11 +12,14 @@
     "test": "pnpm --filter @elecanvs/dsh-utils test && pnpm --filter @elecanvs/symbols test && pnpm --filter @elecanvs/ir test && pnpm --filter @elecanvs/importers test && pnpm --filter @elecanvs/terminal-plugin test && pnpm --filter @elecanvs/dsh-plugin test",
     "test:coverage": "status=0; for pkg in @elecanvs/dsh-utils @elecanvs/symbols @elecanvs/ir @elecanvs/importers @elecanvs/terminal-plugin @elecanvs/dsh-plugin; do pnpm --filter \"$pkg\" exec vitest run --coverage || status=1; done; exit $status",
     "test:e2e": "pnpm --filter @elecanvs/editor test:e2e",
+    "release:check": "node scripts/check-release.mjs",
+    "version:bump": "node scripts/version.mjs",
     "typecheck": "pnpm -r typecheck",
     "format": "prettier --write \"packages/*/src/**/*.{ts,tsx,css}\"",
     "format:check": "prettier --check \"packages/*/src/**/*.{ts,tsx,css}\"",
     "lint": "eslint packages/*/src",
-    "verify": "pnpm run format:check && pnpm run lint && pnpm run build && pnpm run typecheck && pnpm run test"
+    "verify": "pnpm run format:check && pnpm run lint && pnpm run build && pnpm run typecheck && pnpm run test",
+    "docs:verify": "node scripts/verify-docs.mjs"
   },
   "engines": {
     "node": ">=22.13"

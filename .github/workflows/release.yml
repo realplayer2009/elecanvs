@@ -1,0 +1,107 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Existing stable release tag (for example v0.3.0); defaults to the root package version'
+        required: false
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.event.inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Build and publish GitHub Release
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 11
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Resolve release tag
+        id: release
+        env:
+          RELEASE_TAG_INPUT: ${{ github.event.inputs.tag }}
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          TAG="$RELEASE_TAG_INPUT"
+          if [ -z "$TAG" ]; then
+            if [ "$EVENT_NAME" = "push" ]; then
+              TAG="${GITHUB_REF_NAME}"
+            else
+              TAG="v$(node -p "require('./package.json').version")"
+            fi
+          fi
+          if [[ ! "$TAG" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+            echo "::error::Release tag must use stable vX.Y.Z form, got: $TAG"
+            exit 1
+          fi
+          VERSION="${TAG#v}"
+          node -e "const p=require('./package.json'); if(p.version !== '$VERSION') throw new Error('package.json version '+p.version+' does not match tag '+process.env.TAG)" TAG="$TAG"
+          git rev-parse --verify "refs/tags/$TAG" >/dev/null
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Check release metadata
+        run: pnpm run release:check -- --skip-dist --allow-dirty
+
+      - name: Build
+        run: pnpm run build
+
+      - name: Check built release
+        run: pnpm run release:check -- --allow-dirty
+
+      - name: Test
+        run: pnpm run test
+
+      - name: Package editor release archive
+        run: |
+          mkdir -p release-artifacts
+          ARCHIVE="elecanvs-editor-${{ steps.release.outputs.tag }}.tar.gz"
+          tar -czf "release-artifacts/$ARCHIVE" \
+            packages/editor/dist \
+            examples \
+            README.md \
+            docs/USER_GUIDE.md \
+            docs/USER_GUIDE.en.md \
+            LICENSE
+          (cd release-artifacts && sha256sum "$ARCHIVE" > "$ARCHIVE.sha256")
+
+      - name: Create GitHub Release and upload archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.release.outputs.tag }}
+        run: |
+          ARCHIVE="release-artifacts/elecanvs-editor-${TAG}.tar.gz"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$ARCHIVE" "$ARCHIVE.sha256" --clobber
+          else
+            gh release create "$TAG" "$ARCHIVE" "$ARCHIVE.sha256" \
+              --title "$TAG" \
+              --generate-notes \
+              --verify-tag
+          fi

@@ -1,4 +1,11 @@
-import type { DocumentDiff, ElecanvsDocument, PatchOperation } from './types.js'
+import type {
+  DiagramDomain,
+  DiagramStandard,
+  DocumentDiff,
+  DocumentMetadata,
+  ElecanvsDocument,
+  PatchOperation,
+} from './types.js'
 import { collectCellIds } from './entities.js'
 import { getDocumentSheets, removeSheet, updateSheet } from './sheets.js'
 
@@ -27,11 +34,67 @@ export interface PatchResult {
   diff: DocumentDiff
 }
 
+const DIAGRAM_DOMAINS: readonly DiagramDomain[] = ['power-secondary', 'robotics-harness', 'hybrid']
+const DIAGRAM_STANDARDS: readonly DiagramStandard[] = ['GB/T 4728', 'IEC 60617', 'CUSTOM']
+const METADATA_STRING_KEYS = [
+  'author',
+  'project',
+  'projectCode',
+  'revision',
+  'changeSummary',
+  'standardProfile',
+  'updatedAt',
+  'description',
+] as const
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+function mergeEntityChanges<T extends { id: string }>(
+  current: T,
+  changes: Partial<Omit<T, 'id'>>,
+): T {
+  const merged = { ...current, ...structuredClone(changes), id: current.id } as T
+  for (const [key, value] of Object.entries(changes)) {
+    if (value === undefined) delete (merged as Record<string, unknown>)[key]
+  }
+  return merged
+}
+
+function validateDocumentMetadata(metadata: unknown): {
+  value?: Partial<DocumentMetadata>
+  path?: string
+  message?: string
+} {
+  if (!isRecord(metadata)) {
+    return { path: 'changes.metadata', message: 'metadata 必须是对象' }
+  }
+  const allowedKeys = new Set<string>([...METADATA_STRING_KEYS, 'revisionNumber'])
+  for (const [key, value] of Object.entries(metadata)) {
+    if (!allowedKeys.has(key)) {
+      return { path: `changes.metadata.${key}`, message: `不支持的 metadata 字段 (${key})` }
+    }
+    if (key === 'revisionNumber') {
+      if (
+        value !== undefined &&
+        (typeof value !== 'number' || !Number.isFinite(value) || value < 0)
+      ) {
+        return { path: `changes.metadata.${key}`, message: 'revisionNumber 必须是非负有限数字' }
+      }
+    } else if (value !== undefined && typeof value !== 'string') {
+      return { path: `changes.metadata.${key}`, message: `${key} 必须是字符串` }
+    }
+  }
+  return { value: metadata as Partial<DocumentMetadata> }
+}
+
 export function applyPatch(doc: ElecanvsDocument, ops: PatchOperation[]): PatchResult {
   let next: ElecanvsDocument = structuredClone(doc)
   const errors: string[] = []
   const issues: PatchIssue[] = []
   let applied = 0
+  let documentUpdateApplied = false
 
   const fail = (
     i: number,
@@ -54,6 +117,75 @@ export function applyPatch(doc: ElecanvsDocument, ops: PatchOperation[]): PatchR
   for (let i = 0; i < ops.length; i++) {
     const op = ops[i]
     switch (op.op) {
+      case 'update_document': {
+        const changes: unknown = op.changes
+        if (!isRecord(changes)) {
+          fail(i, 'MISSING_FIELD', 'update_document.changes 必须是对象', {
+            path: 'changes',
+            expected: '文档字段变更对象',
+            suggestion: '提供 title、domain、standard 或 metadata 变更',
+          })
+          break
+        }
+        if (
+          changes.title !== undefined &&
+          (typeof changes.title !== 'string' || changes.title.trim().length === 0)
+        ) {
+          fail(i, 'MISSING_FIELD', 'title 必须是非空字符串', {
+            path: 'changes.title',
+            expected: '非空字符串',
+            actual: String(changes.title),
+          })
+          break
+        }
+        if (
+          changes.domain !== undefined &&
+          !DIAGRAM_DOMAINS.includes(changes.domain as DiagramDomain)
+        ) {
+          fail(i, 'MISSING_FIELD', `非法 domain (${String(changes.domain)})`, {
+            path: 'changes.domain',
+            expected: DIAGRAM_DOMAINS.join(' / '),
+            actual: String(changes.domain),
+          })
+          break
+        }
+        if (
+          changes.standard !== undefined &&
+          !DIAGRAM_STANDARDS.includes(changes.standard as DiagramStandard)
+        ) {
+          fail(i, 'MISSING_FIELD', `非法 standard (${String(changes.standard)})`, {
+            path: 'changes.standard',
+            expected: DIAGRAM_STANDARDS.join(' / '),
+            actual: String(changes.standard),
+          })
+          break
+        }
+        const metadataResult =
+          changes.metadata === undefined
+            ? { value: undefined }
+            : validateDocumentMetadata(changes.metadata)
+        if (metadataResult.path !== undefined) {
+          fail(i, 'MISSING_FIELD', metadataResult.message!, {
+            path: metadataResult.path,
+            expected: '符合 DocumentMetadata 的字段与值',
+            suggestion: '检查 metadata 字段名和值类型',
+          })
+          break
+        }
+        if (changes.title !== undefined) next.title = changes.title as string
+        if (changes.domain !== undefined) next.domain = changes.domain as DiagramDomain
+        if (changes.standard !== undefined) next.standard = changes.standard as DiagramStandard
+        if (metadataResult.value !== undefined) {
+          next.metadata = { ...next.metadata, ...structuredClone(metadataResult.value) }
+          // An explicitly supplied undefined removes that key; omitted keys are preserved.
+          for (const [key, value] of Object.entries(metadataResult.value)) {
+            if (value === undefined) delete (next.metadata as Record<string, unknown>)[key]
+          }
+        }
+        documentUpdateApplied = true
+        applied++
+        break
+      }
       case 'add_device': {
         if (collectCellIds(next).has(op.device.id)) {
           fail(i, 'ID_CONFLICT', `id 已存在 (${op.device.id})`, {
@@ -78,7 +210,7 @@ export function applyPatch(doc: ElecanvsDocument, ops: PatchOperation[]): PatchR
             suggestion: '先用 elecanvs_summary 或 elecanvs_explain_device 确认设备 id',
           })
         } else {
-          next.devices[idx] = { ...next.devices[idx], ...structuredClone(op.changes), id: op.id }
+          next.devices[idx] = mergeEntityChanges(next.devices[idx], op.changes)
           applied++
         }
         break
@@ -125,7 +257,7 @@ export function applyPatch(doc: ElecanvsDocument, ops: PatchOperation[]): PatchR
             suggestion: '先用 elecanvs_summary 确认分组框 id',
           })
         else {
-          next.groups![idx] = { ...next.groups![idx], ...structuredClone(op.changes), id: op.id }
+          next.groups![idx] = mergeEntityChanges(next.groups![idx], op.changes)
           applied++
         }
         break
@@ -169,11 +301,7 @@ export function applyPatch(doc: ElecanvsDocument, ops: PatchOperation[]): PatchR
             suggestion: '先用 elecanvs_summary 确认跨图引用 id',
           })
         else {
-          next.references![idx] = {
-            ...next.references![idx],
-            ...structuredClone(op.changes),
-            id: op.id,
-          }
+          next.references![idx] = mergeEntityChanges(next.references![idx], op.changes)
           applied++
         }
         break
@@ -217,11 +345,7 @@ export function applyPatch(doc: ElecanvsDocument, ops: PatchOperation[]): PatchR
             suggestion: '先用 elecanvs_summary 确认电源母线 id',
           })
         else {
-          next.powerBuses![idx] = {
-            ...next.powerBuses![idx],
-            ...structuredClone(op.changes),
-            id: op.id,
-          }
+          next.powerBuses![idx] = mergeEntityChanges(next.powerBuses![idx], op.changes)
           applied++
         }
         break
@@ -268,7 +392,7 @@ export function applyPatch(doc: ElecanvsDocument, ops: PatchOperation[]): PatchR
             suggestion: '先用 elecanvs_summary 或 elecanvs_trace 确认导线 id',
           })
         } else {
-          next.wires[idx] = { ...next.wires[idx], ...structuredClone(op.changes), id: op.id }
+          next.wires[idx] = mergeEntityChanges(next.wires[idx], op.changes)
           applied++
         }
         break
@@ -342,6 +466,15 @@ export function applyPatch(doc: ElecanvsDocument, ops: PatchOperation[]): PatchR
           })
         } else {
           next = updateSheet(next, op.id, op.changes)
+          // updateSheet's legacy SheetPatch omits parentSheetId; generic document
+          // patches must still support reparenting and removing that optional link.
+          if (op.changes.parentSheetId !== undefined || 'parentSheetId' in op.changes) {
+            next.sheets = next.sheets?.map((sheet) =>
+              sheet.id === op.id
+                ? mergeEntityChanges(sheet, { parentSheetId: op.changes.parentSheetId })
+                : sheet,
+            )
+          }
           applied++
         }
         break
@@ -391,11 +524,7 @@ export function applyPatch(doc: ElecanvsDocument, ops: PatchOperation[]): PatchR
             suggestion: '先用 elecanvs_summary 确认线束 id',
           })
         } else {
-          next.harnesses[idx] = {
-            ...next.harnesses[idx],
-            ...structuredClone(op.changes),
-            id: op.id,
-          }
+          next.harnesses[idx] = mergeEntityChanges(next.harnesses[idx], op.changes)
           applied++
         }
         break
@@ -424,23 +553,20 @@ export function applyPatch(doc: ElecanvsDocument, ops: PatchOperation[]): PatchR
           expected: '受支持的 PatchOperation.op',
           actual: String((op as { op?: unknown }).op),
           suggestion:
-            '检查 op 拼写；支持 add/update/remove_device、wire、group、reference、power_bus、sheet、harness，以及 upsert_net、rename_wire_label',
+            '检查 op 拼写；支持 update_document、add/update/remove_device、wire、group、reference、power_bus、sheet、harness，以及 upsert_net、rename_wire_label',
         })
       }
     }
   }
 
   const diff = diffDocuments(doc, next)
-  if (applied > 0) {
+  // update_document is the authoritative document-level metadata boundary. In
+  // particular, buildPatch uses it to preserve the target metadata verbatim.
+  if (!documentUpdateApplied && applied > 0) {
     next.metadata = {
       ...next.metadata,
       revisionNumber: (doc.metadata.revisionNumber ?? 0) + 1,
       changeSummary: diff.summary,
-      updatedAt: new Date().toISOString(),
-    }
-  } else {
-    next.metadata = {
-      ...next.metadata,
       updatedAt: new Date().toISOString(),
     }
   }

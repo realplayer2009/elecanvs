@@ -11,6 +11,8 @@ export interface SavedDraft {
   sampleKey: DocumentSourceKey
   savedAt: number
   version: 1
+  /** Custom symbols registered in the palette when the draft was saved (optional, 6.1). */
+  customSymbols?: unknown[]
 }
 
 export function isMeaningfulDraft(doc: ElecanvsDocument): boolean {
@@ -93,6 +95,7 @@ export async function saveDraft(draft: Omit<SavedDraft, 'version' | 'savedAt'>):
     sampleKey: draft.sampleKey,
     savedAt: Date.now(),
     version: 1,
+    ...(draft.customSymbols !== undefined ? { customSymbols: draft.customSymbols } : {}),
   }
 
   return new Promise((resolve) => {

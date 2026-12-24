@@ -1,5 +1,6 @@
 import type {
   CrossSheetReference,
+  ElecanvsProjectPackage,
   Device,
   DocumentSummary,
   ElecanvsDocument,
@@ -84,6 +85,8 @@ interface InspectorProps {
   onEnterSubdiagram?: (sheetId: string) => void
   onWrapAsSubdiagram?: (deviceId: string) => void
   onExportBookletPdf?: () => void
+  onImportProject?: (project: ElecanvsProjectPackage) => void
+  onSaveProject?: () => void
 }
 
 export function Inspector(props: InspectorProps) {
@@ -236,6 +239,8 @@ export function Inspector(props: InspectorProps) {
             onImportDocument={props.onImportDocument}
             onStatusMsg={props.onStatusMsg}
             onExportBookletPdf={props.onExportBookletPdf}
+            onImportProject={props.onImportProject}
+            onSaveProject={props.onSaveProject}
           />
         )}
       </div>

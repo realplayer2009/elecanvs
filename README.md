@@ -81,6 +81,8 @@ pnpm dsh --profile web --patch /path/to/elecanvs/cordis.patch.yml
 | --------------------------------------------- | ------------------------------------------------------------------------------ |
 | [使用说明书（中文）](docs/USER_GUIDE.md)      | 界面、画图、导线、多页、端子排与短接、追踪/ERC、AI 协作、导入导出、快捷键、FAQ |
 | [User Guide (English)](docs/USER_GUIDE.en.md) | The same guide in English                                                      |
+| [中文教程](docs/tutorials/README.md)            | 5 篇从首张图到多页、端子排、AI 与导入导出的分步练习                          |
+| [Tutorials](docs/tutorials/en/README.md)       | Five hands-on guides with complete Chinese counterparts                                           |
 | [符号目录](docs/symbol-catalog.md)            | 68 个符号的端口与说明                                                          |
 | [性能基准](docs/PERFORMANCE.md)               | 500/1000/2000 图元基准方法与结果                                               |
 | [真实模型 E2E](docs/MODEL_E2E.md)             | `dsh` headless 模型联调记录                                                    |
@@ -176,6 +178,8 @@ pnpm dsh --profile web --patch /path/to/elecanvs/cordis.patch.yml
 | ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
 | [User Guide (English)](docs/USER_GUIDE.en.md)        | UI, drawing, wires, sheets, terminal strips and shorting, tracing/ERC, AI, import/export, shortcuts, FAQ |
 | [使用说明书（中文）](docs/USER_GUIDE.md)             | The same guide in Chinese                                                                                |
+| [Tutorials](docs/tutorials/en/README.md)          | Five step-by-step projects: first diagram, sheets, terminal strips, AI, and import/export              |
+| [中文教程](docs/tutorials/README.md)               | 完整中文教程，含步骤、预期结果与常见问题                                                              |
 | [Symbol catalogue](docs/symbol-catalog.md)           | Ports and descriptions of all 68 symbols                                                                 |
 | [Performance](docs/PERFORMANCE.md)                   | Benchmark method and results                                                                             |
 | [Model E2E](docs/MODEL_E2E.md)                       | `dsh` headless model integration notes                                                                   |
