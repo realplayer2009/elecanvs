@@ -13,6 +13,7 @@ import {
   roundVertices,
 } from '../x6Adapter.js'
 import type { HighlightedTerminalUnit, TabKey } from '../constants.js'
+import type { ContextMenuState } from '../components/CanvasContextMenu.js'
 import { clampDeviceScale, getDeviceBaseSize } from '../deviceScale.js'
 import {
   getGenericPortLocalPosition,
@@ -50,6 +51,7 @@ interface UseElecanvsGraphOptions {
   setSelectedStripTag: (tag: string) => void
   setHighlightedTerminalUnit: (unit: HighlightedTerminalUnit | null) => void
   setStatusMsg: (msg: string) => void
+  onContextMenuRef?: MutableRefObject<((state: ContextMenuState) => void) | null>
 }
 
 export function useElecanvsGraph({
@@ -73,6 +75,7 @@ export function useElecanvsGraph({
   setSelectedStripTag,
   setHighlightedTerminalUnit,
   setStatusMsg,
+  onContextMenuRef,
 }: UseElecanvsGraphOptions) {
   // Initialize AntV X6 graph once
   useEffect(() => {
@@ -561,12 +564,62 @@ export function useElecanvsGraph({
     graph.on('node:dblclick', ({ node }) => {
       if (isSyncingRef.current) return
       const ref = docRef.current.references?.find((r) => r.id === node.id)
-      if (!ref) return
-      jumpToSheetRef.current?.(ref.targetSheetId, {
-        status: localize('已从跨图引用（{signal}）跳转到 {id}', {
-          signal: ref.signal,
-          id: ref.targetSheetId,
-        }),
+      if (ref) {
+        jumpToSheetRef.current?.(ref.targetSheetId, {
+          status: localize('已从跨图引用（{signal}）跳转到 {id}', {
+            signal: ref.signal,
+            id: ref.targetSheetId,
+          }),
+        })
+        return
+      }
+      const dev = docRef.current.devices.find((d) => d.id === node.id)
+      if (dev?.childSheetId) {
+        jumpToSheetRef.current?.(dev.childSheetId, {
+          status: localize('已下钻进入模块 {tag} 的内部子图 {id}', {
+            tag: dev.tag,
+            id: dev.childSheetId,
+          }),
+        })
+      }
+    })
+
+    graph.on('blank:contextmenu', ({ e }) => {
+      e.preventDefault()
+      onContextMenuRef?.current?.({
+        x: e.clientX,
+        y: e.clientY,
+        targetKind: 'blank',
+      })
+    })
+
+    graph.on('node:contextmenu', ({ e, node }) => {
+      e.preventDefault()
+      const data = node.getData() as { kind?: string } | undefined
+      if (data?.kind === 'device_label') return
+      const id = node.id
+      const d = docRef.current
+      let targetKind: NonNullable<ContextMenuState>['targetKind'] = 'device'
+      if (d.groups?.some((g) => g.id === id)) targetKind = 'group'
+      else if (d.references?.some((r) => r.id === id)) targetKind = 'reference'
+      else if (d.powerBuses?.some((b) => b.id === id)) targetKind = 'bus'
+      setSelectedId(id)
+      onContextMenuRef?.current?.({
+        x: e.clientX,
+        y: e.clientY,
+        targetKind,
+        targetId: id,
+      })
+    })
+
+    graph.on('edge:contextmenu', ({ e, edge }) => {
+      e.preventDefault()
+      setSelectedId(edge.id)
+      onContextMenuRef?.current?.({
+        x: e.clientX,
+        y: e.clientY,
+        targetKind: 'wire',
+        targetId: edge.id,
       })
     })
 

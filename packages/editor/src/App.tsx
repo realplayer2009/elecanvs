@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import type { Graph } from '@antv/x6'
+import { Export, Graph } from '@antv/x6'
 import {
   SAMPLE_CABINET_WIRING,
+  addChildSheet,
   addSheet,
   applyPatch,
   duplicateSheet,
@@ -10,13 +11,17 @@ import {
   getDefaultSheetId,
   getDocumentSheets,
   removeSheetCascade,
+  removeSheetPromoteChildren,
+  removeSheetSubtree,
   reorderSheet,
   resolveItemSheetId,
   runErc,
+  setSheetParent,
   summarizeDocument,
   traceConnectedComponent,
   tracePath,
   updateSheet,
+  wrapDevicesAsSubdiagram,
 } from '@elecanvs/ir'
 import type {
   CrossSheetReference,
@@ -64,9 +69,24 @@ import type {
   SampleKey,
   TabKey,
 } from './constants.js'
-import { exportGraphPdf, exportGraphPng, exportGraphSvg } from './exportImage.js'
+import { exportGraphPdf, exportGraphPng, exportGraphSvg, generateGraphSvg } from './exportImage.js'
+import { exportBookletPdf } from './exportBookletPdf.js'
 import { SymbolPalette } from './components/SymbolPalette.js'
 import { SheetTabs } from './components/SheetTabs.js'
+import { SheetTree } from './components/SheetTree.js'
+import { SheetBreadcrumb } from './components/SheetBreadcrumb.js'
+import { NewCanvasDialog } from './components/NewCanvasDialog.js'
+import type { TemplateKey } from './templates.js'
+import { CanvasContextMenu } from './components/CanvasContextMenu.js'
+import type { ContextMenuState } from './components/CanvasContextMenu.js'
+import {
+  copySelectionToClipboard,
+  duplicateSelectionInDocument,
+  pasteClipboardIntoDocument,
+} from './clipboardOps.js'
+import type { ClipboardPayload } from './clipboardOps.js'
+import { clearDraft, isMeaningfulDraft, loadDraft, saveDraft } from './draftStore.js'
+import type { SavedDraft } from './draftStore.js'
 import { TopBar } from './components/TopBar.js'
 import { Inspector } from './components/Inspector.js'
 import { useElecanvsGraph } from './hooks/useElecanvsGraph.js'
@@ -129,6 +149,14 @@ function EditorApp() {
   const showGridRef = useRef(true)
   const handleAlignRef = useRef<((mode: AlignMode) => void) | null>(null)
   const nudgeSelectedRef = useRef<((dx: number, dy: number) => void) | null>(null)
+  const onContextMenuRef = useRef<((state: ContextMenuState) => void) | null>(null)
+  const clipboardRef = useRef<ClipboardPayload | null>(null)
+  const copySelectionRef = useRef<(() => void) | null>(null)
+  const pasteSelectionRef = useRef<(() => void) | null>(null)
+  const duplicateSelectionRef = useRef<(() => void) | null>(null)
+  const hasUserEditedRef = useRef(false)
+  const undoRef = useRef<(() => void) | null>(null)
+  const redoRef = useRef<(() => void) | null>(null)
 
   const [sampleKey, setSampleKey] = useState<DocumentSourceKey>('cabinet')
   const [doc, setDoc] = useState<ElecanvsDocument>(() => structuredClone(SAMPLE_CABINET_WIRING))
@@ -149,6 +177,11 @@ function EditorApp() {
   const [shortcutsOpen, setShortcutsOpen] = useState(false)
   const [selectedNodeIds, setSelectedNodeIds] = useState<string[]>([])
   const [customSymbols, setCustomSymbols] = useState<SymbolDefinition[]>(() => loadCustomSymbols())
+  const [sheetTreeOpen, setSheetTreeOpen] = useState(false)
+  const [templatesOpen, setTemplatesOpen] = useState(false)
+  const [contextMenu, setContextMenu] = useState<ContextMenuState>(null)
+  const [hasClipboard, setHasClipboard] = useState(false)
+  const [pendingDraft, setPendingDraft] = useState<SavedDraft | null>(null)
 
   // Trace state
   const [traceFrom, setTraceFrom] = useState('')
@@ -199,6 +232,34 @@ function EditorApp() {
   const ercIssues = useMemo(() => runErc(effectiveDoc), [effectiveDoc])
   const ercErrorCount = ercIssues.filter((i) => i.severity === 'error').length
   const ercWarnCount = ercIssues.filter((i) => i.severity === 'warning').length
+  const ercCountBySheet = useMemo(() => {
+    const counts: Record<string, number> = {}
+    const defaultId = getDefaultSheetId(effectiveDoc)
+    const devSheet = new Map(
+      effectiveDoc.devices.map((d) => [d.id, resolveItemSheetId(d.sheetId, defaultId)]),
+    )
+    const wireSheet = new Map<string, string>()
+    for (const w of effectiveDoc.wires) {
+      const s = devSheet.get(w.source.deviceId) ?? devSheet.get(w.target.deviceId)
+      if (s) wireSheet.set(w.id, s)
+    }
+    for (const issue of ercIssues) {
+      if (issue.severity !== 'error' && issue.severity !== 'warning') continue
+      const hitSheets = new Set<string>()
+      for (const did of issue.deviceIds) {
+        const s = devSheet.get(did)
+        if (s) hitSheets.add(s)
+      }
+      for (const wid of issue.wireIds) {
+        const s = wireSheet.get(wid)
+        if (s) hitSheets.add(s)
+      }
+      for (const sid of hitSheets) {
+        counts[sid] = (counts[sid] ?? 0) + 1
+      }
+    }
+    return counts
+  }, [effectiveDoc, ercIssues])
 
   const terminalStrips = useMemo(() => listTerminalStrips(effectiveDoc), [effectiveDoc])
   const activeStripTag = terminalStrips.some((s) => s.tag === selectedStripTag)
@@ -229,6 +290,7 @@ function EditorApp() {
     setPreviewDoc(null)
     setPreviewDiff(null)
     if (recordHistory) {
+      hasUserEditedRef.current = true
       setPast((p) => [...p.slice(-29), structuredClone(previous)])
       setFuture([])
     }
@@ -290,6 +352,7 @@ function EditorApp() {
     setSelectedStripTag,
     setHighlightedTerminalUnit,
     setStatusMsg,
+    onContextMenuRef,
   })
 
   // Sync current sheet IR document -> X6 canvas
@@ -461,26 +524,22 @@ function EditorApp() {
         return
       if (mod && key === 'z' && !e.shiftKey) {
         e.preventDefault()
-        setPast((p) => {
-          if (p.length === 0) return p
-          const prev = p[p.length - 1]
-          setFuture((f) => [structuredClone(baseDocRef.current), ...f])
-          setPreviewDoc(null)
-          setPreviewDiff(null)
-          setDoc(prev)
-          return p.slice(0, -1)
-        })
+        undoRef.current?.()
       } else if (mod && ((key === 'z' && e.shiftKey) || key === 'y')) {
         e.preventDefault()
-        setFuture((f) => {
-          if (f.length === 0) return f
-          const next = f[0]
-          setPast((p) => [...p, structuredClone(baseDocRef.current)])
-          setPreviewDoc(null)
-          setPreviewDiff(null)
-          setDoc(next)
-          return f.slice(1)
-        })
+        redoRef.current?.()
+      } else if (mod && key === 'c') {
+        if (selectedNodeIdsRef.current.length === 0 && !selectedIdRef.current) return
+        e.preventDefault()
+        copySelectionRef.current?.()
+      } else if (mod && key === 'v') {
+        if (!clipboardRef.current) return
+        e.preventDefault()
+        pasteSelectionRef.current?.()
+      } else if (mod && key === 'd') {
+        if (selectedNodeIdsRef.current.length === 0 && !selectedIdRef.current) return
+        e.preventDefault()
+        duplicateSelectionRef.current?.()
       } else if (mod && e.key === '0') {
         e.preventDefault()
         graphRef.current?.zoomToFit({ padding: 48, maxScale: 1 })
@@ -830,21 +889,321 @@ function EditorApp() {
     setTimeout(() => graphRef.current?.zoomToFit({ padding: 48, maxScale: 1 }), 40)
   }
 
+  // Load saved IndexedDB draft once on startup (prompt user, never clobber sample)
+  useEffect(() => {
+    let active = true
+    loadDraft().then((draft) => {
+      if (active && draft && isMeaningfulDraft(draft.doc)) {
+        setPendingDraft(draft)
+      }
+    })
+    return () => {
+      active = false
+    }
+  }, [])
+
+  // Debounced IndexedDB auto-save after user edits
+  useEffect(() => {
+    if (!hasUserEditedRef.current) return
+    const timer = window.setTimeout(() => {
+      void saveDraft({ doc, sampleKey })
+    }, 1200)
+    return () => window.clearTimeout(timer)
+  }, [doc, sampleKey])
+
+  const handleRestoreDraft = () => {
+    if (!pendingDraft) return
+    const restored = structuredClone(pendingDraft.doc)
+    setPendingDraft(null)
+    setSampleKey(pendingDraft.sampleKey || 'custom')
+    baseDocRef.current = restored
+    docRef.current = restored
+    previewDocRef.current = null
+    bridgeRevisionRef.current += 1
+    setDoc(restored)
+    setActiveSheetId(getDefaultSheetId(restored))
+    bumpSheetEditingReset()
+    setPast([])
+    setFuture([])
+    setSelectedId(null)
+    setSelectedNodeIds([])
+    setHighlightedTerminalUnit(null)
+    setTraceResult(null)
+    setPreviewDoc(null)
+    setPreviewDiff(null)
+    hasUserEditedRef.current = true
+    setStatusMsg(localize('已恢复上次未保存草稿：{title}', { title: restored.title }))
+    setTimeout(() => graphRef.current?.zoomToFit({ padding: 48, maxScale: 1 }), 40)
+  }
+
+  const handleDismissDraft = () => {
+    setPendingDraft(null)
+    void clearDraft()
+  }
+
+  const handleCreateFromTemplate = (nextDoc: ElecanvsDocument, _templateKey: TemplateKey) => {
+    setTemplatesOpen(false)
+    setPendingDraft(null)
+    setSampleKey('custom')
+    baseDocRef.current = nextDoc
+    docRef.current = nextDoc
+    previewDocRef.current = null
+    bridgeRevisionRef.current += 1
+    hasUserEditedRef.current = true
+    setDoc(nextDoc)
+    setActiveSheetId(getDefaultSheetId(nextDoc))
+    bumpSheetEditingReset()
+    pendingFocusIdRef.current = null
+    setPast([])
+    setFuture([])
+    setSelectedId(null)
+    setSelectedNodeIds([])
+    setShortcutsOpen(false)
+    setHighlightedTerminalUnit(null)
+    setTraceResult(null)
+    setTraceFrom(nextDoc.devices[0]?.tag ?? '')
+    setTraceTo('')
+    setPreviewDoc(null)
+    setPreviewDiff(null)
+    setPatchMsg('')
+    setStatusMsg(localize('已从模板创建：{title}', { title: nextDoc.title }))
+    setTimeout(() => graphRef.current?.zoomToFit({ padding: 48, maxScale: 1 }), 40)
+  }
+
+  const handleAddChildSheet = (parentSheetId: string | null) => {
+    const res = addChildSheet(baseDocRef.current, parentSheetId, {
+      sheetKind: parentSheetId ? 'subdiagram' : 'overview',
+    })
+    if (!res.ok || !res.sheet) {
+      setStatusMsg(res.message)
+      return
+    }
+    commitDoc(res.document)
+    pendingFocusIdRef.current = null
+    setSelectedId(null)
+    setHighlightedTerminalUnit(null)
+    bumpSheetEditingReset()
+    setActiveSheetId(res.sheet.id)
+    setStatusMsg(res.message)
+  }
+
+  const handleSetSheetParent = (sheetId: string, parentSheetId: string | null) => {
+    const res = setSheetParent(baseDocRef.current, sheetId, parentSheetId)
+    if (!res.ok) {
+      setStatusMsg(res.message)
+      return
+    }
+    commitDoc(res.document)
+    setStatusMsg(res.message)
+  }
+
+  const handleDeleteSheetHierarchical = (sheetId: string, mode: 'subtree' | 'promote') => {
+    const res =
+      mode === 'subtree'
+        ? removeSheetSubtree(baseDocRef.current, sheetId)
+        : removeSheetPromoteChildren(baseDocRef.current, sheetId)
+    if (!res.ok) {
+      setStatusMsg(res.message)
+      return
+    }
+    const nextSheets = getDocumentSheets(res.document)
+    const nextActive = nextSheets.some((s) => s.id === resolvedActiveSheetId)
+      ? resolvedActiveSheetId
+      : nextSheets[0].id
+    commitDoc(res.document)
+    bumpSheetEditingReset()
+    pendingFocusIdRef.current = null
+    setSelectedId(null)
+    setHighlightedTerminalUnit(null)
+    setActiveSheetId(nextActive)
+    setStatusMsg(res.message)
+  }
+
+  const handleEnterSubdiagram = (targetSheetId: string) => {
+    jumpToSheet(targetSheetId, {
+      status: localize('已下钻进入子图：{id}', { id: targetSheetId }),
+    })
+  }
+
+  const handleWrapAsSubdiagram = (deviceId?: string) => {
+    const ids =
+      selectedNodeIdsRef.current.length > 0
+        ? selectedNodeIdsRef.current
+        : deviceId
+          ? [deviceId]
+          : selectedIdRef.current
+            ? [selectedIdRef.current]
+            : []
+    const deviceIds = ids.filter((id) => baseDocRef.current.devices.some((d) => d.id === id))
+    if (deviceIds.length === 0) {
+      setStatusMsg(lang === 'en' ? 'Select at least one device to wrap.' : '请先选中至少一个设备。')
+      return
+    }
+    const res = wrapDevicesAsSubdiagram(baseDocRef.current, deviceIds, {})
+    if (!res.ok) {
+      setStatusMsg(res.message)
+      return
+    }
+    commitDoc(res.document)
+    if (res.parentDeviceId) setSelectedId(res.parentDeviceId)
+    setSelectedNodeIds(res.parentDeviceId ? [res.parentDeviceId] : [])
+    setStatusMsg(res.message)
+  }
+
+  const handleCopySelection = useCallback(() => {
+    const ids =
+      selectedNodeIdsRef.current.length > 0
+        ? selectedNodeIdsRef.current
+        : selectedIdRef.current
+          ? [selectedIdRef.current]
+          : []
+    const payload = copySelectionToClipboard(baseDocRef.current, ids)
+    if (!payload) return
+    clipboardRef.current = payload
+    setHasClipboard(true)
+    setStatusMsg(
+      lang === 'en'
+        ? `Copied ${payload.devices.length} device(s) and ${payload.wires.length} wire(s).`
+        : `已复制 ${payload.devices.length} 个设备、${payload.wires.length} 条内部导线。`,
+    )
+  }, [lang])
+
+  const handlePasteSelection = useCallback(() => {
+    const payload = clipboardRef.current
+    if (!payload) return
+    const res = pasteClipboardIntoDocument(baseDocRef.current, payload, {
+      sheetId: activeSheetIdRef.current,
+    })
+    if (res.pastedIds.length === 0) return
+    commitDoc(res.document)
+    setSelectedId(res.pastedDeviceIds[0] ?? res.pastedIds[0] ?? null)
+    setSelectedNodeIds(res.pastedDeviceIds)
+    setStatusMsg(
+      lang === 'en'
+        ? `Pasted ${res.pastedDeviceIds.length} device(s).`
+        : `已粘贴 ${res.pastedDeviceIds.length} 个设备。`,
+    )
+  }, [commitDoc, lang])
+
+  const handleDuplicateSelection = useCallback(() => {
+    const ids =
+      selectedNodeIdsRef.current.length > 0
+        ? selectedNodeIdsRef.current
+        : selectedIdRef.current
+          ? [selectedIdRef.current]
+          : []
+    const res = duplicateSelectionInDocument(baseDocRef.current, ids, {
+      sheetId: activeSheetIdRef.current,
+    })
+    if (!res || res.pastedIds.length === 0) return
+    commitDoc(res.document)
+    setSelectedId(res.pastedDeviceIds[0] ?? res.pastedIds[0] ?? null)
+    setSelectedNodeIds(res.pastedDeviceIds)
+    setStatusMsg(
+      lang === 'en'
+        ? `Duplicated ${res.pastedDeviceIds.length} device(s).`
+        : `已再制 ${res.pastedDeviceIds.length} 个设备。`,
+    )
+  }, [commitDoc, lang])
+
+  copySelectionRef.current = handleCopySelection
+  pasteSelectionRef.current = handlePasteSelection
+  duplicateSelectionRef.current = handleDuplicateSelection
+  onContextMenuRef.current = (state) => {
+    setContextMenu(state)
+  }
+
+  const handleExportBookletPdf = async () => {
+    setStatusMsg(lang === 'en' ? 'Generating PDF booklet...' : '正在生成整本矢量 PDF...')
+    const currentDoc = effectiveDoc
+    const host = document.createElement('div')
+    host.style.position = 'fixed'
+    host.style.left = '-10000px'
+    host.style.top = '-10000px'
+    host.style.width = '1200px'
+    host.style.height = '800px'
+    host.style.opacity = '0'
+    host.style.pointerEvents = 'none'
+    document.body.appendChild(host)
+    let tempGraph: Graph | null = null
+    try {
+      tempGraph = new Graph({
+        container: host,
+        width: 1200,
+        height: 800,
+        async: false,
+        background: { color: '#ffffff' },
+      })
+      tempGraph.use(new Export())
+      const result = await exportBookletPdf(
+        currentDoc,
+        async (sheetId) => {
+          const single = filterDocumentBySheet(currentDoc, sheetId)
+          if (
+            single.devices.length === 0 &&
+            !single.groups?.length &&
+            !single.references?.length &&
+            !single.powerBuses?.length
+          ) {
+            return null
+          }
+          renderDocumentToGraph(tempGraph!, {
+            ...single,
+            wires: single.wires.map((w) => ({
+              ...w,
+              routeMode: w.manualRoute && w.vertices?.length ? 'orth' : routeMode,
+            })),
+          })
+          return generateGraphSvg(tempGraph!)
+        },
+        doc.title || doc.id,
+      )
+      setStatusMsg(result.message)
+    } catch (err) {
+      setStatusMsg(
+        localize('导出 PDF 失败：{msg}', {
+          msg: err instanceof Error ? err.message : String(err),
+        }),
+      )
+    } finally {
+      tempGraph?.dispose()
+      host.remove()
+    }
+  }
+
   const handleUndo = () => {
-    if (past.length === 0) return
-    const prev = past[past.length - 1]
-    setPast((p) => p.slice(0, -1))
-    setFuture((f) => [structuredClone(doc), ...f])
-    setDoc(prev)
+    setPast((p) => {
+      if (p.length === 0) return p
+      const prev = p[p.length - 1]
+      setFuture((f) => [structuredClone(baseDocRef.current), ...f])
+      setPreviewDoc(null)
+      setPreviewDiff(null)
+      baseDocRef.current = prev
+      docRef.current = prev
+      previewDocRef.current = null
+      bridgeRevisionRef.current += 1
+      setDoc(prev)
+      return p.slice(0, -1)
+    })
   }
 
   const handleRedo = () => {
-    if (future.length === 0) return
-    const next = future[0]
-    setFuture((f) => f.slice(1))
-    setPast((p) => [...p, structuredClone(doc)])
-    setDoc(next)
+    setFuture((f) => {
+      if (f.length === 0) return f
+      const next = f[0]
+      setPast((p) => [...p, structuredClone(baseDocRef.current)])
+      setPreviewDoc(null)
+      setPreviewDiff(null)
+      baseDocRef.current = next
+      docRef.current = next
+      previewDocRef.current = null
+      bridgeRevisionRef.current += 1
+      setDoc(next)
+      return f.slice(1)
+    })
   }
+  undoRef.current = handleUndo
+  redoRef.current = handleRedo
 
   const handleAddSymbol = (symbolId: string, x?: number, y?: number) => {
     const sym = resolveSymbol(symbolId)
@@ -1248,7 +1607,7 @@ function EditorApp() {
         onExportPdf={handleExportPdf}
       />
 
-      <div className="workspace">
+      <div className={`workspace${sheetTreeOpen ? ' with-sheet-tree' : ''}`}>
         <SymbolPalette
           customSymbols={customSymbols}
           onAddSymbol={(symbolId) => handleAddSymbol(symbolId)}
@@ -1257,7 +1616,35 @@ function EditorApp() {
           onRemoveCustomSymbol={handleRemoveCustomSymbol}
         />
 
+        <SheetTree
+          open={sheetTreeOpen}
+          doc={effectiveDoc}
+          activeSheetId={resolvedActiveSheetId}
+          ercCountBySheet={ercCountBySheet}
+          onSelectSheet={(sheetId) => {
+            jumpToSheet(sheetId)
+          }}
+          onAddChildSheet={handleAddChildSheet}
+          onRenameSheet={handleRenameSheet}
+          onSetSheetParent={handleSetSheetParent}
+          onDeleteSheet={handleDeleteSheetHierarchical}
+          onClose={() => setSheetTreeOpen(false)}
+        />
+
         <main className="canvas-wrap">
+          <SheetBreadcrumb
+            doc={effectiveDoc}
+            activeSheetId={resolvedActiveSheetId}
+            treeOpen={sheetTreeOpen}
+            onSelectSheet={(sheetId) => {
+              jumpToSheet(sheetId)
+            }}
+            onJumpToParentBlock={(parentSheetId, deviceId) => {
+              jumpToSheet(parentSheetId, { focusCellId: deviceId })
+            }}
+            onToggleTree={() => setSheetTreeOpen((v) => !v)}
+            onOpenTemplates={() => setTemplatesOpen(true)}
+          />
           <div
             className="canvas-stage"
             onDragOver={(e) => e.preventDefault()}
@@ -1281,6 +1668,21 @@ function EditorApp() {
               </div>
             )}
             <div className="canvas-overlay">
+              {pendingDraft && (
+                <div className="pill info" role="status">
+                  <span>
+                    {lang === 'en'
+                      ? `Unsaved draft found (${pendingDraft.doc.title})`
+                      : `发现上次未保存草稿：${pendingDraft.doc.title}`}
+                  </span>
+                  <button type="button" onClick={handleRestoreDraft}>
+                    {lang === 'en' ? 'Restore' : '恢复草稿'}
+                  </button>
+                  <button type="button" onClick={handleDismissDraft}>
+                    {lang === 'en' ? 'Dismiss' : '忽略'}
+                  </button>
+                </div>
+              )}
               {traceResult && (
                 <div className="pill info">
                   <Route size={13} />
@@ -1402,6 +1804,9 @@ function EditorApp() {
           onImportDocument={handleImportDocument}
           onStatusMsg={setStatusMsg}
           onSaveGenericComponent={handleSaveGenericComponent}
+          onEnterSubdiagram={handleEnterSubdiagram}
+          onWrapAsSubdiagram={(deviceId) => handleWrapAsSubdiagram(deviceId)}
+          onExportBookletPdf={handleExportBookletPdf}
         />
       </div>
 
@@ -1419,6 +1824,52 @@ function EditorApp() {
       </footer>
 
       <ShortcutsDialog open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
+      <NewCanvasDialog
+        open={templatesOpen}
+        onClose={() => setTemplatesOpen(false)}
+        onCreate={handleCreateFromTemplate}
+      />
+      <CanvasContextMenu
+        menu={contextMenu}
+        canPaste={hasClipboard}
+        hasSubdiagram={Boolean(
+          contextMenu?.targetKind === 'device' &&
+          contextMenu.targetId &&
+          effectiveDoc.devices.find((d) => d.id === contextMenu.targetId)?.childSheetId,
+        )}
+        onCopy={handleCopySelection}
+        onPaste={handlePasteSelection}
+        onDuplicate={handleDuplicateSelection}
+        onRotateCW={() => {
+          const targetId = contextMenu?.targetId
+          if (!targetId) return
+          updateBaseDoc((curr) => ({
+            ...curr,
+            devices: curr.devices.map((d) =>
+              d.id === targetId ? { ...d, rotation: ((d.rotation ?? 0) + 90) % 360 } : d,
+            ),
+          }))
+        }}
+        onDelete={handleDeleteSelected}
+        onResetWire={() => {
+          const targetId = contextMenu?.targetId
+          if (!targetId) return
+          commitWirePatchFromCanvas(
+            targetId,
+            { vertices: undefined, manualRoute: false, labelPosition: undefined },
+            lang === 'en' ? 'Wire route reset.' : '已重置导线走线。',
+          )
+        }}
+        onFitView={() => graphRef.current?.zoomToFit({ padding: 48, maxScale: 1 })}
+        onAddSheet={handleAddSheet}
+        onEnterSubdiagram={() => {
+          const targetId = contextMenu?.targetId
+          const childId = effectiveDoc.devices.find((d) => d.id === targetId)?.childSheetId
+          if (childId) handleEnterSubdiagram(childId)
+        }}
+        onWrapAsSubdiagram={() => handleWrapAsSubdiagram(contextMenu?.targetId)}
+        onClose={() => setContextMenu(null)}
+      />
     </div>
   )
 }

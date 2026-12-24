@@ -379,6 +379,10 @@ export function deviceToX6Node(device: Device): Record<string, unknown> {
     }
   })
 
+  const hasSubdiagram = Boolean(device.childSheetId && !isTerminalStrip)
+  const badgeX = device.width - 10
+  const badgeY = -7
+
   return {
     id: device.id,
     shape: 'image',
@@ -389,6 +393,17 @@ export function deviceToX6Node(device: Device): Record<string, unknown> {
     angle: device.rotation ?? 0,
     zIndex: 2,
     imageUrl: imageHref,
+    ...(hasSubdiagram
+      ? {
+          markup: [
+            { tagName: 'rect', selector: 'subdiagramFrame' },
+            { tagName: 'image', selector: 'image' },
+            { tagName: 'rect', selector: 'subdiagramBadgeBg' },
+            { tagName: 'path', selector: 'subdiagramBadgeIcon' },
+            { tagName: 'text', selector: 'label' },
+          ],
+        }
+      : {}),
     attrs: {
       body: {
         fill: 'transparent',
@@ -398,6 +413,45 @@ export function deviceToX6Node(device: Device): Record<string, unknown> {
         width: device.width,
         height: device.height,
       },
+      ...(hasSubdiagram
+        ? {
+            subdiagramFrame: {
+              x: -3,
+              y: -3,
+              width: device.width + 6,
+              height: device.height + 6,
+              rx: 4,
+              ry: 4,
+              fill: 'rgba(13, 148, 136, 0.04)',
+              stroke: '#0d9488',
+              strokeWidth: 1.5,
+              strokeDasharray: '5 3',
+              pointerEvents: 'none',
+              'data-child-sheet-id': device.childSheetId,
+            },
+            subdiagramBadgeBg: {
+              x: badgeX,
+              y: badgeY,
+              width: 14,
+              height: 14,
+              rx: 3,
+              ry: 3,
+              fill: '#0d9488',
+              stroke: '#ffffff',
+              strokeWidth: 1,
+              pointerEvents: 'none',
+            },
+            subdiagramBadgeIcon: {
+              d: `M ${badgeX + 4} ${badgeY + 10} L ${badgeX + 10} ${badgeY + 4} M ${badgeX + 5.5} ${badgeY + 4} L ${badgeX + 10} ${badgeY + 4} L ${badgeX + 10} ${badgeY + 8.5}`,
+              fill: 'none',
+              stroke: '#ffffff',
+              strokeWidth: 1.5,
+              strokeLinecap: 'round',
+              strokeLinejoin: 'round',
+              pointerEvents: 'none',
+            },
+          }
+        : {}),
       label: {
         text: '',
         refX: '50%',
@@ -418,6 +472,7 @@ export function deviceToX6Node(device: Device): Record<string, unknown> {
       tag: device.tag,
       name: device.name,
       symbolId: device.symbolId,
+      childSheetId: device.childSheetId,
     },
   }
 }

@@ -21,6 +21,7 @@ interface IoPanelProps {
   effectiveDoc: ElecanvsDocument
   onImportDocument: (imported: ElecanvsDocument) => void
   onStatusMsg: (msg: string) => void
+  onExportBookletPdf?: () => void
 }
 
 const FORMAT_LABELS: Array<{ key: IoFormat; label: string }> = [
@@ -32,7 +33,13 @@ const FORMAT_LABELS: Array<{ key: IoFormat; label: string }> = [
   { key: 'json', label: 'IR JSON' },
 ]
 
-export function IoPanel({ doc, effectiveDoc, onImportDocument, onStatusMsg }: IoPanelProps) {
+export function IoPanel({
+  doc,
+  effectiveDoc,
+  onImportDocument,
+  onStatusMsg,
+  onExportBookletPdf,
+}: IoPanelProps) {
   const { lang, t, lt } = useI18n()
   const [ioFormat, setIoFormat] = useState<IoFormat>('wireviz')
   const [selectedSheetId, setSelectedSheetId] = useState<string>('all')
@@ -188,6 +195,20 @@ export function IoPanel({ doc, effectiveDoc, onImportDocument, onStatusMsg }: Io
         >
           <FileSpreadsheet size={13} /> {t('io.exportXlsx')}
         </button>
+        {onExportBookletPdf && sheets.length > 1 && (
+          <button
+            type="button"
+            className="btn"
+            onClick={onExportBookletPdf}
+            title={
+              lang === 'en'
+                ? 'Export all sheets as a hierarchical PDF booklet with TOC'
+                : '按图纸层级顺序导出含目录页的整本矢量 PDF'
+            }
+          >
+            <Download size={13} /> {lang === 'en' ? 'Booklet PDF' : '整本 PDF'}
+          </button>
+        )}
       </div>
     </div>
   )

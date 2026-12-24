@@ -145,6 +145,9 @@ export function TopBar({
           <option value="cabinet">{t('topbar.sampleCabinet')}</option>
           <option value="robotics">{t('topbar.sampleRobotics')}</option>
           <option value="ld-b10-field">{t('topbar.sampleLdB10')}</option>
+          <option value="nested-cabinet">
+            {lang === 'en' ? '3-layer Nested Cabinet' : '3 层嵌套控制柜'}
+          </option>
         </select>
 
         <select

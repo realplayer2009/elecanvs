@@ -56,7 +56,7 @@ export function downloadBlob(blob: Blob, filename: string): void {
   }, 1000)
 }
 
-function formatSize(bytes: number): string {
+export function formatSize(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`
   return `${(bytes / 1024).toFixed(1)} KB`
 }
@@ -269,7 +269,12 @@ export async function exportGraphPng(
   }
 }
 
-async function loadPdfFontBase64(url: string): Promise<string> {
+export const PDF_FONT_URLS = {
+  regular: fontUrl,
+  bold: boldFontUrl,
+} as const
+
+export async function loadPdfFontBase64(url: string): Promise<string> {
   const response = await fetch(url)
   if (!response.ok) {
     throw new Error(localize('无法读取 PDF 中文字体'))
@@ -285,7 +290,7 @@ async function loadPdfFontBase64(url: string): Promise<string> {
 }
 
 /** Keep embedded symbol SVGs vector while making their text use the embedded CJK font. */
-function normalizeEmbeddedSvgImages(svg: SVGSVGElement): void {
+export function normalizeEmbeddedSvgImages(svg: SVGSVGElement): void {
   for (const image of Array.from(svg.querySelectorAll('image'))) {
     const href = image.getAttribute('href') ?? image.getAttribute('xlink:href') ?? ''
     if (!href.startsWith('data:image/svg+xml')) continue
@@ -310,7 +315,7 @@ function normalizeEmbeddedSvgImages(svg: SVGSVGElement): void {
   }
 }
 
-async function validateRasterImages(svg: SVGSVGElement): Promise<void> {
+export async function validateRasterImages(svg: SVGSVGElement): Promise<void> {
   const rasterHrefs = Array.from(svg.querySelectorAll('image'))
     .map((image) => image.getAttribute('href') ?? image.getAttribute('xlink:href') ?? '')
     .filter((href) => /^data:image\/(?:png|jpe?g|gif|webp);base64,/i.test(href))

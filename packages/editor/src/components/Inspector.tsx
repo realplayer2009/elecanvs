@@ -81,6 +81,9 @@ interface InspectorProps {
   onImportDocument: (imported: ElecanvsDocument) => void
   onStatusMsg: (msg: string) => void
   onSaveGenericComponent: (device: Device) => void
+  onEnterSubdiagram?: (sheetId: string) => void
+  onWrapAsSubdiagram?: (deviceId: string) => void
+  onExportBookletPdf?: () => void
 }
 
 export function Inspector(props: InspectorProps) {
@@ -166,6 +169,8 @@ export function Inspector(props: InspectorProps) {
             onReorderSheet={props.onReorderSheet}
             onStatusMsg={props.onStatusMsg}
             onSaveGenericComponent={props.onSaveGenericComponent}
+            onEnterSubdiagram={props.onEnterSubdiagram}
+            onWrapAsSubdiagram={props.onWrapAsSubdiagram}
           />
         )}
 
@@ -230,6 +235,7 @@ export function Inspector(props: InspectorProps) {
             effectiveDoc={props.effectiveDoc}
             onImportDocument={props.onImportDocument}
             onStatusMsg={props.onStatusMsg}
+            onExportBookletPdf={props.onExportBookletPdf}
           />
         )}
       </div>

@@ -191,6 +191,10 @@ body,
   overflow: hidden;
 }
 
+.workspace.with-sheet-tree {
+  grid-template-columns: 236px 240px 1fr 380px;
+}
+
 .sidebar {
   background: var(--panel);
   border-right: 1px solid var(--border);
@@ -313,7 +317,7 @@ body,
 .canvas-wrap {
   position: relative;
   display: grid;
-  grid-template-rows: 1fr 34px;
+  grid-template-rows: auto 1fr 34px;
   min-width: 0;
   min-height: 0;
   background: #f8fafc;

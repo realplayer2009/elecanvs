@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import {
   explainDevice,
+  getDocumentSheets,
   mergeDevicePortMetadata,
   parseDevicePortDefinitions,
   serializeDevicePortDefinitions,
@@ -59,6 +60,8 @@ interface PropsPanelProps {
   onReorderSheet: (sheetId: string, toIndex: number) => void
   onStatusMsg: (msg: string) => void
   onSaveGenericComponent: (device: Device) => void
+  onEnterSubdiagram?: (sheetId: string) => void
+  onWrapAsSubdiagram?: (deviceId: string) => void
 }
 
 export function PropsPanel({
@@ -82,8 +85,10 @@ export function PropsPanel({
   onReorderSheet,
   onStatusMsg,
   onSaveGenericComponent,
+  onEnterSubdiagram,
+  onWrapAsSubdiagram,
 }: PropsPanelProps) {
-  const { lt } = useI18n()
+  const { lt, lang } = useI18n()
   const [portDraft, setPortDraft] = useState('')
   const [portMsg, setPortMsg] = useState('')
   const [busConductorsDraft, setBusConductorsDraft] = useState('')
@@ -187,6 +192,32 @@ export function PropsPanel({
       devices: doc.devices.map((device) => (device.id === selectedDevice.id ? next : device)),
     })
     onStatusMsg(localize('{tag} 尺寸已复原', { tag: selectedDevice.tag }))
+  }
+
+  const setDeviceChildSheetId = (nextSheetId: string) => {
+    if (!selectedDevice) return
+    const trimmed = nextSheetId.trim()
+    onCommitDoc({
+      ...doc,
+      devices: doc.devices.map((d) => {
+        if (d.id !== selectedDevice.id) return d
+        if (!trimmed) {
+          const next = { ...d }
+          delete next.childSheetId
+          return next
+        }
+        return { ...d, childSheetId: trimmed }
+      }),
+    })
+    onStatusMsg(
+      trimmed
+        ? lang === 'en'
+          ? `Linked ${selectedDevice.tag} to subdiagram ${trimmed}`
+          : `已将 ${selectedDevice.tag} 关联到子图 ${trimmed}`
+        : lang === 'en'
+          ? `Unlinked subdiagram from ${selectedDevice.tag}`
+          : `已解除 ${selectedDevice.tag} 的子图关联`,
+    )
   }
 
   const updateSelectedDevice = (next: Device) => {
@@ -465,6 +496,109 @@ export function PropsPanel({
                   }
                 />
               </div>
+              {(() => {
+                const currentSheetId = selectedDevice.sheetId ?? activeSheetId
+                const candidateSheets = getDocumentSheets(doc).filter(
+                  (s) => s.id !== currentSheetId,
+                )
+                const linkedId = selectedDevice.childSheetId ?? ''
+                const linkedSheet = linkedId
+                  ? candidateSheets.find((s) => s.id === linkedId)
+                  : undefined
+                return (
+                  <details
+                    className="field"
+                    open={Boolean(linkedId)}
+                    style={{
+                      border: '1px solid #cbd5e1',
+                      borderRadius: 6,
+                      padding: '8px 10px',
+                      background: linkedId ? '#f0fdfa' : '#f8fafc',
+                    }}
+                  >
+                    <summary
+                      style={{
+                        cursor: 'pointer',
+                        fontWeight: 600,
+                        fontSize: 12,
+                        color: linkedId ? '#0f766e' : '#334155',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                      }}
+                    >
+                      <span>{lang === 'en' ? 'Nested subdiagram' : '嵌套子图'}</span>
+                      {linkedId && (
+                        <span
+                          style={{
+                            fontSize: 10,
+                            fontWeight: 600,
+                            color: '#0f766e',
+                            background: '#ccfbf1',
+                            borderRadius: 4,
+                            padding: '1px 6px',
+                            fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
+                          }}
+                        >
+                          {linkedId}
+                        </span>
+                      )}
+                    </summary>
+                    <div style={{ marginTop: 8, display: 'flex', flexDirection: 'column', gap: 6 }}>
+                      <select
+                        aria-label={lang === 'en' ? 'Nested subdiagram' : '嵌套子图'}
+                        value={linkedId}
+                        onChange={(e) => setDeviceChildSheetId(e.target.value)}
+                      >
+                        <option value="">{lang === 'en' ? '— Unlinked —' : '— 未关联 —'}</option>
+                        {linkedId && !linkedSheet && (
+                          <option value={linkedId}>
+                            {linkedId}
+                            {lang === 'en' ? ' (missing)' : '（不存在）'}
+                          </option>
+                        )}
+                        {candidateSheets.map((sheet) => (
+                          <option key={sheet.id} value={sheet.id}>
+                            {sheet.id} · {sheet.name}
+                          </option>
+                        ))}
+                      </select>
+                      {linkedId ? (
+                        <>
+                          <button
+                            type="button"
+                            className="btn primary"
+                            style={{ width: '100%', background: '#0d9488', borderColor: '#0f766e' }}
+                            disabled={!linkedSheet || !onEnterSubdiagram}
+                            onClick={() => onEnterSubdiagram?.(linkedId)}
+                          >
+                            <ArrowRight size={13} />{' '}
+                            {lang === 'en' ? 'Open subdiagram' : '进入子图'}
+                          </button>
+                          {!linkedSheet && (
+                            <div style={{ fontSize: 11, color: '#b45309' }}>
+                              {lang === 'en'
+                                ? `Target subdiagram "${linkedId}" was not found.`
+                                : `目标子图「${linkedId}」不存在，请重新选择或解除关联。`}
+                            </div>
+                          )}
+                        </>
+                      ) : (
+                        onWrapAsSubdiagram && (
+                          <button
+                            type="button"
+                            className="btn"
+                            style={{ width: '100%' }}
+                            onClick={() => onWrapAsSubdiagram(selectedDevice.id)}
+                          >
+                            {lang === 'en' ? 'Wrap as subdiagram' : '生成内部子图'}
+                          </button>
+                        )
+                      )}
+                    </div>
+                  </details>
+                )
+              })()}
               {isGenericComponent(selectedDevice) ? (
                 <GenericComponentPanel
                   device={selectedDevice}
