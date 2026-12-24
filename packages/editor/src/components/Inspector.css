@@ -596,6 +596,25 @@
   color: var(--text-secondary, #475569);
 }
 
+.inspector .local-project-dir {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 8px 0;
+  padding: 6px 8px;
+  border: 1px solid var(--border-subtle, #e2e8f0);
+  border-radius: 6px;
+  background: var(--surface-raised, #ffffff);
+  color: var(--text-primary, #0f172a);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.inspector .local-project-dir svg {
+  flex: 0 0 auto;
+  color: var(--accent, #2563eb);
+}
+
 @media (max-width: 1280px) {
   .inspector .tab-bar {
     gap: 1px;

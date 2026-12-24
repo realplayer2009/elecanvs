@@ -17,7 +17,7 @@ import {
   validateDocument,
 } from '@elecanvs/ir'
 import type { ElecanvsDocument, ElecanvsProjectPackage } from '@elecanvs/ir'
-import { Download, FileSpreadsheet, FolderOpen, Package } from 'lucide-react'
+import { Download, FileSpreadsheet, FolderOpen, HardDrive, Package, Save } from 'lucide-react'
 import { downloadText } from '../../constants.js'
 import type { IoFormat } from '../../constants.js'
 import { localize, useI18n } from '../../i18n.js'
@@ -33,6 +33,11 @@ interface IoPanelProps {
   onImportProject?: (project: ElecanvsProjectPackage) => void
   /** 6.1: save the current document (and custom symbols) as a `.elecanvs` project package. */
   onSaveProject?: () => void
+  onOpenLocalFolder?: () => void
+  onSaveLocalFolder?: () => void
+  localProjectDirName?: string
+  localProjectBusy?: boolean
+  localFolderSupported?: boolean
 }
 
 const FORMAT_LABELS: Array<{ key: IoFormat; label: string }> = [
@@ -53,6 +58,11 @@ export function IoPanel({
   onExportBookletPdf,
   onImportProject,
   onSaveProject,
+  onOpenLocalFolder,
+  onSaveLocalFolder,
+  localProjectDirName,
+  localProjectBusy = false,
+  localFolderSupported = true,
 }: IoPanelProps) {
   const { lang, t, lt } = useI18n()
   const [ioFormat, setIoFormat] = useState<IoFormat>('wireviz')
@@ -161,6 +171,72 @@ export function IoPanel({
               </label>
             )}
           </div>
+        </div>
+      )}
+      {(onOpenLocalFolder || onSaveLocalFolder) && (
+        <div className="project-io-box local-project-io-box">
+          <div className="project-io-title">
+            <HardDrive size={13} /> {lang === 'en' ? 'Local project folder' : '本地文件夹暂存'}
+          </div>
+          <div className="project-io-hint">
+            {lang === 'en'
+              ? 'Choose a local folder as the project workspace. Open project.elecanvs or document.json from it, then save the project package, drawing and custom symbols back to the same folder.'
+              : '选择本地文件夹作为项目目录，可打开其中的 project.elecanvs / document.json，并把项目包、图纸和自定义符号保存回同一目录。'}
+          </div>
+          {localProjectDirName && (
+            <div className="local-project-dir" data-testid="local-project-dir">
+              <FolderOpen size={13} /> <span>{localProjectDirName}</span>
+            </div>
+          )}
+          <div className="btn-row">
+            {onOpenLocalFolder && (
+              <button
+                type="button"
+                className="btn secondary"
+                onClick={onOpenLocalFolder}
+                disabled={!localFolderSupported || localProjectBusy}
+                data-testid="open-local-folder-btn"
+              >
+                <FolderOpen size={13} />{' '}
+                {localProjectBusy
+                  ? lang === 'en'
+                    ? 'Working…'
+                    : '正在处理…'
+                  : lang === 'en'
+                    ? 'Open local folder'
+                    : '打开本地文件夹'}
+              </button>
+            )}
+            {onSaveLocalFolder && (
+              <button
+                type="button"
+                className="btn primary"
+                onClick={onSaveLocalFolder}
+                disabled={!localFolderSupported || localProjectBusy}
+                data-testid="save-local-folder-btn"
+              >
+                <Save size={13} />{' '}
+                {localProjectBusy
+                  ? lang === 'en'
+                    ? 'Working…'
+                    : '正在处理…'
+                  : localProjectDirName
+                    ? lang === 'en'
+                      ? 'Save to current folder'
+                      : '保存到当前文件夹'
+                    : lang === 'en'
+                      ? 'Save to local folder'
+                      : '保存到本地文件夹'}
+              </button>
+            )}
+          </div>
+          {!localFolderSupported && (
+            <div className="hint-box" role="status">
+              {lang === 'en'
+                ? 'This browser does not support local folder access. Use Chrome / Edge or the desktop app; .elecanvs file import/export remains available.'
+                : '当前浏览器不支持本地文件夹访问，请使用 Chrome / Edge 或桌面版；仍可导入导出 .elecanvs 文件。'}
+            </div>
+          )}
         </div>
       )}
       <div className="btn-row">

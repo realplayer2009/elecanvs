@@ -89,6 +89,11 @@ interface InspectorProps {
   onExportBookletPdf?: () => void
   onImportProject?: (project: ElecanvsProjectPackage) => void
   onSaveProject?: () => void
+  onOpenLocalFolder?: () => void
+  onSaveLocalFolder?: () => void
+  localProjectDirName?: string
+  localProjectBusy?: boolean
+  localFolderSupported?: boolean
 }
 
 export function Inspector(props: InspectorProps) {
@@ -259,6 +264,11 @@ export function Inspector(props: InspectorProps) {
             onExportBookletPdf={props.onExportBookletPdf}
             onImportProject={props.onImportProject}
             onSaveProject={props.onSaveProject}
+            onOpenLocalFolder={props.onOpenLocalFolder}
+            onSaveLocalFolder={props.onSaveLocalFolder}
+            localProjectDirName={props.localProjectDirName}
+            localProjectBusy={props.localProjectBusy}
+            localFolderSupported={props.localFolderSupported}
           />
         )}
       </div>

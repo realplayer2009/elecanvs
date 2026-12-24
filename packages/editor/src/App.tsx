@@ -115,6 +115,12 @@ import {
   generateGraphSvg,
   sanitizeFileName,
 } from './exportImage.js'
+import {
+  isLocalFolderAccessSupported,
+  pickLocalProjectDirectory,
+  readLocalProjectDirectory,
+  writeLocalProjectDirectory,
+} from './localProject.js'
 import packageJson from '../package.json'
 import { HistoryDrawer } from './components/HistoryDrawer.js'
 import { listSnapshots, putSnapshot } from './historyStore.js'
@@ -306,6 +312,8 @@ function EditorApp() {
   const redoRef = useRef<(() => void) | null>(null)
   const saveProjectRef = useRef<(() => void) | null>(null)
   const projectFileInputRef = useRef<HTMLInputElement>(null)
+  const localProjectDirRef = useRef<FileSystemDirectoryHandle | null>(null)
+  const projectIdentityRef = useRef<{ id?: string; createdAt?: string }>({})
 
   const [sampleKey, setSampleKey] = useState<DocumentSourceKey>('cabinet')
   const [doc, setDoc] = useState<ElecanvsDocument>(() => structuredClone(SAMPLE_CABINET_WIRING))
@@ -327,6 +335,9 @@ function EditorApp() {
   const [shortcutsOpen, setShortcutsOpen] = useState(false)
   const [selectedNodeIds, setSelectedNodeIds] = useState<string[]>([])
   const [customSymbols, setCustomSymbols] = useState<SymbolDefinition[]>(() => loadCustomSymbols())
+  const [localProjectDirName, setLocalProjectDirName] = useState('')
+  const [localProjectBusy, setLocalProjectBusy] = useState(false)
+  const [localFolderSupported] = useState(() => isLocalFolderAccessSupported())
   const [leftTab, setLeftTab] = useState<'symbols' | 'sheets'>('symbols')
   const [leftWidth, setLeftWidth] = useState(() =>
     readShellNumber(SHELL_LEFT_WIDTH_KEY, 216, 200, 320),
@@ -1693,17 +1704,30 @@ function EditorApp() {
     })
   }
 
-  const handleSaveProject = () => {
+  const createCurrentProjectPackage = () => {
     const base = baseDocRef.current
+    const pkg = createProjectPackage({
+      document: base,
+      name: base.title || base.id,
+      appVersion: packageJson.version,
+      ...(projectIdentityRef.current.id ? { id: projectIdentityRef.current.id } : {}),
+      ...(projectIdentityRef.current.createdAt
+        ? { createdAt: projectIdentityRef.current.createdAt }
+        : {}),
+      ...(customSymbols.length > 0 ? { customSymbols } : {}),
+    })
+    projectIdentityRef.current = {
+      id: pkg.manifest.id,
+      createdAt: pkg.manifest.createdAt,
+    }
+    return pkg
+  }
+
+  const handleSaveProject = () => {
     try {
-      const pkg = createProjectPackage({
-        document: base,
-        name: base.title || base.id,
-        appVersion: packageJson.version,
-        ...(customSymbols.length > 0 ? { customSymbols } : {}),
-      })
+      const pkg = createCurrentProjectPackage()
       const text = serializeProjectPackage(pkg)
-      const filename = `${sanitizeFileName(base.title || base.id)}.elecanvs`
+      const filename = `${sanitizeFileName(pkg.manifest.name || pkg.document.id)}.elecanvs`
       downloadText(filename, text, 'application/json')
       setStatusMsg(localize('已保存项目：{name}', { name: filename }))
     } catch (err) {
@@ -1713,6 +1737,10 @@ function EditorApp() {
   saveProjectRef.current = handleSaveProject
 
   const handleImportProject = (project: ElecanvsProjectPackage) => {
+    projectIdentityRef.current = {
+      id: project.manifest.id,
+      createdAt: project.manifest.createdAt,
+    }
     let added = 0
     for (const item of getProjectCustomSymbols(project) ?? []) {
       try {
@@ -1735,6 +1763,79 @@ function EditorApp() {
         n: added,
       }),
     )
+  }
+
+  const handleOpenLocalFolder = async () => {
+    if (!localFolderSupported) {
+      setStatusMsg(localize('当前浏览器不支持本地文件夹访问，请使用 Chrome / Edge 或桌面版。'))
+      return
+    }
+    setLocalProjectBusy(true)
+    try {
+      const directory = await pickLocalProjectDirectory('read')
+      if (!directory) return
+      const source = await readLocalProjectDirectory(directory)
+      if (source.project) {
+        handleImportProject(source.project)
+      } else {
+        projectIdentityRef.current = {}
+        let added = 0
+        for (const item of source.customSymbols ?? []) {
+          try {
+            registerCustomSymbol(item)
+            added++
+          } catch {
+            // Invalid custom symbols are ignored; the IR document is still imported.
+          }
+        }
+        if (added > 0) {
+          persistCustomSymbols()
+          setCustomSymbols(getCustomSymbols())
+        }
+        handleImportDocument(source.document)
+      }
+      localProjectDirRef.current = directory
+      setLocalProjectDirName(directory.name)
+      setStatusMsg(
+        localize('已打开本地文件夹：{name}（{file}）', {
+          name: directory.name,
+          file: source.fileName,
+        }),
+      )
+    } catch (err) {
+      setStatusMsg(localize('打开本地文件夹失败：{msg}', { msg: (err as Error).message }))
+    } finally {
+      setLocalProjectBusy(false)
+    }
+  }
+
+  const handleSaveLocalFolder = async () => {
+    if (!localFolderSupported) {
+      setStatusMsg(localize('当前浏览器不支持本地文件夹写入，请使用 Chrome / Edge 或桌面版。'))
+      return
+    }
+    setLocalProjectBusy(true)
+    try {
+      let directory = localProjectDirRef.current
+      if (!directory) {
+        directory = await pickLocalProjectDirectory('readwrite')
+        if (!directory) return
+        localProjectDirRef.current = directory
+        setLocalProjectDirName(directory.name)
+      }
+      const pkg = createCurrentProjectPackage()
+      const files = await writeLocalProjectDirectory(directory, pkg)
+      setStatusMsg(
+        localize('已保存到本地文件夹：{name}（{files}）', {
+          name: directory.name,
+          files: files.join(', '),
+        }),
+      )
+    } catch (err) {
+      setStatusMsg(localize('保存到本地文件夹失败：{msg}', { msg: (err as Error).message }))
+    } finally {
+      setLocalProjectBusy(false)
+    }
   }
 
   const handleProjectFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -2655,6 +2756,12 @@ function EditorApp() {
             onWrapAsSubdiagram={(deviceId) => handleWrapAsSubdiagram(deviceId)}
             onExportBookletPdf={handleExportBookletPdf}
             onImportProject={handleImportProject}
+            onSaveProject={handleSaveProject}
+            onOpenLocalFolder={() => void handleOpenLocalFolder()}
+            onSaveLocalFolder={() => void handleSaveLocalFolder()}
+            localProjectDirName={localProjectDirName}
+            localProjectBusy={localProjectBusy}
+            localFolderSupported={localFolderSupported}
           />
         )}
       </div>

@@ -199,6 +199,7 @@ node packages/editor/scripts/benchmark.mjs    # 500 / 1000 / 2000 图元性能�
 
 - `⌘/Ctrl+S` 下载当前图纸的 **IR JSON**（`.elecanvs.json`）；
 - `⌘/Ctrl+Shift+S` 或顶部「保存项目」导出 `.elecanvs` 项目包，包含图纸与自定义符号；
+- 右侧 **导入导出 → 本地文件夹暂存** 可直接打开本地项目文件夹，或把当前项目保存回该文件夹；
 - 右侧 **导入导出** 可预览并下载 **BOM CSV、接线表 CSV、端子排 CSV、WireViz YAML、DXF R12**；
 - 顶部 **导出 SVG / PNG / PDF** 用于插图、打印或贴到文档里；PDF 保留矢量连线与中文标签。
 - 右侧 **导入导出 → 导出 XLSX** 生成包含文档信息、BOM、接线表、端子排的 Excel 工作簿。
@@ -688,6 +689,7 @@ pnpm dsh --profile headless --patch /path/to/elecanvs/cordis.patch.yml --dump-co
 ### 11.2 使用建议
 
 - 每次重要修改后 `⌘/Ctrl+S` 导出 IR JSON，并放入版本管理或同步盘；
+- 需要长期本地暂存时，在 **导入导出 → 本地文件夹暂存 → 打开本地文件夹** 选择项目目录；之后点 **保存到本地文件夹** 会写回 `project.elecanvs`、`document.json`，有自定义符号时还会写 `symbols/custom-symbols.json`；
 - 导入的 JSON 会先经过 IR 校验，失败会在状态栏提示原因；
 - WireViz / QET 导入是**尽力映射**（符号、引脚、线色等按规则转换），导入后请对照 ERC 检查；
 - 导出 BOM / 接线表包含位号、规格、安装位置、线号、线径、线色等字段，可直接用于采购与施工；
@@ -703,13 +705,15 @@ pnpm dsh --profile headless --patch /path/to/elecanvs/cordis.patch.yml --dump-co
 | 自定义符号 | 浏览器 `localStorage` |
 | 收藏 / 最近使用符号 | 浏览器 `localStorage` |
 | 图纸文件 | 仅当你导出 IR JSON 后存在于磁盘 |
+| 本地项目文件夹 | 选择目录后直接保存 `project.elecanvs`、`document.json` 与可选自定义符号文件；不上传服务器 |
 
 因此：
 
 - 刷新页面后可从草稿横幅恢复最近编辑；关闭标签页前建议等待自动保存完成；
 - 点「新建」需在模板对话框确认；切换示例会直接替换当前画布；
 - 浏览器隐私模式或清除站点数据会丢失自定义符号、收藏和语言偏好；
-- 项目包、草稿自动保存与版本历史均保存在本浏览器或你导出的文件中，不提供云端同步。
+- 本地文件夹暂存依赖浏览器的 File System Access API（当前建议使用 Chrome / Edge，并通过 `localhost` 或 HTTPS 打开）；不支持的浏览器仍可使用 `.elecanvs` 项目包导入导出。
+- 项目包、本地文件夹暂存、草稿自动保存与版本历史均保存在本机或浏览器中，暂不提供云端同步。
 
 ---
 

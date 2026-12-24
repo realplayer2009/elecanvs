@@ -929,6 +929,14 @@ const EN_PHRASES: Record<string, string> = {
   删除图纸: 'Removed sheets',
   '已保存项目：{name}': 'Project saved: {name}',
   '保存项目失败：{msg}': 'Failed to save project: {msg}',
+  '当前浏览器不支持本地文件夹访问，请使用 Chrome / Edge 或桌面版。':
+    'This browser does not support local folder access. Use Chrome / Edge or the desktop app.',
+  '当前浏览器不支持本地文件夹写入，请使用 Chrome / Edge 或桌面版。':
+    'This browser does not support local folder writes. Use Chrome / Edge or the desktop app.',
+  '已打开本地文件夹：{name}（{file}）': 'Opened local folder: {name} ({file})',
+  '打开本地文件夹失败：{msg}': 'Failed to open local folder: {msg}',
+  '已保存到本地文件夹：{name}（{files}）': 'Saved to local folder: {name} ({files})',
+  '保存到本地文件夹失败：{msg}': 'Failed to save to local folder: {msg}',
   '已打开项目：{title}（{devices} 设备 / {wires} 导线，自定义符号 {n} 个）':
     'Opened project: {title} ({devices} devices / {wires} wires, {n} custom symbols)',
   '回退到：{label}': 'Restored from: {label}',
