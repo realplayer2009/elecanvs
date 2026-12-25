@@ -8,11 +8,12 @@
 
 ---
 
-## v0.7.0 开发中（2026-12-26）：第四阶段 P4-1、P4-2 完成
+## v0.7.0 开发中（2026-12-26）：第四阶段 P4-1、P4-2、P4-3 完成
 
 - **P4-1 面板 command 化**：`editorCommands.ts` 扩到 22 种 command（新增 patch-device / patch-device-meta / patch-group / patch-reference / patch-wire / patch-power-bus / patch-sheet / patch-document 与 terminal-* / relay-configure），`applyEditorDocumentCommand` 纯函数；`PropsPanel` / `TerminalPanel` / `RelayStripPanel` / `SheetPropsCard` 去掉全部 `onCommitDoc(nextDoc)`（48 / 10 / 4 / 5 处）改发 `onCommand`；`App.tsx` 的 `commitCommand` 统一走 `commitDoc(applyEditorDocumentCommand(baseDocRef.current, command))`；`Inspector.tsx` 合并 `onCommand`。
 - **P4-2 orchestrator 运行时强制**：新增 `dsh-plugin/src/workflowGuard.ts` —— `latestHumanInstruction(session)` 取会话最后一条 `source.kind === 'user'` 的 `user/message` 文本（`snapshotEvents()` → `ownEvents()`，runtime-context 不算）；`evaluateWorkflowGuard` 只对 `classifyElecanvsWrite` 的写调用检查，`planWorkflow` 结论为 `clarify` / `unsupported` 时返回 `[WORKFLOW_BLOCKED]` deny，其余放行；`apply()` 用一个 pre-execute 监听组合 guard → 写审批（deny 短路）。`dsh-utils/src/writeApproval.ts` 的 `ELCANVS_WRITE_TOOLS` 补上 `elecanvs_import_kicad`。`workflowGuard.test.ts` 11 项，`gateway.test.ts` +2，`eval/instructions.json` 18 → 20。
 - **验证**：`editorCommands.test.ts` 5→12 项，`workflowGuard.test.ts` 11 项，`pnpm run test` **888/888**（88 文件），lint 0/0，typecheck 通过；E2E 门禁见下方补记。
+- **P4-3 DSH 版本兼容矩阵 + 运行时提示**：新增 `dsh-plugin/src/dshVersion.ts` —— `detectDshVersion`（`DSH_VERSION` 环境变量 → `process.argv[1]` 包目录向上 → `cwd` 的 `node_modules/@deepseek-ai/dsh` → Electron `app.asar` 清单）、`evaluateDshVersion`（对照 `0.1.2-rc.1 / 0.1.5-rc.2 / 0.3.0-rc.5` 给出 verified / untested / unsupported / unknown）、`formatDshVersionWarning`；`apply()` 经 `ctx.logger.warn`（或 `console.warn`）输出非阻断 warning。顺带修复 `verify-client-bundle.mjs` 的 vm 沙箱缺少 `TextEncoder/TextDecoder`。验证：0.1.2-rc.1 与 0.1.5-rc.2 的 `--dump-config` exit 0、bridge 12/12、`verify:client` 通过；`dshVersion.test.ts` 13 项；`pnpm run test` **901/901**（89 文件）。
 
 ---
 

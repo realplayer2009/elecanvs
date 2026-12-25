@@ -6,7 +6,9 @@ import { fileURLToPath } from 'node:url'
 const packageDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const bundleFile = path.join(packageDir, 'dist', 'client.bundle.js')
 if (!fs.existsSync(bundleFile)) {
-  throw new Error('dist/client.bundle.js is missing; run pnpm --filter @elecanvs/dsh-plugin build first')
+  throw new Error(
+    'dist/client.bundle.js is missing; run pnpm --filter @elecanvs/dsh-plugin build first',
+  )
 }
 
 let loaded
@@ -25,6 +27,9 @@ vm.runInNewContext(fs.readFileSync(bundleFile, 'utf8'), {
   console,
   setTimeout,
   clearTimeout,
+  // IR 的 sha256/project 模块在求值时创建 TextEncoder/TextDecoder；vm 沙箱只带 ECMAScript 内建。
+  TextEncoder,
+  TextDecoder,
 })
 if (!loaded || loaded.id !== '@elecanvs/dsh-plugin' || typeof loaded.factory !== 'function') {
   throw new Error('bundle did not register @elecanvs/dsh-plugin through __ModuleLoader__.load')

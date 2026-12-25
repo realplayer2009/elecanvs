@@ -43,7 +43,7 @@ pnpm run build      # 编译全部 8 个 workspace 包与前端
 pnpm run start      # 启动独立服务并自动打开浏览器（默认 5190）
 pnpm run dev        # Vite 开发服务器 → http://127.0.0.1:5178
 
-pnpm run test       # 8 个包的单元测试（888 项）
+pnpm run test       # 8 个包的单元测试（901 项）
 pnpm run test:coverage  # V8 覆盖率门禁：IR/dsh-utils ≥85%，其余 ≥70%
 pnpm run arch:test  # 架构门禁自测（9 项，含 God component 行数预算）
 pnpm run arch:check # 包边界/循环依赖/浏览器 Node 泄漏检查

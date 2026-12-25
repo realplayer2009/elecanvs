@@ -33,7 +33,7 @@
 | P4-0 | 第四阶段计划文档                   | P0     | 本文件落库，README 索引更新                                                                                    | 完成   |
 | P4-1 | 面板 command 化（R-10 遗留）        | P1     | 4 个面板的 `onCommitDoc(nextDoc)` 改为 `editorCommands` 领域 command；面板不再拼整份文档；单测覆盖             | 完成   |
 | P4-2 | orchestrator 运行时强制             | P1     | `tools/pre-execute` 校验 `planWorkflow`：`clarify` / `unsupported` 状态禁止 mutation；单测 + eval 覆盖         | 完成   |
-| P4-3 | DSH 版本兼容矩阵 + 运行时版本提示   | P1     | 插件 apply 读取 DSH 版本，不兼容时明确警告；至少再验证一个版本；`DSH_INTEGRATION.md` 矩阵更新                  | 待办   |
+| P4-3 | DSH 版本兼容矩阵 + 运行时版本提示   | P1     | 插件 apply 读取 DSH 版本，不兼容时明确警告；至少再验证一个版本；`DSH_INTEGRATION.md` 矩阵更新                  | 完成   |
 | P4-4 | KiCad 总线成员展开                  | P2     | `D[0..7]` 总线标签展开为成员网络；bus_entry 归属成员；golden fixture 与文档更新                                | 待办   |
 | P4-5 | 增量编辑性能预算                    | P1     | `benchmark-x6` 或独立脚本覆盖 edit / undo / preview / 切页墙钟与 p95，阈值接入 `perf:gate`                     | 待办   |
 | P4-6 | 覆盖率棘轮 + 编辑器测试补强         | P2     | 编辑器覆盖率门槛 70% → 75% 并纳入 CI；补 App hooks / 面板 command 路径测试                                     | 待办   |
@@ -67,6 +67,8 @@
 - 插件 `apply()` 读取 DSH 版本（`ctx` 提供或 `package.json` 依赖探测），不满足已验证范围时输出明确 warning（不阻断）。
 - 至少再验证一个版本（本机可用的 DSH 0.1.x 与 0.3.0-rc.5）：`--dump-config`、`verify:client`、bridge 单测。
 - `docs/DSH_INTEGRATION.md` 兼容矩阵表更新。
+
+**进度（2026-12-26，完成）**：新增 `packages/dsh-plugin/src/dshVersion.ts`：`detectDshVersion` 依次探测 `DSH_VERSION` 环境变量、`process.argv[1]` 所在包目录向上、`cwd` 的 `node_modules/@deepseek-ai/dsh`、Electron `app.asar` 清单，返回 `{version, source}`；`evaluateDshVersion` 对照 `VERIFIED_DSH_VERSIONS = ['0.1.2-rc.1', '0.1.5-rc.2', '0.3.0-rc.5']` 给出 `verified / untested / unsupported / unknown`；`formatDshVersionWarning` 生成带探测来源的中文 warning。`apply()` 在加载时调用并通过 `ctx.logger.warn`（无 logger 时 `console.warn`）输出，不阻断工具注册。验证：DSH 0.1.2-rc.1（全局 CLI）与 0.1.5-rc.2（deepseek-harness 源码 `pnpm dsh`）的 `--dump-config` exit 0，bridge 单测 12/12，`verify:client` 通过（顺带修复 `verify-client-bundle.mjs` 的 vm 沙箱缺少 `TextEncoder/TextDecoder` 导致 IR 的 sha256/project 模块求值报错的既有问题）；0.3.0-rc.5 应用此前已验证。`dshVersion.test.ts` 13 项；`docs/DSH_INTEGRATION.md` 兼容矩阵更新；R-07 勾选完成。`pnpm run test` **901/901**（89 文件）。
 
 ### P4-4 KiCad 总线成员展开
 

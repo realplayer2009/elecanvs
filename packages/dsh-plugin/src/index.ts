@@ -56,6 +56,7 @@ import {
 import { buildTerminalSchedule, renderTerminalScheduleCsv } from '@elecanvs/terminal-plugin'
 import { ELECANVS_SYSTEM_PROMPT } from './prompts.js'
 import { createWorkflowGuardListener } from './workflowGuard.js'
+import { detectDshVersion, formatDshVersionWarning } from './dshVersion.js'
 
 export interface ElecanvsPluginConfig {
   /** Workspace root every file argument is confined to. */
@@ -87,6 +88,8 @@ export interface DshToolRegistryLike {
 
 export interface DshContextLike extends DshWorkingDirectoryContextLike {
   tools: DshToolRegistryLike
+  /** Cordis 的 LoggerService：apply() 用它输出非阻断的版本兼容性 warning。 */
+  logger?: { warn?: (message: string) => void }
   systemPrompt?: {
     section(section: {
       name: string
@@ -1176,6 +1179,17 @@ export type {
 } from './bridge.js'
 
 export function apply(ctx: DshContextLike, config: ElecanvsPluginConfig): void {
+  const dshVersion = detectDshVersion({
+    argv1: process.argv[1],
+    cwd: process.cwd(),
+    env: process.env,
+    resourcesPath: (process as NodeJS.Process & { resourcesPath?: string }).resourcesPath,
+  })
+  const dshVersionWarning = formatDshVersionWarning(dshVersion)
+  if (dshVersionWarning) {
+    if (typeof ctx.logger?.warn === 'function') ctx.logger.warn(dshVersionWarning)
+    else console.warn(dshVersionWarning)
+  }
   if (typeof ctx.on === 'function') {
     const approval = createWriteApprovalListener()
     const workflowGuard = createWorkflowGuardListener()
