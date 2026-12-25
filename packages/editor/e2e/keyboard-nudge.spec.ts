@@ -46,16 +46,22 @@ test('snaps mouse dragging to a one pixel grid', async ({ page }) => {
   expect(start).not.toBeNull()
   const moved = await device.boundingBox()
   expect(moved).not.toBeNull()
+  // A 2 px drag is far below the old 10 px grid step: with a 10 px grid the
+  // node would round back to where it started, while a 1 px grid lets it move.
+  // Keep the step tiny so the magnetic port alignment (8 px threshold) cannot
+  // pull the node onto a neighbour port and mask the grid result.
   await page.mouse.move(moved!.x + moved!.width / 2, moved!.y + moved!.height / 2)
   await page.mouse.down()
-  await page.mouse.move(moved!.x + moved!.width / 2 + 17, moved!.y + moved!.height / 2 + 13, {
-    steps: 1,
-  })
+  await page.mouse.move(moved!.x + moved!.width / 2 + 2, moved!.y + moved!.height / 2 + 2)
   await page.mouse.up()
   await expect
     .poll(async () => {
       const after = await position()
-      return after !== null && (after.x % 10 !== 0 || after.y % 10 !== 0)
+      return (
+        after !== null &&
+        (after.x !== start!.x || after.y !== start!.y) &&
+        (after.x % 10 !== 0 || after.y % 10 !== 0)
+      )
     })
     .toBe(true)
 })
