@@ -78,6 +78,7 @@ import {
 import { runElkAutoLayout } from './elkLayout.js'
 import { captureLayoutToken, isLayoutTokenCurrent, runGuardedLayout } from './layoutGuard.js'
 import { reconcileEditorTransientUiState } from './editorStateReconcile.js'
+import { resolveViewportLodLevel } from './viewportLod.js'
 import type { TemplateKey } from './templates.js'
 import { DEFAULT_PATCH_PRESETS, SAMPLE_DOCS, downloadText } from './constants.js'
 import type {
@@ -257,6 +258,7 @@ function EditorApp() {
   const handleAlignRef = useRef<((mode: AlignMode) => void) | null>(null)
   const nudgeSelectedRef = useRef<((dx: number, dy: number) => void) | null>(null)
   const preserveSelectionOnSyncRef = useRef(false)
+  const lastSyncedDocRef = useRef<ElecanvsDocument | null>(null)
   const onContextMenuRef = useRef<((state: ContextMenuState) => void) | null>(null)
   const clipboardRef = useRef<ClipboardPayload | null>(null)
   const copySelectionRef = useRef<(() => void) | null>(null)
@@ -280,7 +282,7 @@ function EditorApp() {
     useState<HighlightedTerminalUnit | null>(null)
   const [routeMode, setRouteMode] = useState<RouteMode>('manhattan')
   const [showGrid, setShowGrid] = useState(true)
-  const [zoomPercent, setZoomPercent] = useState(100)
+  const [zoomScale, setZoomScale] = useState(1)
   const [shortcutsOpen, setShortcutsOpen] = useState(false)
   const [selectedNodeIds, setSelectedNodeIds] = useState<string[]>([])
   const [layoutBusy, setLayoutBusy] = useState(false)
@@ -410,6 +412,13 @@ function EditorApp() {
         includeCrossSheetBoundary: false,
       }),
     [effectiveDoc, resolvedActiveSheetId],
+  )
+  const zoomPercent = Math.round(zoomScale * 100)
+  // Viewport-aware LOD: large diagrams render the cheap overview while zoomed
+  // far out and restore full port labels / wire pills once the user zooms in.
+  const renderLod = useMemo(
+    () => resolveViewportLodLevel(zoomScale, sheetDoc),
+    [zoomScale, sheetDoc],
   )
   const incomingRefs = useMemo(
     () => findIncomingReferences(effectiveDoc, resolvedActiveSheetId),
@@ -707,16 +716,21 @@ function EditorApp() {
       })),
     }
     try {
-      const preserveSelection = preserveSelectionOnSyncRef.current
+      const docUnchanged = lastSyncedDocRef.current === sheetDoc
+      lastSyncedDocRef.current = sheetDoc
+      // A zoom-driven LOD swap (same document, different detail level) must
+      // not clear the current selection.
+      const preserveSelection = preserveSelectionOnSyncRef.current || docUnchanged
       preserveSelectionOnSyncRef.current = false
       renderDocumentToGraph(graph, docWithMode, {
         resolveSymbol: (id) => symbolRegistryRef.current.resolve(id),
         preserveSelection,
+        lod: renderLod,
       })
     } finally {
       isSyncingRef.current = false
     }
-  }, [sheetDoc, routeMode, symbolRegistryRef, canvasRefreshToken])
+  }, [sheetDoc, routeMode, symbolRegistryRef, canvasRefreshToken, renderLod])
 
   useEffect(() => {
     if (canvasRefreshToken === 0) return
@@ -821,11 +835,12 @@ function EditorApp() {
   useEffect(() => {
     const graph = graphRef.current
     if (!graph) return
-    const updateZoom = () => setZoomPercent(Math.round(graph.zoom() * 100))
+    const updateZoom = () => setZoomScale(graph.zoom())
     updateZoom()
-    graph.on('scale:change', updateZoom)
+    // X6 emits `scale` (not `scale:change`) whenever zoom/zoomToFit changes the transform.
+    graph.on('scale', updateZoom)
     return () => {
-      graph.off('scale:change', updateZoom)
+      graph.off('scale', updateZoom)
     }
   }, [])
 
@@ -1135,6 +1150,7 @@ function EditorApp() {
     handleDuplicateSelection,
     handleAddSymbol,
     handleAddText,
+    handleAddNotePoint,
     handleDeleteSelected,
     handleAlign,
     handleDistribute,
@@ -1887,6 +1903,7 @@ function EditorApp() {
                       customSymbols={customSymbols}
                       onAddSymbol={(symbolId) => handleAddSymbol(symbolId)}
                       onAddText={handleAddText}
+                      onAddNotePoint={handleAddNotePoint}
                       onImportCustomSymbols={handleImportCustomSymbols}
                       onRemoveCustomSymbol={handleRemoveCustomSymbol}
                     />

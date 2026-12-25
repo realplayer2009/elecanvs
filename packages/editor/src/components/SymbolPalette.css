@@ -731,6 +731,51 @@
   }
 }
 
+/* Annotation tools: always-visible quick access to the note point and text note. */
+.sidebar .palette-annotations {
+  margin: 0 0 10px;
+  padding: 8px;
+  border: 1px solid var(--border-subtle, #e2e8f0);
+  border-radius: var(--radius-sm, 8px);
+  background: var(--surface-raised, #f8fafc);
+}
+
+.sidebar .palette-annotation-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.sidebar .palette-annotation-btn {
+  justify-content: flex-start;
+  min-width: 0;
+  padding: 0 8px;
+}
+
+.sidebar .palette-annotation-btn > span:last-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sidebar .note-point-preview {
+  display: inline-flex;
+  flex: 0 0 14px;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+}
+
+.sidebar .note-point-preview-dot {
+  box-sizing: border-box;
+  width: 9px;
+  height: 9px;
+  border: 1.6px solid #475569;
+  border-radius: 50%;
+  background: #ffffff;
+}
+
 /* Extension symbol packs: one-click installable symbol bundles. */
 .sidebar .palette-packs {
   margin: 0 0 10px;

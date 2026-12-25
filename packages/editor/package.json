@@ -1,6 +1,6 @@
 {
   "name": "@elecanvs/editor",
-  "version": "0.4.1",
+  "version": "0.4.2",
   "private": true,
   "description": "Interactive Visio-like electrical wiring diagram editor built on AntV X6 + ELK + React",
   "license": "MIT",
@@ -11,7 +11,8 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "preview": "vite preview",
     "test": "vitest run",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "test:e2e:gate": "playwright test --workers=2 e2e/editor.spec.ts e2e/persistence.spec.ts e2e/undo-state.spec.ts e2e/dsh-bridge.spec.ts e2e/project-history.spec.ts e2e/unsaved-changes.spec.ts e2e/wire-style.spec.ts e2e/dynamic-lod.spec.ts e2e/device-lock.spec.ts"
   },
   "dependencies": {
     "@antv/x6": "^3.1.8",

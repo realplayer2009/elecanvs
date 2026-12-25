@@ -31,17 +31,17 @@ import type { SymbolDefinition, SymbolRegistry } from '@elecanvs/symbols'
 import packageJson from '../../package.json'
 import { downloadText } from '../constants.js'
 import type { DocumentSourceKey, HighlightedTerminalUnit } from '../constants.js'
-import { sanitizeFileName } from '../exportImage.js'
 import {
   assertLocalProjectSaveAllowed,
-  buildLocalProjectFiles,
+  buildVersionedLocalProjectFiles,
   createLocalProjectBinding,
+  createVersionedProjectFileName,
   isLocalFolderAccessSupported,
   LocalProjectBindingError,
   parseLocalProjectRawSource,
   pickLocalProjectDirectory,
   readLocalProjectDirectory,
-  writeLocalProjectDirectory,
+  writeLocalProjectDirectoryAsNew,
 } from '../localProject.js'
 import type { LocalProjectBinding, LocalProjectSource } from '../localProject.js'
 import { listSnapshots, putSnapshot } from '../historyStore.js'
@@ -506,7 +506,7 @@ export function useProjectIO({
       const savedSnapshot = JSON.stringify(baseDocRef.current)
       const pkg = createCurrentProjectPackage()
       const text = serializeProjectPackage(pkg)
-      const filename = `${sanitizeFileName(pkg.manifest.name || pkg.document.id)}.elecanvs`
+      const filename = createVersionedProjectFileName(pkg.manifest.name || pkg.document.id)
       downloadText(filename, text, 'application/json')
       savedDocSnapshotRef.current = savedSnapshot
       setStatusMsg(localize('已保存项目：{name}', { name: filename }))
@@ -654,7 +654,7 @@ export function useProjectIO({
       const hostRequest = requestHostLocalProject?.({
         operation: 'save',
         identity,
-        files: buildLocalProjectFiles(pkg),
+        files: buildVersionedLocalProjectFiles(pkg),
       })
       let directoryName: string
       let writtenPaths: string[]
@@ -688,7 +688,7 @@ export function useProjectIO({
           binding = { directory, directoryName: directory.name, ...identity }
         }
         assertLocalProjectSaveAllowed(binding, identity)
-        writtenPaths = await writeLocalProjectDirectory(binding.directory!, pkg)
+        writtenPaths = await writeLocalProjectDirectoryAsNew(binding.directory!, pkg)
         directoryName = binding.directoryName ?? binding.directory!.name
         localProjectBindingRef.current = { ...binding, directoryName, ...identity }
       }

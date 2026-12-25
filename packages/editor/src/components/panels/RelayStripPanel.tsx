@@ -4,9 +4,12 @@ import { Plus } from 'lucide-react'
 import { isDeviceLocked } from '../../deviceLock.js'
 import { localize, useI18n } from '../../i18n.js'
 import {
+  RELAY_STRIP_DEFAULT_PITCH,
   RELAY_STRIP_DEFAULT_UNITS,
+  RELAY_STRIP_MAX_PITCH,
   RELAY_STRIP_MAX_NUMBER,
   RELAY_STRIP_MAX_UNITS,
+  RELAY_STRIP_MIN_PITCH,
   RELAY_STRIP_MODE_KINDS,
   RELAY_STRIP_MIN_NUMBER,
   RELAY_STRIP_MIN_UNITS,
@@ -28,6 +31,7 @@ interface RelayDraft {
   startNumber: string
   prefix: string
   orientation: RelayStripOrientation
+  unitPitch: string
   channelModes: RelayStripContactMode[]
   disabledPorts: string[]
 }
@@ -63,7 +67,7 @@ export function RelayStripPanel(props: RelayStripPanelProps) {
   const activeSpec = activeRelayDevice ? getRelayStripSpec(activeRelayDevice) : undefined
   const draftKey =
     activeRelayDevice && activeSpec
-      ? `${activeRelayDevice.id}:${activeSpec.unitCount}:${activeSpec.startNumber}:${activeSpec.prefix}:${activeSpec.orientation}:${activeSpec.channelModes.join(',')}:${activeSpec.disabledPorts.join(',')}`
+      ? `${activeRelayDevice.id}:${activeSpec.unitCount}:${activeSpec.startNumber}:${activeSpec.prefix}:${activeSpec.orientation}:${activeSpec.unitPitch}:${activeSpec.channelModes.join(',')}:${activeSpec.disabledPorts.join(',')}`
       : ''
   const draft: RelayDraft | null =
     activeSpec && draftOverride && draftOverride.key === draftKey
@@ -74,6 +78,7 @@ export function RelayStripPanel(props: RelayStripPanelProps) {
             startNumber: String(activeSpec.startNumber),
             prefix: activeSpec.prefix,
             orientation: activeSpec.orientation,
+            unitPitch: String(activeSpec.unitPitch),
             channelModes: [...activeSpec.channelModes],
             disabledPorts: [...activeSpec.disabledPorts],
           }
@@ -142,10 +147,12 @@ export function RelayStripPanel(props: RelayStripPanelProps) {
       const spawn = findRelayStripSpawnPosition(doc, {
         unitCount: RELAY_STRIP_DEFAULT_UNITS,
         orientation: 'horizontal',
+        unitPitch: RELAY_STRIP_DEFAULT_PITCH,
       })
       const res = createRelayStrip(doc, {
         tag,
         unitCount: RELAY_STRIP_DEFAULT_UNITS,
+        unitPitch: RELAY_STRIP_DEFAULT_PITCH,
         x: spawn.x,
         y: spawn.y,
       })
@@ -180,6 +187,7 @@ export function RelayStripPanel(props: RelayStripPanelProps) {
       startNumber: Number(draft.startNumber),
       prefix: draft.prefix,
       orientation: draft.orientation,
+      unitPitch: Number(draft.unitPitch),
       channelModes: draft.channelModes,
       disabledPorts: draft.disabledPorts,
     })
@@ -193,15 +201,17 @@ export function RelayStripPanel(props: RelayStripPanelProps) {
     setDraftOverride(null)
     setErrorMsg('')
     setOkMsg(
-      localize('已更新 {tag}：{count} 路，触点形式与停用端口已保存', {
+      localize('已更新 {tag}：{count} 路，节距 {pitch} px，触点形式与停用端口已保存', {
         tag: res.relayDevice.tag,
         count: nextSpec.unitCount,
+        pitch: nextSpec.unitPitch,
       }),
     )
     onStatusMsg(
-      localize('已更新多路继电器组 {tag}：{count} 路', {
+      localize('已更新多路继电器组 {tag}：{count} 路 · 节距 {pitch} px', {
         tag: res.relayDevice.tag,
         count: nextSpec.unitCount,
+        pitch: nextSpec.unitPitch,
       }),
     )
   }
@@ -259,7 +269,7 @@ export function RelayStripPanel(props: RelayStripPanelProps) {
             <>
               {deviceLocked && (
                 <div className="hint-box" data-testid="relay-strip-locked-hint">
-                  {lt('元件已锁定：解锁后可修改路数、排列方向与端口设置。')}
+                  {lt('元件已锁定：解锁后可修改路数、排列方向、节距与端口设置。')}
                 </div>
               )}
               <details className="term-config-box relay-config-box" open>
@@ -325,7 +335,40 @@ export function RelayStripPanel(props: RelayStripPanelProps) {
                       <option value="vertical">{lt('竖向排列（一列多路）')}</option>
                     </select>
                   </div>
-                  <div className="field">
+                  <div className="field relay-field-wide">
+                    <label>{lt('节距 (px)')}</label>
+                    <div className="relay-pitch-control">
+                      <input
+                        type="number"
+                        data-testid="relay-unit-pitch"
+                        disabled={deviceLocked}
+                        min={RELAY_STRIP_MIN_PITCH}
+                        max={RELAY_STRIP_MAX_PITCH}
+                        step={1}
+                        value={draft.unitPitch}
+                        onChange={(e) => {
+                          updateDraft({ ...draft, unitPitch: e.target.value })
+                        }}
+                      />
+                      <button
+                        type="button"
+                        className="btn"
+                        data-testid="relay-pitch-reset"
+                        disabled={deviceLocked}
+                        title={lt('恢复默认节距')}
+                        onClick={() => {
+                          updateDraft({ ...draft, unitPitch: String(RELAY_STRIP_DEFAULT_PITCH) })
+                          setOkMsg(localize(`已恢复默认节距 ${RELAY_STRIP_DEFAULT_PITCH} px`))
+                        }}
+                      >
+                        {lt('恢复默认节距')}
+                      </button>
+                    </div>
+                    <div className="relay-pitch-hint">
+                      {lt('相邻继电器的中心间距（60–240 px）；数值越小越紧凑')}
+                    </div>
+                  </div>
+                  <div className="field relay-field-wide">
                     <label>{lt('全部通道触点形式')}</label>
                     <select
                       data-testid="relay-bulk-mode"

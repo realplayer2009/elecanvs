@@ -13,16 +13,33 @@ export const RELAY_STRIP_MIN_UNITS = 1
 export const RELAY_STRIP_MAX_UNITS = 32
 export const RELAY_STRIP_MIN_NUMBER = 1
 export const RELAY_STRIP_MAX_NUMBER = 999
-/** 横向排列时每个单元的宽度（px），也就是器件的宽度 / 路数。 */
-export const RELAY_STRIP_UNIT_WIDTH = 96
-/** 横向排列时器件高度（px）。 */
-export const RELAY_STRIP_UNIT_HEIGHT = 132
-/** 竖向排列时器件宽度（px）。 */
-export const RELAY_STRIP_VERTICAL_WIDTH = 132
-/** 竖向排列时每个单元的高度（px）。 */
-export const RELAY_STRIP_VERTICAL_UNIT_HEIGHT = 96
-/** 三个端口沿单元排列方向的距离（从单元起点算起），COM 在 48 = 96 的中点。 */
-export const RELAY_STRIP_PORT_OFFSETS = { NO: 20, COM: 48, NC: 76 } as const
+/** 继电器单元内部绘图基准尺寸（px）；渲染时按 节距 / 96 整体缩放。 */
+export const RELAY_STRIP_BASE_UNIT_WIDTH = 96
+export const RELAY_STRIP_BASE_UNIT_HEIGHT = 132
+/** 默认节距（px）：相邻继电器的中心间距，比旧版 96px 缩小 25%。 */
+export const RELAY_STRIP_DEFAULT_PITCH = 72
+export const RELAY_STRIP_MIN_PITCH = 60
+export const RELAY_STRIP_MAX_PITCH = 240
+/** 旧版器件没有节距元数据时，按 96px 节距推断以保持已连线图纸不偏移。 */
+export const RELAY_STRIP_LEGACY_PITCH = 96
+/** 横向排列时每个单元的默认宽度（px），也就是默认节距。 */
+export const RELAY_STRIP_UNIT_WIDTH = RELAY_STRIP_DEFAULT_PITCH
+/** 横向排列时器件在默认节距下的高度（px）。 */
+export const RELAY_STRIP_UNIT_HEIGHT = Math.round(
+  RELAY_STRIP_BASE_UNIT_HEIGHT * (RELAY_STRIP_DEFAULT_PITCH / RELAY_STRIP_BASE_UNIT_WIDTH),
+)
+/** 竖向排列时器件在默认节距下的宽度（px）。 */
+export const RELAY_STRIP_VERTICAL_WIDTH = RELAY_STRIP_UNIT_HEIGHT
+/** 竖向排列时每个单元的默认高度（px），也就是默认节距。 */
+export const RELAY_STRIP_VERTICAL_UNIT_HEIGHT = RELAY_STRIP_DEFAULT_PITCH
+/** 默认节距下三个端口沿单元排列方向的偏移（NO 15 / COM 36 / NC 57），COM 位于节距中点。 */
+export const RELAY_STRIP_PORT_OFFSETS = {
+  NO: Math.round(20 * (RELAY_STRIP_DEFAULT_PITCH / RELAY_STRIP_BASE_UNIT_WIDTH)),
+  COM: Math.round(48 * (RELAY_STRIP_DEFAULT_PITCH / RELAY_STRIP_BASE_UNIT_WIDTH)),
+  NC: Math.round(76 * (RELAY_STRIP_DEFAULT_PITCH / RELAY_STRIP_BASE_UNIT_WIDTH)),
+} as const
+/** 基准 96px 节距下的端口偏移；实际偏移 = 基准偏移 × (节距 / 96)。 */
+const RELAY_STRIP_BASE_PORT_OFFSETS = { NO: 20, COM: 48, NC: 76 } as const
 export const RELAY_STRIP_CHANNEL_KINDS = ['NO', 'COM', 'NC'] as const
 export type RelayStripChannelKind = (typeof RELAY_STRIP_CHANNEL_KINDS)[number]
 export type RelayStripOrientation = 'horizontal' | 'vertical'
@@ -46,6 +63,8 @@ export interface RelayStripSpec {
   /** 编号前缀（1–8 个字符，默认 K） */
   prefix: string
   orientation: RelayStripOrientation
+  /** 节距（px）：相邻继电器的中心间距，60–240，默认 72 */
+  unitPitch: number
   /** 每路触点形式，长度与 unitCount 一致（缺省全部为两路转换 spdt） */
   channelModes: RelayStripContactMode[]
   /** 显式停用的端口 id（如 U1_NC）；端口仍保留在器件上但显示为 X 且不可接线 */
@@ -69,6 +88,7 @@ export interface CreateRelayStripOptions {
   startNumber?: number
   prefix?: string
   orientation?: RelayStripOrientation
+  unitPitch?: number
   channelModes?: RelayStripContactMode[]
   disabledPorts?: string[]
   x?: number
@@ -86,6 +106,7 @@ const META_KEYS = {
   startNumber: 'relayStartNumber',
   prefix: 'relayPrefix',
   orientation: 'relayOrientation',
+  unitPitch: 'relayUnitPitch',
   channelModes: 'relayChannelModes',
   disabledPorts: 'relayDisabledPorts',
 } as const
@@ -173,12 +194,23 @@ export function normalizeRelayStripSpec(
   }
   const orientation: RelayStripOrientation =
     raw.orientation === 'vertical' ? 'vertical' : 'horizontal'
+  const rawPitch = raw.unitPitch ?? RELAY_STRIP_DEFAULT_PITCH
+  if (
+    !Number.isInteger(rawPitch) ||
+    rawPitch < RELAY_STRIP_MIN_PITCH ||
+    rawPitch > RELAY_STRIP_MAX_PITCH
+  ) {
+    throw new Error(
+      `节距必须是 ${RELAY_STRIP_MIN_PITCH}-${RELAY_STRIP_MAX_PITCH} 的整数（当前：${String(raw.unitPitch)}）`,
+    )
+  }
+  const unitPitch = rawPitch
   const rawModes = Array.isArray(raw.channelModes) ? raw.channelModes : []
   const channelModes = Array.from({ length: unitCount }, (_, index) =>
     normalizeContactMode(rawModes[index]),
   )
   const disabledPorts = normalizeDisabledPortList(raw.disabledPorts, unitCount)
-  return { unitCount, startNumber, prefix, orientation, channelModes, disabledPorts }
+  return { unitCount, startNumber, prefix, orientation, unitPitch, channelModes, disabledPorts }
 }
 
 export function getRelayStripSpec(device: Device): RelayStripSpec {
@@ -202,6 +234,19 @@ export function getRelayStripSpec(device: Device): RelayStripSpec {
   const prefix = rawPrefix.length >= 1 && rawPrefix.length <= 8 ? rawPrefix : 'K'
   const orientation: RelayStripOrientation =
     meta[META_KEYS.orientation] === 'vertical' ? 'vertical' : 'horizontal'
+  const metaPitch = metaNumber(meta[META_KEYS.unitPitch])
+  let unitPitch: number
+  if (metaPitch !== undefined) {
+    unitPitch = clampInt(metaPitch, RELAY_STRIP_MIN_PITCH, RELAY_STRIP_MAX_PITCH)
+  } else {
+    // 旧版器件没有节距元数据：按实际尺寸推断（旧默认 96），保持已有导线端点不偏移。
+    const span = orientation === 'vertical' ? device.height : device.width
+    const inferred = span / unitCount
+    unitPitch =
+      Number.isFinite(inferred) && inferred > 0
+        ? clampInt(inferred, RELAY_STRIP_MIN_PITCH, RELAY_STRIP_MAX_PITCH)
+        : RELAY_STRIP_LEGACY_PITCH
+  }
   const rawModes = (metaString(meta[META_KEYS.channelModes]) ?? '')
     .split(',')
     .map((mode) => mode.trim())
@@ -213,7 +258,7 @@ export function getRelayStripSpec(device: Device): RelayStripSpec {
     .map((id) => id.trim())
     .filter(Boolean)
   const disabledPorts = normalizeDisabledPortList(rawDisabled, unitCount)
-  return { unitCount, startNumber, prefix, orientation, channelModes, disabledPorts }
+  return { unitCount, startNumber, prefix, orientation, unitPitch, channelModes, disabledPorts }
 }
 
 function specToMeta(spec: RelayStripSpec): Record<string, string | number> {
@@ -222,6 +267,7 @@ function specToMeta(spec: RelayStripSpec): Record<string, string | number> {
     [META_KEYS.startNumber]: spec.startNumber,
     [META_KEYS.prefix]: spec.prefix,
     [META_KEYS.orientation]: spec.orientation,
+    [META_KEYS.unitPitch]: spec.unitPitch,
     [META_KEYS.channelModes]: spec.channelModes.join(','),
     [META_KEYS.disabledPorts]: spec.disabledPorts.join(','),
   }
@@ -251,7 +297,7 @@ export function formatRelayStripSpecText(spec: RelayStripSpec): string {
   const disabledCount = getRelayStripEffectiveDisabledPorts(spec).size
   return `${spec.unitCount} 路 · ${modeText}${disabledCount > 0 ? ` · 停用 ${disabledCount} 个端口` : ''} · ${
     spec.orientation === 'vertical' ? '竖向排列' : '横向排列'
-  }`
+  } · 节距 ${spec.unitPitch}px`
 }
 
 /** 结合每路触点形式与显式停用列表，得到当前所有不可用端口 id。 */
@@ -277,11 +323,10 @@ export interface RelayStripLayout {
 export function computeRelayStripLayout(input: RelayStripSpec): RelayStripLayout {
   const spec = normalizeRelayStripSpec(input)
   const horizontal = spec.orientation !== 'vertical'
-  const width = horizontal ? spec.unitCount * RELAY_STRIP_UNIT_WIDTH : RELAY_STRIP_VERTICAL_WIDTH
-  const height = horizontal
-    ? RELAY_STRIP_UNIT_HEIGHT
-    : spec.unitCount * RELAY_STRIP_VERTICAL_UNIT_HEIGHT
-  const unitSpan = horizontal ? RELAY_STRIP_UNIT_WIDTH : RELAY_STRIP_VERTICAL_UNIT_HEIGHT
+  const scale = spec.unitPitch / RELAY_STRIP_BASE_UNIT_WIDTH
+  const crossSpan = Math.round(RELAY_STRIP_BASE_UNIT_HEIGHT * scale)
+  const width = horizontal ? spec.unitCount * spec.unitPitch : crossSpan
+  const height = horizontal ? crossSpan : spec.unitCount * spec.unitPitch
   const side: PortSide = horizontal ? 'bottom' : 'right'
   const ports: DevicePort[] = []
   const units: RelayStripUnitView[] = []
@@ -293,7 +338,7 @@ export function computeRelayStripLayout(input: RelayStripSpec): RelayStripLayout
     for (const kind of RELAY_STRIP_CHANNEL_KINDS) {
       const portId = relayStripPortId(index, kind)
       const disabled = disabledPorts.has(portId)
-      const along = index * unitSpan + RELAY_STRIP_PORT_OFFSETS[kind]
+      const along = index * spec.unitPitch + RELAY_STRIP_BASE_PORT_OFFSETS[kind] * scale
       const offset = horizontal ? along / width : along / height
       const port: DevicePort = {
         id: portId,
@@ -341,6 +386,7 @@ export function createRelayStrip(
     startNumber: opts.startNumber,
     prefix: opts.prefix,
     orientation: opts.orientation,
+    unitPitch: opts.unitPitch,
     channelModes: opts.channelModes,
     disabledPorts: opts.disabledPorts,
   })
@@ -402,6 +448,7 @@ export function configureRelayStrip(
       startNumber: patch.startNumber ?? oldSpec.startNumber,
       prefix: patch.prefix ?? oldSpec.prefix,
       orientation: patch.orientation ?? oldSpec.orientation,
+      unitPitch: patch.unitPitch ?? oldSpec.unitPitch,
       channelModes: patch.channelModes ?? oldSpec.channelModes,
       disabledPorts: patch.disabledPorts ?? oldSpec.disabledPorts,
     })
@@ -471,79 +518,87 @@ function escapeXml(text: string): string {
 
 const FONT_FAMILY = "'Noto Sans SC','PingFang SC','Microsoft YaHei',Arial,sans-serif"
 
-function renderHorizontalUnit(unit: RelayStripUnitView, ox: number): string {
-  const { NO, COM, NC } = RELAY_STRIP_PORT_OFFSETS
+function renderHorizontalUnit(unit: RelayStripUnitView, ox: number, scale: number): string {
+  // 单元内部按 96×132 基准坐标绘制，整体由外层 <g transform="translate() scale()"> 缩放。
+  const { NO, COM, NC } = RELAY_STRIP_BASE_PORT_OFFSETS
   const tag = escapeXml(unit.tag)
   const disabled = new Set(unit.ports.filter((port) => port.disabled).map((port) => port.kind))
   const hasNo = unit.mode !== 'spst_nc'
   const hasNc = unit.mode !== 'spst_no'
-  const movingTargetX = ox + (unit.mode === 'spst_no' ? NO + 2 : NC + 2)
+  // 常开单触点（SPST-NO）在失电静止位置必须保持断开：动触点片朝 NO 方向倾斜，
+  // 但停在固定触点之前留出明显间隙，不能像常闭/转换触点那样画成已经接触。
+  const noOnly = unit.mode === 'spst_no'
+  const movingTargetX = noOnly ? NO + 8 : NC + 2
+  const movingTargetY = noOnly ? 82 : 79
   const lines: string[] = []
   lines.push(
-    `<g class="relay-unit" data-unit-index="${unit.index + 1}" data-unit-tag="${tag}" data-mode="${unit.mode}">`,
-    `<rect x="${ox + 3}" y="4" width="90" height="124" rx="6" fill="#ffffff" stroke="#94a3b8" stroke-width="1.2"/>`,
-    `<rect x="${ox + 3}" y="4" width="90" height="22" rx="6" fill="#eef2f7"/>`,
-    `<rect x="${ox + 3}" y="18" width="90" height="8" fill="#eef2f7"/>`,
-    `<line x1="${ox + 3}" y1="26" x2="${ox + 93}" y2="26" stroke="#cbd5e1" stroke-width="1"/>`,
-    `<text x="${ox + 48}" y="19" text-anchor="middle" font-family="${FONT_FAMILY}" font-size="10.5" font-weight="700" fill="#0f172a">${tag}</text>`,
+    `<g class="relay-unit" data-unit-index="${unit.index + 1}" data-unit-tag="${tag}" data-mode="${unit.mode}" transform="translate(${ox} 0) scale(${scale})">`,
+    `<rect x="3" y="4" width="90" height="124" rx="6" fill="#ffffff" stroke="#94a3b8" stroke-width="1.2"/>`,
+    `<rect x="3" y="4" width="90" height="22" rx="6" fill="#eef2f7"/>`,
+    `<rect x="3" y="18" width="90" height="8" fill="#eef2f7"/>`,
+    `<line x1="3" y1="26" x2="93" y2="26" stroke="#cbd5e1" stroke-width="1"/>`,
+    `<text x="48" y="19" text-anchor="middle" font-family="${FONT_FAMILY}" font-size="10.5" font-weight="700" fill="#0f172a">${tag}</text>`,
     // 线圈（IEC 矩形符号）
-    `<rect class="relay-coil" x="${ox + 34}" y="36" width="28" height="20" rx="2" fill="#f8fafc" stroke="#334155" stroke-width="1.4"/>`,
+    `<rect class="relay-coil" x="34" y="36" width="28" height="20" rx="2" fill="#f8fafc" stroke="#334155" stroke-width="1.4"/>`,
     // 线圈到触点的机械联动（虚线）
-    `<line x1="${ox + 48}" y1="56" x2="${ox + 48}" y2="88" stroke="#94a3b8" stroke-width="1" stroke-dasharray="2 3"/>`,
+    `<line x1="48" y1="56" x2="48" y2="88" stroke="#94a3b8" stroke-width="1" stroke-dasharray="2 3"/>`,
   )
   // 三根端子引线：上端到 y=106（给端口文字留白），下端 y=124 到器件底边；停用端口画成浅色虚线
   for (const kind of RELAY_STRIP_CHANNEL_KINDS) {
     const x = kind === 'NO' ? NO : kind === 'COM' ? COM : NC
     const off = disabled.has(kind)
     lines.push(
-      `<line x1="${ox + x}" y1="124" x2="${ox + x}" y2="132" stroke="${off ? '#cbd5e1' : '#475569'}" stroke-width="${off ? '1.2' : '1.6'}"${off ? ' stroke-dasharray="2 2"' : ''}/>`,
+      `<line x1="${x}" y1="124" x2="${x}" y2="132" stroke="${off ? '#cbd5e1' : '#475569'}" stroke-width="${off ? '1.2' : '1.6'}"${off ? ' stroke-dasharray="2 2"' : ''}/>`,
     )
   }
   if (hasNc) {
     lines.push(
       // NC 常闭（右）：失电时动触点与它闭合
-      `<line x1="${ox + NC}" y1="106" x2="${ox + NC}" y2="78" stroke="#475569" stroke-width="1.4"/>`,
-      `<line x1="${ox + NC - 4}" y1="78" x2="${ox + NC + 4}" y2="78" stroke="#334155" stroke-width="1.6"/>`,
+      `<line x1="${NC}" y1="106" x2="${NC}" y2="78" stroke="#475569" stroke-width="1.4"/>`,
+      `<line x1="${NC - 4}" y1="78" x2="${NC + 4}" y2="78" stroke="#334155" stroke-width="1.6"/>`,
     )
   }
   if (hasNo) {
     lines.push(
       // NO 常开（左）：与动触点留出间隙
-      `<line x1="${ox + NO}" y1="106" x2="${ox + NO}" y2="78" stroke="#475569" stroke-width="1.4"/>`,
-      `<line x1="${ox + NO - 4}" y1="78" x2="${ox + NO + 4}" y2="78" stroke="#334155" stroke-width="1.6"/>`,
+      `<line x1="${NO}" y1="106" x2="${NO}" y2="78" stroke="#475569" stroke-width="1.4"/>`,
+      `<line x1="${NO - 4}" y1="78" x2="${NO + 4}" y2="78" stroke="#334155" stroke-width="1.6"/>`,
     )
   }
   lines.push(
     // COM 公共端（中）
-    `<line x1="${ox + COM}" y1="106" x2="${ox + COM}" y2="92" stroke="#475569" stroke-width="1.4"/>`,
-    `<circle cx="${ox + COM}" cy="92" r="2.2" fill="#334155"/>`,
-    // 动触点：一路常开时指向 NO，其余指向 NC
-    `<line x1="${ox + COM}" y1="92" x2="${movingTargetX}" y2="79" stroke="#0f172a" stroke-width="1.8" stroke-linecap="round"/>`,
+    `<line x1="${COM}" y1="106" x2="${COM}" y2="92" stroke="#475569" stroke-width="1.4"/>`,
+    `<circle cx="${COM}" cy="92" r="2.2" fill="#334155"/>`,
+    // 动触点：一路常开时朝 NO 倾斜但留间隙（常开），其余与 NC 接触（常闭/转换）
+    `<line x1="${COM}" y1="92" x2="${movingTargetX}" y2="${movingTargetY}" stroke="#0f172a" stroke-width="1.8" stroke-linecap="round"/>`,
     `</g>`,
   )
   return lines.join('')
 }
 
-function renderVerticalUnit(unit: RelayStripUnitView, oy: number): string {
-  const { NO, COM, NC } = RELAY_STRIP_PORT_OFFSETS
+function renderVerticalUnit(unit: RelayStripUnitView, oy: number, scale: number): string {
+  const { NO, COM, NC } = RELAY_STRIP_BASE_PORT_OFFSETS
   const tag = escapeXml(unit.tag)
   const disabled = new Set(unit.ports.filter((port) => port.disabled).map((port) => port.kind))
   const hasNo = unit.mode !== 'spst_nc'
   const hasNc = unit.mode !== 'spst_no'
-  const movingTargetY = oy + (unit.mode === 'spst_no' ? NO + 2 : NC - 2)
+  // 常开单触点（SPST-NO）保持断开：动触点片朝 NO 倾斜但停在固定触点之前留出间隙。
+  const noOnly = unit.mode === 'spst_no'
+  const movingTargetX = noOnly ? 76 : 81
+  const movingTargetY = noOnly ? NO + 7 : NC - 2
   const lines: string[] = []
   lines.push(
-    `<g class="relay-unit" data-unit-index="${unit.index + 1}" data-unit-tag="${tag}" data-mode="${unit.mode}">`,
-    `<rect x="4" y="${oy + 3}" width="124" height="90" rx="6" fill="#ffffff" stroke="#94a3b8" stroke-width="1.2"/>`,
-    `<rect x="4" y="${oy + 3}" width="124" height="22" rx="6" fill="#eef2f7"/>`,
-    `<rect x="4" y="${oy + 17}" width="124" height="8" fill="#eef2f7"/>`,
-    `<line x1="4" y1="${oy + 25}" x2="128" y2="${oy + 25}" stroke="#cbd5e1" stroke-width="1"/>`,
-    `<text x="12" y="${oy + 18}" text-anchor="start" font-family="${FONT_FAMILY}" font-size="10.5" font-weight="700" fill="#0f172a">${tag}</text>`,
-    `<rect class="relay-coil" x="12" y="${oy + 34}" width="26" height="28" rx="2" fill="#f8fafc" stroke="#334155" stroke-width="1.4"/>`,
-    `<line x1="38" y1="${oy + 48}" x2="62" y2="${oy + 48}" stroke="#94a3b8" stroke-width="1" stroke-dasharray="2 3"/>`,
+    `<g class="relay-unit" data-unit-index="${unit.index + 1}" data-unit-tag="${tag}" data-mode="${unit.mode}" transform="translate(0 ${oy}) scale(${scale})">`,
+    `<rect x="4" y="3" width="124" height="90" rx="6" fill="#ffffff" stroke="#94a3b8" stroke-width="1.2"/>`,
+    `<rect x="4" y="3" width="124" height="22" rx="6" fill="#eef2f7"/>`,
+    `<rect x="4" y="17" width="124" height="8" fill="#eef2f7"/>`,
+    `<line x1="4" y1="25" x2="128" y2="25" stroke="#cbd5e1" stroke-width="1"/>`,
+    `<text x="12" y="18" text-anchor="start" font-family="${FONT_FAMILY}" font-size="10.5" font-weight="700" fill="#0f172a">${tag}</text>`,
+    `<rect class="relay-coil" x="12" y="34" width="26" height="28" rx="2" fill="#f8fafc" stroke="#334155" stroke-width="1.4"/>`,
+    `<line x1="38" y1="48" x2="62" y2="48" stroke="#94a3b8" stroke-width="1" stroke-dasharray="2 3"/>`,
     // 右边缘的端子焊盘（端口圆点由 X6 绘制在右边界上）；停用端口画成浅色虚线
     ...RELAY_STRIP_CHANNEL_KINDS.map((kind) => {
-      const y = oy + (kind === 'NO' ? NO : kind === 'COM' ? COM : NC)
+      const y = kind === 'NO' ? NO : kind === 'COM' ? COM : NC
       const off = disabled.has(kind)
       return `<line x1="126" y1="${y}" x2="132" y2="${y}" stroke="${off ? '#cbd5e1' : '#475569'}" stroke-width="${off ? '1.2' : '1.6'}"${off ? ' stroke-dasharray="2 2"' : ''}/>`
     }),
@@ -551,20 +606,20 @@ function renderVerticalUnit(unit: RelayStripUnitView, oy: number): string {
   if (hasNc) {
     // 三路水平引线：右端在 x=104 结束，给端口文字（x≈118）留白
     lines.push(
-      `<line x1="104" y1="${oy + NC}" x2="80" y2="${oy + NC}" stroke="#475569" stroke-width="1.4"/>`,
-      `<line x1="80" y1="${oy + NC - 4}" x2="80" y2="${oy + NC + 4}" stroke="#334155" stroke-width="1.6"/>`,
+      `<line x1="104" y1="${NC}" x2="80" y2="${NC}" stroke="#475569" stroke-width="1.4"/>`,
+      `<line x1="80" y1="${NC - 4}" x2="80" y2="${NC + 4}" stroke="#334155" stroke-width="1.6"/>`,
     )
   }
   if (hasNo) {
     lines.push(
-      `<line x1="104" y1="${oy + NO}" x2="80" y2="${oy + NO}" stroke="#475569" stroke-width="1.4"/>`,
-      `<line x1="80" y1="${oy + NO - 4}" x2="80" y2="${oy + NO + 4}" stroke="#334155" stroke-width="1.6"/>`,
+      `<line x1="104" y1="${NO}" x2="80" y2="${NO}" stroke="#475569" stroke-width="1.4"/>`,
+      `<line x1="80" y1="${NO - 4}" x2="80" y2="${NO + 4}" stroke="#334155" stroke-width="1.6"/>`,
     )
   }
   lines.push(
-    `<line x1="104" y1="${oy + COM}" x2="64" y2="${oy + COM}" stroke="#475569" stroke-width="1.4"/>`,
-    `<circle cx="64" cy="${oy + COM}" r="2.2" fill="#334155"/>`,
-    `<line x1="64" y1="${oy + COM}" x2="81" y2="${movingTargetY}" stroke="#0f172a" stroke-width="1.8" stroke-linecap="round"/>`,
+    `<line x1="104" y1="${COM}" x2="64" y2="${COM}" stroke="#475569" stroke-width="1.4"/>`,
+    `<circle cx="64" cy="${COM}" r="2.2" fill="#334155"/>`,
+    `<line x1="64" y1="${COM}" x2="${movingTargetX}" y2="${movingTargetY}" stroke="#0f172a" stroke-width="1.8" stroke-linecap="round"/>`,
     `</g>`,
   )
   return lines.join('')
@@ -577,18 +632,19 @@ export function renderRelayStripSvg(device: Device): string {
   const horizontal = spec.orientation !== 'vertical'
   const width = layout.width
   const height = layout.height
+  const scale = spec.unitPitch / RELAY_STRIP_BASE_UNIT_WIDTH
   const units: string[] = []
   for (const unit of layout.units) {
     units.push(
       horizontal
-        ? renderHorizontalUnit(unit, unit.index * RELAY_STRIP_UNIT_WIDTH)
-        : renderVerticalUnit(unit, unit.index * RELAY_STRIP_VERTICAL_UNIT_HEIGHT),
+        ? renderHorizontalUnit(unit, unit.index * spec.unitPitch, scale)
+        : renderVerticalUnit(unit, unit.index * spec.unitPitch, scale),
     )
   }
   const label = escapeXml(`${device.tag} ${device.name}`)
   return [
     `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-label="${label}">`,
-    `<g class="relay-strip" data-units="${spec.unitCount}" data-orientation="${spec.orientation}">`,
+    `<g class="relay-strip" data-units="${spec.unitCount}" data-orientation="${spec.orientation}" data-pitch="${spec.unitPitch}">`,
     ...units,
     `</g>`,
     `</svg>`,
@@ -601,12 +657,13 @@ export function renderRelayStripSvg(device: Device): string {
  */
 export function findRelayStripSpawnPosition(
   doc: ElecanvsDocument,
-  spec: Pick<RelayStripSpec, 'unitCount' | 'orientation'>,
+  spec: Pick<RelayStripSpec, 'unitCount' | 'orientation'> & { unitPitch?: number },
   options: { gap?: number; minX?: number; minY?: number; maxX?: number; maxY?: number } = {},
 ): { x: number; y: number } {
   const normalized = normalizeRelayStripSpec({
     unitCount: spec.unitCount,
     orientation: spec.orientation,
+    unitPitch: spec.unitPitch,
   })
   const layout = computeRelayStripLayout(normalized)
   const gap = options.gap ?? 20

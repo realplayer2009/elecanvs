@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.2] - 2026-12-25
+
+### Fixed
+- **Zoom percentage stayed at 100% (2026-12-25)**: the top-bar zoom readout subscribed to a non-existent X6 `scale:change` event. It now listens to `scale`, so the percentage follows zoom in/out, fit-to-canvas and wheel zoom.
+- **Relay bank pitch field was unusable in the panel (2026-12-25)**: the pitch input shared a half-width grid cell with the 「恢复默认节距」 button, squeezing the number field into a sliver. The pitch row and the bulk contact-form row now span the full panel width, the input has a fixed 96 px width, and an E2E regression check asserts the input stays readable and never overlaps the reset button.
+- **SPST-NO relay contact drawn open at rest (2026-12-25)**: the moving blade of a normally-open single-contact channel (both horizontal and vertical banks) now stops short of the NO fixed contact with a visible gap, instead of touching it and looking closed like an SPDT/NC contact. SPST-NC and SPDT channels still rest against NC as before. Covered by unit tests.
+
+### Added
+
+- **Dynamic viewport LOD for large diagrams (2026-12-25)**: large drawings (more than 120 devices) now render the cheap overview LOD while zoomed far out (below 45%) and restore full port labels once the user zooms in, wiring `viewportLod.ts` into the X6 `scale` event. Wire-dense diagrams (more than 300 wires) stay in overview at every zoom level. A zoom-driven LOD swap re-renders cells in place and keeps the current selection. Covered by `viewportLod.test.ts` and `e2e/dynamic-lod.spec.ts`.
+- **Per-device tag / name label visibility (2026-12-25)**: the Properties panel's 「位号 / 名称标签」 group now has **显示位号** and **显示名称** switches. Hiding a label removes it from the canvas and from wire-routing obstacles while keeping its dragged position; the switches stay enabled while the device is locked and only affect display. Flags are stored in `Device.meta.tagLabelHidden` / `nameLabelHidden` and persist in IR export and draft restore. Symbols that draw their own text (annotations, note points, group boxes, cross-sheet references, power flags) have no switches. Covered by `deviceLabelVisibility.test.ts`, adapter unit tests and Playwright E2E.
+- **Relay bank pitch (2026-12-25)**: relay banks gain a configurable pitch (`unitPitch`, 60–240 px, default 72 px instead of the legacy 96 px), so a 4-channel horizontal bank is now about 288 × 99 px. Applying a pitch rescales the bank footprint and port offsets while keeping port IDs, wires and nets intact; legacy banks without pitch metadata infer it from their stored size. The Relay banks panel adds a pitch input with a **Reset to default pitch** button; pitch is frozen while the device is locked. Unit tests and a Playwright E2E cover validation, horizontal/vertical layouts, SVG scaling, port alignment and legacy inference.
+- **Note point annotations (2026-12-25)**: a new `note_point` annotation (palette **Annotation tools**) places a dot with multi-line, pixel-width word-wrapped explanation text. Dot style can be hollow, solid or hidden; font size (8–48) and colour are editable in Properties, and double-clicking a note point focuses its text field. Style is stored in `Device.meta` and the text in `Device.name`; note points do not rotate, scale, connect electrically or participate in ERC. Covered by `notePoint.test.ts` and Playwright E2E.
+
 ## [0.4.1] - 2026-12-25
 
 ### Fixed

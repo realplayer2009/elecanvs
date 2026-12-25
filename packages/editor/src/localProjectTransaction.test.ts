@@ -10,6 +10,7 @@ import {
   readLocalProjectDirectory,
   recoverLocalProjectTransaction,
   writeLocalProjectDirectory,
+  writeLocalProjectDirectoryAsNew,
 } from './localProject'
 
 interface FakeState {
@@ -231,6 +232,54 @@ describe('local project transactional writes', () => {
       ),
     ).toEqual([])
     expect(state.directories.has('symbols')).toBe(true)
+  })
+
+  it('saves as a new timestamped project file and reopens the newest version', async () => {
+    const original = packageFor('doc-a', 'project-a')
+    const originalText = JSON.stringify(original)
+    const { directory, state } = createFakeDirectory({ 'project.elecanvs': originalText })
+    const updated: ElecanvsProjectPackage = {
+      ...original,
+      manifest: { ...original.manifest, name: 'Updated project' },
+    }
+    const savedAt = new Date(2026, 11, 25, 15, 34, 5, 6)
+    const writtenPaths = await writeLocalProjectDirectoryAsNew(directory, updated, savedAt)
+
+    expect(writtenPaths).toEqual(['Updated project_20261225-153405-006.elecanvs'])
+    expect(state.files.get('project.elecanvs')).toBe(originalText)
+    expect(JSON.parse(state.files.get(writtenPaths[0]) ?? '{}')).toEqual(updated)
+    expect(state.files.has('document.json')).toBe(false)
+
+    await expect(readLocalProjectDirectory(directory)).resolves.toMatchObject({
+      fileName: writtenPaths[0],
+      document: updated.document,
+      project: updated,
+    })
+  })
+
+  it('discovers the newest version by timestamp even when project names change', async () => {
+    const older: ElecanvsProjectPackage = {
+      ...packageFor('doc-a', 'project-a'),
+      manifest: { ...packageFor('doc-a', 'project-a').manifest, name: 'Z older' },
+    }
+    const newer: ElecanvsProjectPackage = {
+      ...packageFor('doc-a', 'project-a'),
+      manifest: { ...packageFor('doc-a', 'project-a').manifest, name: 'A newer' },
+    }
+    const { directory } = createFakeDirectory({
+      'Z older_20261225-153405-006.elecanvs': JSON.stringify(older),
+    })
+    const writtenPaths = await writeLocalProjectDirectoryAsNew(
+      directory,
+      newer,
+      new Date(2026, 11, 25, 15, 34, 6, 7),
+    )
+
+    expect(writtenPaths).toEqual(['A newer_20261225-153406-007.elecanvs'])
+    await expect(readLocalProjectDirectory(directory)).resolves.toMatchObject({
+      fileName: writtenPaths[0],
+      project: newer,
+    })
   })
 
   it('leaves targets untouched when staging fails', async () => {

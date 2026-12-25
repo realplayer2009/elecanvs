@@ -42,7 +42,7 @@ test.describe('Sprint 7: project package (6.1) and version history (6.2)', () =>
       page.waitForEvent('download'),
       page.locator('[data-testid="topbar-save-project-btn"]').click(),
     ])
-    expect(download.suggestedFilename()).toMatch(/\.elecanvs$/)
+    expect(download.suggestedFilename()).toMatch(/_\d{8}-\d{6}-\d{3}\.elecanvs$/)
     const projectPath = await download.path()
     expect(projectPath).toBeTruthy()
     const pkg = JSON.parse(await readFile(projectPath!, 'utf8')) as {

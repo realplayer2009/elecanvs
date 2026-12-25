@@ -43,10 +43,25 @@ import {
 } from 'lucide-react'
 import type { RouteMode } from '../../constants.js'
 import { isDeviceLocked } from '../../deviceLock.js'
+import {
+  deviceSupportsLabelVisibility,
+  isDeviceLabelHidden,
+  withDeviceLabelHidden,
+  type DeviceLabelKind,
+} from '../../deviceLabelVisibility.js'
 import { getDeviceScale, resetDeviceSize, scaleDevice } from '../../deviceScale.js'
 import { DEVICE_PARAM_FIELDS } from '../../deviceParams.js'
 import { isGenericComponent } from '../../genericComponent.js'
 import { localize, useI18n } from '../../i18n.js'
+import {
+  NOTE_POINT_FONT_SIZE_PRESETS,
+  NOTE_POINT_MAX_FONT_SIZE,
+  NOTE_POINT_MIN_FONT_SIZE,
+  getNotePointStyle,
+  isNotePointDevice,
+  normalizeNotePointDotStyle,
+  resizeNotePointDevice,
+} from '../../notePoint.js'
 import { WIRE_COLOR_PRESETS, isWireColorActive, swatchForeground } from '../../wireStyle.js'
 import { GenericComponentPanel } from './GenericComponentPanel.js'
 import { SheetPropsCard } from './SheetPropsCard.js'
@@ -336,6 +351,10 @@ export function PropsPanel({
   }
 
   const deviceLocked = isDeviceLocked(selectedDevice)
+  const notePointStyle =
+    selectedDevice && isNotePointDevice(selectedDevice)
+      ? getNotePointStyle(selectedDevice)
+      : undefined
   const updateSelectedDeviceMeta = (changes: Record<string, string | number | boolean>) => {
     if (!selectedDevice) return
     onCommitDoc({
@@ -343,6 +362,16 @@ export function PropsPanel({
       devices: doc.devices.map((d) =>
         d.id === selectedDevice.id ? { ...d, meta: { ...d.meta, ...changes } } : d,
       ),
+    })
+  }
+  const updateNotePointMeta = (changes: Record<string, string | number | boolean>) => {
+    if (!selectedDevice) return
+    onCommitDoc({
+      ...doc,
+      devices: doc.devices.map((d) => {
+        if (d.id !== selectedDevice.id) return d
+        return resizeNotePointDevice({ ...d, meta: { ...d.meta, ...changes } })
+      }),
     })
   }
   const toggleDeviceLock = () => {
@@ -358,6 +387,21 @@ export function PropsPanel({
       locked
         ? localize('{tag} 已锁定，位置与尺寸保持不变', { tag: selectedDevice.tag })
         : localize('{tag} 已解锁，可以重新调整', { tag: selectedDevice.tag }),
+    )
+  }
+  const toggleDeviceLabelVisibility = (kind: DeviceLabelKind, visible: boolean) => {
+    if (!selectedDevice) return
+    onCommitDoc({
+      ...doc,
+      devices: doc.devices.map((device) =>
+        device.id === selectedDevice.id ? withDeviceLabelHidden(device, kind, !visible) : device,
+      ),
+    })
+    const label = kind === 'tag' ? localize('位号') : localize('名称')
+    onStatusMsg(
+      visible
+        ? localize('{tag} 的{label}已显示', { tag: selectedDevice.tag, label })
+        : localize('{tag} 的{label}已隐藏', { tag: selectedDevice.tag, label }),
     )
   }
 
@@ -388,12 +432,41 @@ export function PropsPanel({
                 onCommitDoc({
                   ...doc,
                   devices: doc.devices.map((d) =>
-                    d.id === selectedDevice.id ? { ...d, name: e.target.value } : d,
+                    d.id === selectedDevice.id
+                      ? resizeNotePointDevice({ ...d, name: e.target.value })
+                      : d,
                   ),
                 })
               }
             />
           </div>
+          {deviceSupportsLabelVisibility(selectedDevice) && (
+            <div className="field">
+              <label>{lt('位号 / 名称标签')}</label>
+              <div className="device-label-toggles" data-testid="device-label-toggles">
+                <label>
+                  <input
+                    type="checkbox"
+                    className="checkbox-input"
+                    data-testid="device-tag-label-visible"
+                    checked={!isDeviceLabelHidden(selectedDevice, 'tag')}
+                    onChange={(e) => toggleDeviceLabelVisibility('tag', e.target.checked)}
+                  />
+                  {lt('显示位号')}
+                </label>
+                <label>
+                  <input
+                    type="checkbox"
+                    className="checkbox-input"
+                    data-testid="device-name-label-visible"
+                    checked={!isDeviceLabelHidden(selectedDevice, 'name')}
+                    onChange={(e) => toggleDeviceLabelVisibility('name', e.target.checked)}
+                  />
+                  {lt('显示名称')}
+                </label>
+              </div>
+            </div>
+          )}
           {isPowerFlagSymbolId(selectedDevice.symbolId) && (
             <div className="field">
               <label>{lt('电源文字')}</label>
@@ -434,7 +507,7 @@ export function PropsPanel({
               {deviceLocked ? lt('已锁定 · 点击解锁') : lt('未锁定 · 点击锁定')}
             </button>
           </div>
-          {selectedDevice.symbolId !== 'text_annotation' && (
+          {selectedDevice.symbolId !== 'text_annotation' && !isNotePointDevice(selectedDevice) && (
             <div className="field">
               <label>{lt('旋转角度')}</label>
               <div className="rotation-control">
@@ -468,7 +541,7 @@ export function PropsPanel({
               </div>
             </div>
           )}
-          {selectedDevice.symbolId !== 'text_annotation' && (
+          {selectedDevice.symbolId !== 'text_annotation' && !isNotePointDevice(selectedDevice) && (
             <div className="field">
               <label>{lt('元件缩放')}</label>
               <div className="scale-control">
@@ -505,7 +578,92 @@ export function PropsPanel({
               </div>
             </div>
           )}
-          {selectedDevice.symbolId === 'text_annotation' ? (
+          {isNotePointDevice(selectedDevice) && notePointStyle ? (
+            <>
+              <div className="field">
+                <label>{lt('说明文字')}</label>
+                <textarea
+                  rows={3}
+                  data-testid="note-point-input"
+                  placeholder={lt('输入说明文字（支持多行，自动换行）')}
+                  value={selectedDevice.name}
+                  onChange={(e) => {
+                    const text = e.target.value
+                    onCommitDoc({
+                      ...doc,
+                      devices: doc.devices.map((d) =>
+                        d.id === selectedDevice.id
+                          ? resizeNotePointDevice({ ...d, name: text })
+                          : d,
+                      ),
+                    })
+                  }}
+                />
+              </div>
+              <div className="field">
+                <label>{lt('圆点样式')}</label>
+                <select
+                  data-testid="note-point-dot-style"
+                  value={notePointStyle.dotStyle}
+                  onChange={(e) =>
+                    updateNotePointMeta({ dotStyle: normalizeNotePointDotStyle(e.target.value) })
+                  }
+                >
+                  <option value="hollow">{lt('空心点（可选点）')}</option>
+                  <option value="solid">{lt('实心点')}</option>
+                  <option value="none">{lt('不显示圆点（仅文字）')}</option>
+                </select>
+              </div>
+              <div className="field">
+                <label>{lt('字号')}</label>
+                <input
+                  type="number"
+                  data-testid="note-point-font-size"
+                  min={NOTE_POINT_MIN_FONT_SIZE}
+                  max={NOTE_POINT_MAX_FONT_SIZE}
+                  value={notePointStyle.fontSize}
+                  onChange={(e) => {
+                    const value = Number(e.target.value)
+                    if (!Number.isFinite(value)) return
+                    updateNotePointMeta({
+                      fontSize: Math.min(
+                        NOTE_POINT_MAX_FONT_SIZE,
+                        Math.max(NOTE_POINT_MIN_FONT_SIZE, Math.round(value)),
+                      ),
+                    })
+                  }}
+                />
+                <div className="btn-row text-annotation-presets">
+                  {NOTE_POINT_FONT_SIZE_PRESETS.map((size) => (
+                    <button
+                      key={size}
+                      type="button"
+                      className={`btn ${notePointStyle.fontSize === size ? 'primary' : 'ghost'}`}
+                      data-testid={`note-point-font-size-preset-${size}`}
+                      aria-pressed={notePointStyle.fontSize === size}
+                      onClick={() => updateNotePointMeta({ fontSize: size })}
+                    >
+                      {size}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div className="field">
+                <label>{lt('文字颜色')}</label>
+                <input
+                  type="color"
+                  data-testid="note-point-color"
+                  value={notePointStyle.color}
+                  onChange={(e) => updateNotePointMeta({ color: e.target.value })}
+                />
+              </div>
+              <div className="hint-box">
+                {lt(
+                  '点击“说明点”后在画布上添加“圆点 + 说明文字”；圆点默认是空心的，可切换为实心或隐藏，文字自动换行。',
+                )}
+              </div>
+            </>
+          ) : selectedDevice.symbolId === 'text_annotation' ? (
             <>
               <div className="field">
                 <label>{lt('文字内容')}</label>
@@ -746,7 +904,7 @@ export function PropsPanel({
                   onStatusMsg={onStatusMsg}
                   onSaveToLibrary={onSaveGenericComponent}
                 />
-              ) : (
+              ) : selectedDevice.ports.length === 2 ? null : (
                 <details className="field port-editor" open>
                   <summary className="panel-section-summary">{lt('引脚 / 端口配置')}</summary>
                   <textarea
@@ -782,11 +940,12 @@ export function PropsPanel({
             </>
           )}
           <div className="btn-row">
-            {selectedDevice.symbolId !== 'text_annotation' && (
-              <button className="btn primary" onClick={() => onTraceFromDevice(selectedDevice)}>
-                <Route size={13} /> {lt('追踪关联回路')}
-              </button>
-            )}
+            {selectedDevice.symbolId !== 'text_annotation' &&
+              !isNotePointDevice(selectedDevice) && (
+                <button className="btn primary" onClick={() => onTraceFromDevice(selectedDevice)}>
+                  <Route size={13} /> {lt('追踪关联回路')}
+                </button>
+              )}
             <button
               className="btn danger"
               onClick={onDeleteSelected}

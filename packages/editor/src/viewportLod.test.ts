@@ -2,10 +2,12 @@ import { describe, expect, it } from 'vitest'
 import type { Device, ElecanvsDocument, PowerBus, Wire } from '@elecanvs/ir'
 import {
   LARGE_DIAGRAM_OVERVIEW_DEVICE_THRESHOLD,
+  LARGE_DIAGRAM_OVERVIEW_WIRE_THRESHOLD,
   OVERVIEW_SCALE_THRESHOLD,
   filterDocumentByViewport,
   getDocumentBounds,
   resolveRenderLodLevel,
+  resolveViewportLodLevel,
 } from './viewportLod'
 
 function device(id: string, x: number, y: number, overrides: Partial<Device> = {}): Device {
@@ -78,6 +80,39 @@ describe('resolveRenderLodLevel', () => {
   it('switches to overview only when large and zoomed far out', () => {
     expect(resolveRenderLodLevel(OVERVIEW_SCALE_THRESHOLD - 0.01, 500)).toBe('overview')
     expect(resolveRenderLodLevel(0.2, LARGE_DIAGRAM_OVERVIEW_DEVICE_THRESHOLD + 1)).toBe('overview')
+  })
+})
+
+describe('resolveViewportLodLevel', () => {
+  const devices = (count: number) =>
+    Array.from({ length: count }, (_, index) => ({ id: `d${index}` }))
+  const wires = (count: number) =>
+    Array.from({ length: count }, (_, index) => ({ id: `w${index}` }))
+
+  it('follows the zoom scale for large diagrams: overview far out, full once zoomed in', () => {
+    const large = { devices: devices(LARGE_DIAGRAM_OVERVIEW_DEVICE_THRESHOLD + 1), wires: [] }
+    expect(resolveViewportLodLevel(0.2, large)).toBe('overview')
+    expect(resolveViewportLodLevel(OVERVIEW_SCALE_THRESHOLD - 0.01, large)).toBe('overview')
+    expect(resolveViewportLodLevel(OVERVIEW_SCALE_THRESHOLD, large)).toBe('full')
+    expect(resolveViewportLodLevel(1, large)).toBe('full')
+  })
+
+  it('keeps small diagrams at full detail at every zoom level', () => {
+    const small = { devices: devices(LARGE_DIAGRAM_OVERVIEW_DEVICE_THRESHOLD), wires: wires(10) }
+    expect(resolveViewportLodLevel(0.05, small)).toBe('full')
+    expect(resolveViewportLodLevel(1, small)).toBe('full')
+  })
+
+  it('keeps wire-dense diagrams in overview regardless of zoom', () => {
+    const dense = {
+      devices: devices(10),
+      wires: wires(LARGE_DIAGRAM_OVERVIEW_WIRE_THRESHOLD + 1),
+    }
+    expect(resolveViewportLodLevel(0.2, dense)).toBe('overview')
+    expect(resolveViewportLodLevel(1, dense)).toBe('overview')
+    expect(
+      resolveViewportLodLevel(1, { ...dense, wires: wires(LARGE_DIAGRAM_OVERVIEW_WIRE_THRESHOLD) }),
+    ).toBe('full')
   })
 })
 

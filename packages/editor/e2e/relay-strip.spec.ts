@@ -306,6 +306,10 @@ test.describe('multi-channel relay banks', () => {
     await expect.poll(() => graph.locator('.x6-edge').count()).toBe(edgesBefore)
 
     // Re-enabling via the mode selector restores the circle and allows wiring again.
+    // The drag ended on sb1, so the inspector switched to properties; click the relay
+    // bank again to bring back its settings panel.
+    await node.locator('image').first().click()
+    await expect(page.getByTestId('relay-unit-mode-K2')).toBeVisible()
     await page.getByTestId('relay-unit-mode-K2').selectOption('spdt')
     await expect(page.getByTestId('relay-port-K2-NC')).toHaveAttribute('data-disabled', 'false')
     await page.getByTestId('relay-config-apply').click()

@@ -67,6 +67,7 @@ interface SymbolPaletteProps {
   customSymbols: SymbolDefinition[]
   onAddSymbol: (symbolId: string) => void
   onAddText: () => void
+  onAddNotePoint: () => void
   onImportCustomSymbols: (inputs: unknown[]) => void
   onRemoveCustomSymbol: (id: string) => void
 }
@@ -114,6 +115,7 @@ export function SymbolPalette({
   customSymbols,
   onAddSymbol,
   onAddText,
+  onAddNotePoint,
   onImportCustomSymbols,
   onRemoveCustomSymbol,
 }: SymbolPaletteProps) {
@@ -545,15 +547,6 @@ export function SymbolPalette({
             <div className="palette-advanced-actions">
               <button
                 type="button"
-                className="palette-toggle"
-                title={t('palette.textToolTitle')}
-                onClick={onAddText}
-              >
-                <Type size={14} aria-hidden="true" />
-                <span>{t('palette.textTool')}</span>
-              </button>
-              <button
-                type="button"
                 className="palette-toggle palette-import-btn"
                 title={t('palette.importTitle')}
                 onClick={() => fileInputRef.current?.click()}
@@ -580,6 +573,37 @@ export function SymbolPalette({
         )}
       </div>
       <div className="palette-scroll">
+        {!hasActiveFilter && (
+          <section className="palette-annotations" data-testid="palette-annotations">
+            <div className="palette-packs-head">
+              <span className="palette-packs-title">{t('palette.annotations')}</span>
+              <span className="palette-packs-hint">{t('palette.annotationsHint')}</span>
+            </div>
+            <div className="palette-annotation-actions">
+              <button
+                type="button"
+                className="palette-toggle palette-annotation-btn"
+                data-testid="palette-add-note-point"
+                title={t('palette.notePointTitle')}
+                onClick={onAddNotePoint}
+              >
+                <span className="note-point-preview" aria-hidden="true">
+                  <span className="note-point-preview-dot" />
+                </span>
+                <span>{t('palette.notePoint')}</span>
+              </button>
+              <button
+                type="button"
+                className="palette-toggle palette-annotation-btn"
+                title={t('palette.textToolTitle')}
+                onClick={onAddText}
+              >
+                <Type size={14} aria-hidden="true" />
+                <span>{t('palette.textTool')}</span>
+              </button>
+            </div>
+          </section>
+        )}
         {!hasActiveFilter && EXTENSION_SYMBOL_PACKS.length > 0 && (
           <section className="palette-packs" data-testid="symbol-packs">
             <div className="palette-packs-head">

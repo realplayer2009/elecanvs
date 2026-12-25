@@ -78,6 +78,12 @@ jobs:
       - name: Test
         run: pnpm run test
 
+      - name: Install Playwright Chromium
+        run: pnpm --filter @elecanvs/editor exec playwright install --with-deps chromium
+
+      - name: Run release E2E gate
+        run: pnpm run test:e2e:gate
+
       - name: Package editor release archive
         run: |
           mkdir -p release-artifacts

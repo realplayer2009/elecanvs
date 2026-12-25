@@ -180,9 +180,49 @@ export function buildLocalProjectFiles(pkg: ElecanvsProjectPackage): LocalProjec
   return files
 }
 
+export function createVersionedProjectFileName(
+  projectName: string,
+  now: Date = new Date(),
+): string {
+  const safeName =
+    projectName
+      .replace(/[\\/:*?"<>|]+/g, '-')
+      .replace(/\s+/g, ' ')
+      .replace(/^[.\s-]+|[.\s-]+$/g, '')
+      .slice(0, 80)
+      .trim() || 'elecanvs-project'
+  const pad = (value: number, length = 2) => String(value).padStart(length, '0')
+  const stamp =
+    `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}` +
+    `-${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}` +
+    `-${pad(now.getMilliseconds(), 3)}`
+  return `${safeName}_${stamp}.elecanvs`
+}
+
+export function buildVersionedLocalProjectFiles(
+  pkg: ElecanvsProjectPackage,
+  now: Date = new Date(),
+): LocalProjectFile[] {
+  return [
+    {
+      path: createVersionedProjectFileName(pkg.manifest.name || pkg.document.id, now),
+      mediaType: 'application/json',
+      content: JSON.stringify(pkg, null, 2),
+    },
+  ]
+}
+
 export async function writeLocalProjectDirectory(
   directory: FileSystemDirectoryHandle,
   pkg: ElecanvsProjectPackage,
 ): Promise<string[]> {
   return writeLocalProjectFiles(directory, buildLocalProjectFiles(pkg))
+}
+
+export async function writeLocalProjectDirectoryAsNew(
+  directory: FileSystemDirectoryHandle,
+  pkg: ElecanvsProjectPackage,
+  now: Date = new Date(),
+): Promise<string[]> {
+  return writeLocalProjectFiles(directory, buildVersionedLocalProjectFiles(pkg, now))
 }

@@ -15,6 +15,8 @@ export interface DocumentBounds {
 export const OVERVIEW_SCALE_THRESHOLD = 0.45
 /** Diagrams with more devices than this may use the overview LOD when zoomed out. */
 export const LARGE_DIAGRAM_OVERVIEW_DEVICE_THRESHOLD = 120
+/** Wire-dense diagrams keep the overview LOD at every zoom level. */
+export const LARGE_DIAGRAM_OVERVIEW_WIRE_THRESHOLD = 300
 
 export type RenderLodLevel = 'full' | 'overview'
 
@@ -27,6 +29,22 @@ export function resolveRenderLodLevel(scale: number, deviceCount: number): Rende
   return deviceCount > LARGE_DIAGRAM_OVERVIEW_DEVICE_THRESHOLD && scale < OVERVIEW_SCALE_THRESHOLD
     ? 'overview'
     : 'full'
+}
+
+/**
+ * Viewport-aware LOD decision used by the live canvas: large diagrams follow
+ * the current zoom scale (overview while zoomed far out, full detail once the
+ * user zooms in past the threshold), while wire-dense diagrams stay in
+ * overview at every scale because their edge labels dominate the render cost.
+ */
+export function resolveViewportLodLevel(
+  scale: number,
+  doc: { devices: readonly unknown[]; wires: readonly unknown[] },
+): RenderLodLevel {
+  if (doc.devices.length > LARGE_DIAGRAM_OVERVIEW_DEVICE_THRESHOLD) {
+    return scale < OVERVIEW_SCALE_THRESHOLD ? 'overview' : 'full'
+  }
+  return doc.wires.length > LARGE_DIAGRAM_OVERVIEW_WIRE_THRESHOLD ? 'overview' : 'full'
 }
 
 function intersects(a: DocumentBounds, b: DocumentBounds): boolean {

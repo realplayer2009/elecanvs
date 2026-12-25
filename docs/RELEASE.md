@@ -71,7 +71,10 @@ pnpm install --frozen-lockfile
 pnpm run build
 pnpm run release:check
 pnpm run test
+pnpm run test:e2e:gate
 ```
+
+`pnpm run test:e2e:gate` 是发布前的高风险 E2E 门禁（核心编辑 / 持久化 / 撤销状态 / DSH 桥接 / 项目历史 / 未保存保护 / 导线样式 / 动态 LOD / 元件锁定，共 28 项），比完整 `test:e2e` 更快；Release 工作流会在单元测试之后自动执行它，失败则不会创建 Release。
 
 ## 3. 打 tag 并触发 Release
 
@@ -87,7 +90,7 @@ git tag -a "$TAG" -m "elecanvs ${VERSION}"
 git push origin "$TAG"
 ```
 
-推送 `v*` tag 会触发 `.github/workflows/release.yml`。工作流使用 `contents: write` 权限，依次执行元数据预检、完整构建、产物预检和单元测试，然后创建 GitHub Release。Release 已存在时会更新附件，避免重跑时重复创建。
+推送 `v*` tag 会触发 `.github/workflows/release.yml`。工作流使用 `contents: write` 权限，依次执行元数据预检、完整构建、产物预检、单元测试和发布 E2E 门禁，然后创建 GitHub Release。Release 已存在时会更新附件，避免重跑时重复创建。
 
 也可在 GitHub Actions 页面手动运行 **Release** workflow，并填写一个已存在的 `vX.Y.Z` tag；留空时使用根 `package.json` 版本生成 tag。工作流会校验 tag 格式、tag 存在性以及 tag 与 `package.json` 版本一致。
 
@@ -134,6 +137,7 @@ pnpm -r publish --access public --no-git-checks
 - [ ] CHANGELOG 已整理为当前版本段，并保留空 Unreleased 段；
 - [ ] 双语文档、LICENSE 与 cordis overlay 已更新；
 - [ ] `pnpm run build`、`pnpm run test` 与 `pnpm run release:check` 全部通过；
+- [ ] `pnpm run test:e2e:gate` 发布 E2E 门禁通过（或确认 CI 的 Release 工作流已通过该步骤）；
 - [ ] 没有误纳入凭据、临时文件、`node_modules` 或本机绝对路径产物；
 - [ ] tag 指向已审查提交，且 `vX.Y.Z` 与 package 版本一致；
 - [ ] GitHub Actions Release 成功，归档与 SHA-256 附件可下载；

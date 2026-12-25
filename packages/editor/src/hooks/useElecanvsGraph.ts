@@ -34,6 +34,7 @@ import {
   type PortAnchor,
 } from '../snapping.js'
 import { CANVAS_SNAP_GRID_SIZE } from '../grid.js'
+import { refreshEdgesAfterNodeMove, type RectBox } from '../wireRedraw.js'
 
 /** Canvas-space anchors of every port on an X6 node, optionally at a hypothetical origin. */
 function getNodePortAnchors(node: Node, origin?: { x: number; y: number }): PortAnchor[] {
@@ -258,7 +259,7 @@ export function useElecanvsGraph({
             const data = node.getData() as { kind?: string; symbolId?: string } | undefined
             if (
               data?.kind !== 'device' ||
-              ['text_annotation', 'group_box', 'cross_sheet_reference'].includes(
+              ['text_annotation', 'note_point', 'group_box', 'cross_sheet_reference'].includes(
                 data.symbolId ?? '',
               )
             ) {
@@ -279,7 +280,7 @@ export function useElecanvsGraph({
             const data = node.getData() as { kind?: string; symbolId?: string } | undefined
             if (
               data?.kind !== 'device' ||
-              ['text_annotation', 'group_box', 'cross_sheet_reference'].includes(
+              ['text_annotation', 'note_point', 'group_box', 'cross_sheet_reference'].includes(
                 data.symbolId ?? '',
               )
             ) {
@@ -715,6 +716,20 @@ export function useElecanvsGraph({
         })
         return
       }
+      if (dev?.symbolId === 'note_point') {
+        setSelectedId(dev.id)
+        setActiveTab('props')
+        requestAnimationFrame(() => {
+          setTimeout(() => {
+            const input = document.querySelector<HTMLTextAreaElement>(
+              '[data-testid="note-point-input"]',
+            )
+            input?.focus()
+            input?.select()
+          }, 0)
+        })
+        return
+      }
       if (dev?.childSheetId) {
         jumpToSheetRef.current?.(dev.childSheetId, {
           status: localize('已下钻进入模块 {tag} 的内部子图 {id}', {
@@ -848,13 +863,46 @@ export function useElecanvsGraph({
       )
     })
 
+    const dragStartBBoxByNode = new Map<string, RectBox>()
+    const dragPrevBBoxByNode = new Map<string, RectBox>()
+    const pendingMovingNodeIds = new Set<string>()
+    let liveWireRefreshRaf: number | null = null
+    const flushLiveWireRefresh = () => {
+      liveWireRefreshRaf = null
+      if (pendingMovingNodeIds.size === 0 || isSyncingRef.current) {
+        pendingMovingNodeIds.clear()
+        return
+      }
+      const ids = [...pendingMovingNodeIds]
+      pendingMovingNodeIds.clear()
+      refreshEdgesAfterNodeMove(graph, ids, dragPrevBBoxByNode)
+      for (const id of ids) {
+        const cell = graph.getCellById(id)
+        if (cell?.isNode()) dragPrevBBoxByNode.set(id, cell.getBBox())
+      }
+    }
+
     graph.on('node:moving', ({ node }) => {
       if (isSyncingRef.current) return
       const data = node.getData() as { kind?: string; symbolId?: string } | undefined
       if (data?.kind !== 'device') return
       const device = baseDocRef.current.devices.find((item) => item.id === node.id)
       if (!device || isDeviceLocked(device)) return
+      if (!dragStartBBoxByNode.has(node.id)) {
+        const initialBox = {
+          x: device.x,
+          y: device.y,
+          width: device.width,
+          height: device.height,
+        }
+        dragStartBBoxByNode.set(node.id, initialBox)
+        dragPrevBBoxByNode.set(node.id, initialBox)
+      }
       if (device) syncDeviceLabels(node, device)
+      pendingMovingNodeIds.add(node.id)
+      if (liveWireRefreshRaf === null) {
+        liveWireRefreshRaf = requestAnimationFrame(flushLiveWireRefresh)
+      }
     })
 
     graph.on('node:resizing', ({ node }) => {
@@ -951,7 +999,16 @@ export function useElecanvsGraph({
           alignedPorts = aligned.alignedX || aligned.alignedY
         }
       }
-      if (!currentEntity || (currentEntity.x === rx && currentEntity.y === ry)) return
+      const dragStartBox = dragStartBBoxByNode.get(node.id)
+      dragStartBBoxByNode.delete(node.id)
+      dragPrevBBoxByNode.delete(node.id)
+      pendingMovingNodeIds.delete(node.id)
+      if (!currentEntity || (currentEntity.x === rx && currentEntity.y === ry)) {
+        if (dragStartBox) {
+          refreshEdgesAfterNodeMove(graph, [node.id], new Map([[node.id, dragStartBox]]))
+        }
+        return
+      }
       commitDoc({
         ...currentDoc,
         devices: currentDoc.devices.map((d) => (d.id === node.id ? { ...d, x: rx, y: ry } : d)),
@@ -1131,6 +1188,10 @@ export function useElecanvsGraph({
 
     graphRef.current = graph
     return () => {
+      if (liveWireRefreshRaf !== null) {
+        cancelAnimationFrame(liveWireRefreshRaf)
+        liveWireRefreshRaf = null
+      }
       window.removeEventListener('elecanvs-theme-change', applyCanvasTheme)
       genericPortDragCleanup?.()
       graph.container.removeEventListener('mousedown', onGenericPortMouseDown, true)

@@ -17,6 +17,13 @@ import { alignRects, distributeRects } from '../canvasOps.js'
 import type { AlignMode, DistributeAxis, RectLike } from '../canvasOps.js'
 import { CANVAS_SNAP_GRID_SIZE } from '../grid.js'
 import {
+  NOTE_POINT_DEFAULT_COLOR,
+  NOTE_POINT_DEFAULT_FONT_SIZE,
+  NOTE_POINT_DEFAULT_WIDTH,
+  NOTE_POINT_SYMBOL_ID,
+  resizeNotePointDevice,
+} from '../notePoint.js'
+import {
   copySelectionToClipboard,
   duplicateSelectionInDocument,
   pasteClipboardIntoDocument,
@@ -266,6 +273,38 @@ export function useCanvasCommands({
     setStatusMsg(localize('已添加文字注释，可在右侧属性中修改内容、字号和颜色。'))
   }
 
+  const handleAddNotePoint = () => {
+    if (blockPreviewMutation()) return
+    const noteCount =
+      doc.devices.filter((device) => device.symbolId === NOTE_POINT_SYMBOL_ID).length + 1
+    const base: Device = {
+      id: createId('note'),
+      tag: `NOTE${noteCount}`,
+      symbolId: NOTE_POINT_SYMBOL_ID,
+      name: localize('说明文字'),
+      category: localize('文字标注'),
+      location: localize('图纸标注'),
+      spec: '',
+      x: 240 + (sheetDoc.devices.length % 5) * 24,
+      y: 180 + (sheetDoc.devices.length % 5) * 24,
+      width: NOTE_POINT_DEFAULT_WIDTH,
+      height: 30,
+      ports: [],
+      itemKind: 'annotation',
+      meta: {
+        dotStyle: 'hollow',
+        fontSize: NOTE_POINT_DEFAULT_FONT_SIZE,
+        color: NOTE_POINT_DEFAULT_COLOR,
+      },
+      sheetId: resolvedActiveSheetId,
+    }
+    const device = resizeNotePointDevice(base)
+    commitDoc({ ...doc, devices: [...doc.devices, device] })
+    setSelectedId(device.id)
+    setActiveTab('props')
+    setStatusMsg(localize('已添加说明点，可在右侧属性中修改说明文字、圆点样式、字号和颜色。'))
+  }
+
   const handleDeleteSelected = () => {
     if (blockPreviewMutation()) return
     if (!selectedId) return
@@ -392,6 +431,7 @@ export function useCanvasCommands({
     handleDuplicateSelection,
     handleAddSymbol,
     handleAddText,
+    handleAddNotePoint,
     handleDeleteSelected,
     handleAlign,
     handleDistribute,

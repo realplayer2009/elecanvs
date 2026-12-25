@@ -1,4 +1,8 @@
-import { LARGE_DIAGRAM_OVERVIEW_DEVICE_THRESHOLD, type RenderLodLevel } from './viewportLod.js'
+import {
+  LARGE_DIAGRAM_OVERVIEW_DEVICE_THRESHOLD,
+  LARGE_DIAGRAM_OVERVIEW_WIRE_THRESHOLD,
+  type RenderLodLevel,
+} from './viewportLod.js'
 
 /**
  * Diagram-size LOD thresholds. Small/normal diagrams keep the exact manhattan +
@@ -7,7 +11,7 @@ import { LARGE_DIAGRAM_OVERVIEW_DEVICE_THRESHOLD, type RenderLodLevel } from './
  */
 export const LARGE_DIAGRAM_ORTH_WIRE_THRESHOLD = 200
 export const LARGE_DIAGRAM_SIMPLE_CONNECTOR_THRESHOLD = 400
-export const LARGE_DIAGRAM_OVERVIEW_WIRE_THRESHOLD = 300
+export { LARGE_DIAGRAM_OVERVIEW_WIRE_THRESHOLD } from './viewportLod.js'
 
 export interface LargeDiagramEdgeOptions {
   forceOrth: boolean

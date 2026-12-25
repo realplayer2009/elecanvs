@@ -8,6 +8,16 @@
 
 ---
 
+## v0.4.2 发布（2026-12-25）：P1 收口
+
+- **动态视口 LOD**：`viewportLod.ts` 新增 `resolveViewportLodLevel(scale, doc)`——设备 >120 且缩放 <45% 时切 overview、放大回全量端口标签；导线 >300 的线密图常驻 overview。`App.tsx` 改为监听 X6 的 `scale` 事件（原 `scale:change` 并不存在，顶栏缩放百分比因此一直停在 100%，已修复），缩放触发的 LOD 切换经 `lastSyncedDocRef` 判定文档未变而保留当前选中；新增 3 个 `resolveViewportLodLevel` 单测与 `e2e/dynamic-lod.spec.ts`。
+- **发布 E2E 门禁**：新增 `pnpm run test:e2e:gate`（9 个高风险 spec、28 项、`--workers=2`，本地实测 21.5s 全过），`.github/workflows/release.yml` 在单元测试后安装 Playwright Chromium 并执行该门禁；`docs/RELEASE.md`、`AGENTS.md` 已记录。
+- **同期合入的其他改动**：导线两端方向箭头（默认无箭头）与颜色选择（默认黑色，多色可选）、继电器组节距与 SPST-NO 绘制修复、说明点标注、元件标签显隐、本地项目文件夹版本化、导线重绘等。
+- **验证**：`pnpm run test` 793/793（editor 200、ir 239、symbols 103、dsh-plugin 102、terminal-plugin 51、dsh-utils 44、importers 43、bridge-protocol 11），`typecheck`、`lint`、`format:check`、`arch:check`、`docs:verify`、`build`、`perf:gate`、`release:check` 通过；Playwright E2E 98 项，发布门禁 28/28。
+- **版本**：根包与 8 个 workspace 包均为 0.4.2，`CHANGELOG.md` 的 `[0.4.2] - 2026-12-25` 段已定稿，tag `v0.4.2`。
+
+---
+
 ## 本次会话补充（2026-12-25）：元件体验与继电器组
 
 - **元件库整改**：102 个内置符号完成 13 分类 / 6 大组规范化（`taxonomy.ts`），新增 2 个一键安装扩展包共 50 个符号（`extensionPacks.ts`，合计可安装 152 个）；新增 8 个单端点电源符号（L / N / L1 / L2 / L3 / PE / 24V / 0V，单端口，属性面板可自定义「电源文字」并保存在 `Device.meta.powerText`）；指示灯等紧凑符号去掉装饰外框；元件库搜索/分组/角标与导入流程整理。
@@ -15,7 +25,10 @@
 - **元件扩展参数**：属性面板新增 12 项「元件参数（选型 / BOM）」——制造商、关联位号组、额定电压/电流/功率、线圈电压、触点容量、极数、防护等级、工作温度、安装方式、备注（`deviceParams.ts`，前两项写 `Device.manufacturer` / `Device.crossRefGroup`，其余写 `Device.meta`）。
 - **导线与端子体验**：拖动已接线元件时按对端端口磁吸对齐（横线保持 y、竖线保持 x）；双击导线新增折点并保持平直；参数化端子排点击画布端子排后才显示参数/短接/校核。
 - **多路继电器组**：新增「继电器组」标签页与 `relay_strip` 设备（1–12 路，NO/COM/NC 端口，横向/竖向，自动落点避让，已接线通道删除保护）；每路可选 SPDT / SPST-NO / SPST-NC，未用或手动停用的端口在画布绘制为 X、不可接线（`DevicePort.disabled`），已接线端子/通道受保护；IR 文档校验同时拒绝引用停用端口的导线与短接桥；新增 `relayStrip.test.ts`、`portLabelLayout.test.ts` 中停用端口 X 单测，以及 `e2e/relay-strip.spec.ts`（7 项，含触点形式、停用端口、拒接、标签避让、锁定保护与草稿恢复持久化验证）与 `e2e/device-params.spec.ts`。
-- **验证**：8 包单测 754 项全过（editor 164、ir 236、symbols 103、terminal-plugin 51、dsh-plugin 102、importers 43、dsh-utils 44、bridge-protocol 11），8 包 `tsc --noEmit` 通过，Playwright E2E 84 项全过；`docs/symbol-catalog.md` 已重建为 102 内置符号 + 50 扩展包符号。
+- **继电器组节距**：`relayStrip.ts` 支持 `unitPitch`（60–240 px，默认 72，较旧版 96 更紧凑；旧数据无元数据时按实际外形推断）；修改节距同步重算继电器组外形与端口偏移，端口 ID、已接导线和网络不变，属性面板提供节距输入与「恢复默认节距」，锁定后冻结；渲染改为局部坐标 + `scale(pitch/96)`。
+- **说明点标注**：新增 `notePoint.ts` 与 `note_point` 设备——空心点 / 实心点 / 无圆点 + 多行自动折行说明文字（`Device.name`），字号 8–48、颜色可调（`meta.dotStyle/fontSize/color`），左侧符号库「标注工具」入口，双击画布说明点聚焦属性面板；不参与旋转、缩放、电气连通与 ERC。
+- **验证（最新）**：8 包单测 780 项全过（editor 187，含 `notePoint.test.ts`、继电器节距单测），editor `tsc --noEmit` 通过，Vite 构建成功，Playwright E2E 93 项全过（新增 `e2e/note-point-and-relay-pitch.spec.ts` 2 项）；`node scripts/verify-docs.mjs` 通过。文档：`docs/USER_GUIDE.md` 4.2/8.7 与 `docs/USER_GUIDE.en.md` 5.7/9.7 已更新。
+- **验证（2026-12-25 早前）**：8 包单测 754 项全过（editor 164、ir 236、symbols 103、terminal-plugin 51、dsh-plugin 102、importers 43、dsh-utils 44、bridge-protocol 11），8 包 `tsc --noEmit` 通过，Playwright E2E 84 项全过；`docs/symbol-catalog.md` 已重建为 102 内置符号 + 50 扩展包符号。
 - 文档：`docs/USER_GUIDE.md` 8.7 与 `docs/USER_GUIDE.en.md` 9.7；CHANGELOG Unreleased 已记录。
 
 ---

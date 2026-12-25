@@ -270,9 +270,14 @@ export async function readLocalProjectRawSource(
 ): Promise<LocalProjectRawSource> {
   await recoverLocalProjectTransaction(directory)
   const names = await listRootNames(directory)
-  const projectCandidates = Array.from(
-    new Set([LOCAL_PROJECT_FILE, ...names.filter((name) => /\.elecanvs(?:\.json)?$/i.test(name))]),
-  )
+  const versionStamp = (name: string) =>
+    name.match(/_(\d{8}-\d{6}-\d{3})\.elecanvs(?:\.json)?$/i)?.[1] ?? ''
+  const projectCandidates = [
+    ...names
+      .filter((name) => name !== LOCAL_PROJECT_FILE && /\.elecanvs(?:\.json)?$/i.test(name))
+      .sort((a, b) => versionStamp(b).localeCompare(versionStamp(a)) || b.localeCompare(a)),
+    LOCAL_PROJECT_FILE,
+  ]
   const documentCandidates = Array.from(
     new Set([LOCAL_DOCUMENT_FILE, ...names.filter((name) => /\.elecanvs\.json$/i.test(name))]),
   )

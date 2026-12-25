@@ -2,6 +2,11 @@ import { describe, expect, it } from 'vitest'
 import { SAMPLE_10KV_SECONDARY } from '@elecanvs/ir'
 import type { ElecanvsDocument } from '@elecanvs/ir'
 import {
+  RELAY_STRIP_BASE_UNIT_HEIGHT,
+  RELAY_STRIP_BASE_UNIT_WIDTH,
+  RELAY_STRIP_DEFAULT_PITCH,
+  RELAY_STRIP_MAX_PITCH,
+  RELAY_STRIP_MIN_PITCH,
   RELAY_STRIP_PORT_OFFSETS,
   RELAY_STRIP_UNIT_HEIGHT,
   RELAY_STRIP_UNIT_WIDTH,
@@ -43,6 +48,7 @@ describe('relayStrip', () => {
       startNumber: 1,
       prefix: 'K',
       orientation: 'horizontal',
+      unitPitch: RELAY_STRIP_DEFAULT_PITCH,
       channelModes: ['spdt', 'spdt', 'spdt', 'spdt'],
       disabledPorts: [],
     })
@@ -60,9 +66,18 @@ describe('relayStrip', () => {
       expect(no.offset).toBeLessThan(com.offset)
       expect(com.offset).toBeLessThan(nc.offset)
       // COM sits exactly at the unit centre, between NO and NC.
-      expect(com.offset * relayDevice.width).toBeCloseTo(i * RELAY_STRIP_UNIT_WIDTH + 48, 5)
-      expect(no.offset * relayDevice.width).toBeCloseTo(i * RELAY_STRIP_UNIT_WIDTH + 20, 5)
-      expect(nc.offset * relayDevice.width).toBeCloseTo(i * RELAY_STRIP_UNIT_WIDTH + 76, 5)
+      expect(com.offset * relayDevice.width).toBeCloseTo(
+        i * RELAY_STRIP_UNIT_WIDTH + RELAY_STRIP_PORT_OFFSETS.COM,
+        5,
+      )
+      expect(no.offset * relayDevice.width).toBeCloseTo(
+        i * RELAY_STRIP_UNIT_WIDTH + RELAY_STRIP_PORT_OFFSETS.NO,
+        5,
+      )
+      expect(nc.offset * relayDevice.width).toBeCloseTo(
+        i * RELAY_STRIP_UNIT_WIDTH + RELAY_STRIP_PORT_OFFSETS.NC,
+        5,
+      )
       expect(no.electricalType).toBe('contact_no')
       expect(nc.electricalType).toBe('contact_nc')
       expect(com.electricalType).toBe('generic')
@@ -213,6 +228,15 @@ describe('relayStrip', () => {
       '编号前缀应为 1-8 个字符',
     )
     expect(() => normalizeRelayStripSpec({ prefix: 'K A' })).toThrow('编号前缀不能包含空白')
+    expect(() => normalizeRelayStripSpec({ unitCount: 2, unitPitch: 59 })).toThrow(
+      `节距必须是 ${RELAY_STRIP_MIN_PITCH}-${RELAY_STRIP_MAX_PITCH} 的整数`,
+    )
+    expect(() => normalizeRelayStripSpec({ unitCount: 2, unitPitch: 241 })).toThrow(
+      `节距必须是 ${RELAY_STRIP_MIN_PITCH}-${RELAY_STRIP_MAX_PITCH} 的整数`,
+    )
+    expect(() => normalizeRelayStripSpec({ unitCount: 2, unitPitch: 72.5 })).toThrow(
+      `节距必须是 ${RELAY_STRIP_MIN_PITCH}-${RELAY_STRIP_MAX_PITCH} 的整数`,
+    )
     const created = createRelayStrip(baseDoc(), { tag: 'KA1' })
     const bad = configureRelayStrip(created.document, 'KA1', { unitCount: 99 })
     expect(bad.ok).toBe(false)
@@ -236,6 +260,7 @@ describe('relayStrip', () => {
       startNumber: 1,
       prefix: 'K',
       orientation: 'horizontal',
+      unitPitch: 72,
       channelModes: ['spdt', 'spdt', 'spdt', 'spdt'],
       disabledPorts: [],
     })
@@ -280,11 +305,33 @@ describe('relayStrip', () => {
     expect(svg).toContain('data-unit-tag="K4" data-mode="spst_no"')
     // SPST NO channel draws no NC contact stub (only its dashed disabled terminal lead).
     const unit2 = svg.slice(svg.indexOf('data-unit-tag="K2"'), svg.indexOf('data-unit-tag="K3"'))
-    expect(unit2).toContain('x1="116" y1="106"')
-    expect(unit2).not.toContain('x1="172" y1="106"')
+    expect(unit2).toContain('x1="20" y1="106"')
+    expect(unit2).not.toContain('x1="76" y1="106"')
+    // SPST-NO stays open at rest: the blade leans toward NO but stops short of the contact.
+    expect(unit2).toContain('x2="28" y2="82"')
+    expect(unit2).not.toContain('x2="78" y2="79"')
     const unit3 = svg.slice(svg.indexOf('data-unit-tag="K3"'), svg.indexOf('data-unit-tag="K4"'))
-    expect(unit3).toContain('x1="268" y1="106"')
-    expect(unit3).not.toContain('x1="212" y1="106"')
+    expect(unit3).toContain('x1="76" y1="106"')
+    expect(unit3).not.toContain('x1="20" y1="106"')
+    // SPST-NC is closed at rest: the blade touches the NC contact.
+    expect(unit3).toContain('x2="78" y2="79"')
+
+    // Vertical orientation uses the same open / closed convention.
+    const vertical = createRelayStrip(baseDoc(), {
+      tag: 'KAV',
+      unitCount: 2,
+      orientation: 'vertical',
+      channelModes: ['spst_no', 'spst_nc'],
+    })
+    const verticalSvg = renderRelayStripSvg(vertical.relayDevice)
+    const vNo = verticalSvg.slice(
+      verticalSvg.indexOf('data-unit-tag="K1"'),
+      verticalSvg.indexOf('data-unit-tag="K2"'),
+    )
+    const vNc = verticalSvg.slice(verticalSvg.indexOf('data-unit-tag="K2"'))
+    expect(vNo).toContain('x2="76" y2="27"')
+    expect(vNo).not.toContain('x2="81" y2="22"')
+    expect(vNc).toContain('x2="81" y2="74"')
 
     const reconfigured = configureRelayStrip(created.document, relay.id, {
       channelModes: ['spdt', 'spdt', 'spdt', 'spdt'],
@@ -335,6 +382,72 @@ describe('relayStrip', () => {
     })
     expect(safe.ok).toBe(true)
     if (safe.ok) expect(safe.document.wires).toContainEqual(wire)
+  })
+
+  it('supports a configurable pitch and rescales units / port offsets consistently', () => {
+    const doc = baseDoc()
+    const created = createRelayStrip(doc, { tag: 'KAP', unitCount: 3, unitPitch: 120 })
+    const relay = created.relayDevice
+    const spec = getRelayStripSpec(relay)
+    expect(spec.unitPitch).toBe(120)
+    const scale = 120 / RELAY_STRIP_BASE_UNIT_WIDTH
+    expect(relay.width).toBe(3 * 120)
+    expect(relay.height).toBe(Math.round(RELAY_STRIP_BASE_UNIT_HEIGHT * scale))
+    expect(relay.meta?.relayUnitPitch).toBe(120)
+    expect(formatRelayStripSpecText(spec)).toContain('节距 120px')
+    const com = relay.ports.find((p) => p.id === 'U2_COM')!
+    expect(com.offset * relay.width).toBeCloseTo(120 + 48 * scale, 5)
+    const svg = renderRelayStripSvg(relay)
+    expect(svg).toContain('data-pitch="120"')
+    expect(svg).toContain('scale(1.25)')
+    expect(svg).toContain('translate(240 0)')
+
+    const tighter = configureRelayStrip(created.document, relay.id, { unitPitch: 60 })
+    expect(tighter.ok).toBe(true)
+    if (!tighter.ok) return
+    expect(tighter.relayDevice.width).toBe(3 * 60)
+    expect(tighter.relayDevice.height).toBe(
+      Math.round(RELAY_STRIP_BASE_UNIT_HEIGHT * (60 / RELAY_STRIP_BASE_UNIT_WIDTH)),
+    )
+    expect(tighter.relayDevice.ports.map((p) => p.id)).toEqual(relay.ports.map((p) => p.id))
+    expect(tighter.relayDevice.ports.find((p) => p.id === 'U2_COM')?.offset).toBeCloseTo(
+      (60 + 48 * (60 / RELAY_STRIP_BASE_UNIT_WIDTH)) / (3 * 60),
+      5,
+    )
+
+    const vertical = configureRelayStrip(tighter.document, relay.id, {
+      orientation: 'vertical',
+      unitPitch: 90,
+    })
+    expect(vertical.ok).toBe(true)
+    if (!vertical.ok) return
+    expect(vertical.relayDevice.width).toBe(
+      Math.round(RELAY_STRIP_BASE_UNIT_HEIGHT * (90 / RELAY_STRIP_BASE_UNIT_WIDTH)),
+    )
+    expect(vertical.relayDevice.height).toBe(3 * 90)
+    expect(vertical.relayDevice.ports.every((p) => p.side === 'right')).toBe(true)
+
+    const bad = configureRelayStrip(created.document, relay.id, { unitPitch: 500 })
+    expect(bad.ok).toBe(false)
+    if (!bad.ok) expect(bad.error).toContain('节距必须是 60-240 的整数')
+  })
+
+  it('keeps the legacy 96px pitch for old devices without pitch metadata', () => {
+    const created = createRelayStrip(baseDoc(), { tag: 'KAL', unitCount: 2 })
+    const legacyMeta = { ...created.relayDevice.meta }
+    delete legacyMeta.relayUnitPitch
+    const legacy = {
+      ...created.relayDevice,
+      width: 2 * 96,
+      height: 132,
+      meta: legacyMeta,
+    }
+    const spec = getRelayStripSpec(legacy)
+    expect(spec.unitPitch).toBe(96)
+    const svg = renderRelayStripSvg(legacy)
+    expect(svg).toContain('data-pitch="96"')
+    expect(svg).toContain('scale(1)')
+    expect(svg).toContain('translate(96 0)')
   })
 })
 

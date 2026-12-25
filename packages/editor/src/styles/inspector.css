@@ -921,8 +921,63 @@ button.badge.erc-filter:focus-visible {
   margin-bottom: 8px;
 }
 
+/* Per-device tag / name label visibility toggles (properties panel). */
+.inspector .field .device-label-toggles {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  padding: 4px 0 2px;
+}
+
+.inspector .field .device-label-toggles label {
+  display: inline-flex;
+  align-items: center;
+  margin: 0;
+  font-weight: 500;
+  cursor: pointer;
+  user-select: none;
+}
+
+.inspector .field .device-label-toggles .checkbox-input {
+  margin: 0 5px 0 0 !important;
+}
+
 .relay-config-grid {
   grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+/* 节距与批量触点形式需要整行宽度：两列布局下若只占半列，数字输入框会被
+   「恢复默认节距」按钮挤成几乎不可见的窄条，用户无法输入。 */
+.relay-config-grid .field.relay-field-wide {
+  grid-column: 1 / -1;
+}
+
+.relay-pitch-control {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.relay-pitch-control input {
+  flex: 0 0 96px;
+  width: 96px;
+  min-width: 96px;
+  font-variant-numeric: tabular-nums;
+}
+
+.relay-pitch-control .btn {
+  flex: 0 0 auto;
+  white-space: nowrap;
+  padding-left: 8px;
+  padding-right: 8px;
+}
+
+.relay-pitch-hint {
+  margin-top: 5px;
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--muted);
 }
 
 .relay-unit-box {

@@ -160,6 +160,7 @@ test('cross-origin host opens and saves a local project without sending director
     () => window.__hostLog?.some((entry) => entry.operation === 'open') ?? false,
   )
   await expect(editor.locator('.statusbar')).toContainText('已打开本地文件夹：')
+  const originalProject = await page.evaluate(() => window.__hostFiles?.['project.elecanvs'])
   expect(
     await page.evaluate(
       () => window.__hostLog?.find((entry) => entry.operation === 'open')?.pickerCalls,
@@ -176,11 +177,15 @@ test('cross-origin host opens and saves a local project without sending director
   await page.waitForFunction(
     () => window.__hostLog?.some((entry) => entry.operation === 'save') ?? false,
   )
+  const savedFiles = await page.evaluate(() => window.__hostFiles ?? {})
+  const newProjectFiles = Object.keys(savedFiles).filter(
+    (name) => name.endsWith('.elecanvs') && name !== 'project.elecanvs',
+  )
+  expect(newProjectFiles).toHaveLength(1)
+  expect(savedFiles['project.elecanvs']).toBe(originalProject)
+  expect(JSON.parse(savedFiles[newProjectFiles[0]]).document.id).toBe(SAMPLE_CABINET_WIRING.id)
   const saveEntry = await page.evaluate(() =>
     window.__hostLog?.find((entry) => entry.operation === 'save'),
   )
   expect(saveEntry?.pickerCalls).toBe(1)
-  expect(await page.evaluate(() => window.__hostFiles?.['document.json'])).toContain(
-    SAMPLE_CABINET_WIRING.id,
-  )
 })

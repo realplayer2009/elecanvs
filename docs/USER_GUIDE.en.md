@@ -47,14 +47,14 @@ Core ideas:
 
 ### Documentation map
 
-| Document                              | Contents                                   |
-| ------------------------------------- | ------------------------------------------ |
-| [README](../README.md)                | Project overview and quick start           |
+| Document                              | Contents                                                                             |
+| ------------------------------------- | ------------------------------------------------------------------------------------ |
+| [README](../README.md)                | Project overview and quick start                                                     |
 | [Symbol catalogue](symbol-catalog.md) | All 102 built-in symbols and 50 installable pack symbols with ports and descriptions |
-| [Performance report](PERFORMANCE.md)  | Benchmark method and results               |
-| [Model E2E](MODEL_E2E.md)             | Real `dsh` headless model test             |
-| [Plan](PLAN.md)                       | Roadmap and design notes                   |
-| [Session handoff](SESSION_HANDOFF.md) | Engineering handoff notes                  |
+| [Performance report](PERFORMANCE.md)  | Benchmark method and results                                                         |
+| [Model E2E](MODEL_E2E.md)             | Real `dsh` headless model test                                                       |
+| [Plan](PLAN.md)                       | Roadmap and design notes                                                             |
+| [Session handoff](SESSION_HANDOFF.md) | Engineering handoff notes                                                            |
 
 ---
 
@@ -124,7 +124,7 @@ pnpm dsh --profile web --patch /path/to/elecanvs/cordis.patch.generated.yml
 
 | Region            | What it does                                                                                                                                               |
 | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Top toolbar       | New drawing, sample selector, undo/redo, layout, command palette, focus mode, zoom, grid, language switch, save, SVG/PNG/PDF export                        |
+| Top toolbar       | New drawing, sample selector, undo/redo, layout, command palette, focus mode, zoom, grid, language switch, save, refresh drawing, SVG/PNG/PDF export       |
 | Left sidebar      | Symbol library (search, grouped categories, advanced standard/domain filters, favourites, recents, custom JSON import)                                     |
 | Center canvas     | Draw, select, move, rotate, wire; multi-sheet tabs on top                                                                                                  |
 | Right inspector   | Seven tabs: **Properties**, **Trace**, **ERC**, **Terminal strip**, **Relay banks**, **AI patch**, **Import/Export** (counts show as a small corner badge) |
@@ -152,7 +152,7 @@ pnpm dsh --profile web --patch /path/to/elecanvs/cordis.patch.generated.yml
 5. **Check.** Open the **ERC** tab and run the check. Fix any errors (dangling wires, duplicate tags, missing power, etc.).
 6. **Save.** Press `Ctrl/⌘+S` to download the IR JSON, or use **Import / Export → IR JSON**.
 7. **Export deliverables.** Still in **Import / Export**, choose WireViz YAML, BOM CSV, wire list CSV, terminal CSV, DXF R12 or the multi-sheet XLSX workbook and download. The toolbar also exports the current view as SVG, PNG or vector PDF with embedded CJK text. Press `Ctrl/⌘+Shift+S` for an `.elecanvs` project package that includes custom symbols.
-8. **Local folder staging.** In **Import / Export → Local folder staging**, open a local project folder or save the current project back to it. This writes `project.elecanvs`, `document.json` and, when present, `symbols/custom-symbols.json` without uploading anything.
+8. **Local folder staging.** In **Import / Export → Local folder staging**, open a local project folder or save the current project back to it. Each save creates a new timestamped `.elecanvs` file without overwriting the opened project file or uploading anything.
 
 ### Try the sample files
 
@@ -205,6 +205,7 @@ Rules:
 - Labels follow the device when it is moved or resized. When a device rotates around its center, labels **do not rotate with it** — they keep their offset from the center. Drag them again if they overlap the rotated body.
 - Labels are excluded from box selection, `Ctrl/⌘+A`, alignment and multi-select; they cannot be deleted by `Delete` (select the device instead).
 - Text annotations, group boxes and cross-sheet references do not have labels.
+- **Show / hide**: with a regular device selected, the **Tag / name labels** group in Properties offers **Show tag** and **Show name** switches to hide or restore each label independently. A hidden label is not drawn on the canvas and no longer acts as a wire-routing obstacle; re-check it to bring it back (the dragged position is kept). This only affects display and **still works while the device is locked**. Text annotations, note points, group boxes, cross-sheet references and single-ended power flags draw their own text and have no such switches. The flags are stored in `Device.meta.tagLabelHidden` / `nameLabelHidden` and persist with IR export and draft autosave.
 
 ### 5.5 Wires and junctions
 
@@ -221,6 +222,9 @@ Rules:
 
 - **Group box**: a labelled rectangle used to visually group devices. Edit its title, description, width and height in Properties.
 - **Text annotation**: free text on the canvas; not a device, no ports, not rotatable. Use it for notes and title-block remarks.
+- **Note point** (`note_point`): a “dot + explanation” annotation tool in the **Annotation tools** group at the top of the left palette. Click **Note point** to drop a hollow dot on the canvas; Properties opens automatically so you can type the explanation text (multi-line, word-wrapped to the pixel width, with the node height following the line count).
+  - **Dot style**: hollow dot (optional point), solid dot, or no dot (text only). Font size (8–48, presets 11 / 13 / 16 / 20 / 28) and text colour are adjustable.
+  - Dragging, deleting, copy/paste, undo/redo and double-click-to-focus work like other annotations. A note point does **not** rotate, scale, connect electrically or participate in ERC, and it is not counted as a built-in symbol. Its style lives in device `meta` (`dotStyle` / `fontSize` / `color`), its text in the device `name`, and everything persists through IR export, project packages and draft autosave.
 
 ### 5.8 Cross-sheet references
 
@@ -248,7 +252,7 @@ Locking protects a device from accidental movement after layout. No lock icon is
 - Rotation and scaling controls in Properties are disabled while the device is locked;
 - The state is stored in `Device.meta.locked` in the IR, so it survives save/import and supports undo / redo;
 - A locked device is also **protected from deletion**: the Properties delete button is disabled and shows "Locked", the context-menu entry reads "Delete (locked)" and is disabled, and `Delete` / `Backspace` skips locked devices (and their wires) with a status-bar notice. Unlock the device first to delete it;
-- Locking restricts position, size and deletion. Tag, name, specification and BOM parameters remain editable; for generic components the port name and electrical type also stay editable. Port side, position, add/remove, distribute and spacing controls, Alt+dragging a port on the canvas, and the relay bank's channel count, orientation, contact form and disabled-port settings are disabled or rejected until the device is unlocked;
+- Locking restricts position, size and deletion. Tag, name, specification and BOM parameters remain editable; for generic components the port name and electrical type also stay editable. Port side, position, add/remove, distribute and spacing controls, Alt+dragging a port on the canvas, and the relay bank's channel count, orientation, pitch, contact form and disabled-port settings are disabled or rejected until the device is unlocked;
 - Document integrity validation rejects wires and shorting bridges that reference a disabled port (drawn as **X**);
 - The lock has no canvas icon and adds no routing obstacle: wires are routed around the device's actual footprint and ports only.
 
@@ -256,20 +260,20 @@ Locking protects a device from accidental movement after layout. No lock icon is
 
 The **Component parameters (selection / BOM)** section in Properties provides 12 selection and procurement fields:
 
-| Field                | Stored as                     | Example                     |
-| -------------------- | ----------------------------- | --------------------------- |
-| Manufacturer         | `Device.manufacturer`         | Schneider / Siemens         |
-| Cross-reference group | `Device.crossRefGroup`        | `KM1`, `KA2`                |
-| Rated voltage        | `Device.meta.ratedVoltage`    | `AC 400V`                   |
-| Rated current        | `Device.meta.ratedCurrent`    | `16A`                       |
-| Rated power          | `Device.meta.ratedPower`      | `2.2kW`                     |
-| Coil voltage         | `Device.meta.coilVoltage`     | `DC 24V`                    |
-| Contact rating       | `Device.meta.contactRating`   | `AC 250V / 5A`              |
-| Poles                | `Device.meta.poles`           | `3P` / `4P`                 |
-| Protection rating    | `Device.meta.ipRating`        | `IP54`                      |
-| Operating temperature | `Device.meta.operatingTemp`  | `-20~60°C`                  |
-| Mounting             | `Device.meta.mounting`        | `DIN rail` / `Panel`        |
-| Notes                | `Device.meta.notes`           | Selection, replacement or mounting notes |
+| Field                 | Stored as                   | Example                                  |
+| --------------------- | --------------------------- | ---------------------------------------- |
+| Manufacturer          | `Device.manufacturer`       | Schneider / Siemens                      |
+| Cross-reference group | `Device.crossRefGroup`      | `KM1`, `KA2`                             |
+| Rated voltage         | `Device.meta.ratedVoltage`  | `AC 400V`                                |
+| Rated current         | `Device.meta.ratedCurrent`  | `16A`                                    |
+| Rated power           | `Device.meta.ratedPower`    | `2.2kW`                                  |
+| Coil voltage          | `Device.meta.coilVoltage`   | `DC 24V`                                 |
+| Contact rating        | `Device.meta.contactRating` | `AC 250V / 5A`                           |
+| Poles                 | `Device.meta.poles`         | `3P` / `4P`                              |
+| Protection rating     | `Device.meta.ipRating`      | `IP54`                                   |
+| Operating temperature | `Device.meta.operatingTemp` | `-20~60°C`                               |
+| Mounting              | `Device.meta.mounting`      | `DIN rail` / `Panel`                     |
+| Notes                 | `Device.meta.notes`         | Selection, replacement or mounting notes |
 
 - All values are stored as strings on the device; leave a field empty to omit it. Changes persist in IR JSON, `.elecanvs` project packages and the IndexedDB draft autosave.
 - Manufacturer and cross-reference group use existing IR device fields; the other ten fields live in `Device.meta`, so older documents still import and export cleanly.
@@ -501,21 +505,25 @@ Use the **Relay banks** tab on the right to create and configure multi-channel r
   - **Vertical**: channels are stacked top to bottom; ports sit on the right side of each unit, NO / COM / NC from top to bottom.
 - **Parameters** (shown when a bank is selected; click **Apply parameters** to commit):
 
-| Parameter    | Range / default       | Meaning                                                    |
-| ------------ | --------------------- | ---------------------------------------------------------- |
-| Channels     | 1–12, default 4       | Number of contact units                                    |
-| Tag prefix   | text, default `K`     | Tag prefix of each channel unit (the bank tag stays `KA…`) |
-| Start number | ≥ 0, default 1        | First channel number                                       |
-| Orientation  | horizontal / vertical | Changes the footprint and port positions                   |
+| Parameter    | Range / default       | Meaning                                                                                                                           |
+| ------------ | --------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| Channels     | 1–12, default 4       | Number of contact units                                                                                                           |
+| Tag prefix   | text, default `K`     | Tag prefix of each channel unit (the bank tag stays `KA…`)                                                                        |
+| Start number | ≥ 0, default 1        | First channel number                                                                                                              |
+| Orientation  | horizontal / vertical | Changes the footprint and port positions                                                                                          |
+| Pitch (px)   | 60–240, default 72    | Centre-to-centre distance between adjacent relays; smaller is more compact, and the bank footprint and port offsets scale with it |
+
+- **Pitch**: the default pitch is now **72 px** (down from the legacy 96 px), so a 4-channel horizontal bank measures about 288 × 99 px (vertical: 99 × 288 px); the canvas and the panel preview share the same scale. Applying a new pitch recomputes the device width (horizontal) or height (vertical) and all port positions while keeping port IDs, wires and nets unchanged. **Reset to default pitch** fills in 72 px. Non-integer values or values outside 60–240 are rejected with an error message.
+- **Legacy compatibility**: relay banks saved without pitch metadata infer it from their actual width/channel count (old default 96 px), so existing wire endpoints do not move.
 
 - **Stable port IDs**: changing channel count, prefix, start number or orientation keeps port IDs of retained channels unchanged (`U1_COM`, …), so existing wires and net tracing stay connected. Tags and the name update automatically (for example `KA5`, `KA6`, …).
 - **Wired-channel protection**: if reducing the channel count would remove a channel that has wires, the change is rejected; the panel shows an error mentioning `已接线` and `第 N 路`, and the bank and wires remain untouched. Disconnect or migrate that channel first. Invalid input such as 0 channels is also rejected.
-- **Contact form per channel**: each channel can independently be **two-way (SPDT, NO / COM / NC)**, **normally open single contact (SPST-NO, NO / COM only)** or **normally closed single contact (SPST-NC, COM / NC only)**. Terminals no longer used by a single-contact channel are disabled on the canvas and in the panel.
+- **Contact form per channel**: each channel can independently be **two-way (SPDT, NO / COM / NC)**, **normally open single contact (SPST-NO, NO / COM only)** or **normally closed single contact (SPST-NC, COM / NC only)**. Terminals no longer used by a single-contact channel are disabled on the canvas and in the panel. On the canvas, an SPST-NO channel draws its moving blade leaning toward NO but with a visible gap before the fixed contact (open at rest), while SPST-NC and SPDT channels rest against NC.
 - **Disabled ports**: click a terminal in the panel's terminal list to disable or re-enable it (manual disabling is available for terminals kept by a two-way channel). A disabled terminal is drawn as an **X** instead of a circle on the canvas, cannot be wired and does not act as a wiring snap target.
 - **Wired-terminal protection**: a terminal that already has a wire cannot be disabled; switching a wired channel to a contact form without that terminal is rejected as well, with the channel number and terminal named in the panel error while the configuration and wires stay unchanged.
 - **Terminal status**: the panel lists NO / COM / NC for every channel; terminals with wires are highlighted in green.
 - **Canvas linkage**: clicking a relay bank on the canvas switches the inspector to the **Relay banks** tab and selects that bank; clicking another device switches back to **Properties**. Relay ports accept wires like any other device port.
-- **Persistence**: relay banks are stored in the IR document as ordinary devices and ports. Channel count, tag prefix/start number, orientation, per-channel contact form, disabled ports, ports and wires persist through the IndexedDB draft autosave, `.elecanvs` project packages and IR export; after a refresh, restore the draft to continue editing.
+- **Persistence**: relay banks are stored in the IR document as ordinary devices and ports. Channel count, tag prefix/start number, orientation, pitch, per-channel contact form, disabled ports, ports and wires persist through the IndexedDB draft autosave, `.elecanvs` project packages and IR export; after a refresh, restore the draft to continue editing.
 - **Scope**: relay banks are created and configured in the editor only. They are not part of the built-in IR symbol table and have no `dsh` tool; they are stored as ordinary devices and ports, so ERC, tracing, BOM and import/export treat them by their actual ports and wires.
 
 ---
@@ -650,7 +658,7 @@ In **Import / Export**, choose a file with **Import JSON / YAML / QET**. The doc
 - **Local draft auto-save**: the drawing is saved to IndexedDB in this browser and can be restored after a reload. UI language, favourites and custom symbols are kept in `localStorage`; version history keeps up to 30 snapshots.
 - Press `Ctrl/⌘+S` to download the IR JSON.
 - Press `Ctrl/⌘+Shift+S` to save an `.elecanvs` project package with custom symbols.
-- **Local folder staging**: use **Import / Export → Local folder staging → Open local folder** to select a project directory. Later clicks on **Save to local folder** write the project package, plain document and custom symbols back into that directory. This uses the browser File System Access API (Chrome / Edge recommended, served from `localhost` or HTTPS); unsupported browsers can still use `.elecanvs` package import/export.
+- **Local folder staging**: use **Import / Export → Local folder staging → Open local folder** to select a project directory. Later clicks on **Save to local folder** or the top-bar **Save** button create a new timestamped `.elecanvs` file in that directory without overwriting the opened project file. Reopening the folder loads the newest version. This uses the browser File System Access API (Chrome / Edge recommended, served from `localhost` or HTTPS); unsupported browsers can still use `.elecanvs` package import/export.
 - **Undo / redo**: `Ctrl/⌘+Z` / `Ctrl/⌘+Shift+Z` (history is in memory only and is cleared by import / new document).
 - **New** opens a template dialog (blank, control cabinet, PLC IO or device block); choose **Create drawing** to replace the document. Switching samples replaces it immediately — export important work first.
 
@@ -697,7 +705,7 @@ A: The editor auto-saves a local draft to IndexedDB and offers **Restore draft**
 A: Deleting a device, bus, group box or reference also deletes the wires attached to it. `Ctrl/⌘+Z` restores the device and its wires together.
 
 **Q: Why is a port always reported unconnected?**
-A: If a pin is allowed to be unconnected, set **optional** to `true` in the port configuration. Bus pins also take part in the check.
+A: If a pin is allowed to be unconnected, set **optional** to `true` in the port configuration. Fixed two-terminal components such as lamps, buzzers and relay contacts do not show this editor. Bus pins also take part in the check.
 
 **Q: ERC says duplicate wire label but I see only one.**
 A: The check is per label across distinct nets: the same wire label used in two different nets (for example on two sheets) triggers `WARN_DUPLICATE_WIRE_LABEL`. Rename one wire.

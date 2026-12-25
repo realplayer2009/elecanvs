@@ -116,13 +116,22 @@ test.describe('local project folder staging', () => {
     await expect(page.getByTestId('local-project-dir')).toContainText('elecanvs-local')
 
     const files = await readFakeFolder(page)
-    expect(Object.keys(files).sort()).toEqual(['document.json', 'project.elecanvs'])
-    expect(JSON.parse(files['project.elecanvs']).format).toBe('elecanvs-project')
-    expect(JSON.parse(files['document.json']).devices.length).toBeGreaterThan(0)
+    const firstProjectFile = Object.keys(files).find((name) => name.endsWith('.elecanvs'))
+    expect(firstProjectFile).toBeTruthy()
+    expect(firstProjectFile).not.toBe('project.elecanvs')
+    expect(JSON.parse(files[firstProjectFile!]).format).toBe('elecanvs-project')
+    expect(JSON.parse(files[firstProjectFile!]).document.devices.length).toBeGreaterThan(0)
+
+    await page.getByTestId('save-local-folder-btn').click()
+    await expect(page.locator('.statusbar')).toContainText('已保存到本地文件夹：elecanvs-local')
+    const savedTwice = await readFakeFolder(page)
+    const projectFiles = Object.keys(savedTwice).filter((name) => name.endsWith('.elecanvs'))
+    expect(projectFiles).toHaveLength(2)
+    expect(savedTwice[firstProjectFile!]).toBe(files[firstProjectFile!])
 
     await page.getByTestId('open-local-folder-btn').click()
     await expect(page.locator('.statusbar')).toContainText('已打开本地文件夹：elecanvs-local')
-    await expect(page.locator('.statusbar')).toContainText('project.elecanvs')
+    await expect(page.locator('.statusbar')).toContainText(projectFiles[1])
     expect(errors).toEqual([])
   })
 
@@ -139,7 +148,7 @@ test.describe('local project folder staging', () => {
     await page.getByTestId('save-local-folder-btn').click()
     await expect(page.locator('.statusbar')).toContainText('已保存到本地文件夹：elecanvs-local')
     const before = await readFakeFolder(page)
-    expect(Object.keys(before).sort()).toEqual(['document.json', 'project.elecanvs'])
+    expect(Object.keys(before).filter((name) => name.endsWith('.elecanvs'))).toHaveLength(1)
 
     await page.locator('.sample-select').selectOption('10kv')
     await expect(page.locator('.statusbar')).toContainText('已加载示例')

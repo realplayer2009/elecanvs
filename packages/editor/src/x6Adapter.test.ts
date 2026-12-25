@@ -1258,8 +1258,9 @@ describe('relay strip X6 node', () => {
     const created = createRelayStrip(makeDoc(), { tag: 'KA1', unitCount: 2 })
     const node = json(deviceToX6Node(created.relayDevice))
     expect(node.shape).toBe('image')
-    expect(node.width).toBe(192)
-    expect(node.height).toBe(132)
+    // 默认节距 72px，高度按 132×(72/96)=99 等比缩放
+    expect(node.width).toBe(144)
+    expect(node.height).toBe(99)
     expect(String(node.imageUrl)).toMatch(/^data:image\/svg\+xml/)
     const svg = decodeURIComponent(String(node.imageUrl))
     expect(svg).toContain('class="relay-strip"')
@@ -1283,8 +1284,8 @@ describe('relay strip X6 node', () => {
       orientation: 'vertical',
     })
     const node = json(deviceToX6Node(created.relayDevice))
-    expect(node.width).toBe(132)
-    expect(node.height).toBe(192)
+    expect(node.width).toBe(99)
+    expect(node.height).toBe(144)
     const ports = json(node.ports)
     expect(json(ports.groups)).toHaveProperty('right')
     const items = ports.items as JsonRecord[]
@@ -1369,5 +1370,46 @@ describe('device label offsets clear outside port labels', () => {
     const relay = createRelayStrip(makeDoc(), { tag: 'KA8' }).relayDevice
     const moved = { ...relay, meta: { ...relay.meta, nameLabelDy: 120 } }
     expect(getDeviceLabelOffset(moved, 'name').dy).toBe(120)
+  })
+})
+
+describe('device tag/name label visibility', () => {
+  it('omits hidden label nodes from the graph and routing obstacles, and restores them when shown', () => {
+    const { graph, fake } = fakeGraph()
+    const base = coilDevice('d1', { tag: 'K1' })
+    const doc = makeDoc({ devices: [base] })
+    const tagId = getDeviceLabelId('d1', 'tag')
+    const nameId = getDeviceLabelId('d1', 'name')
+
+    renderDocumentToGraph(graph, doc)
+    expect(fake.cells.has(tagId)).toBe(true)
+    expect(fake.cells.has(nameId)).toBe(true)
+    expect(getManhattanExcludeNodes(doc)).toEqual(expect.arrayContaining([tagId, nameId]))
+
+    const noTag = makeDoc({
+      devices: [{ ...base, meta: { ...base.meta, tagLabelHidden: true } }],
+    })
+    renderDocumentToGraph(graph, noTag)
+    expect(fake.cells.has(tagId)).toBe(false)
+    expect(fake.cells.has(nameId)).toBe(true)
+    expect(getDeviceLabelNodes(noTag.devices[0]).map((node) => node.id)).toEqual([nameId])
+    // A hidden label is not on the canvas, so it must not push wires around.
+    expect(getManhattanExcludeNodes(noTag)).not.toContain(tagId)
+    expect(getManhattanExcludeNodes(noTag)).toContain(nameId)
+
+    const noLabels = makeDoc({
+      devices: [{ ...base, meta: { tagLabelHidden: true, nameLabelHidden: true } }],
+    })
+    renderDocumentToGraph(graph, noLabels)
+    expect(fake.cells.has(tagId)).toBe(false)
+    expect(fake.cells.has(nameId)).toBe(false)
+    expect(getDeviceLabelNodes(noLabels.devices[0])).toEqual([])
+    expect(getManhattanExcludeNodes(noLabels)).not.toContain(tagId)
+    expect(getManhattanExcludeNodes(noLabels)).not.toContain(nameId)
+
+    renderDocumentToGraph(graph, doc)
+    expect(fake.cells.has(tagId)).toBe(true)
+    expect(fake.cells.has(nameId)).toBe(true)
+    expect(getManhattanExcludeNodes(doc)).toEqual(expect.arrayContaining([tagId, nameId]))
   })
 })

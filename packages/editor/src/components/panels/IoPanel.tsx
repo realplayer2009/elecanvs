@@ -176,8 +176,8 @@ export function IoPanel({
           </div>
           <div className="project-io-hint">
             {lang === 'en'
-              ? 'Choose a local folder as the project workspace. Open project.elecanvs or document.json from it, then save the project package, drawing and custom symbols back to the same folder.'
-              : '选择本地文件夹作为项目目录，可打开其中的 project.elecanvs / document.json，并把项目包、图纸和自定义符号保存回同一目录。'}
+              ? 'Choose a local folder as the project workspace. Each save creates a new timestamped .elecanvs file in that folder, so the opened project file is never overwritten.'
+              : '选择本地文件夹作为项目目录。每次保存都会在该目录生成新的带时间戳的 .elecanvs 文件，不覆盖已打开的项目文件。'}
           </div>
           {localProjectDirName && (
             <div className="local-project-dir" data-testid="local-project-dir">
