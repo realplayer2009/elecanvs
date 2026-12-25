@@ -17,6 +17,10 @@ export interface KicadImportStats {
   nets: number
   powerSymbols: number
   skipped: number
+  /** `(bus ...)` 总线段（仅几何，不参与电气连通）。 */
+  buses: number
+  /** `(bus_entry ...)` 总线入口（按两段导线参与连通）。 */
+  busEntries: number
 }
 
 export interface KicadSchematicImportResult {
@@ -1055,12 +1059,15 @@ export function importKicadSchematic(
     nets: 0,
     powerSymbols: 0,
     skipped: 0,
+    buses: 0,
+    busEntries: 0,
   }
   const devices: Device[] = []
   const pins: PinEndpoint[] = []
   const powerPoints: PowerPoint[] = []
   const labels: LabelPoint[] = []
   const segments: Segment[] = []
+  const busSegments: Segment[] = []
   const junctions: JunctionPoint[] = []
   const unsupported: Record<string, number> = {}
   let bounds: Box | undefined
@@ -1272,6 +1279,39 @@ export function importKicadSchematic(
       }
     }
 
+    // 总线只记录几何（供标签识别与边界），不并入电气连通：KiCad 的总线是一束网络。
+    for (const bus of namedChildren(sheetRoot, 'bus')) {
+      const pts = namedChild(bus, 'pts')
+      const points = pts ? namedChildren(pts, 'xy').map((point) => readAt(point, '总线坐标')) : []
+      if (points.length < 2) {
+        countUnsupported('bus')
+        warnings.push('已跳过坐标点不足的总线')
+        continue
+      }
+      stats.buses += 1
+      for (let index = 0; index < points.length - 1; index += 1) {
+        busSegments.push({ start: points[index], end: points[index + 1], sheetId })
+        bounds = addBounds(bounds, normalizeBox(points[index], points[index + 1]))
+      }
+    }
+
+    // 总线入口 (at x y) + (size dx dy)：连接导线端与总线端的斜线，按导线线段参与连通。
+    for (const entry of namedChildren(sheetRoot, 'bus_entry')) {
+      const at = readAt(namedChild(entry, 'at'), 'bus_entry 坐标')
+      const sizeArgs = listArgs(namedChild(entry, 'size') ?? { list: [] })
+      const dx = Number(sizeArgs[0])
+      const dy = Number(sizeArgs[1])
+      if (!Number.isFinite(dx) || !Number.isFinite(dy) || (dx === 0 && dy === 0)) {
+        countUnsupported('bus_entry')
+        warnings.push('已跳过缺少有效 size 的 bus_entry')
+        continue
+      }
+      const end = { x: at.x + dx, y: at.y + dy }
+      stats.busEntries += 1
+      segments.push({ start: at, end, sheetId })
+      bounds = addBounds(bounds, normalizeBox(at, end))
+    }
+
     for (const junction of namedChildren(sheetRoot, 'junction')) {
       const point = readAt(namedChild(junction, 'at'), 'junction 坐标')
       junctions.push({ ...point, sheetId })
@@ -1288,7 +1328,7 @@ export function importKicadSchematic(
       }
     }
 
-    for (const kind of ['no_connect', 'text', 'polyline', 'bus', 'bus_entry', 'arc']) {
+    for (const kind of ['no_connect', 'text', 'polyline', 'arc']) {
       const count = namedChildren(sheetRoot, kind).length
       if (count > 0) countUnsupported(kind)
     }
@@ -1562,6 +1602,7 @@ export function importKicadSchematic(
     const sheetPowers = powerPoints.filter((power) => power.sheetId === sheetId)
     const sheetSegments = segments.filter((segment) => segment.sheetId === sheetId)
     const sheetJunctions = junctions.filter((junction) => junction.sheetId === sheetId)
+    const sheetBuses = busSegments.filter((bus) => bus.sheetId === sheetId)
     const dsu = new DisjointSet()
     const allPoints = new Map<string, Point>()
     const addPoint = (point: Point) => {
@@ -1593,13 +1634,19 @@ export function importKicadSchematic(
     const connectedLabels = sheetLabels
       .map((label, index) => ({ ...label, index, key: labelPointKeys[index] }))
       .filter((label) => sheetSegments.some((segment) => pointOnSegment(label.point, segment)))
+    // 落在总线上的标签（如 D[0..7]）是总线名，不展开为网络，也不算孤立标签。
+    const busLabels = sheetLabels.filter(
+      (label) =>
+        !sheetSegments.some((segment) => pointOnSegment(label.point, segment)) &&
+        sheetBuses.some((segment) => pointOnSegment(label.point, segment)),
+    )
     const labelsByName = new Map<string, string>()
     connectedLabels.forEach((label) => {
       const existing = labelsByName.get(label.name)
       if (existing === undefined) labelsByName.set(label.name, label.key)
       else dsu.union(existing, label.key)
     })
-    const orphanLabels = sheetLabels.length - connectedLabels.length
+    const orphanLabels = sheetLabels.length - connectedLabels.length - busLabels.length
     if (orphanLabels > 0) {
       warnings.push(`${orphanLabels} 个标签未落在任何导线上，已忽略`)
     }

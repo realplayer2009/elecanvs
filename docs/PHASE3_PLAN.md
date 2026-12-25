@@ -29,7 +29,7 @@
 | ---- | ------------------------- | ------ | -------------------------------------------------------------------------------------------------------------------------- | ---- |
 | P3-0 | 第三阶段计划文档          | P0     | 本文件落库，README/AGENTS 索引更新                                                                                         | 完成 |
 | P3-1 | 编辑器 KiCad 多文件导入   | P1     | IoPanel 可多选 `.kicad_sch`（含子图纸），自动识别根图并传 `sheetFiles`；状态栏显示层次化统计/警告；E2E 通过                | 完成 |
-| P3-2 | KiCad `bus` / `bus_entry` | P1     | 解析 bus / bus_entry；bus entry 作为两段导线进入连通性；bus 标签网络正确；单测 + `KICAD_INTEROP.md` 边界更新               | 待办 |
+| P3-2 | KiCad `bus` / `bus_entry` | P1     | 解析 bus / bus_entry；bus entry 作为两段导线进入连通性；bus 标签网络正确；单测 + `KICAD_INTEROP.md` 边界更新               | 完成 |
 | P3-3 | 多 sheet KiCad 网表导出   | P1     | 按 `doc.sheets` 层级输出多个 `(sheet ...)`，每个元件带正确 sheetname/sheetfile/sheetpath；网络与 `buildNetlist` 一致；单测 | 待办 |
 | P3-4 | macOS dmg 桌面打包        | P2     | `desktop:package` 在 macOS 上额外产出 dmg（`hdiutil`，可用 `--no-dmg` 关闭）；更新 DESKTOP/RELEASE/测试                    | 待办 |
 | P3-5 | 0.5.0 版本收口与发布      | P0     | 9 个 manifest 升 0.5.0；CHANGELOG `[0.5.0]` 定稿；文档/计数刷新；全部门禁通过；commit + tag `v0.5.0` + push                | 待办 |
@@ -88,3 +88,9 @@
 - 新增 `packages/editor/src/kicadImportFiles.ts`：`planKicadImport(files)` 只取 `.kicad_sch`，按 `(property "Sheetfile" "…")` 引用找未被引用的根图（多候选取引用最多者，全被引用时取首候选），子图文本按 basename 组成 `sheetFiles`，并回报 `duplicates` / `unusedFiles` / `childCount`；`basenameOf` 与 `listKicadSheetReferences` 同时导出。
 - `IoPanel.tsx` 导入 `<input type="file">` 增加 `multiple`；选中含 `.kicad_sch` 时读入全部文本 → `planKicadImport` → `importKicadSchematic(root.text, { sheetFiles })`，状态栏消息改为 `已导入 KiCad 原理图：{title}（{sheets} 张图纸 / {symbols} 个符号 / {wires} 根导线 / {nets} 个网络，{warnings} 条提示）`，`i18nEnPhrases.ts` 增英文译文。其他格式仍按单文件处理。
 - 验证：`kicadImportFiles.test.ts` 11 项、`e2e/kicad-multi-import.spec.ts` 1 项（子图排在前面仍能识别根图；2 张图纸 / 3 个符号 / 3 个网络；切到 S2 后出现 `dev_3` 且根图节点隐藏），并加入 `test:e2e:gate`（33 项 / 11 文件）。
+
+### P3-2 KiCad bus / bus_entry（2026-12-25，完成）
+
+- `packages/importers/src/kicad.ts`：`KicadImportStats` 新增 `buses` / `busEntries`。`(bus (pts …))` 只记录几何与边界（`busSegments`），不进入电气并查集；`(bus_entry (at x y) (size dx dy))` 转成 `(x,y)→(x+dx,y+dy)` 的两点线段并入 `segments`，与导线端点/引脚按既有 `pointOnSegment` 规则合并；缺少有效 `size` 的 bus_entry 仍计为不支持。
+- 落在总线上的标签（如 `D[0..7]`）不再计入「未落在任何导线上」警告，也不生成网络；`bus` / `bus_entry` 移出「不支持的图纸图元」计数。
+- 验证：`kicad.test.ts` 新增 2 项（总线不短接 D0/D1、总线标签不生成网络；bus_entry 两端导线并成同一网络），`kicad-direct-multiunit` golden fixture 去掉 bus 警告行；`pnpm --filter @elecanvs/importers test` 52/52 通过；`KICAD_INTEROP(.en).md`、`CHANGELOG.md`、`AGENTS.md` 已同步。

@@ -64,7 +64,7 @@ const result = importKicadSchematic(readFileSync('pic_programmer.kicad_sch', 'ut
   },
 })
 // result.document: ElecanvsDocument (validated)
-// result.stats: { symbols, wires, labels, nets, powerSymbols, skipped }
+// result.stats: { symbols, wires, labels, nets, powerSymbols, skipped, buses, busEntries }
 // result.warnings: string[] (Chinese notices, including aggregated ignored items)
 ```
 
@@ -73,7 +73,8 @@ const result = importKicadSchematic(readFileSync('pic_programmer.kicad_sch', 'ut
 
 ### 1.5 Known limits
 
-- Hierarchical sheets need `sheetFiles` from the caller (the editor UI currently passes the top-level file only; the `dsh` tool `elecanvs_import_kicad` accepts up to 32 sub-sheet paths via `sheetPaths`). Sheet pins only bind to same-named `hierarchical_label`s; buses and bus entries are not handled, same-named local/global labels are not merged across pages, and sub-sheet blocks use simplified functional symbols.
+- Hierarchical sheets need `sheetFiles` from the caller (the editor lets you pick the root and sub-sheets at once; the `dsh` tool `elecanvs_import_kicad` accepts up to 32 sub-sheet paths via `sheetPaths`). Sheet pins only bind to same-named `hierarchical_label`s (bus members are not expanded), same-named local/global labels are not merged across pages, and sub-sheet blocks use simplified functional symbols.
+- `bus` is kept as geometry only and affects the bounds (`stats.buses`); it is **not part of electrical connectivity** because a KiCad bus is a bundle of nets. A `bus_entry` becomes a two-point conductor segment from `(at)` + `(size)` (`stats.busEntries`) that joins the wires at both ends. Labels on a bus (e.g. `D[0..7]`) do not create a net and are not reported as orphan labels. Bus member expansion (`D[0..7]` → `D0…D7`) is not implemented; same-named net labels keep merging by name.
 - `no_connect`, `text` and top-level graphics are counted and reported but not kept; `extends` is supported within the same file only.
 - Graphics are only used for sizing: imported symbols appear as built-in functional symbols or generic rectangles, not as a pixel-faithful copy of KiCad drawing primitives.
 - With multi-project `instances`, the first unit-matching path is used; the project name is not matched exactly.

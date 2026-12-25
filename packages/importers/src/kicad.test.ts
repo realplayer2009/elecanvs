@@ -94,7 +94,16 @@ describe('importKicadSchematic', () => {
       netId: 'net_1',
       routeMode: 'orth',
     })
-    expect(stats).toEqual({ symbols: 3, wires: 2, labels: 1, nets: 1, powerSymbols: 1, skipped: 0 })
+    expect(stats).toEqual({
+      symbols: 3,
+      wires: 2,
+      labels: 1,
+      nets: 1,
+      powerSymbols: 1,
+      skipped: 0,
+      buses: 0,
+      busEntries: 0,
+    })
     expect(document.title).toBe('KiCad 导入图纸')
     expect(document.devices.every((device) => device.sheetId === 'S1')).toBe(true)
     assertValid(document)
@@ -500,6 +509,52 @@ describe('importKicadSchematic', () => {
     expect(onlyWire.document.wires).toHaveLength(0)
     expect(onlyWire.warnings.some((warning) => warning.includes('未连接任何设备引脚'))).toBe(true)
     assertValid(onlyWire.document)
+  })
+
+  it('解析 bus / bus_entry：总线不短接成员，bus_entry 参与连通，总线标签不生成网络', () => {
+    const text = schematic(
+      RESISTOR_LIB,
+      [
+        resistor('R1', 10, 10),
+        resistor('R2', 20, 10),
+        resistor('R3', 10, 40),
+        resistor('R4', 20, 40),
+        wire([15, 10], [20, 10]),
+        wire([15, 40], [20, 40]),
+        '(bus_entry (at 20 10) (size 2.54 -2.54))',
+        '(bus_entry (at 20 40) (size 2.54 2.54))',
+        '(bus (pts (xy 22.54 7.46) (xy 22.54 42.54)))',
+        '(label "D0" (at 17.5 10 0))',
+        '(label "D1" (at 17.5 40 0))',
+        '(label "D[0..1]" (at 22.54 20 0))',
+      ].join('\n'),
+    )
+    const result = importKicadSchematic(text)
+    expect(result.stats).toMatchObject({ buses: 1, busEntries: 2, skipped: 0 })
+    expect(result.document.nets.map((net) => net.name).sort()).toEqual(['D0', 'D1'])
+    expect(result.document.nets.some((net) => net.name === 'D[0..1]')).toBe(false)
+    expect(result.document.wires).toHaveLength(2)
+    expect(result.warnings.some((warning) => warning.includes('不支持的图纸图元'))).toBe(false)
+    expect(result.warnings.some((warning) => warning.includes('未落在任何导线'))).toBe(false)
+    assertValid(result.document)
+  })
+
+  it('bus_entry 把两端导线并入同一网络', () => {
+    const text = schematic(
+      RESISTOR_LIB,
+      [
+        resistor('R1', 10, 10),
+        resistor('R2', 22.54, 20),
+        wire([15, 10], [20, 10]),
+        '(bus_entry (at 20 10) (size 2.54 -2.54))',
+        wire([22.54, 7.46], [22.54, 20]),
+      ].join('\n'),
+    )
+    const result = importKicadSchematic(text)
+    expect(result.stats).toMatchObject({ busEntries: 1, buses: 0, skipped: 0 })
+    expect(result.document.nets).toHaveLength(1)
+    expect(result.document.wires).toHaveLength(1)
+    assertValid(result.document)
   })
 
   it('非 KiCad 文本与未闭合表达式抛出清晰中文错误', () => {

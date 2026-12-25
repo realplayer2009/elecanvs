@@ -64,7 +64,7 @@ const result = importKicadSchematic(readFileSync('pic_programmer.kicad_sch', 'ut
   },
 })
 // result.document: ElecanvsDocument（已通过 validateDocument）
-// result.stats: { symbols, wires, labels, nets, powerSymbols, skipped }
+// result.stats: { symbols, wires, labels, nets, powerSymbols, skipped, buses, busEntries }
 // result.warnings: string[]（中文提示，含被忽略的图元统计）
 ```
 
@@ -73,7 +73,8 @@ const result = importKicadSchematic(readFileSync('pic_programmer.kicad_sch', 'ut
 
 ### 1.5 已知边界
 
-- 层次化图纸需调用方提供 `sheetFiles`（编辑器 UI 目前只传顶层文件，`dsh` 工具 `elecanvs_import_kicad` 用 `sheetPaths` 传入子图纸相对路径，最多 32 个）；sheet pin 只按同名 `hierarchical_label` 建立接口，不处理总线、bus entry；同名 local/global label 不跨页合并；子图纸外观为简化功能符号。
+- 层次化图纸需调用方提供 `sheetFiles`（编辑器可一次多选根图与子图，`dsh` 工具 `elecanvs_import_kicad` 用 `sheetPaths` 传入子图纸相对路径，最多 32 个）；sheet pin 只按同名 `hierarchical_label` 建立接口（不展开总线成员）；同名 local/global label 不跨页合并；子图纸外观为简化功能符号。
+- `bus` 只记录几何并参与边界计算（`stats.buses`），**不并入电气连通**（KiCad 的总线是一束网络）；`bus_entry` 按 `(at)` + `(size)` 的两点线段参与连通（`stats.busEntries`），把两端导线合并到同一网络；落在总线上的标签（如 `D[0..7]`）不生成网络，也不计入「未落在任何导线」的警告。总线成员展开（`D[0..7]` → `D0…D7`）未实现，同名网络标签仍按名称合并。
 - `no_connect`、`text`、顶层图形只计数并告警，不保留；`extends` 仅支持同文件继承。
 - 图形只用于尺寸估算，导入后的外观是 elecanvs 内置功能符号 / 通用矩形，不精确保留 KiCad 原始绘制细节。
 - 多项目 `instances` 取第一个 unit 匹配的 path，不按项目名精确选择。

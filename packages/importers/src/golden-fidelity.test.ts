@@ -113,7 +113,7 @@ describe('importer golden fixtures', () => {
     })
     expect(validateDocument(result.document).valid).toBe(true)
     expect(kicadSummary(result)).toEqual(expected('kicad-direct-multiunit'))
-    expect(result.warnings).toContain('已忽略不支持的图纸图元：bus×1')
+    expect(result.warnings.some((warning) => warning.includes('bus'))).toBe(false)
   })
 
   it('KiCad hierarchy fixture keeps sheet block, interface devices and cross-sheet connectivity', () => {
