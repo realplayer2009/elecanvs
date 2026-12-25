@@ -240,6 +240,16 @@ describe('JSON Schema (v0.1.0)', () => {
       expectedKeyword: 'type',
     },
     {
+      name: 'invalid wire labelVisible type',
+      build: () => {
+        const doc = clone(SAMPLE_10KV_SECONDARY)
+        doc.wires[0].labelVisible = 'yes' as unknown as boolean
+        return doc
+      },
+      expectedPath: 'wires[0].labelVisible',
+      expectedKeyword: 'type',
+    },
+    {
       name: 'invalid wire vertices (not array)',
       build: () => {
         const doc = clone(SAMPLE_10KV_SECONDARY)

@@ -1,5 +1,6 @@
 import type { DiagramDomain, DiagramStandard } from '@elecanvs/ir'
 import type { SymbolDefinition } from './index.js'
+import { sortSymbolCategories } from './taxonomy.js'
 
 export interface SymbolSearchOptions {
   /** Free text: name, English name, id, aliases, keywords, category, description. */
@@ -135,12 +136,6 @@ export function searchSymbols(
 /** Distinct categories present in a library, in first-seen order. */
 export function listSymbolCategories(library: readonly SymbolDefinition[]): string[] {
   const seen = new Set<string>()
-  const result: string[] = []
-  for (const symbol of library) {
-    if (!seen.has(symbol.category)) {
-      seen.add(symbol.category)
-      result.push(symbol.category)
-    }
-  }
-  return result
+  for (const symbol of library) seen.add(symbol.category)
+  return sortSymbolCategories([...seen])
 }

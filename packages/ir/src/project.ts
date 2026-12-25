@@ -1,3 +1,4 @@
+import { createId } from './id.js'
 import { sha256Hex } from './sha256.js'
 import { validateDocumentSchema } from './schema.js'
 import { validateDocumentIntegrity } from './validate.js'
@@ -87,15 +88,6 @@ function isNonNegativeInteger(value: unknown): value is number {
 
 function byteLength(text: string): number {
   return encoder.encode(text).byteLength
-}
-
-function createId(): string {
-  if (typeof globalThis.crypto?.randomUUID === 'function') {
-    return globalThis.crypto.randomUUID()
-  }
-  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}-${Math.random()
-    .toString(36)
-    .slice(2)}`
 }
 
 /** Resource paths are portable, relative POSIX paths; they are never resolved on a filesystem. */

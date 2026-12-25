@@ -56,7 +56,9 @@ describe('bilingual symbol documentation', () => {
       expect(SYMBOL_CATEGORY_LABELS[category]?.en, category).toBeTruthy()
       expect(SYMBOL_CATEGORY_LABELS[category]?.zh, category).toBeTruthy()
     }
-    expect(getCategoryLabel('10kV 电源与母线', 'en')).toBe('10 kV Power & Busbars')
+    expect(getCategoryLabel('电源与配电', 'en')).toBe('Power & Distribution')
+    expect(getCategoryLabel('10kV 电源与母线', 'en')).toBe('Power & Distribution')
+    expect(getCategoryLabel('机器人执行器', 'zh')).toBe('机器人系统')
     expect(getCategoryLabel('未登记分类', 'en')).toBe('未登记分类')
   })
 

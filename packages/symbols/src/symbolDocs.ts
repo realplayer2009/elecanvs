@@ -7,6 +7,13 @@
  * extra search aliases (English abbreviations, common Chinese synonyms and
  * pinyin). `SYMBOL_CATEGORY_LABELS` translates the Chinese category names.
  */
+import {
+  CUSTOM_SYMBOL_CATEGORY,
+  LEGACY_CATEGORY_ALIASES,
+  SYMBOL_CATEGORY_DEFINITIONS,
+  getTaxonomyCategoryLabel,
+} from './taxonomy.js'
+
 export interface SymbolDoc {
   /** English display name. */
   nameEn: string
@@ -18,34 +25,22 @@ export interface SymbolDoc {
   aliases: string[]
 }
 
-export const SYMBOL_CATEGORY_LABELS: Record<string, { zh: string; en: string }> = {
-  '10kV 电源与母线': { zh: '10kV 电源与母线', en: '10 kV Power & Busbars' },
-  '10kV 执行机构': { zh: '10kV 执行机构', en: '10 kV Actuators' },
-  '10kV 控制触点': { zh: '10kV 控制触点', en: '10 kV Control Contacts' },
-  '10kV 信号指示': { zh: '10kV 信号指示', en: '10 kV Indication' },
-  '10kV 测量保护': { zh: '10kV 测量保护', en: '10 kV Measurement & Protection' },
-  '10kV 一次/开关': { zh: '10kV 一次/开关', en: '10 kV Primary / Switchgear' },
-  端子与接地: { zh: '端子与接地', en: 'Terminals & Earthing' },
-  柜内通用图元: { zh: '柜内通用图元', en: 'Cabinet General Symbols' },
-  机器人电源与安全: { zh: '机器人电源与安全', en: 'Robot Power & Safety' },
-  机器人控制与驱动: { zh: '机器人控制与驱动', en: 'Robot Control & Drives' },
-  机器人执行器: { zh: '机器人执行器', en: 'Robot Actuators' },
-  机器人接插件与线束: { zh: '机器人接插件与线束', en: 'Robot Connectors & Harness' },
-  电源与配电: { zh: '电源与配电', en: 'Power & Distribution' },
-  控制与保护: { zh: '控制与保护', en: 'Control & Protection' },
-  操作器件: { zh: '操作器件', en: 'Operator Devices' },
-  信号与报警: { zh: '信号与报警', en: 'Signals & Alarms' },
-  动力设备: { zh: '动力设备', en: 'Power Loads' },
-  传感与测量: { zh: '传感与测量', en: 'Sensing & Measurement' },
-  辅助设备: { zh: '辅助设备', en: 'Auxiliary Equipment' },
-  电气元件: { zh: '电气元件', en: 'Electrical Components' },
-  电力一次设备: { zh: '电力一次设备', en: 'Primary Power Equipment' },
-  过程仪表与控制: { zh: '过程仪表与控制', en: 'Process Instrumentation & Control' },
-  电子元件: { zh: '电子元件', en: 'Electronic Components' },
-  机器人安全与人机: { zh: '机器人安全与人机', en: 'Robot Safety & HMI' },
-  端子接线图: { zh: '端子接线图', en: 'Terminal Wiring Diagrams' },
-  自定义符号: { zh: '自定义符号', en: 'Custom Symbols' },
-}
+/**
+ * Category translations. Built from the taxonomy (single source of truth) and
+ * kept as a record for backward compatibility; legacy category names resolve
+ * through the alias map so old saved symbols still get a bilingual label.
+ */
+export const SYMBOL_CATEGORY_LABELS: Record<string, { zh: string; en: string }> = (() => {
+  const labels: Record<string, { zh: string; en: string }> = {}
+  for (const def of SYMBOL_CATEGORY_DEFINITIONS) {
+    labels[def.id] = { zh: def.labelZh, en: def.labelEn }
+  }
+  for (const [legacy, canonical] of Object.entries(LEGACY_CATEGORY_ALIASES)) {
+    labels[legacy] = labels[canonical]!
+  }
+  labels[CUSTOM_SYMBOL_CATEGORY] = { zh: '自定义符号', en: 'Custom Symbols' }
+  return labels
+})()
 
 export const SYMBOL_DOCS: Record<string, SymbolDoc> = {
   // ---- 10 kV secondary ----
@@ -882,5 +877,5 @@ export const SYMBOL_DOCS: Record<string, SymbolDoc> = {
 
 /** Translate a Chinese category name; unknown categories fall back to the input. */
 export function getCategoryLabel(category: string, lang: 'zh' | 'en'): string {
-  return SYMBOL_CATEGORY_LABELS[category]?.[lang] ?? category
+  return SYMBOL_CATEGORY_LABELS[category]?.[lang] ?? getTaxonomyCategoryLabel(category, lang)
 }

@@ -1,3 +1,5 @@
+import type { ELECANVS_SCHEMA_VERSION } from './schema.js'
+
 export type DiagramDomain = 'power-secondary' | 'robotics-harness' | 'hybrid'
 
 export type DiagramStandard = 'GB/T 4728' | 'IEC 60617' | 'CUSTOM'
@@ -182,7 +184,7 @@ export interface WireLabelPosition {
   offset?: number | Point
   /** Optional label rotation angle in degrees. */
   angle?: number
-  /** Optional positioning flags compatible with AntV X6 edge label positions. */
+  /** Optional renderer-agnostic label positioning/offset flags. */
   options?: {
     absoluteDistance?: boolean
     reverseDistance?: boolean
@@ -196,6 +198,8 @@ export interface Wire {
   id: string
   /** Wire label / 线号 / 回路标号 (e.g. "101", "102", "A411", "CAN_H"). */
   label: string
+  /** Whether the wire label is rendered on the canvas. Defaults to true when absent. */
+  labelVisible?: boolean
   /**
    * Owner sheet for page-scoped views and exports. When absent, the wire is
    * owned by its source endpoint's sheet (or the default sheet for legacy
@@ -287,7 +291,7 @@ export interface Sheet {
 }
 
 export interface ElecanvsDocument {
-  schemaVersion: '0.1.0'
+  schemaVersion: typeof ELECANVS_SCHEMA_VERSION
   id: string
   title: string
   domain: DiagramDomain

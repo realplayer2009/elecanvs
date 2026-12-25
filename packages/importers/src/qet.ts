@@ -1,3 +1,4 @@
+import { createId, ELECANVS_SCHEMA_VERSION } from '@elecanvs/ir'
 import type { Device, DevicePort, ElecanvsDocument, Sheet, SignalType, Wire } from '@elecanvs/ir'
 
 interface XmlNode {
@@ -282,7 +283,7 @@ function uniqueId(base: string, used: Set<string>): string {
  * Clean-room lightweight QElectroTech `.qet` XML importer (works in both Node and Browser).
  * Imports every diagram folio and returns explicit warnings for skipped conductors/unsupported nodes.
  */
-export function importQetXmlDetailed(xmlText: string, id = `qet_${Date.now()}`): QetImportResult {
+export function importQetXmlDetailed(xmlText: string, id = createId('qet')): QetImportResult {
   const root = parseXml(xmlText)
   const project = children(root, 'project')[0] ?? root
   const diagrams = children(project, 'diagram')
@@ -527,7 +528,7 @@ export function importQetXmlDetailed(xmlText: string, id = `qet_${Date.now()}`):
   const warningSummary =
     warnings.length > 0 ? `；导入警告 ${warnings.length} 条：${warnings.join('；')}` : ''
   const document: ElecanvsDocument = {
-    schemaVersion: '0.1.0',
+    schemaVersion: ELECANVS_SCHEMA_VERSION,
     id,
     title,
     domain: 'power-secondary',
@@ -549,6 +550,6 @@ export function importQetXmlDetailed(xmlText: string, id = `qet_${Date.now()}`):
 }
 
 /** Backward-compatible document-only QET importer. */
-export function importQetXml(xmlText: string, id = `qet_${Date.now()}`): ElecanvsDocument {
+export function importQetXml(xmlText: string, id = createId('qet')): ElecanvsDocument {
   return importQetXmlDetailed(xmlText, id).document
 }

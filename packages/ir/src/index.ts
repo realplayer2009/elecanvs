@@ -1,5 +1,6 @@
 export * from './types.js'
 export * from './schema.js'
+export * from './id.js'
 export * from './migrations/index.js'
 export * from './entities.js'
 export * from './validate.js'

@@ -179,6 +179,15 @@ describe('validateSymbolDefinition & validateSymbolLibrary', () => {
 })
 
 describe('symbol helpers', () => {
+  it('renders an electric lock as an electromagnetic actuator instead of a padlock pictogram', () => {
+    const sym = getSymbol('electric_lock')
+    expect(sym).toBeDefined()
+    if (!sym) return
+    expect(sym.svgBody).toContain('<rect x="22" y="10" width="44" height="56"')
+    expect(sym.svgBody).toContain('M22 66 L66 10')
+    expect(sym.svgBody).toContain('>EL</text>')
+  })
+
   it('instantiates a device from a known symbol and clones ports', () => {
     const sym = getSymbol('coil')
     expect(sym).toBeDefined()

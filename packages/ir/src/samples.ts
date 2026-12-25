@@ -1,3 +1,4 @@
+import { ELECANVS_SCHEMA_VERSION } from './schema.js'
 import type { ElecanvsDocument } from './types.js'
 
 /**
@@ -7,7 +8,7 @@ import type { ElecanvsDocument } from './types.js'
  * terminal block X1, CT secondary TA1 -> ammeter PA1 (with intentional CT S2 ungrounded check).
  */
 export const SAMPLE_10KV_SECONDARY: ElecanvsDocument = {
-  schemaVersion: '0.1.0',
+  schemaVersion: ELECANVS_SCHEMA_VERSION,
   id: 'sample-10kv-secondary',
   title: '10kV 开关柜分合闸与 CT 二次回路示例',
   domain: 'power-secondary',
@@ -175,7 +176,7 @@ export const SAMPLE_10KV_SECONDARY: ElecanvsDocument = {
       category: '10kV 执行机构',
       width: 96,
       height: 68,
-      x: 170,
+      x: 168,
       y: 280,
       location: '=K01+BRK',
       spec: 'DC220V 1.5A',
@@ -205,10 +206,10 @@ export const SAMPLE_10KV_SECONDARY: ElecanvsDocument = {
       symbolId: 'indicator_lamp',
       name: '绿灯（分闸位置）',
       category: '10kV 信号指示',
-      width: 84,
-      height: 68,
-      x: 170,
-      y: 410,
+      width: 40,
+      height: 48,
+      x: 196,
+      y: 420,
       location: '=K01+DOOR',
       spec: 'LED DC220V 绿',
       ports: [
@@ -238,7 +239,7 @@ export const SAMPLE_10KV_SECONDARY: ElecanvsDocument = {
       category: '10kV 控制触点',
       width: 92,
       height: 64,
-      x: 354,
+      x: 360,
       y: 140,
       location: '=K01+DOOR',
       spec: '红色功能压板',
@@ -255,7 +256,7 @@ export const SAMPLE_10KV_SECONDARY: ElecanvsDocument = {
       category: '10kV 控制触点',
       width: 92,
       height: 64,
-      x: 354,
+      x: 360,
       y: 258,
       location: '=K01+RELAY',
       spec: 'NO 220VDC 5A',
@@ -273,7 +274,7 @@ export const SAMPLE_10KV_SECONDARY: ElecanvsDocument = {
       category: '10kV 执行机构',
       width: 96,
       height: 68,
-      x: 352,
+      x: 358,
       y: 380,
       location: '=K01+BRK',
       spec: 'DC220V 1.5A',
@@ -321,10 +322,10 @@ export const SAMPLE_10KV_SECONDARY: ElecanvsDocument = {
       symbolId: 'indicator_lamp',
       name: '红灯（合闸位置）',
       category: '10kV 信号指示',
-      width: 84,
-      height: 68,
-      x: 544,
-      y: 340,
+      width: 40,
+      height: 48,
+      x: 566,
+      y: 350,
       location: '=K01+DOOR',
       spec: 'LED DC220V 红',
       ports: [
@@ -643,7 +644,7 @@ export const SAMPLE_10KV_SECONDARY: ElecanvsDocument = {
  * Intentionally omits the 120Ω CAN terminator so ERC demonstrates robotics bus rule checking.
  */
 export const SAMPLE_ROBOTICS_HARNESS: ElecanvsDocument = {
-  schemaVersion: '0.1.0',
+  schemaVersion: ELECANVS_SCHEMA_VERSION,
   id: 'sample-robotics-harness',
   title: '移动机器人底盘内部线束示例（24V / 急停 / CAN 总线）',
   domain: 'robotics-harness',

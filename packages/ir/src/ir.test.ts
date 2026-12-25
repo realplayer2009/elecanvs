@@ -172,6 +172,7 @@ describe('@elecanvs/ir', () => {
             { x: 240, y: 260 },
           ],
           labelPosition: { distance: 0.35, offset: -12 },
+          labelVisible: false,
         },
       },
     ])
@@ -185,12 +186,14 @@ describe('@elecanvs/ir', () => {
       manualRoute: 'yes' as unknown as boolean,
       vertices: [{ x: Number.NaN, y: 10 }],
       labelPosition: { distance: Number.POSITIVE_INFINITY },
+      labelVisible: 'yes' as unknown as boolean,
     }
     const invalid = validateDocument(badDoc)
     expect(invalid.valid).toBe(false)
     expect(invalid.issues.some((i) => i.path.includes('manualRoute'))).toBe(true)
     expect(invalid.issues.some((i) => i.path.includes('vertices'))).toBe(true)
     expect(invalid.issues.some((i) => i.path.includes('labelPosition'))).toBe(true)
+    expect(invalid.issues.some((i) => i.path.includes('labelVisible'))).toBe(true)
   })
 
   it('preserves terminal metadata when editing compact port definitions', () => {

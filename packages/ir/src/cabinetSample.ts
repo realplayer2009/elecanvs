@@ -1,3 +1,4 @@
+import { ELECANVS_SCHEMA_VERSION } from './schema.js'
 import type { Device, ElecanvsDocument, Wire } from './types.js'
 
 const power = (id: string, label: string, offset: number) => ({
@@ -273,7 +274,7 @@ const devices: Device[] = [
     '风机电机',
     '执行与负载',
     900,
-    300,
+    305,
     110,
     92,
     [
@@ -338,7 +339,7 @@ const wires: Wire[] = [
 ]
 
 export const SAMPLE_CABINET_WIRING: ElecanvsDocument = {
-  schemaVersion: '0.1.0',
+  schemaVersion: ELECANVS_SCHEMA_VERSION,
   id: 'cabinet-wiring-gbt4728',
   title: '柜内端子接线图（GB/T 4728）',
   domain: 'power-secondary',

@@ -7,7 +7,7 @@ import type {
   SignalType,
   Wire,
 } from '@elecanvs/ir'
-import { validateDocument } from '@elecanvs/ir'
+import { createId, ELECANVS_SCHEMA_VERSION, validateDocument } from '@elecanvs/ir'
 
 export interface KicadImportStats {
   symbols: number
@@ -1316,8 +1316,8 @@ export function importKicadSchematic(
   const importedTitle = titleBlock ? atom(namedChild(titleBlock, 'title')) : undefined
   const revision = titleBlock ? atom(namedChild(titleBlock, 'rev')) : undefined
   const document: ElecanvsDocument = {
-    schemaVersion: '0.1.0',
-    id: options.id ?? `kicad_${Date.now()}`,
+    schemaVersion: ELECANVS_SCHEMA_VERSION,
+    id: options.id ?? createId('kicad'),
     title: importedTitle || options.title || 'KiCad 导入图纸',
     domain: 'hybrid',
     standard: 'IEC 60617',

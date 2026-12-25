@@ -1,4 +1,5 @@
 import { parse as parseYaml } from 'yaml'
+import { createId, ELECANVS_SCHEMA_VERSION } from '@elecanvs/ir'
 import type {
   Device,
   DevicePort,
@@ -78,7 +79,7 @@ function normalizeStandard(raw?: string): DiagramStandard {
  * Import a WireViz-style YAML harness description into an ElecanvsDocument.
  * Pure clean-room MIT implementation using the `yaml` parser.
  */
-export function importWireVizYaml(yamlText: string, id = `wv_${Date.now()}`): ElecanvsDocument {
+export function importWireVizYaml(yamlText: string, id = createId('wv')): ElecanvsDocument {
   const parsed = parseYaml(yamlText) as RawWireVizDoc | null
   if (!parsed || typeof parsed !== 'object') {
     throw new Error('WireViz YAML 解析结果为空或格式不正确')
@@ -215,7 +216,7 @@ export function importWireVizYaml(yamlText: string, id = `wv_${Date.now()}`): El
   }
 
   return {
-    schemaVersion: '0.1.0',
+    schemaVersion: ELECANVS_SCHEMA_VERSION,
     id,
     title: parsed.metadata?.title ? String(parsed.metadata.title) : '导入的 WireViz 线束图',
     domain: 'robotics-harness',
