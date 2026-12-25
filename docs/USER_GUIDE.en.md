@@ -95,7 +95,7 @@ Other common commands:
 
 ```bash
 pnpm run test           # unit tests (218 tests across 6 packages)
-pnpm run test:coverage  # coverage gates (IR / dsh-utils ≥ 85 %, others ≥ 70 %)
+pnpm run test:coverage  # coverage gates (IR / dsh-utils ≥ 85 %, editor ≥ 75 %, others ≥ 70 %)
 env -u CI pnpm run test:e2e   # Playwright end-to-end tests
 node scripts/verify-model-e2e.mjs --dry-run   # real dsh model E2E dry run
 ```

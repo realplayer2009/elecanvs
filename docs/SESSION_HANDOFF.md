@@ -8,7 +8,7 @@
 
 ---
 
-## v0.7.0 开发中（2026-12-26）：第四阶段 P4-1、P4-2、P4-3、P4-4 完成
+## v0.7.0 开发中（2026-12-26）：第四阶段 P4-1–P4-6 完成
 
 - **P4-1 面板 command 化**：`editorCommands.ts` 扩到 22 种 command（新增 patch-device / patch-device-meta / patch-group / patch-reference / patch-wire / patch-power-bus / patch-sheet / patch-document 与 terminal-* / relay-configure），`applyEditorDocumentCommand` 纯函数；`PropsPanel` / `TerminalPanel` / `RelayStripPanel` / `SheetPropsCard` 去掉全部 `onCommitDoc(nextDoc)`（48 / 10 / 4 / 5 处）改发 `onCommand`；`App.tsx` 的 `commitCommand` 统一走 `commitDoc(applyEditorDocumentCommand(baseDocRef.current, command))`；`Inspector.tsx` 合并 `onCommand`。
 - **P4-2 orchestrator 运行时强制**：新增 `dsh-plugin/src/workflowGuard.ts` —— `latestHumanInstruction(session)` 取会话最后一条 `source.kind === 'user'` 的 `user/message` 文本（`snapshotEvents()` → `ownEvents()`，runtime-context 不算）；`evaluateWorkflowGuard` 只对 `classifyElecanvsWrite` 的写调用检查，`planWorkflow` 结论为 `clarify` / `unsupported` 时返回 `[WORKFLOW_BLOCKED]` deny，其余放行；`apply()` 用一个 pre-execute 监听组合 guard → 写审批（deny 短路）。`dsh-utils/src/writeApproval.ts` 的 `ELCANVS_WRITE_TOOLS` 补上 `elecanvs_import_kicad`。`workflowGuard.test.ts` 11 项，`gateway.test.ts` +2，`eval/instructions.json` 18 → 20。
@@ -17,6 +17,7 @@
 - **P4-4 KiCad 总线成员展开**：`importers/src/kicad.ts` 新增 `expandKicadBusLabel` 与 `stats.busMembers` / `stats.busEntryLinks`；向量总线标签 `D[0..7]` / `DATA[7..0]` 展开为成员网络（上限 256，组总线不展开），`bus_entry` 按导线成员标签归属成员、无匹配时中文告警；新增 golden `kicad-bus-members` fixture 与 3 个单测；`pnpm run test` **905/905**（89 文件）；`KICAD_INTEROP(.en).md` 更新。
 
 - **P4-5 增量编辑性能预算**：新增 `packages/editor/scripts/benchmark-edit.mjs`（Playwright 驱动真实编辑器 UI；500/1000/2000 档 × 5 次，微调 / 属性编辑 / undo / redo / preview 取消与应用 / 切页），原始数据 `docs/benchmark-edit.json`（15/15 成功）；`scripts/performance-gate.mjs` 新增 `EDIT_BUDGETS`（约 2× 中位）与 `--edit`；`docs/PERFORMANCE.md` 新增「增量编辑墙钟基准」节；`pnpm run perf:gate` PASS。
+- **P4-6 覆盖率棘轮 + 编辑器测试补强**：`packages/editor/vite.config.ts` 增加 V8 coverage 配置（thresholds lines/statements 75）；新增 `src/x6Highlights.test.ts`（18 项）与 `src/hooks/useCanvasCommands.test.ts`（22 项，renderToStaticMarkup 调 hook）；编辑器覆盖率 71.07 / 64.3 / 72.95 / 73.15 → **76.81 / 71.9 / 74.46 / 79.06%**（31 文件 287 测试）；`pnpm run test` **945/945**（91 文件）；`useProjectIO` 仍由 E2E 覆盖（无 jsdom）。
 
 ---
 

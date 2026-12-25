@@ -26,8 +26,8 @@
 ```bash
 pnpm install        # 安装依赖
 pnpm run build      # 构建全部 8 个 workspace 包（含 Vite 前端）
-pnpm run test       # 运行 8 个包单元测试（905/905，89 文件）
-pnpm run test:coverage  # V8 覆盖率门禁（IR/dsh-utils ≥85%，其余 ≥70%）
+pnpm run test       # 运行 8 个包单元测试（945/945，91 文件）
+pnpm run test:coverage  # V8 覆盖率门禁（IR/dsh-utils ≥85%，编辑器 ≥75%，其余 ≥70%）
 pnpm run arch:test  # 架构门禁自测（9 项，含 God component 行数预算）
 pnpm run arch:check # 包边界、循环依赖、浏览器入口 Node 泄漏检查
 pnpm run perf:gate  # 核心基准与 X6 首屏预算门禁

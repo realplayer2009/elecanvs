@@ -43,8 +43,8 @@ pnpm run build      # 编译全部 8 个 workspace 包与前端
 pnpm run start      # 启动独立服务并自动打开浏览器（默认 5190）
 pnpm run dev        # Vite 开发服务器 → http://127.0.0.1:5178
 
-pnpm run test       # 8 个包的单元测试（905 项）
-pnpm run test:coverage  # V8 覆盖率门禁：IR/dsh-utils ≥85%，其余 ≥70%
+pnpm run test       # 8 个包的单元测试（945 项）
+pnpm run test:coverage  # V8 覆盖率门禁：IR/dsh-utils ≥85%，编辑器 ≥75%，其余 ≥70%
 pnpm run arch:test  # 架构门禁自测（9 项，含 God component 行数预算）
 pnpm run arch:check # 包边界/循环依赖/浏览器 Node 泄漏检查
 pnpm run perf:gate  # 大图核心基准 + X6 首屏预算门禁
@@ -157,7 +157,7 @@ pnpm run start      # standalone server + browser (default port 5190)
 pnpm run dev        # Vite dev server → http://127.0.0.1:5178
 
 pnpm run test       # unit tests for 6 packages (218 tests)
-pnpm run test:coverage  # coverage gates: IR/dsh-utils ≥85%, others ≥70%
+pnpm run test:coverage  # coverage gates: IR/dsh-utils ≥85%, editor ≥75%, others ≥70%
 env -u CI pnpm run test:e2e   # Playwright E2E (unset CI=1 in local shells)
 node scripts/verify-model-e2e.mjs --dry-run   # real dsh model E2E dry run
 node packages/editor/scripts/benchmark.mjs    # 500/1000/2000-item benchmark

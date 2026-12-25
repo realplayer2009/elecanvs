@@ -3,11 +3,11 @@
 > 每个里程碑/Sprint 收尾时追加一行；数字必须来自当次实际命令输出，不复制历史值。
 > 记录失败/环境异常，不把 swap 或 runner 问题记成业务回归。
 
-## 当前基线（2026-12-25）
+## 当前基线（2026-12-26）
 
 | 指标                                      | 当前值                                                          | 采集方式                                              |
 | ----------------------------------------- | --------------------------------------------------------------- | ----------------------------------------------------- |
-| 单元测试                                  | 868 / 868（87 文件，8 包）                                      | `pnpm run test`                                       |
+| 单元测试                                  | 945 / 945（91 文件，8 包）                                      | `pnpm run test`                                       |
 | Playwright E2E                            | 110 / 110（43 文件）                                            | `env -u CI pnpm run test:e2e`                         |
 | 发布 E2E 门禁                             | 33 / 33（11 文件）                                              | `pnpm run test:e2e:gate`                              |
 | 核心算法 + X6 首屏                        | PASS（X6 中位 3154 / 5253 / 4797 ms）                           | `pnpm run perf:gate`                                  |
@@ -16,7 +16,7 @@
 | 格式 / 文档                               | PASS                                                            | `pnpm run format:check && pnpm run docs:verify`       |
 | 发布预检                                  | 11 pass / 0 fail / 1 warning（脏工作区）                        | `pnpm run release:check`                              |
 | Lint                                      | 0 error / 0 warnings（3 处带说明的豁免）                        | `pnpm run lint`                                       |
-| 覆盖率（8 包门禁）                        | 编辑器 70.76 / 63.97 / 73.23 / 72.84%；最低包 dsh-plugin 74.85% | `pnpm run test:coverage`（V8，门禁 PASS）             |
+| 覆盖率（8 包门禁）                        | 编辑器 76.81 / 71.9 / 74.46 / 79.06%（阈值 lines/statements 75%） | `pnpm run test:coverage`（V8，门禁 PASS）             |
 
 ## 每 Sprint 记录模板
 
@@ -43,9 +43,10 @@
 | 2026-12-25 | 第二阶段 P2-8（桌面分发：macOS arm64 / Windows x64 zip）                      | **822/822**（84 文件，8 包）+ desktop 7 + standalone 3 | **98/98**（38 文件，未改动）                      | 未重采     | 未重采（沿用 X6 中位 3154 / 5253 / 4797 ms）                                                                                                                                                         | 全绿（PASS / PASS / PASS）                             | 0 / 0                | 新增 `scripts/package-desktop.mjs` + `desktop:package` / `desktop:test`；mac zip 解压启动 `curl` 200、`shasum -c` 37/37 OK；CI/Release 接入 zip + `.sha256` + `desktop-manifest.json`；未做 dmg/nsis、签名公证、Windows 真机验证                                     |
 | 2026-12-25 | 第三阶段 P3-1–P3-5 / v0.5.0 发布                                              | **844/844**（85 文件，8 包）+ desktop 9 + standalone 3 | **106/106**（41 文件）；门禁 **33/33**（11 文件） | 未重采     | `perf:gate` PASS：X6 中位 **3154 / 5253 / 4797 ms**                                                                                                                                                  |
 | 2026-12-25 | v0.6.0 遗留目标收口（R-07 / R-10 / R-11 / R-20） | **868/868**（87 文件，8 包） | **110/110**（43 文件）；门禁 **33/33**（11 文件） | 未重采 | `perf:gate` PASS：X6 中位 **3154 / 5253 / 4797 ms** | 全绿（PASS / PASS / PASS） | 0 / 0 | `editorWorkspace` 状态内核 + `apply-preview` 事务 + 桥接 `boot` 握手与明确错误；`CHANGELOG [0.6.0]`，tag v0.6.0；新增 `docs/PHASE4_PLAN.md` |
-| 2026-12-26 | 第四阶段 P4-4（KiCad 总线成员展开） | **905/905**（89 文件，8 包） | 未重采 | 未重采 | 未重采 | 未重采 | 未重采 | 0 / 0 | `D[0..7]` / `DATA[7..0]` 展开成员网络（`stats.busMembers`，上限 256），`bus_entry` 按成员标签归属（`stats.busEntryLinks`），无匹配告警；`kicad.test.ts` 24→27、golden `kicad-bus-members` |
-
+| 2026-12-26 | 第四阶段 P4-4（KiCad 总线成员展开） | **905/905**（89 文件，8 包） | 未重采 | 未重采 | 未重采 | 未重采 | 0 / 0 | `D[0..7]` / `DATA[7..0]` 展开成员网络（`stats.busMembers`，上限 256），`bus_entry` 按成员标签归属（`stats.busEntryLinks`），无匹配告警；`kicad.test.ts` 24→27、golden `kicad-bus-members` |
 | 2026-12-26 | 第四阶段 P4-5（增量编辑性能预算） | **905/905**（89 文件，8 包） | 未重采 | 未重采 | `perf:gate` PASS：新增增量编辑 9 项中位预算（500/1000/2000 档 微调 90.5/217.8/625.1、属性编辑 129.2/247.9/631.8、undo 122.8/254.5/650.5、redo 125.7/234.5/607.8、preview 169.6/296.1/736.1、取消 144.6/260.0/667.2、应用 92.8/129.5/247.1、空页 236.0/648.8/2531.2、切回 1525.0/1952.7/5540.9 ms） | 全绿（PASS / PASS / PASS） | 0 / 0 | 新增 `packages/editor/scripts/benchmark-edit.mjs`（3 档 × 5 次，15/15 成功）+ `docs/benchmark-edit.json`；`performance-gate.mjs` 增 `EDIT_BUDGETS`（约 2× 中位）与 `--edit`；合成副本改不重叠网格修复 2000 档节点被遮挡 |
+
+| 2026-12-26 | 第四阶段 P4-6（覆盖率棘轮 + 编辑器测试补强） | **945/945**（91 文件，8 包） | 未重采 | 编辑器 **76.81 / 71.9 / 74.46 / 79.06%**（31 文件 287 测试，门槛 lines/statements 75%） | 未重采 | 全绿（PASS / PASS / PASS） | 0 / 0 | 新增 `x6Highlights.test.ts`（18）与 `hooks/useCanvasCommands.test.ts`（22）；`vite.config.ts` coverage thresholds lines/statements 75；`useProjectIO` 仍由 E2E 覆盖 |
 
 ## 复采命令
 

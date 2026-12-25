@@ -84,7 +84,7 @@ pnpm run dev       # Vite 开发服务器（HMR）→ http://127.0.0.1:5178
 
 ```bash
 pnpm run test                 # 全部 workspace 单元测试
-pnpm run test:coverage        # V8 覆盖率门禁（IR / dsh-utils ≥85%，其余 ≥70%）
+pnpm run test:coverage        # V8 覆盖率门禁（IR / dsh-utils ≥85%，编辑器 ≥75%，其余 ≥70%）
 env -u CI pnpm run test:e2e   # Playwright 端到端测试（13 项；本地若 CI=1 需先取消）
 node scripts/verify-model-e2e.mjs --dry-run   # 真实 dsh 模型 E2E 预演
 node packages/editor/scripts/benchmark.mjs    # 500 / 1000 / 2000 图元性能基准

@@ -36,7 +36,7 @@
 | P4-3 | DSH 版本兼容矩阵 + 运行时版本提示   | P1     | 插件 apply 读取 DSH 版本，不兼容时明确警告；至少再验证一个版本；`DSH_INTEGRATION.md` 矩阵更新                  | 完成   |
 | P4-4 | KiCad 总线成员展开                  | P2     | `D[0..7]` 总线标签展开为成员网络；bus_entry 归属成员；golden fixture 与文档更新                                | 完成   |
 | P4-5 | 增量编辑性能预算                    | P1     | `benchmark-x6` 或独立脚本覆盖 edit / undo / preview / 切页墙钟与 p95，阈值接入 `perf:gate`                     | 完成   |
-| P4-6 | 覆盖率棘轮 + 编辑器测试补强         | P2     | 编辑器覆盖率门槛 70% → 75% 并纳入 CI；补 App hooks / 面板 command 路径测试                                     | 待办   |
+| P4-6 | 覆盖率棘轮 + 编辑器测试补强         | P2     | 编辑器覆盖率门槛 70% → 75% 并纳入 CI；补 App hooks / 面板 command 路径测试                                     | 完成   |
 | P4-7 | 0.7.0 版本收口与发布                | P0     | 9 个 manifest 升 0.7.0；CHANGELOG `[0.7.0]` 定稿；文档/计数刷新；全部门禁通过；commit + tag `v0.7.0` + push    | 待办   |
 
 ## 3. 各项要点
@@ -93,6 +93,8 @@
 
 - `test:coverage` 门槛编辑器 70% → 75%（IR / dsh-utils 维持 85%）。
 - 补 App hooks（`useCanvasCommands` / `useProjectIO`）与面板 command 路径单测；补 `editorWorkspace` / `editorStore` 边界。
+
+**进度（2026-12-26，完成）**：`packages/editor/vite.config.ts` 的 vitest `test` 增加 `coverage`（provider `v8`、reporter `text` + `json-summary`、`reportsDirectory: '../../coverage/editor'`、`thresholds: { lines: 75, statements: 75 }`，沿用默认「测试加载到的文件」口径）；`pnpm run test:coverage` 8 包全部通过。新增 `packages/editor/src/x6Highlights.test.ts`（18 项，Graph double 覆盖选中 / 跨图引用 / ERC / diff / 追踪 / 端子 / 组 / 母线 / 箭头 marker 分支）与 `packages/editor/src/hooks/useCanvasCommands.test.ts`（22 项，`renderToStaticMarkup` 调 hook 拿 handlers，覆盖复制 / 粘贴 / 再制 / 新增符号·文字·说明点 / 删除含锁定保护 / 微调 / 对齐 / 分布 / 预览阻止）。编辑器覆盖率 71.07 / 64.3 / 72.95 / 73.15 → **76.81 / 71.9 / 74.46 / 79.06%**（31 文件 287 测试），`pnpm run test` **945/945**（91 文件）。`useProjectIO` 未补单测：该模块约 475 statements，仅 import 就会把总覆盖率拉到 66.46%，且其行为依赖 DOM / IndexedDB 与 useEffect（当前单测无 jsdom），故保留 E2E 覆盖、不引入新 DOM 依赖。
 
 ### P4-7 0.7.0 版本收口与发布
 

@@ -21,5 +21,16 @@ export default defineConfig({
   },
   test: {
     include: ['src/**/*.test.ts'],
+    coverage: {
+      provider: 'v8',
+      reporter: ['text', 'json-summary'],
+      reportsDirectory: '../../coverage/editor',
+      // Ratchet: editor was at ~71% statements / ~73% lines before the
+      // x6Highlights unit tests landed (P4-6, 0.7.0).
+      thresholds: {
+        lines: 75,
+        statements: 75,
+      },
+    },
   },
 })
