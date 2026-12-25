@@ -3,6 +3,7 @@
 //   node scripts/performance-gate.mjs                 # fresh core benchmark + checked-in X6 baseline
 //   node scripts/performance-gate.mjs --core-json /tmp/core.json
 //   node scripts/performance-gate.mjs --x6 /tmp/benchmark-x6.json
+//   node scripts/performance-gate.mjs --edit /tmp/benchmark-edit.json
 //   node scripts/performance-gate.mjs --out docs/performance-gate-report.md
 // Exit code 1 when a budget is exceeded or the report is missing/failed.
 import { spawnSync } from 'node:child_process'
@@ -17,14 +18,64 @@ const TARGETS = [500, 1000, 2000]
 // ranking. Values are milliseconds and apply to the 500/1000/2000 fixture set.
 const CORE_BUDGETS = { validateMs: 150, summarizeMs: 100, ercMs: 250, elkMs: 1200 }
 const X6_BUDGETS = { 500: 6000, 1000: 11000, 2000: 10000 }
+// Incremental editing budgets (median wall clock, ms) measured by
+// packages/editor/scripts/benchmark-edit.mjs. Roughly 2x the 2026-12-26 medians.
+const EDIT_METRICS = [
+  ['moveDeviceMs', '移动设备'],
+  ['propertyEditMs', '属性编辑'],
+  ['undoMs', 'undo'],
+  ['redoMs', 'redo'],
+  ['previewMs', 'preview'],
+  ['cancelPreviewMs', '取消 preview'],
+  ['applyPreviewMs', '应用 preview'],
+  ['sheetSwitchToEmptyMs', '切到空页'],
+  ['sheetSwitchBackMs', '切回'],
+]
+const EDIT_BUDGETS = {
+  500: {
+    moveDeviceMs: 200,
+    propertyEditMs: 300,
+    undoMs: 300,
+    redoMs: 300,
+    previewMs: 400,
+    cancelPreviewMs: 350,
+    applyPreviewMs: 250,
+    sheetSwitchToEmptyMs: 700,
+    sheetSwitchBackMs: 3500,
+  },
+  1000: {
+    moveDeviceMs: 500,
+    propertyEditMs: 550,
+    undoMs: 600,
+    redoMs: 550,
+    previewMs: 650,
+    cancelPreviewMs: 600,
+    applyPreviewMs: 300,
+    sheetSwitchToEmptyMs: 1500,
+    sheetSwitchBackMs: 4500,
+  },
+  2000: {
+    moveDeviceMs: 1300,
+    propertyEditMs: 1300,
+    undoMs: 1400,
+    redoMs: 1300,
+    previewMs: 1500,
+    cancelPreviewMs: 1400,
+    applyPreviewMs: 550,
+    sheetSwitchToEmptyMs: 5500,
+    sheetSwitchBackMs: 11500,
+  },
+}
 
 function parseArgs(argv) {
   const options = {
     coreJson: null,
     x6: path.join(ROOT, 'docs', 'benchmark-x6.json'),
+    edit: path.join(ROOT, 'docs', 'benchmark-edit.json'),
     out: path.join(ROOT, 'docs', 'performance-gate-report.md'),
     runCore: true,
     maxX6AgeDays: 45,
+    maxEditAgeDays: 45,
   }
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i]
@@ -37,11 +88,13 @@ function parseArgs(argv) {
       options.coreJson = path.resolve(value())
       options.runCore = false
     } else if (arg === '--x6') options.x6 = path.resolve(value())
+    else if (arg === '--edit') options.edit = path.resolve(value())
     else if (arg === '--out') options.out = path.resolve(value())
     else if (arg === '--max-x6-age-days') options.maxX6AgeDays = Number(value())
+    else if (arg === '--max-edit-age-days') options.maxEditAgeDays = Number(value())
     else if (arg === '--help' || arg === '-h') {
       console.log(
-        'Usage: node scripts/performance-gate.mjs [--core-json PATH] [--x6 PATH] [--out PATH]',
+        'Usage: node scripts/performance-gate.mjs [--core-json PATH] [--x6 PATH] [--edit PATH] [--out PATH]',
       )
       process.exit(0)
     } else throw new Error(`Unknown option: ${arg}`)
@@ -144,6 +197,52 @@ function main() {
     }
   }
 
+  const edit = readJson(options.edit, 'Incremental edit benchmark')
+  if (edit.success === false) issues.push('Incremental edit benchmark report has success=false')
+  const editGeneratedAt = Date.parse(edit.generatedAt ?? '')
+  const editAgeDays = Number.isFinite(editGeneratedAt)
+    ? (Date.now() - editGeneratedAt) / 86400000
+    : Infinity
+  if (!Number.isFinite(editAgeDays) || editAgeDays > options.maxEditAgeDays) {
+    warnings.push(
+      `Incremental edit report is older than ${options.maxEditAgeDays} days (or has no valid generatedAt); refresh with packages/editor/scripts/benchmark-edit.mjs`,
+    )
+  }
+  const editLines = []
+  if (!Array.isArray(edit.rows)) {
+    issues.push('Incremental edit: rows missing')
+  } else {
+    for (const target of TARGETS) {
+      const row = edit.rows.find((candidate) => candidate.target === target)
+      if (!row) {
+        issues.push(`Incremental edit: missing target ${target}`)
+        continue
+      }
+      const s = row.summary ?? {}
+      if (s.failedRuns !== 0 || !(s.successfulRuns > 0)) {
+        issues.push(
+          `Incremental edit ${target}: failedRuns=${s.failedRuns} successfulRuns=${s.successfulRuns}`,
+        )
+      }
+      const cells = []
+      for (const [metric] of EDIT_METRICS) {
+        const stats = s.metrics?.[metric]
+        const value = stats?.medianMs
+        const budget = EDIT_BUDGETS[target][metric]
+        if (typeof value !== 'number' || !Number.isFinite(value)) {
+          issues.push(`Incremental edit ${target}: ${metric} medianMs missing`)
+          cells.push('-')
+        } else if (value > budget) {
+          issues.push(`Incremental edit ${target}: ${metric} ${value}ms exceeds budget ${budget}ms`)
+          cells.push(`${value} FAIL`)
+        } else {
+          cells.push(String(value))
+        }
+      }
+      editLines.push(`| ${target} | ${cells.join(' | ')} |`)
+    }
+  }
+
   const verdict = issues.length === 0 ? 'PASS' : 'FAIL'
   const report = [
     '# 性能门禁报告',
@@ -172,6 +271,16 @@ function main() {
     '| ---: | ---: | ---: | ---: | ---: | ---: | ---: |',
     ...x6Lines,
     '',
+    '## 增量编辑（基线报告，中位数 ms）',
+    '',
+    `| 目标 | ${EDIT_METRICS.map(([, label]) => label).join(' | ')} |`,
+    `| ---: | ${EDIT_METRICS.map(() => '---:').join(' | ')} |`,
+    ...editLines,
+    '',
+    `- 指标来源：\`${path.relative(ROOT, options.edit)}\`（生成于 ${edit.generatedAt ?? '未知'}，约 ${Number.isFinite(editAgeDays) ? editAgeDays.toFixed(1) : '未知'} 天前）；p95 与逐次样本见原始 JSON。`,
+    '- 场景：真实编辑器 UI 的 500/1000/2000 图元文档 —— 方向键微调设备、属性面板缩放、undo / redo、AI 补丁预览 / 取消 / 应用、切换到空页并切回。',
+    `- 预算（中位，ms）：${TARGETS.map((t) => `${t} 档 ${Object.keys(EDIT_BUDGETS[t]).length} 项 ≤ ${Math.max(...Object.values(EDIT_BUDGETS[t]))}ms`).join('；')}；阈值约为 2026-12-26 中位数的 2 倍，仅用于回归提示。`,
+    '',
     '## 回归项',
     '',
     ...(issues.length === 0 ? ['无。'] : issues.map((issue) => `- FAIL：${issue}`)),
@@ -181,8 +290,8 @@ function main() {
     '',
     '## 交互性能（另见 E2E）',
     '',
-    '- 普通编辑、preview、undo、切页由 `packages/editor/e2e/interaction-performance.spec.ts` 做宽松墙钟预算断言（R-15B），随 `pnpm run test:e2e` 执行。',
-    '- 本脚本只覆盖核心算法与首屏导入渲染；交互耗时需在有稳定 Chrome 的专用 runner 上采集，避免与并行测试共享内存。',
+    '- 增量编辑墙钟中位数由 `packages/editor/scripts/benchmark-edit.mjs` 采集并纳入本门禁（`docs/benchmark-edit.json`）。',
+    '- 普通编辑、preview、undo、切页的宽松墙钟断言仍由 `packages/editor/e2e/interaction-performance.spec.ts`（R-15B）随 `pnpm run test:e2e` 执行。',
     '',
   ].join('\n')
   writeFileSync(options.out, report)

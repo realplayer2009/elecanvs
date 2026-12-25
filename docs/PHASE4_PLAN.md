@@ -35,7 +35,7 @@
 | P4-2 | orchestrator 运行时强制             | P1     | `tools/pre-execute` 校验 `planWorkflow`：`clarify` / `unsupported` 状态禁止 mutation；单测 + eval 覆盖         | 完成   |
 | P4-3 | DSH 版本兼容矩阵 + 运行时版本提示   | P1     | 插件 apply 读取 DSH 版本，不兼容时明确警告；至少再验证一个版本；`DSH_INTEGRATION.md` 矩阵更新                  | 完成   |
 | P4-4 | KiCad 总线成员展开                  | P2     | `D[0..7]` 总线标签展开为成员网络；bus_entry 归属成员；golden fixture 与文档更新                                | 完成   |
-| P4-5 | 增量编辑性能预算                    | P1     | `benchmark-x6` 或独立脚本覆盖 edit / undo / preview / 切页墙钟与 p95，阈值接入 `perf:gate`                     | 待办   |
+| P4-5 | 增量编辑性能预算                    | P1     | `benchmark-x6` 或独立脚本覆盖 edit / undo / preview / 切页墙钟与 p95，阈值接入 `perf:gate`                     | 完成   |
 | P4-6 | 覆盖率棘轮 + 编辑器测试补强         | P2     | 编辑器覆盖率门槛 70% → 75% 并纳入 CI；补 App hooks / 面板 command 路径测试                                     | 待办   |
 | P4-7 | 0.7.0 版本收口与发布                | P0     | 9 个 manifest 升 0.7.0；CHANGELOG `[0.7.0]` 定稿；文档/计数刷新；全部门禁通过；commit + tag `v0.7.0` + push    | 待办   |
 
@@ -86,6 +86,8 @@
   - preview 应用 / 取消；
   - 切页。
 - 记录 p95，阈值写入 `performance-gate.mjs`；结果进 `docs/PERFORMANCE.md`。
+
+**进度（2026-12-26，完成）**：新增 `packages/editor/scripts/benchmark-edit.mjs`（Playwright 驱动真实编辑器 UI，默认 500/1000/2000 目标档 × 5 次、每次全新浏览器上下文）：导入合成文档 → 点击 `r0_km1` → `ArrowRight` 微调 → 属性面板缩放到 120% → 撤销 / 重做 → AI 补丁 `update_device`（`tag: KM1X`）预览 / 取消 / 再次预览 / 确认应用 → 切到空页 S2 → 切回 S1，逐项记录中位 / p95 / max 并写出 `docs/benchmark-edit.json`（15/15 成功，0 失败）。结果（中位 ms）：500/1000/2000 档 微调 90.5 / 217.8 / 625.1，属性编辑 129.2 / 247.9 / 631.8，undo 122.8 / 254.5 / 650.5，redo 125.7 / 234.5 / 607.8，preview 169.6 / 296.1 / 736.1，取消 preview 144.6 / 260.0 / 667.2，应用 preview 92.8 / 129.5 / 247.1，切到空页 236.0 / 648.8 / 2531.2，切回 1525.0 / 1952.7 / 5540.9；p95 与逐次样本见 `docs/benchmark-edit.json`。`scripts/performance-gate.mjs` 新增 `EDIT_BUDGETS`（9 项 × 3 档，约 2× 中位）与 `--edit` / `--max-edit-age-days`，`pnpm run perf:gate` 通过并重写 `docs/performance-gate-report.md`；`docs/PERFORMANCE.md` 新增「增量编辑墙钟基准」节。合成文档副本改为不重叠网格（早期 16 列 × 60px 偏移在 2000 档互相遮挡导致 `r0_km1` 无法点击，已修复；点击点改为先取节点中心再细网格）。
 
 ### P4-6 覆盖率棘轮 + 编辑器测试补强
 

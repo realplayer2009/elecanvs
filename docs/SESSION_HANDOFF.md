@@ -16,6 +16,8 @@
 - **P4-3 DSH 版本兼容矩阵 + 运行时提示**：新增 `dsh-plugin/src/dshVersion.ts` —— `detectDshVersion`（`DSH_VERSION` 环境变量 → `process.argv[1]` 包目录向上 → `cwd` 的 `node_modules/@deepseek-ai/dsh` → Electron `app.asar` 清单）、`evaluateDshVersion`（对照 `0.1.2-rc.1 / 0.1.5-rc.2 / 0.3.0-rc.5` 给出 verified / untested / unsupported / unknown）、`formatDshVersionWarning`；`apply()` 经 `ctx.logger.warn`（或 `console.warn`）输出非阻断 warning。顺带修复 `verify-client-bundle.mjs` 的 vm 沙箱缺少 `TextEncoder/TextDecoder`。验证：0.1.2-rc.1 与 0.1.5-rc.2 的 `--dump-config` exit 0、bridge 12/12、`verify:client` 通过；`dshVersion.test.ts` 13 项；`pnpm run test` **901/901**（89 文件）。
 - **P4-4 KiCad 总线成员展开**：`importers/src/kicad.ts` 新增 `expandKicadBusLabel` 与 `stats.busMembers` / `stats.busEntryLinks`；向量总线标签 `D[0..7]` / `DATA[7..0]` 展开为成员网络（上限 256，组总线不展开），`bus_entry` 按导线成员标签归属成员、无匹配时中文告警；新增 golden `kicad-bus-members` fixture 与 3 个单测；`pnpm run test` **905/905**（89 文件）；`KICAD_INTEROP(.en).md` 更新。
 
+- **P4-5 增量编辑性能预算**：新增 `packages/editor/scripts/benchmark-edit.mjs`（Playwright 驱动真实编辑器 UI；500/1000/2000 档 × 5 次，微调 / 属性编辑 / undo / redo / preview 取消与应用 / 切页），原始数据 `docs/benchmark-edit.json`（15/15 成功）；`scripts/performance-gate.mjs` 新增 `EDIT_BUDGETS`（约 2× 中位）与 `--edit`；`docs/PERFORMANCE.md` 新增「增量编辑墙钟基准」节；`pnpm run perf:gate` PASS。
+
 ---
 
 ## v0.6.0（2026-12-25）：遗留目标收口（R-07 / R-10 / R-11 / R-20）

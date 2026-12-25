@@ -43,6 +43,7 @@ env -u CI pnpm run test:e2e   # Playwright E2E（110 项，含项目包/版本�
 pnpm run test:e2e:gate  # 发布前高风险 E2E 门禁（33 项，Release 工作流自动执行）
 node packages/editor/scripts/benchmark.mjs  # Node 侧算法基准（500/1000/2000 图元）
 node packages/editor/scripts/benchmark-x6.mjs  # X6 整图 DOM 渲染基准（无头 Chrome）
+node packages/editor/scripts/benchmark-edit.mjs  # 增量编辑墙钟基准（真实 UI：微调/属性编辑/undo/redo/preview/切页）
 node packages/editor/scripts/verify-phase2-ui.mjs  # 无头 Chrome 53 项交互核验（需 preview 在 4173 运行）
 node packages/editor/scripts/verify-kicad.mjs     # 无头 Chrome 23 项 KiCad 互通 / 7 模板 / 符号库核验（需 preview 在 4173 运行）
 pnpm run dev        # 启动编辑器 (http://127.0.0.1:5178)

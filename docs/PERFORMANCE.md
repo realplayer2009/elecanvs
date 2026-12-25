@@ -70,15 +70,50 @@ node packages/editor/scripts/benchmark-x6.mjs --sizes 500,1000,2000 --runs 3
 - **与 ELK/ERC 的关系**：2000 档 Node ERC 约 52.6 ms、ELK 布局约 312.4 ms，说明 IR 算法不是该路径的主要瓶颈；不能把 ELK worker 优化等同于整图渲染优化。
 - 已知限制：无头系统 Chrome、单机单视图口、合成重复样例；不同 GPU/浏览器/真实项目拓扑会有差异。计时包含 React 状态更新与 ERC，并非纯 X6 内部函数耗时；`performance.memory` 是 Chromium 非标准近似值，仅用于同机趋势观察。
 
+## 增量编辑墙钟基准（无头 Chrome，真实编辑器 UI）
+
+> 生成日期：2026-12-26 · 机器：MacBook Air M5 / 16 GB / macOS 26.6.2（Darwin 25.6.0）
+> 环境：系统 Google Chrome **159.0.8154.113**（无头）· Playwright **1.66.1** · Node **v22.23.1** · 视口 **1440 × 900**
+> 脚本：[`packages/editor/scripts/benchmark-edit.mjs`](../packages/editor/scripts/benchmark-edit.mjs) · 原始数据：[`docs/benchmark-edit.json`](benchmark-edit.json)
+
+### 方法
+
+- 与 `benchmark-x6.mjs` 同一 `SAMPLE_CABINET_WIRING`（8 设备 + 18 导线 = 26 图元）复制拼接成 500 / 1000 / 2000 目标档，实际 **520 / 1014 / 2002** 图元（设备 160 / 312 / 616，JSON 193 / 375.5 / 740.4 KB）；每个副本按不重叠网格排布，设备 `id`/`tag` 唯一，每份文档先通过 `validateDocumentSchema`。
+- 每档独立重复 **5 次**，每次全新浏览器上下文：点击「导入导出」→ 通过隐藏 `input[type=file]` 导入内存 JSON → 等待 `.canvas-host` 的 `.x6-node[data-cell-id]` = 设备数 × 3 且 `.x6-edge` = 导线数。
+- 每步以 `performance.now()` 计时，以 DOM 状态为完成信号：点击首个设备 `r0_km1` 后 `ArrowRight` 微调（等节点 `transform` 变化）→ 属性面板「等比例放大」到 120%（等 `.scale-value`）→ 工具栏撤销回 100% → 重做回 120% → AI 补丁面板填入 `update_device`（`tag: KM1X`）→ 预览 Diff（等 `.pill.diff` 可见）→ 放弃（等 pill 隐藏）→ 再次预览 → 确认应用（等 pill 隐藏且画布出现 `KM1X`）→ 页签切到空页 S2（等空页提示）→ 切回 S1（等节点数恢复）。
+- 复现：`node packages/editor/scripts/benchmark-edit.mjs --sizes 500,1000,2000 --runs 5`。脚本默认自起 Vite preview（`127.0.0.1:4189`）；支持 `--base-url`、`--port`、`--sizes`、`--runs`、`--timeout-ms`、`--headed`、`--build`、`--json`。
+
+### 结果（中位数 ms）
+
+| 目标图元 | 实际图元（设备 / 导线） | 微调设备 | 属性编辑 | undo | redo | preview | 取消 preview | 应用 preview | 切到空页 | 切回 |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 500 | 520（160 / 360） | 90.53 | 129.19 | 122.84 | 125.74 | 169.55 | 144.6 | 92.82 | 235.97 | 1525.04 |
+| 1000 | 1014（312 / 702） | 217.84 | 247.93 | 254.5 | 234.48 | 296.06 | 260.04 | 129.51 | 648.75 | 1952.73 |
+| 2000 | 2002（616 / 1386） | 625.06 | 631.75 | 650.54 | 607.82 | 736.13 | 667.18 | 247.05 | 2531.24 | 5540.88 |
+
+### 结果（p95 ms）
+
+| 目标图元 | 实际图元（设备 / 导线） | 微调设备 | 属性编辑 | undo | redo | preview | 取消 preview | 应用 preview | 切到空页 | 切回 |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 500 | 520（160 / 360） | 110.07 | 151.69 | 126.56 | 131.08 | 180.26 | 172.47 | 120.45 | 285.08 | 1884.85 |
+| 1000 | 1014（312 / 702） | 222.79 | 262.68 | 305.67 | 297.67 | 314.05 | 294.68 | 143.32 | 665.17 | 1957.7 |
+| 2000 | 2002（616 / 1386） | 645.56 | 669.76 | 715.71 | 824.99 | 799.43 | 671.88 | 252.04 | 2630.04 | 5777.22 |
+
+- 15/15 次运行成功，无失败、无超时、无页面错误；每档结束后画布节点数均恢复为 设备数 × 3。
+- **解读**：微调 / 属性编辑 / undo / redo 随文档规模近似线性增长（500 → 1000 → 2000：微调 90 → 218 → 625 ms，属性编辑 129 → 248 → 632 ms）——diff 更新路径仍含随全量文档增长的工作，这是下一轮可继续优化的点。
+- **切页最重**：切到空页约 236 / 649 / 2531 ms，切回完整页约 **1.5 / 2.0 / 5.5 s**（2000 档需重建 616 设备 + 1386 导线的整页画布）。
+- **应用 preview 最轻**：92.8 / 129.5 / 247.1 ms；preview 预览与取消包含 Diff 面板渲染，约 150–740 ms。
+- 已知限制：无头系统 Chrome、单机单视口、合成重复样例；计时包含 React 状态提交、X6 增量更新与 DOM 绘制，不是 X6 内部函数耗时。p95 仅 5 次样本，仅供趋势参考。
+
 ## 性能回归门禁（`perf:gate`）
 
 ```bash
 pnpm run perf:gate
-node scripts/performance-gate.mjs --core-json /tmp/core.json --x6 /tmp/benchmark-x6.json --out docs/performance-gate-report.md
+node scripts/performance-gate.mjs --core-json /tmp/core.json --x6 /tmp/benchmark-x6.json --edit /tmp/benchmark-edit.json --out docs/performance-gate-report.md
 ```
 
-- 每次执行会用 `packages/editor/scripts/benchmark.mjs` 新跑 500/1000/2000 档 Node 核心基准；X6 首屏数据来自 `docs/benchmark-x6.json`（超过 45 天会提醒重新采集）。
-- 预算：validate ≤150ms、summarize ≤100ms、ERC ≤250ms、ELK ≤1200ms；X6 首屏中位 500/1000/2000 ≤ 6s / 11s / 10s（约 2× 当前中位）。阈值有意宽松，只用于发现明显退化，不作跨机器性能排名。
-- 任一项超预算、X6 报告 `success=false` 或存在失败运行，命令以退出码 1 失败，并在 `docs/performance-gate-report.md` 的「回归项」列出具体指标。
+- 每次执行会用 `packages/editor/scripts/benchmark.mjs` 新跑 500/1000/2000 档 Node 核心基准；X6 首屏数据来自 `docs/benchmark-x6.json`，增量编辑墙钟来自 `docs/benchmark-edit.json`（超过 45 天都会提醒重新采集）。
+- 预算：validate ≤150ms、summarize ≤100ms、ERC ≤250ms、ELK ≤1200ms；X6 首屏中位 500/1000/2000 ≤ 6s / 11s / 10s（约 2× 当前中位）；增量编辑 9 项中位墙钟按 500/1000/2000 档分别 ≤ 200/500/1300ms（微调）、300/550/1300ms（属性编辑）、300/600/1400ms（undo）、300/550/1300ms（redo）、400/650/1500ms（preview）、350/600/1400ms（取消 preview）、250/300/550ms（应用 preview）、700/1500/5500ms（切到空页）、3500/4500/11500ms（切回），均约为 2026-12-26 中位数的 2 倍。阈值有意宽松，只用于发现明显退化，不作跨机器性能排名。
+- 任一项超预算、X6 或增量编辑报告 `success=false`、存在失败运行或缺少目标档，命令以退出码 1 失败，并在 `docs/performance-gate-report.md` 的「回归项」列出具体指标。
 - CI 的 `verify` job 已包含该步骤。
-- 当前覆盖：核心算法与首屏导入渲染、ELK 布局。**尚未覆盖**：普通编辑、preview、undo、切页的浏览器交互耗时；这些指标需要专用性能 runner，避免与 E2E 并行争用内存。
+- 当前覆盖：核心算法、X6 首屏导入渲染、增量编辑（微调 / 属性编辑 / undo / redo / preview / 取消 / 应用 / 切页）的浏览器墙钟中位数。`packages/editor/e2e/interaction-performance.spec.ts` 仍保留宽松的 E2E 墙钟断言。

@@ -45,6 +45,8 @@
 | 2026-12-25 | v0.6.0 遗留目标收口（R-07 / R-10 / R-11 / R-20） | **868/868**（87 文件，8 包） | **110/110**（43 文件）；门禁 **33/33**（11 文件） | 未重采 | `perf:gate` PASS：X6 中位 **3154 / 5253 / 4797 ms** | 全绿（PASS / PASS / PASS） | 0 / 0 | `editorWorkspace` 状态内核 + `apply-preview` 事务 + 桥接 `boot` 握手与明确错误；`CHANGELOG [0.6.0]`，tag v0.6.0；新增 `docs/PHASE4_PLAN.md` |
 | 2026-12-26 | 第四阶段 P4-4（KiCad 总线成员展开） | **905/905**（89 文件，8 包） | 未重采 | 未重采 | 未重采 | 未重采 | 未重采 | 0 / 0 | `D[0..7]` / `DATA[7..0]` 展开成员网络（`stats.busMembers`，上限 256），`bus_entry` 按成员标签归属（`stats.busEntryLinks`），无匹配告警；`kicad.test.ts` 24→27、golden `kicad-bus-members` |
 
+| 2026-12-26 | 第四阶段 P4-5（增量编辑性能预算） | **905/905**（89 文件，8 包） | 未重采 | 未重采 | `perf:gate` PASS：新增增量编辑 9 项中位预算（500/1000/2000 档 微调 90.5/217.8/625.1、属性编辑 129.2/247.9/631.8、undo 122.8/254.5/650.5、redo 125.7/234.5/607.8、preview 169.6/296.1/736.1、取消 144.6/260.0/667.2、应用 92.8/129.5/247.1、空页 236.0/648.8/2531.2、切回 1525.0/1952.7/5540.9 ms） | 全绿（PASS / PASS / PASS） | 0 / 0 | 新增 `packages/editor/scripts/benchmark-edit.mjs`（3 档 × 5 次，15/15 成功）+ `docs/benchmark-edit.json`；`performance-gate.mjs` 增 `EDIT_BUDGETS`（约 2× 中位）与 `--edit`；合成副本改不重叠网格修复 2000 档节点被遮挡 |
+
 ## 复采命令
 
 ```bash
