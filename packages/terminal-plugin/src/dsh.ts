@@ -36,7 +36,9 @@ import type {
 import type { TerminalKind } from '@elecanvs/ir'
 import { runErc } from '@elecanvs/ir'
 import {
+  TERMINAL_STRIP_MAX_FONT_SIZE,
   TERMINAL_STRIP_MAX_UNIT_PITCH,
+  TERMINAL_STRIP_MIN_FONT_SIZE,
   TERMINAL_STRIP_MIN_UNIT_PITCH,
   TERMINAL_SHORTING_DELETION_SCOPE,
   addTerminalBridge,
@@ -141,6 +143,28 @@ function integerArgument(
     argumentError(
       path,
       `参数 ${name} 必须是 ${min}${max !== undefined ? `-${max}` : ' 及以上'} 的整数，实际为 ${String(value)}`,
+    )
+  }
+  return value
+}
+
+function numberArgument(
+  value: unknown,
+  name: string,
+  min: number,
+  max: number | undefined,
+  path: string,
+): number | undefined {
+  if (value === undefined) return undefined
+  if (
+    typeof value !== 'number' ||
+    !Number.isFinite(value) ||
+    value < min ||
+    (max !== undefined && value > max)
+  ) {
+    argumentError(
+      path,
+      `参数 ${name} 必须是 ${min}${max !== undefined ? `-${max}` : ' 及以上'} 的有限数值，实际为 ${String(value)}`,
     )
   }
   return value
@@ -509,6 +533,12 @@ export function createTerminalTools(
           maximum: TERMINAL_STRIP_MAX_UNIT_PITCH,
           description: `相邻端子中心节距（${TERMINAL_STRIP_MIN_UNIT_PITCH}-${TERMINAL_STRIP_MAX_UNIT_PITCH}）`,
         },
+        fontSize: {
+          type: 'number',
+          minimum: TERMINAL_STRIP_MIN_FONT_SIZE,
+          maximum: TERMINAL_STRIP_MAX_FONT_SIZE,
+          description: `端子号牌字号 px（${TERMINAL_STRIP_MIN_FONT_SIZE}-${TERMINAL_STRIP_MAX_FONT_SIZE}）；省略时随 unitPitch 自动缩放`,
+        },
         inCount: {
           type: 'integer',
           minimum: 1,
@@ -558,6 +588,13 @@ export function createTerminalTools(
           TERMINAL_STRIP_MAX_UNIT_PITCH,
           path,
         )
+        const fontSize = numberArgument(
+          args.fontSize,
+          'fontSize',
+          TERMINAL_STRIP_MIN_FONT_SIZE,
+          TERMINAL_STRIP_MAX_FONT_SIZE,
+          path,
+        )
         const inCount = integerArgument(args.inCount, 'inCount', 1, 4, path)
         const outCount = integerArgument(args.outCount, 'outCount', 1, 4, path)
         const orientation = enumArgument(
@@ -573,6 +610,7 @@ export function createTerminalTools(
         const patch: Partial<TerminalStripSpec> = {}
         if (unitCount !== undefined) patch.unitCount = unitCount
         if (unitPitch !== undefined) patch.unitPitch = unitPitch
+        if (fontSize !== undefined) patch.fontSize = fontSize
         if (inCount !== undefined) patch.inCount = inCount as 1 | 2 | 3 | 4
         if (outCount !== undefined) patch.outCount = outCount as 1 | 2 | 3 | 4
         if (orientation !== undefined) patch.orientation = orientation as TerminalOrientation

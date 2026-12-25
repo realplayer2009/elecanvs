@@ -18,6 +18,11 @@ export interface TerminalStripSpec {
   orientation: TerminalOrientation
   numbering: TerminalNumberingSpec
   kind: SimpleTerminalKind
+  /**
+   * 端子号牌字号（px，范围 8..48）。省略时随 `unitPitch` 自动平滑缩放，
+   * 以保持既有图纸（标准节距 70）的渲染完全一致。
+   */
+  fontSize?: number
 }
 
 export type TerminalBridgeKind = 'jumper' | 'shorting_bar'

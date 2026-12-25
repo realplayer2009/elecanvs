@@ -3,6 +3,7 @@ import {
   deriveTerminalShortingGroups,
   getTerminalKindLabel,
   getTerminalStripSpec,
+  resolveTerminalStripFontSize,
 } from './engine.js'
 import type {
   SimpleTerminalKind,
@@ -135,6 +136,10 @@ export function buildTerminalStripSvg(dev: Device, options?: { showShorting?: bo
   const width = Math.max(40, dev.width)
   const height = Math.max(40, dev.height)
   const units = groupCanvasPorts(dev.ports)
+  const labelFontSize = resolveTerminalStripFontSize(spec)
+  const pillH = Math.max(16, Math.round(labelFontSize * 1.45))
+  const pillPadX = Math.max(10, Math.round(labelFontSize * 0.9))
+  const headerFontSize = Math.min(13, Math.max(9.5, Number((labelFontSize * 0.85).toFixed(1))))
   const subtitle = `${spec.unitCount}位 · ${spec.inCount}进${spec.outCount}出`
   const unitViews: TerminalUnitView[] = units.map((u) => ({
     number: u.number,
@@ -175,7 +180,7 @@ export function buildTerminalStripSvg(dev: Device, options?: { showShorting?: bo
       `<rect x="1.5" y="1.5" width="${width - 3}" height="${headerH - 1.5}" rx="3" fill="${palette.header}"/>`,
     )
     lines.push(
-      `<text x="${width / 2}" y="11" text-anchor="middle" font-size="9.5" font-weight="700" fill="#f8fafc">${esc(dev.tag)}</text>`,
+      `<text x="${width / 2}" y="11" text-anchor="middle" font-size="${headerFontSize}" font-weight="700" fill="#f8fafc">${esc(dev.tag)}</text>`,
     )
     lines.push(
       `<text x="${width / 2}" y="20.5" text-anchor="middle" font-size="7.5" fill="${palette.sub}">${esc(subtitle)}</text>`,
@@ -285,9 +290,12 @@ export function buildTerminalStripSvg(dev: Device, options?: { showShorting?: bo
       })
 
       // Centered terminal number pill
-      const badgeW = Math.max(24, Math.min(48, u.number.length * 7 + 12))
-      const pillRect = `<rect x="${(centerX - badgeW / 2).toFixed(2)}" y="${(cy - 8).toFixed(2)}" width="${badgeW}" height="16" rx="3" fill="${palette.fill}" stroke="${palette.stroke}" stroke-opacity="0.35" stroke-width="0.8"/>`
-      const pillText = `<text x="${centerX}" y="${(cy + 3.5).toFixed(2)}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0f172a">${esc(u.number)}</text>`
+      const badgeW = Math.max(
+        24,
+        Math.min(width - 28, Math.round(u.number.length * labelFontSize * 0.68 + pillPadX)),
+      )
+      const pillRect = `<rect x="${(centerX - badgeW / 2).toFixed(2)}" y="${(cy - pillH / 2).toFixed(2)}" width="${badgeW}" height="${pillH}" rx="3" fill="${palette.fill}" stroke="${palette.stroke}" stroke-opacity="0.35" stroke-width="0.8"/>`
+      const pillText = `<text x="${centerX}" y="${(cy + labelFontSize * 0.34).toFixed(2)}" text-anchor="middle" font-size="${labelFontSize}" font-weight="700" fill="#0f172a">${esc(u.number)}</text>`
       lines.push(pillRect, pillText)
       pillLayers[idx] = [pillRect, pillText]
     })
@@ -303,7 +311,7 @@ export function buildTerminalStripSvg(dev: Device, options?: { showShorting?: bo
       `<rect x="1.5" y="1.5" width="${headerW - 1.5}" height="${height - 3}" rx="3" fill="${palette.header}"/>`,
     )
     lines.push(
-      `<text transform="translate(11.5 ${height / 2}) rotate(-90)" text-anchor="middle" font-size="9.5" font-weight="700" fill="#f8fafc">${esc(dev.tag)}</text>`,
+      `<text transform="translate(11.5 ${height / 2}) rotate(-90)" text-anchor="middle" font-size="${headerFontSize}" font-weight="700" fill="#f8fafc">${esc(dev.tag)}</text>`,
     )
     lines.push(
       `<text transform="translate(21.5 ${height / 2}) rotate(-90)" text-anchor="middle" font-size="7" fill="${palette.sub}">${esc(subtitle)}</text>`,
@@ -397,9 +405,12 @@ export function buildTerminalStripSvg(dev: Device, options?: { showShorting?: bo
       })
 
       // Centered terminal number pill
-      const badgeW = Math.max(22, Math.min(colW - 6, u.number.length * 7 + 10))
-      const pillRect = `<rect x="${(cx - badgeW / 2).toFixed(2)}" y="${(centerY - 8).toFixed(2)}" width="${badgeW}" height="16" rx="3" fill="${palette.fill}" stroke="${palette.stroke}" stroke-opacity="0.35" stroke-width="0.8"/>`
-      const pillText = `<text x="${cx.toFixed(2)}" y="${(centerY + 3.5).toFixed(2)}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0f172a">${esc(u.number)}</text>`
+      const badgeW = Math.max(
+        22,
+        Math.min(colW - 6, Math.round(u.number.length * labelFontSize * 0.68 + pillPadX)),
+      )
+      const pillRect = `<rect x="${(cx - badgeW / 2).toFixed(2)}" y="${(centerY - pillH / 2).toFixed(2)}" width="${badgeW}" height="${pillH}" rx="3" fill="${palette.fill}" stroke="${palette.stroke}" stroke-opacity="0.35" stroke-width="0.8"/>`
+      const pillText = `<text x="${cx.toFixed(2)}" y="${(centerY + labelFontSize * 0.34).toFixed(2)}" text-anchor="middle" font-size="${labelFontSize}" font-weight="700" fill="#0f172a">${esc(u.number)}</text>`
       lines.push(pillRect, pillText)
       pillLayers[idx] = [pillRect, pillText]
     })

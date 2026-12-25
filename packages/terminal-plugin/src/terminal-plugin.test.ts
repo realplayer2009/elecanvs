@@ -27,6 +27,7 @@ import {
   renderTerminalStripHtml,
   renderTerminalStripMarkdown,
   renderTerminalStripSvg,
+  resolveTerminalStripFontSize,
   setTerminalShortings,
 } from './index.js'
 import { Config, createTerminalTools } from './dsh.js'
@@ -449,6 +450,62 @@ describe('@elecanvs/terminal-plugin', () => {
     expect(getTerminalStripSpec(device).unitPitch).toBe(95)
   })
 
+  it('resolves terminal strip font size from unit pitch and explicit overrides', () => {
+    expect(resolveTerminalStripFontSize({ unitPitch: 70 })).toBe(10.5)
+    expect(resolveTerminalStripFontSize({ unitPitch: 140 })).toBe(21)
+    expect(resolveTerminalStripFontSize({ unitPitch: 220 })).toBe(24)
+    expect(resolveTerminalStripFontSize({ unitPitch: 70, fontSize: 4 })).toBe(8)
+    expect(resolveTerminalStripFontSize({ unitPitch: 70, fontSize: 99 })).toBe(48)
+    expect(resolveTerminalStripFontSize({ unitPitch: 70, fontSize: 18 })).toBe(18)
+    expect(resolveTerminalStripFontSize({ unitPitch: 140, fontSize: 16.26 })).toBe(16.3)
+  })
+
+  it('normalizes optional fontSize without changing the legacy spec shape', () => {
+    const legacy = normalizeTerminalStripSpec()
+    expect(legacy.fontSize).toBeUndefined()
+    expect('fontSize' in legacy).toBe(false)
+
+    expect(normalizeTerminalStripSpec({ fontSize: 4 }).fontSize).toBe(8)
+    expect(normalizeTerminalStripSpec({ fontSize: 99 }).fontSize).toBe(48)
+    expect(normalizeTerminalStripSpec({ fontSize: 18 }).fontSize).toBe(18)
+    expect(normalizeTerminalStripSpec({ fontSize: '18.24' as unknown as number }).fontSize).toBe(
+      18.2,
+    )
+    expect(
+      normalizeTerminalStripSpec({ fontSize: Number.NaN as unknown as number }).fontSize,
+    ).toBeUndefined()
+  })
+
+  it('persists, preserves and clears terminal strip font size', () => {
+    const created = createTerminalStrip(SAMPLE_10KV_SECONDARY, { tag: 'XF', unitCount: 2 })
+    const configured = configureTerminalStrip(created.document, 'XF', { fontSize: 18 })
+    expect(configured.ok).toBe(true)
+    expect(configured.spec.fontSize).toBe(18)
+    expect(configured.stripDevice!.meta?.term_fontSize).toBe(18)
+    expect(getTerminalStripSpec(configured.stripDevice!).fontSize).toBe(18)
+
+    const appended = appendTerminals(configured.document, 'XF', 1)
+    const appendedDev = appended.devices.find((d) => d.id === created.stripDevice.id)!
+    expect(appendedDev.meta?.term_fontSize).toBe(18)
+    expect(getTerminalStripSpec(appendedDev).fontSize).toBe(18)
+
+    const cleared = configureTerminalStrip(appended, 'XF', { fontSize: undefined })
+    expect(cleared.ok).toBe(true)
+    expect(cleared.spec.fontSize).toBeUndefined()
+    expect('fontSize' in cleared.spec).toBe(false)
+    expect(cleared.stripDevice!.meta?.term_fontSize).toBeUndefined()
+    expect(getTerminalStripSpec(cleared.stripDevice!).fontSize).toBeUndefined()
+
+    const reset = configureTerminalStrip(cleared.document, 'XF', { fontSize: 24 })
+    expect(reset.stripDevice!.meta?.term_fontSize).toBe(24)
+    const clearedByNull = configureTerminalStrip(reset.document, 'XF', {
+      fontSize: null as unknown as number,
+    })
+    expect(clearedByNull.ok).toBe(true)
+    expect(clearedByNull.spec.fontSize).toBeUndefined()
+    expect(clearedByNull.stripDevice!.meta?.term_fontSize).toBeUndefined()
+  })
+
   it('restores parameterized strips to the standard unit pitch without losing bridges', () => {
     const created = createTerminalStrip(SAMPLE_10KV_SECONDARY, {
       tag: 'X70',
@@ -747,6 +804,42 @@ describe('@elecanvs/terminal-plugin', () => {
       const dataUrl = buildTerminalStripSvgDataUrl(dev)
       expect(dataUrl.startsWith('data:image/svg+xml;charset=utf-8,')).toBe(true)
       expect(decodeURIComponent(dataUrl.replace('data:image/svg+xml;charset=utf-8,', ''))).toBe(svg)
+    }
+  })
+
+  it('renders explicit terminal number font size and auto-scales with unit pitch', () => {
+    for (const orientation of ['vertical', 'horizontal'] as const) {
+      const created = createTerminalStrip(SAMPLE_10KV_SECONDARY, {
+        tag: `X_FONT_${orientation}`,
+        unitCount: 3,
+        orientation,
+      })
+      const configured = configureTerminalStrip(created.document, created.stripDevice.tag, {
+        fontSize: 18,
+      })
+      expect(configured.ok).toBe(true)
+      const svg = buildTerminalStripSvg(configured.stripDevice!)
+      expect(svg).toContain('font-size="18"')
+      // 18px label → 26px pill height and a 28px-wide single-digit pill.
+      expect(svg).toMatch(/width="28" height="26" rx="3"/)
+      expect(svg).toMatch(/font-size="18"[^>]*>[0-9]+<\/text>/)
+      // Header text stays bounded and readable (clamped to 13px).
+      expect(svg).toContain('font-size="13"')
+      expect(svg).not.toContain('font-size="9.5"')
+    }
+
+    for (const orientation of ['vertical', 'horizontal'] as const) {
+      const auto = createTerminalStrip(SAMPLE_10KV_SECONDARY, {
+        tag: `X_AUTO_${orientation}`,
+        unitCount: 3,
+        orientation,
+        unitPitch: 140,
+      })
+      expect(auto.stripDevice.meta?.term_fontSize).toBeUndefined()
+      const svg = buildTerminalStripSvg(auto.stripDevice)
+      // 10.5 × (140 / 70) = 21px, pill height 30px.
+      expect(svg).toContain('font-size="21"')
+      expect(svg).toContain('height="30"')
     }
   })
   it('parameterizes shorting groups per strip and round-trips through renderers', () => {
@@ -1180,6 +1273,46 @@ describe('@elecanvs/terminal-plugin', () => {
         groups: [{ units: ['1', '2'] }],
       })) as { ok: boolean; code: string }
       expect(missing).toMatchObject({ ok: false, code: 'STRIP_NOT_FOUND' })
+    } finally {
+      await rm(dir, { recursive: true, force: true })
+    }
+  })
+
+  it('validates and persists terminal_configure fontSize strictly in the dsh tool', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'elecanvs-font-'))
+    try {
+      const file = join(dir, '10kv.elecanvs.json')
+      await writeFile(file, JSON.stringify(SAMPLE_10KV_SECONDARY), 'utf8')
+      const tools = new Map(createTerminalTools({ rootDir: dir }).map((t) => [t.name, t]))
+      const configure = tools.get('terminal_configure')!
+      const props = configure.parameters.properties as Record<string, Record<string, unknown>>
+      expect(props.fontSize).toMatchObject({ type: 'number', minimum: 8, maximum: 48 })
+
+      for (const bad of [7, 49, Number.NaN, Number.POSITIVE_INFINITY]) {
+        await expect(
+          configure.execute({ path: '10kv.elecanvs.json', strip: '1D', fontSize: bad }),
+        ).rejects.toThrow(/fontSize/)
+      }
+      // Invalid fontSize must never write the file.
+      expect(
+        JSON.parse(await readFile(file, 'utf8')).devices.find(
+          (d: { tag: string }) => d.tag === '1D',
+        )?.meta?.term_fontSize,
+      ).toBeUndefined()
+
+      const okRes = (await configure.execute({
+        path: '10kv.elecanvs.json',
+        strip: '1D',
+        fontSize: 18,
+        write: true,
+        expectedHash: await fileHash(file),
+      })) as { ok: boolean; written: boolean; spec: { fontSize?: number } }
+      expect(okRes.ok).toBe(true)
+      expect(okRes.written).toBe(true)
+      expect(okRes.spec.fontSize).toBe(18)
+      const persisted = JSON.parse(await readFile(file, 'utf8'))
+      const strip = persisted.devices.find((d: { tag: string }) => d.tag === '1D')
+      expect(strip?.meta?.term_fontSize).toBe(18)
     } finally {
       await rm(dir, { recursive: true, force: true })
     }

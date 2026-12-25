@@ -25,6 +25,19 @@ import type {
   TerminalUnitView,
   TerminalWireEnd,
 } from './types.js'
+import {
+  TERMINAL_STRIP_UNIT_PITCH,
+  formatTerminalSpecText,
+  parseTerminalStripFontSize,
+  specToMeta,
+} from './stripSpec.js'
+export {
+  TERMINAL_STRIP_DEFAULT_FONT_SIZE,
+  TERMINAL_STRIP_MAX_FONT_SIZE,
+  TERMINAL_STRIP_MIN_FONT_SIZE,
+  TERMINAL_STRIP_UNIT_PITCH,
+  resolveTerminalStripFontSize,
+} from './stripSpec.js'
 
 const KIND_LABELS: Record<TerminalKind, string> = {
   feed_through: '直通',
@@ -39,8 +52,6 @@ export function getTerminalKindLabel(kind: TerminalKind): string {
   return KIND_LABELS[kind] ?? kind
 }
 
-/** 标准继电器触点高度；用作参数化端子排相邻端子的中心节距。 */
-export const TERMINAL_STRIP_UNIT_PITCH = 70
 export const TERMINAL_STRIP_MIN_UNIT_PITCH = 20
 export const TERMINAL_STRIP_MAX_UNIT_PITCH = 500
 
@@ -125,7 +136,7 @@ export function normalizeTerminalStripSpec(raw?: Partial<TerminalStripSpec>): Te
 
   const prefix = typeof raw?.numbering?.prefix === 'string' ? raw.numbering.prefix.trim() : ''
 
-  return {
+  const spec: TerminalStripSpec = {
     unitCount,
     unitPitch,
     inCount,
@@ -134,6 +145,12 @@ export function normalizeTerminalStripSpec(raw?: Partial<TerminalStripSpec>): Te
     numbering: { start, prefix, step },
     kind,
   }
+  // Only attach `fontSize` when explicitly provided so existing specs keep an identical shape.
+  if (raw?.fontSize !== undefined) {
+    const fontSize = parseTerminalStripFontSize(raw.fontSize)
+    if (fontSize !== undefined) spec.fontSize = fontSize
+  }
+  return spec
 }
 
 interface GroupedUnitPorts {
@@ -261,29 +278,10 @@ export function getTerminalStripSpec(dev: Device): TerminalStripSpec {
       step: typeof meta.term_numStep === 'number' ? meta.term_numStep : inferredNumbering.step,
     },
     kind: isSimpleTerminalKind(meta.term_kind) ? meta.term_kind : inferredKind,
+    ...(typeof meta.term_fontSize === 'number' && Number.isFinite(meta.term_fontSize)
+      ? { fontSize: meta.term_fontSize }
+      : {}),
   })
-}
-
-function specToMeta(spec: TerminalStripSpec): Record<string, string | number> {
-  return {
-    term_unitCount: spec.unitCount,
-    term_unitPitch: spec.unitPitch,
-    term_inCount: spec.inCount,
-    term_outCount: spec.outCount,
-    term_orientation: spec.orientation,
-    term_numStart: spec.numbering.start,
-    term_numPrefix: spec.numbering.prefix,
-    term_numStep: spec.numbering.step,
-    term_kind: spec.kind,
-  }
-}
-
-function formatTerminalSpecText(spec: TerminalStripSpec): string {
-  const base = spec.kind === 'test' ? 'UK-6N-TEST' : spec.kind === 'ground' ? 'USLKG-6N' : 'UK-6N'
-  if (spec.inCount > 1 || spec.outCount > 1) {
-    return `${base} ${spec.inCount}进${spec.outCount}出`
-  }
-  return base
 }
 
 export function computeTerminalStripLayout(spec: TerminalStripSpec): {
@@ -399,9 +397,13 @@ export function configureTerminalStrip(
   }
 
   const currentSpec = getTerminalStripSpec(dev)
+  const rawPatch = patch as Partial<Record<keyof TerminalStripSpec, unknown>>
+  const clearFontSize =
+    'fontSize' in patch && (rawPatch.fontSize === undefined || rawPatch.fontSize === null)
   const nextSpec = normalizeTerminalStripSpec({
     ...currentSpec,
     ...patch,
+    ...(clearFontSize ? { fontSize: undefined } : {}),
     numbering: {
       ...currentSpec.numbering,
       ...patch.numbering,
@@ -463,7 +465,9 @@ export function configureTerminalStrip(
   nextDev.width = layout.width
   nextDev.height = layout.height
   nextDev.ports = layout.ports
-  nextDev.meta = { ...(nextDev.meta ?? {}), ...specToMeta(nextSpec) }
+  const nextDevMeta = { ...(nextDev.meta ?? {}), ...specToMeta(nextSpec) }
+  if (nextSpec.fontSize === undefined) delete nextDevMeta.term_fontSize
+  nextDev.meta = nextDevMeta
   delete nextDev.meta.originalWidth
   delete nextDev.meta.originalHeight
   nextDev.spec = formatTerminalSpecText(nextSpec)
@@ -789,6 +793,7 @@ export interface CreateTerminalStripOptions {
   outCount?: 1 | 2 | 3 | 4
   orientation?: TerminalOrientation
   unitPitch?: number
+  fontSize?: number
   numbering?: Partial<TerminalStripSpec['numbering']>
   x?: number
   y?: number
@@ -806,6 +811,7 @@ export function createTerminalStrip(
     outCount: opts.outCount,
     orientation: opts.orientation,
     unitPitch: opts.unitPitch,
+    fontSize: opts.fontSize,
     numbering: opts.numbering ? { start: 1, prefix: '', step: 1, ...opts.numbering } : undefined,
     kind: isSimpleTerminalKind(rawKind) ? rawKind : 'feed_through',
   })
@@ -957,7 +963,7 @@ export function appendTerminals(
   dev.ports = [...dev.ports, ...newPorts]
   dev.width = layout.width
   dev.height = layout.height
-  dev.meta = {
+  const nextMeta: Record<string, string | number | boolean> = {
     ...(dev.meta ?? {}),
     term_unitCount: totalUnits,
     term_unitPitch: spec.unitPitch,
@@ -969,6 +975,9 @@ export function appendTerminals(
     term_numStep: spec.numbering.step,
     term_kind: spec.kind,
   }
+  if (spec.fontSize !== undefined) nextMeta.term_fontSize = spec.fontSize
+  else delete nextMeta.term_fontSize
+  dev.meta = nextMeta
   return next
 }
 
