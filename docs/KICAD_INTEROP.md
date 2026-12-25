@@ -14,13 +14,14 @@ elecanvs 与 KiCad 之间提供两条实用通道：把 KiCad 6–10 的 `.kicad
 ### 1.1 编辑器用法
 
 1. 打开 elecanvs（`pnpm run dev` 或 `pnpm run start`）。
-2. 右侧切到「导入导出」，点击「导入 JSON / YAML / QET / KiCad」并选择 `.kicad_sch` 文件。
-3. 状态栏报告 `已导入 KiCad 原理图：<标题>（N 个符号 / M 根导线 / K 个网络，W 条提示）`；图纸作为新文档载入并自动缩放适配，可继续编辑、ERC、导出与保存为 `.elecanvs` 项目。
+2. 右侧切到「导入导出」，点击「导入 JSON / YAML / QET / KiCad」并选择 `.kicad_sch` 文件。**层次化图纸可一次多选根图与全部子图**：编辑器按 `Sheetfile` 引用自动识别未被引用的根图，其余文件按文件名作为 `sheetFiles` 传入（同名文件取第一个，未使用的文件只做统计；只有 1 个文件时行为不变）。
+3. 状态栏报告 `已导入 KiCad 原理图：<标题>（S 张图纸 / N 个符号 / M 根导线 / K 个网络，W 条提示）`；图纸作为新文档载入并自动缩放适配，可继续编辑、ERC、导出与保存为 `.elecanvs` 项目。
 4. 导入会创建一条「导入」版本快照（版本历史抽屉可回退）。
 
 ### 1.2 支持范围
 
 - **KiCad 6–10** 顶层 `.kicad_sch`（实际用 KiCad 10 demo `pic_programmer`、`ecc83-pp`、`complex_hierarchy` 验证）。
+- **编辑器多文件导入**：`packages/editor/src/kicadImportFiles.ts` 的 `planKicadImport` 从多选文件中挑根图并生成 `sheetFiles`；根图候选为「没有被任何已选文件引用」的文件，多候选取引用已选文件最多者（全被引用时取首候选）。
 - **层次化图纸**（`sheetFiles`）：`(sheet …)` 符号导入为子图纸块设备（`generic_component`，`meta.kicadSheetFile`），其 `pin` 成为块端口；子图纸内同名 `hierarchical_label` 生成接口设备（`terminal_block`，`meta.sheetInterface` / `interfacePortId` / `parentDeviceId`），并与父图纸 sheet pin 建立跨层连通。每张图纸独立建网（不同页同名标签不跨页合并）；支持多级递归，循环/重复引用只导入一次并告警；缺少 `sheetFiles`、文件解析失败或找不到同名 `hierarchical_label` 时给出提示。
 - 嵌入的 `lib_symbols`：`rectangle` / `polyline` / `circle` / `arc` / `bezier` / `text` 等图形只用于包围盒估算；支持多单元（`unit`）、同文件 `(extends …)` 继承、`(power)` 电源符号。同一位号、同一库符号的多个 unit 会合并为一个设备，端口按 pin number 合并并保留 `kicadUnits` 元数据；同位号但不同库符号会保留为独立设备并告警。
 - **引脚电气类型**映射到 IR `ElectricalType`；隐藏引脚默认跳过并告警；隐藏电源引脚仍参与电气连通（避免真实 KiCad 10 电源网络丢失）。`#FLG` / `PWR_FLAG` 不按同名电源规则全局短接。
@@ -115,7 +116,8 @@ const text = exportKicadNetlist(doc, {
 | 导入器单元测试（22 项 KiCad 专项、6 项层次化、11 项 QET）             | `pnpm --filter @elecanvs/importers test`                                    | 50/50 通过（含 golden fixtures） |
 | 网表导出单元测试（12 项）                                             | `pnpm --filter @elecanvs/ir test`                                           | 239/239 通过                     |
 | 无头 Chrome 交互核验（94 符号 / 7 模板 / 导入 / 网表下载 / 英文界面） | `cd packages/editor && node scripts/verify-kicad.mjs`（需 preview 在 4173） | 23/23 通过                       |
-| Playwright E2E                                                        | `env -u CI pnpm run test:e2e`                                               | 98/98 通过                       |
+| 编辑器多文件规划单测（11 项）                                         | `pnpm --filter @elecanvs/editor test`                                       | `kicadImportFiles.test.ts` 通过  |
+| Playwright E2E                                                        | `env -u CI pnpm run test:e2e`                                               | 99/99 通过                       |
 
 **真实 KiCad 10 demo 文件 smoke**（文件来自 KiCad 官方仓库 demos，仅本地测试，未纳入本仓库）：
 

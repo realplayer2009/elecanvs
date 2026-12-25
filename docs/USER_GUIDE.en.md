@@ -139,7 +139,7 @@ pnpm dsh --profile web --patch /path/to/elecanvs/cordis.patch.generated.yml
 3. **ERC** – run electrical rule checks; click a finding to jump to the offending entity.
 4. **Terminal strip** – build, configure, inspect and export DIN-rail terminal strips.
 5. **AI patch** – paste or receive a patch JSON, preview the diff, then apply it.
-6. **Import / Export** – export to WireViz YAML, BOM CSV, wire list CSV, terminal CSV, DXF R12 or IR JSON; import JSON / YAML / QET.
+6. **Import / Export** – export to WireViz YAML, BOM CSV, wire list CSV, terminal CSV, DXF R12 or IR JSON; import JSON / YAML / QET / KiCad (hierarchical schematics: select the root and sub-sheets together).
 
 ---
 
@@ -651,7 +651,7 @@ The `dsh-plugin` also exposes `src/client.ts`, which registers the editor as a r
 
 ### 12.2 Importing
 
-In **Import / Export**, choose a file with **Import JSON / YAML / QET**. The document is validated with `validateDocument` before it replaces the current one. Importing replaces the current document and clears the undo history, so save your work first.
+In **Import / Export**, choose a file with **Import JSON / YAML / QET** (`.kicad_sch` too; select the root and all sub-sheet files together for a hierarchy). The document is validated with `validateDocument` before it replaces the current one. Importing replaces the current document and clears the undo history, so save your work first.
 
 ### 12.3 Saving and recovery
 

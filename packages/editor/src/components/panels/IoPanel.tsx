@@ -22,6 +22,7 @@ import { downloadText } from '../../constants.js'
 import type { IoFormat } from '../../constants.js'
 import { localize, useI18n } from '../../i18n.js'
 import { exportWorkbookXlsx } from '../../exportWorkbook.js'
+import { planKicadImport } from '../../kicadImportFiles.js'
 
 interface IoPanelProps {
   doc: ElecanvsDocument
@@ -259,12 +260,40 @@ export function IoPanel({
           <input
             type="file"
             accept=".json,.yml,.yaml,.qet,.xml,.elecanvs,.kicad_sch"
+            multiple
             hidden
             onChange={async (e) => {
               const input = e.currentTarget
               try {
-                const file = input.files?.[0]
-                if (!file) return
+                const files = Array.from(input.files ?? [])
+                if (files.length === 0) return
+                const kicadFiles = files.filter((f) => f.name.toLowerCase().endsWith('.kicad_sch'))
+                if (kicadFiles.length > 0) {
+                  const loaded = await Promise.all(
+                    kicadFiles.map(async (f) => ({ name: f.name, text: await f.text() })),
+                  )
+                  const plan = planKicadImport(loaded)
+                  const result = importKicadSchematic(plan.root.text, {
+                    sheetFiles: plan.sheetFiles,
+                  })
+                  const imported = result.document
+                  onImportDocument(imported)
+                  onStatusMsg(
+                    localize(
+                      '已导入 KiCad 原理图：{title}（{sheets} 张图纸 / {symbols} 个符号 / {wires} 根导线 / {nets} 个网络，{warnings} 条提示）',
+                      {
+                        title: imported.title,
+                        sheets: imported.sheets?.length ?? 1,
+                        symbols: result.stats.symbols,
+                        wires: result.stats.wires,
+                        nets: result.stats.nets,
+                        warnings: result.warnings.length,
+                      },
+                    ),
+                  )
+                  return
+                }
+                const file = files[0]
                 const text = await file.text()
                 const lower = file.name.toLowerCase()
                 if (lower.endsWith('.elecanvs') && onImportProject) {
@@ -287,23 +316,6 @@ export function IoPanel({
                   imported = importWireVizYaml(text)
                 } else if (lower.endsWith('.qet') || lower.endsWith('.xml')) {
                   imported = importQetXml(text)
-                } else if (lower.endsWith('.kicad_sch')) {
-                  const result = importKicadSchematic(text)
-                  imported = result.document
-                  onImportDocument(imported)
-                  onStatusMsg(
-                    localize(
-                      '已导入 KiCad 原理图：{title}（{symbols} 个符号 / {wires} 根导线 / {nets} 个网络，{warnings} 条提示）',
-                      {
-                        title: imported.title,
-                        symbols: result.stats.symbols,
-                        wires: result.stats.wires,
-                        nets: result.stats.nets,
-                        warnings: result.warnings.length,
-                      },
-                    ),
-                  )
-                  return
                 } else {
                   const res = validateDocument(JSON.parse(text))
                   if (!res.valid || !res.document) {

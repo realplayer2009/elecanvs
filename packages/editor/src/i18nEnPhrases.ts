@@ -91,6 +91,8 @@ export const EN_PHRASES: Record<string, string> = {
     'Imported drawing: {title} ({devices} devices / {wires} wires)',
   '已导入 KiCad 原理图：{title}（{symbols} 个符号 / {wires} 根导线 / {nets} 个网络，{warnings} 条提示）':
     'Imported KiCad schematic: {title} ({symbols} symbols / {wires} wires / {nets} nets, {warnings} notices)',
+  '已导入 KiCad 原理图：{title}（{sheets} 张图纸 / {symbols} 个符号 / {wires} 根导线 / {nets} 个网络，{warnings} 条提示）':
+    'Imported KiCad schematic: {title} ({sheets} sheets / {symbols} symbols / {wires} wires / {nets} nets, {warnings} notices)',
   '已切换到图纸页 {id} 并定位目标图元': 'Switched to sheet {id} and focused the target element',
   '已返回图纸页 {id} 并定位跨图引用 {signal}':
     'Returned to sheet {id} and focused cross-sheet reference {signal}',

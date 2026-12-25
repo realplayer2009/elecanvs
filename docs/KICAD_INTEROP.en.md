@@ -14,13 +14,14 @@ elecanvs offers two practical bridges to KiCad: read a KiCad 6–10 `.kicad_sch`
 ### 1.1 In the editor
 
 1. Start elecanvs (`pnpm run dev` or `pnpm run start`).
-2. Open “Import / Export” on the right, click “Import JSON / YAML / QET / KiCad” and pick a `.kicad_sch` file.
-3. The status bar reports `Imported KiCad schematic: <title> (N symbols / M wires / K nets, W notices)` in English (or the Chinese equivalent). The drawing loads as a new document, fits to view, and can be edited, ERC-checked, exported and saved as an `.elecanvs` project.
+2. Open “Import / Export” on the right, click “Import JSON / YAML / QET / KiCad” and pick a `.kicad_sch` file. **For a hierarchical design select the root and all sub-sheet files together**: the editor finds the unreferenced root through `Sheetfile` references and passes the rest as `sheetFiles` keyed by file name (the first duplicate wins; unused files are only reported; a single file behaves as before).
+3. The status bar reports `Imported KiCad schematic: <title> (S sheets / N symbols / M wires / K nets, W notices)` in English (or the Chinese equivalent). The drawing loads as a new document, fits to view, and can be edited, ERC-checked, exported and saved as an `.elecanvs` project.
 4. An “import” version snapshot is recorded (restorable from the version-history drawer).
 
 ### 1.2 What is supported
 
 - **KiCad 6–10** top-level `.kicad_sch` (verified against KiCad 10 demos `pic_programmer`, `ecc83-pp`, `complex_hierarchy`).
+- **Multi-file import in the editor**: `planKicadImport` in `packages/editor/src/kicadImportFiles.ts` picks the root among the selected files and builds `sheetFiles`. Candidates are files that no selected file references; ties go to the file referencing the most selected files (when every file is referenced the first candidate is used).
 - **Hierarchical sheets** (`sheetFiles`): a `(sheet …)` symbol becomes a sub-sheet block device (`generic_component`, `meta.kicadSheetFile`) whose `pin`s become block ports; a matching `hierarchical_label` in the child becomes an interface device (`terminal_block`, `meta.sheetInterface` / `interfacePortId` / `parentDeviceId`) and is wired across levels. Each sheet builds its own nets (same-named labels are not merged across pages); recursion is supported with cycle / duplicate detection; missing `sheetFiles`, parse failures or missing labels produce notices.
 - Embedded `lib_symbols`: `rectangle` / `polyline` / `circle` / `arc` / `bezier` / `text` primitives are used for bounding-box estimation; multi-unit symbols (`unit`), same-file `(extends …)` inheritance and `(power)` symbols are supported. Units of the same reference and library symbol are merged into one device, with ports merged by pin number and `kicadUnits` metadata preserved; the same reference with a different library symbol stays separate and emits a warning.
 - Pin electrical types map to IR `ElectricalType`. Hidden pins are skipped with a notice, while **hidden power pins still take part in connectivity** (so real KiCad 10 power nets are not lost). `#FLG` / `PWR_FLAG` are not globally shorted by name.

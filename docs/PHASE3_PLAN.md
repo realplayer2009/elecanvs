@@ -6,14 +6,14 @@
 
 ## 1. 起点（v0.4.2 + 第二阶段完成时）
 
-| 指标                         | 值                                                             | 来源                         |
-| ---------------------------- | -------------------------------------------------------------- | ---------------------------- |
-| 单元测试                     | 822 / 822（8 包）+ desktop 7 + standalone-server 3             | `pnpm run test` 等           |
-| Playwright E2E               | 98 项 / 38 文件                                                | `pnpm run test:e2e`          |
-| 发布 E2E 门禁                | 32 项 / 10 文件                                                | `pnpm run test:e2e:gate`     |
-| X6 首屏（500 / 1000 / 2000） | 3.15 s / 5.25 s / 4.80 s（中位，已启用首屏 LOD 预判）          | `docs/benchmark-x6.json`     |
-| 桌面分发                     | macOS arm64 + Windows x64 zip（`desktop:package`）             | `docs/DESKTOP.md`            |
-| 版本                         | 0.4.2（第二阶段全部改动仍在 `CHANGELOG` 的 Unreleased）        | `package.json`               |
+| 指标                         | 值                                                      | 来源                     |
+| ---------------------------- | ------------------------------------------------------- | ------------------------ |
+| 单元测试                     | 822 / 822（8 包）+ desktop 7 + standalone-server 3      | `pnpm run test` 等       |
+| Playwright E2E               | 98 项 / 38 文件                                         | `pnpm run test:e2e`      |
+| 发布 E2E 门禁                | 32 项 / 10 文件                                         | `pnpm run test:e2e:gate` |
+| X6 首屏（500 / 1000 / 2000） | 3.15 s / 5.25 s / 4.80 s（中位，已启用首屏 LOD 预判）   | `docs/benchmark-x6.json` |
+| 桌面分发                     | macOS arm64 + Windows x64 zip（`desktop:package`）      | `docs/DESKTOP.md`        |
+| 版本                         | 0.4.2（第二阶段全部改动仍在 `CHANGELOG` 的 Unreleased） | `package.json`           |
 
 已知短板（第二阶段遗留）：
 
@@ -25,14 +25,14 @@
 
 ## 2. 任务表（按执行顺序）
 
-| 编号 | 任务                          | 优先级 | 完成标准                                                                                                       | 状态 |
-| ---- | ----------------------------- | ------ | -------------------------------------------------------------------------------------------------------------- | ---- |
-| P3-0 | 第三阶段计划文档              | P0     | 本文件落库，README/AGENTS 索引更新                                                                             | 待办 |
-| P3-1 | 编辑器 KiCad 多文件导入       | P1     | IoPanel 可多选 `.kicad_sch`（含子图纸），自动识别根图并传 `sheetFiles`；状态栏显示层次化统计/警告；E2E 通过   | 待办 |
-| P3-2 | KiCad `bus` / `bus_entry`     | P1     | 解析 bus / bus_entry；bus entry 作为两段导线进入连通性；bus 标签网络正确；单测 + `KICAD_INTEROP.md` 边界更新   | 待办 |
-| P3-3 | 多 sheet KiCad 网表导出       | P1     | 按 `doc.sheets` 层级输出多个 `(sheet ...)`，每个元件带正确 sheetname/sheetfile/sheetpath；网络与 `buildNetlist` 一致；单测 | 待办 |
-| P3-4 | macOS dmg 桌面打包            | P2     | `desktop:package` 在 macOS 上额外产出 dmg（`hdiutil`，可用 `--no-dmg` 关闭）；更新 DESKTOP/RELEASE/测试        | 待办 |
-| P3-5 | 0.5.0 版本收口与发布          | P0     | 9 个 manifest 升 0.5.0；CHANGELOG `[0.5.0]` 定稿；文档/计数刷新；全部门禁通过；commit + tag `v0.5.0` + push     | 待办 |
+| 编号 | 任务                      | 优先级 | 完成标准                                                                                                                   | 状态 |
+| ---- | ------------------------- | ------ | -------------------------------------------------------------------------------------------------------------------------- | ---- |
+| P3-0 | 第三阶段计划文档          | P0     | 本文件落库，README/AGENTS 索引更新                                                                                         | 完成 |
+| P3-1 | 编辑器 KiCad 多文件导入   | P1     | IoPanel 可多选 `.kicad_sch`（含子图纸），自动识别根图并传 `sheetFiles`；状态栏显示层次化统计/警告；E2E 通过                | 完成 |
+| P3-2 | KiCad `bus` / `bus_entry` | P1     | 解析 bus / bus_entry；bus entry 作为两段导线进入连通性；bus 标签网络正确；单测 + `KICAD_INTEROP.md` 边界更新               | 待办 |
+| P3-3 | 多 sheet KiCad 网表导出   | P1     | 按 `doc.sheets` 层级输出多个 `(sheet ...)`，每个元件带正确 sheetname/sheetfile/sheetpath；网络与 `buildNetlist` 一致；单测 | 待办 |
+| P3-4 | macOS dmg 桌面打包        | P2     | `desktop:package` 在 macOS 上额外产出 dmg（`hdiutil`，可用 `--no-dmg` 关闭）；更新 DESKTOP/RELEASE/测试                    | 待办 |
+| P3-5 | 0.5.0 版本收口与发布      | P0     | 9 个 manifest 升 0.5.0；CHANGELOG `[0.5.0]` 定稿；文档/计数刷新；全部门禁通过；commit + tag `v0.5.0` + push                | 待办 |
 
 ## 3. 各项要点
 
@@ -80,3 +80,11 @@
 - 每轮至少交付一个可验证改进；完成的条目在本文件与 Timeline 标记，并在 [REVIEW_BACKLOG.md](REVIEW_BACKLOG.md) 勾选对应项。
 - 需要产品决策的（是否公开发 npm、是否删旧导出 API、是否改项目包格式）先列方案等确认，不阻塞其他任务。
 - 破坏性操作（删除数据、批量迁移、发布）必须先确认。
+
+## 5. 落地记录
+
+### P3-1 编辑器 KiCad 多文件导入（2026-12-25，完成）
+
+- 新增 `packages/editor/src/kicadImportFiles.ts`：`planKicadImport(files)` 只取 `.kicad_sch`，按 `(property "Sheetfile" "…")` 引用找未被引用的根图（多候选取引用最多者，全被引用时取首候选），子图文本按 basename 组成 `sheetFiles`，并回报 `duplicates` / `unusedFiles` / `childCount`；`basenameOf` 与 `listKicadSheetReferences` 同时导出。
+- `IoPanel.tsx` 导入 `<input type="file">` 增加 `multiple`；选中含 `.kicad_sch` 时读入全部文本 → `planKicadImport` → `importKicadSchematic(root.text, { sheetFiles })`，状态栏消息改为 `已导入 KiCad 原理图：{title}（{sheets} 张图纸 / {symbols} 个符号 / {wires} 根导线 / {nets} 个网络，{warnings} 条提示）`，`i18nEnPhrases.ts` 增英文译文。其他格式仍按单文件处理。
+- 验证：`kicadImportFiles.test.ts` 11 项、`e2e/kicad-multi-import.spec.ts` 1 项（子图排在前面仍能识别根图；2 张图纸 / 3 个符号 / 3 个网络；切到 S2 后出现 `dev_3` 且根图节点隐藏），并加入 `test:e2e:gate`（33 项 / 11 文件）。
