@@ -504,12 +504,20 @@ export const SYMBOL_DOCS: Record<string, SymbolDoc> = {
     aliases: ['UF', 'VFD', '变频器', 'inverter', 'frequency converter', 'bianpinqi'],
   },
   relay_module: {
-    nameEn: 'Relay Module (RLY)',
+    nameEn: 'Relay Module (RLY, 2CO)',
     descriptionZh:
       '单继电器模块：左侧 A1/A2 为控制线圈，右侧 11/12/14 与 21/22/24 为两组转换触点，分别用于控制回路与负载/信号回路。',
     descriptionEn:
       'Single relay module: A1/A2 on the left are the control coil; 11/12/14 and 21/22/24 on the right are two changeover contact circuits for load or signal switching.',
     aliases: ['RLY', '继电器模块', '继电器板', 'relay board', 'relay module', 'jidianqi mokuai'],
+  },
+  relay_module_1co: {
+    nameEn: 'Relay Module (RLY, 1CO)',
+    descriptionZh:
+      '单组继电器模块：左侧 A1/A2 为控制线圈，右侧 11 为 COM、12 为 NC、14 为 NO，用于一组转换触点控制回路。',
+    descriptionEn:
+      'Single-pole relay module: A1/A2 on the left are the control coil; 11 is COM, 12 is NC and 14 is NO on the right for one changeover contact circuit.',
+    aliases: ['RLY', '1CO', '单组继电器', '继电器模块', 'relay module 1co', 'jidianqi mokuai'],
   },
   solid_state_relay: {
     nameEn: 'Solid-State Relay (SSR)',
@@ -873,6 +881,29 @@ export const SYMBOL_DOCS: Record<string, SymbolDoc> = {
     descriptionEn:
       'AC 220 V 50 Hz supply inlet (L/N) and main incoming terminals of the cabinet device, feeding loads through the power switch.',
     aliases: ['电源入口', '进线', 'AC220V', 'power inlet', 'mains inlet', 'dianyuan rukou'],
+  },
+  // ---- Bare single endpoint ----
+  single_endpoint: {
+    nameEn: 'Single Endpoint',
+    descriptionZh:
+      '只有一个端点的极简元件，不绘制外框、引线或文字，仅显示端口本身；适合作为导线自由端、测试点或临时连接点。',
+    descriptionEn:
+      'Minimal single-terminal component with no drawn body, lead or text — only the terminal itself; useful as a free wire end, test point or temporary junction.',
+    aliases: [
+      '单端点',
+      '单端',
+      '端点',
+      '线端',
+      '自由端',
+      '测试点',
+      'single endpoint',
+      'single terminal',
+      'endpoint',
+      'test point',
+      'danduan',
+      'duandian',
+      'xianduan',
+    ],
   },
   ...POWER_FLAG_DOCS,
 }

@@ -34,19 +34,20 @@ elecanvs 与 KiCad 之间提供两条实用通道：把 KiCad 6–10 的 `.kicad
 
 当 KiCad 库符号类型匹配且**引脚数与内置端口数一致**时映射到内置符号，否则回退到通用矩形 `functional_module`（设备端口始终来自实际 KiCad 引脚）。
 
-| KiCad 类型       | 内置符号         | 默认尺寸（px） | 端口数 |
-| ---------------- | ---------------- | -------------: | -----: |
-| `Device:R`       | `resistor`       |          84×56 |      2 |
-| `Device:C*`      | `capacitor`      |          84×56 |      2 |
-| Switch/Button NO | `pushbutton_no`  |          88×76 |      2 |
-| Switch/Button NC | `pushbutton_nc`  |          88×76 |      2 |
-| Connector        | `connector_6pin` |        108×112 |      6 |
-| Motor            | `motor`          |         112×92 |      4 |
-| Relay coil       | `relay_coil`     |          84×68 |      2 |
-| Relay module     | `relay_module`   |        180×168 |      8 |
-| Indicator/LED    | `indicator_lamp` |          84×68 |      2 |
-| Fuse             | `fuse_fu`        |          84×60 |      2 |
-| Terminal block   | `terminal_block` |          88×92 |      5 |
+| KiCad 类型       | 内置符号           | 默认尺寸（px） | 端口数 |
+| ---------------- | ------------------ | -------------: | -----: |
+| `Device:R`       | `resistor`         |          84×56 |      2 |
+| `Device:C*`      | `capacitor`        |          84×56 |      2 |
+| Switch/Button NO | `pushbutton_no`    |          88×76 |      2 |
+| Switch/Button NC | `pushbutton_nc`    |          88×76 |      2 |
+| Connector        | `connector_6pin`   |        108×112 |      6 |
+| Motor            | `motor`            |         112×92 |      4 |
+| Relay coil       | `relay_coil`       |          84×68 |      2 |
+| Relay module     | `relay_module`     |        180×168 |      8 |
+| Relay module 1CO | `relay_module_1co` |        180×120 |      5 |
+| Indicator/LED    | `indicator_lamp`   |          84×68 |      2 |
+| Fuse             | `fuse_fu`          |          84×60 |      2 |
+| Terminal block   | `terminal_block`   |          88×92 |      5 |
 
 ### 1.4 返回结果与 API
 

@@ -13,7 +13,7 @@
 
 - `packages/ir`：电气图 IR 类型、校验、回路追踪、ERC、Patch/Diff、BOM/接线表/端子排/WireViz YAML 导出、10kV & 机器人示例；**Sprint 9** 新增领域模板包（`domainTemplates.ts`：`10kv-feeder` 10 kV 馈线保护、`vfd-cabinet` 变频伺服柜、`robot-cell` 机器人工作站）与 **KiCad version E 网表导出**（`kicadNetlist.ts` `exportKicadNetlist`，复用 `buildNetlist`，固定 `options.date` 输出可复现；多页按 `doc.sheets` 层级输出 `(sheet …)` 与元件 `Sheetname` / `Sheetfile` / `sheetpath`，`Sheetfile` 优先取父块 `meta.kicadSheetFile`，单页保持旧输出）；**Sprint 7** 新增 `.elecanvs` 项目包（`project.ts`、`sha256.ts`：manifest + document + resources、SHA-256 完整性校验、自定义符号资源）与版本快照/差异/回退（`history.ts`、`patchBuilder.ts`）。
 - `packages/bridge-protocol`：零依赖、浏览器/Node 同构的 postMessage 桥接协议（消息类型、origin/session/revision 校验、编辑器与 host 双向验证器），由 `dsh-plugin` 与 `editor` 共用。
-- `packages/symbols`：**103 个内置** IEC 60617 / GB/T 4728 及机器人 SVG 符号库（60 基础含通用可配置元件 + 8 个端子接线单色符号 + 26 个扩展 + 9 个单端点电源符号 `powerFlags.ts`：L / N / L1 / L2 / L3 / PE / 24V / 0V / 电源（`power_flag_generic` 默认无图形文字、卡片名「电源」），单端口且「电源文字」可自定义，保存在 `Device.meta.powerText`，最长 16 字符），另有 **2 个一键安装扩展包 50 个**（`extensionPacks.ts`：`general-electrical` 通用电气补充 28、`industrial-control` 工业控制与仪表 22，合计可安装 153 个；安装后作为自定义符号持久化）；`taxonomy.ts` 将符号归为 **13 个规范分类 / 6 大组**（旧 10kV、机器人细分、过程仪表等分类名自动归并）；每个符号带中英文名称、双语说明（`descriptionZh`/`descriptionEn`）、用途、关键词与别名（`symbolDocs.ts`），提供加权中英文搜索 `searchSymbols` 与自定义符号校验 `customSymbols`；**外部符号批量导入**（`./bulk-import`：`importSymbolFile(s)`、`importQetElement`、`importSvgSymbol`、`importSymblrPack`、`importKicadSymbolLib`、`buildSymbolPack` → `elecanvs-symbol-pack` v1 + 逐符号 provenance；CLI `pnpm run symbols:import`，示例包 `examples/symbol-packs/`，见 `docs/SYMBOL_IMPORT.md`）。
+- `packages/symbols`：**104 个内置** IEC 60617 / GB/T 4728 及机器人 SVG 符号库（61 基础含通用可配置元件与无图形、仅单端口的「单端点」`single_endpoint`（`SymbolDefinition.hideLabelsByDefault` 让位号/名称/引脚编号默认隐藏，外形 20×20，卡片与详情用圆点预览）+ 8 个端子接线单色符号 + 26 个扩展 + 9 个单端点电源符号 `powerFlags.ts`：L / N / L1 / L2 / L3 / PE / 24V / 0V / 电源（`power_flag_generic` 默认无图形文字、卡片名「电源」），单端口且「电源文字」可自定义，保存在 `Device.meta.powerText`，最长 16 字符），另有 **2 个一键安装扩展包 50 个**（`extensionPacks.ts`：`general-electrical` 通用电气补充 28、`industrial-control` 工业控制与仪表 22，合计可安装 154 个；安装后作为自定义符号持久化）；`taxonomy.ts` 将符号归为 **13 个规范分类 / 6 大组**（旧 10kV、机器人细分、过程仪表等分类名自动归并）；每个符号带中英文名称、双语说明（`descriptionZh`/`descriptionEn`）、用途、关键词与别名（`symbolDocs.ts`），提供加权中英文搜索 `searchSymbols` 与自定义符号校验 `customSymbols`；**外部符号批量导入**（`./bulk-import`：`importSymbolFile(s)`、`importQetElement`、`importSvgSymbol`、`importSymblrPack`、`importKicadSymbolLib`、`buildSymbolPack` → `elecanvs-symbol-pack` v1 + 逐符号 provenance；CLI `pnpm run symbols:import`，示例包 `examples/symbol-packs/`，见 `docs/SYMBOL_IMPORT.md`）。
 - `packages/importers`：WireViz YAML 导入、QElectroTech `.qet` XML 导入、**KiCad 6–10 `.kicad_sch` 原理图导入**（`importKicadSchematic`：内嵌 `lib_symbols`、多单元、同文件 `extends`、隐藏电源引脚参与连通、并查集合并导线/标签/电源网络、内置符号映射与通用矩形回退；**层次化导入** `sheetFiles`：sheet 块设备 + 同名 hierarchical_label 接口设备 + 跨层连通，循环/重复引用保护，不同页同名标签不合并；`bus` 仅记录几何不参与连通、`bus_entry` 按两点线段参与连通（`stats.buses` / `stats.busEntries`，总线成员不展开）；编辑器导入导出面板可一次多选根图与子图 `.kicad_sch`，`kicadImportFiles.ts` 的 `planKicadImport` 自动识别根图）、AutoCAD DXF R12 ASCII 导出。
 - `packages/terminal-plugin`：独立端子排插件（`.` 同构引擎 + 参数化孔位/DIN 导轨 SVG/HTML/CSV/MD 渲染；`./dsh` 提供 **10 个** `terminal_*` 工具，含第 2 轮 `terminal_configure` 与参数化短接组 `terminal_shorting`：`shortingGroups` 持久化在设备 `bridges`（共享 `groupId`），支持如 `3-4-5`、`20-21-22` 的成组设定/追加/取消/清空，自动参与网络合并、ERC 与 SVG/CSV 渲染）。
 - `packages/dsh-plugin`：主 `dsh` 插件（12 个 `elecanvs_*` 工具 + `src/client.ts` 右侧栏 Tab 桥接）；AI 提示词与编排（`src/prompts.ts`、`src/orchestrator.ts`、`prompts/elecanvs-assistant.md`、`eval/instructions.json`）；所有工具错误经 `normalizeToolError` 统一为 `[CODE] message | path | expected | actual | suggestion` 单行，`apply_patch` 原子失败返回 `issues[]`。
@@ -26,7 +26,7 @@
 ```bash
 pnpm install        # 安装依赖
 pnpm run build      # 构建全部 8 个 workspace 包（含 Vite 前端）
-pnpm run test       # 运行 8 个包单元测试（844/844）
+pnpm run test       # 运行 8 个包单元测试（845/845）
 pnpm run test:coverage  # V8 覆盖率门禁（IR/dsh-utils ≥85%，其余 ≥70%）
 pnpm run arch:test  # 架构门禁自测（9 项，含 God component 行数预算）
 pnpm run arch:check # 包边界、循环依赖、浏览器入口 Node 泄漏检查
@@ -39,7 +39,7 @@ pnpm run dsh:patch:test # 可移植 patch 生成器测试（CI 执行）
 pnpm run desktop:package # 打桌面分发包 zip（macOS arm64 + Windows x64，复用系统 Node ≥22.13）+ macOS 主机额外产 dmg 到 release-artifacts/
 pnpm run desktop:test  # 桌面打包脚本测试（CRC32 / zip / bundle 布局 / CLI 端到端）
 pnpm run release:check   # 版本一致性、CHANGELOG、依赖范围、必备文档、dist 产物预检
-env -u CI pnpm run test:e2e   # Playwright E2E（106 项，含项目包/版本历史/草稿含自定义符号/KiCad 导入与网表/7 模板/103 内置符号/继电器组触点形式、停用端口与节距/说明点标注/元件参数/标签与引脚名称显隐/动态视口 LOD/交互性能预算；本地 shell 设置了 CI=1 需取消以使用系统 Chrome）
+env -u CI pnpm run test:e2e   # Playwright E2E（109 项，含项目包/版本历史/草稿含自定义符号/KiCad 导入与网表/7 模板/104 内置符号与单端点元件/继电器组触点形式、停用端口与节距/说明点标注/元件参数/标签与引脚名称显隐/动态视口 LOD/交互性能预算；本地 shell 设置了 CI=1 需取消以使用系统 Chrome）
 pnpm run test:e2e:gate  # 发布前高风险 E2E 门禁（33 项，Release 工作流自动执行）
 node packages/editor/scripts/benchmark.mjs  # Node 侧算法基准（500/1000/2000 图元）
 node packages/editor/scripts/benchmark-x6.mjs  # X6 整图 DOM 渲染基准（无头 Chrome）

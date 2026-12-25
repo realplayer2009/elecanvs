@@ -446,6 +446,28 @@
   object-fit: contain;
 }
 
+.sidebar .symbol-card-wrap .symbol-card .symbol-endpoint-preview {
+  display: inline-block;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin: 8px 0;
+  box-sizing: border-box;
+  border: 2px solid #2563eb;
+  border-radius: 50%;
+  background: #ffffff;
+}
+
+.sidebar .symbol-endpoint-preview.is-detail {
+  display: inline-block;
+  width: 36px;
+  height: 36px;
+  box-sizing: border-box;
+  border: 2.5px solid #2563eb;
+  border-radius: 50%;
+  background: #ffffff;
+}
+
 [data-theme='dark'] .sidebar .symbol-card-wrap .symbol-card img,
 [data-theme='dark'] .sidebar .symbol-detail-preview img {
   background: #f8fafc;

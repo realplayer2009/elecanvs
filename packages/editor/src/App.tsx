@@ -579,6 +579,7 @@ function EditorApp() {
       const unchangedManual = Boolean(existing.manualRoute) === Boolean(nextWire.manualRoute)
       const unchangedLabelPos = labelPositionsEqual(existing.labelPosition, nextWire.labelPosition)
       if (unchangedVertices && unchangedManual && unchangedLabelPos) return
+      preserveSelectionOnSyncRef.current = true
       commitDoc({
         ...currentDoc,
         wires: currentDoc.wires.map((w) => (w.id === wireId ? { ...w, ...changes } : w)),

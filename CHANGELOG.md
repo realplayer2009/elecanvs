@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Single-endpoint bare component (2026-12-25)**: a new built-in symbol `single_endpoint` (**单端点**, tag prefix `EP`) is a 20 × 20 px device with exactly one generic port (`1`) and no body graphic — on the canvas it is just the port ring. Its tag, name and pin-number labels start hidden through the new `SymbolDefinition.hideLabelsByDefault` flag (persisted as `Device.meta.tagLabelHidden` / `nameLabelHidden` / `portLabelsHidden`), and can each be switched on from the Properties panel. The symbol palette and details dialog draw a terminal-dot preview for it; wires attach directly to the ring and it takes part in net tracing and ERC. Built-in count is now 104 (61 base), 154 with the two installable packs; schema, catalogue, guides, unit tests and the new `single-endpoint.spec.ts` E2E are updated.
+
 ## [0.5.0] - 2026-12-25
 
 ### Changed

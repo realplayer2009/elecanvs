@@ -58,9 +58,9 @@ page.on('console', (m) => {
 await page.goto(base)
 await page.locator('.canvas-host .x6-node').first().waitFor()
 
-// --- 1. 103 built-in symbols (77 existing + 26 expansion) ---
+// --- 1. 104 built-in symbols (78 existing + 26 expansion) ---
 const symbolCount = await page.locator('.symbol-card').count()
-check('符号库展示 103 个内置符号（77 + 26）', symbolCount === 103, `count=${symbolCount}`)
+check('符号库展示 104 个内置符号（78 + 26）', symbolCount === 104, `count=${symbolCount}`)
 for (const id of ['power_transformer', 'safety_relay', 'opamp', 'teach_pendant']) {
   check(`新符号 ${id} 出现在符号库`, (await page.locator(`[data-symbol-id="${id}"]`).count()) >= 1)
 }

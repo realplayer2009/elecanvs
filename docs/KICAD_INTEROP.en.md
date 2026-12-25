@@ -34,19 +34,20 @@ elecanvs offers two practical bridges to KiCad: read a KiCad 6–10 `.kicad_sch`
 
 A KiCad library symbol maps to a built-in symbol when its type matches **and** its pin count equals the built-in port count; otherwise it falls back to the generic rectangle `functional_module` (ports always come from the real KiCad pins).
 
-| KiCad type       | Built-in symbol  | Default size (px) | Ports |
-| ---------------- | ---------------- | ----------------: | ----: |
-| `Device:R`       | `resistor`       |             84×56 |     2 |
-| `Device:C*`      | `capacitor`      |             84×56 |     2 |
-| Switch/Button NO | `pushbutton_no`  |             88×76 |     2 |
-| Switch/Button NC | `pushbutton_nc`  |             88×76 |     2 |
-| Connector        | `connector_6pin` |           108×112 |     6 |
-| Motor            | `motor`          |            112×92 |     4 |
-| Relay coil       | `relay_coil`     |             84×68 |     2 |
-| Relay module     | `relay_module`   |           180×168 |     8 |
-| Indicator/LED    | `indicator_lamp` |             84×68 |     2 |
-| Fuse             | `fuse_fu`        |             84×60 |     2 |
-| Terminal block   | `terminal_block` |             88×92 |     5 |
+| KiCad type       | Built-in symbol    | Default size (px) | Ports |
+| ---------------- | ------------------ | ----------------: | ----: |
+| `Device:R`       | `resistor`         |             84×56 |     2 |
+| `Device:C*`      | `capacitor`        |             84×56 |     2 |
+| Switch/Button NO | `pushbutton_no`    |             88×76 |     2 |
+| Switch/Button NC | `pushbutton_nc`    |             88×76 |     2 |
+| Connector        | `connector_6pin`   |           108×112 |     6 |
+| Motor            | `motor`            |            112×92 |     4 |
+| Relay coil       | `relay_coil`       |             84×68 |     2 |
+| Relay module     | `relay_module`     |           180×168 |     8 |
+| Relay module 1CO | `relay_module_1co` |           180×120 |     5 |
+| Indicator/LED    | `indicator_lamp`   |             84×68 |     2 |
+| Fuse             | `fuse_fu`          |             84×60 |     2 |
+| Terminal block   | `terminal_block`   |             88×92 |     5 |
 
 ### 1.4 Result and API
 

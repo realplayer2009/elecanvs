@@ -58,6 +58,10 @@
       "minimum": 12,
       "maximum": 120
     },
+    "hideLabelsByDefault": {
+      "type": "boolean",
+      "description": "Bare symbols start with tag, name and pin labels hidden so only the terminal itself is drawn."
+    },
     "accent": {
       "type": "string",
       "minLength": 1,

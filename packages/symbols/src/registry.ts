@@ -40,6 +40,13 @@ function buildDevice(
   locale: 'zh' | 'en',
 ): Device {
   const tag = `${sym.defaultTagPrefix}${index}`
+  const meta: Record<string, string | number | boolean> = {}
+  if (sym.minPortSpacing !== undefined) meta.genericMinPortSpacing = sym.minPortSpacing
+  if (sym.hideLabelsByDefault) {
+    meta.tagLabelHidden = true
+    meta.nameLabelHidden = true
+    meta.portLabelsHidden = true
+  }
   return {
     id: createId('dev_' + symbolId),
     tag,
@@ -53,9 +60,7 @@ function buildDevice(
     spec: sym.defaultSpec,
     ports: sym.ports.map((p) => ({ ...p })),
     ...(sym.itemKind ? { itemKind: sym.itemKind } : {}),
-    ...(sym.minPortSpacing !== undefined
-      ? { meta: { genericMinPortSpacing: sym.minPortSpacing } }
-      : {}),
+    ...(Object.keys(meta).length > 0 ? { meta } : {}),
   }
 }
 

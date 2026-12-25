@@ -5,6 +5,7 @@ import {
   CUSTOM_SYMBOL_CATEGORY,
   EXTENSION_SYMBOL_PACKS,
   PALETTE_GROUP_ORDER,
+  SINGLE_ENDPOINT_SYMBOL_ID,
   SYMBOL_LIBRARY,
   buildDeviceSvgDataUrl,
   getCategoryLabel,
@@ -47,6 +48,20 @@ const GROUP_LABEL_KEYS: Record<PaletteGroupId, MessageKey> = {
   cabinet: 'palette.groups.cabinet',
   custom: 'palette.groups.custom',
   recent: 'palette.groups.recent',
+}
+
+/** Palette preview; the bare single endpoint has no SVG body, so draw its terminal dot. */
+function SymbolPreview({ symbol, detail = false }: { symbol: SymbolDefinition; detail?: boolean }) {
+  if (symbol.id === SINGLE_ENDPOINT_SYMBOL_ID) {
+    return (
+      <span
+        className={`symbol-endpoint-preview${detail ? ' is-detail' : ''}`}
+        role="img"
+        aria-label={symbol.name}
+      />
+    )
+  }
+  return <img src={buildDeviceSvgDataUrl(symbol, symbol.defaultTagPrefix)} alt={symbol.name} />
 }
 
 /** Imported external files are kept compact (longest side in editor units). */
@@ -366,7 +381,7 @@ export function SymbolPalette({
               onClick={() => addSymbol(sym.id)}
               title={t('palette.cardTitle', { standard: sym.standard })}
             >
-              <img src={buildDeviceSvgDataUrl(sym, sym.defaultTagPrefix)} alt={name} />
+              <SymbolPreview symbol={sym} />
               <span>{name}</span>
               {isCustom && <span className="symbol-custom-tag">{t('palette.customTag')}</span>}
             </button>
@@ -758,10 +773,7 @@ export function SymbolPalette({
               </button>
             </div>
             <div className="symbol-detail-preview">
-              <img
-                src={buildDeviceSvgDataUrl(detailDoc, detailDoc.defaultTagPrefix)}
-                alt={displayName(detailDoc)}
-              />
+              <SymbolPreview symbol={detailDoc} detail />
             </div>
             <div className="symbol-detail-doc">
               <div className="symbol-detail-doc-lang">

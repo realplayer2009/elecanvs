@@ -25,8 +25,8 @@ test.describe('single-terminal power flags', () => {
     await page.locator('.symbol-card').first().waitFor()
     await page.locator('.tb-btn[title="新建空白画布"]').click()
     await page.getByRole('button', { name: '创建图纸' }).click()
-    await expect(page.locator('.sidebar-header .badge')).toHaveText('103')
-    await expect(page.locator('.symbol-card')).toHaveCount(103)
+    await expect(page.locator('.sidebar-header .badge')).toHaveText('105')
+    await expect(page.locator('.symbol-card')).toHaveCount(105)
 
     // The new power flags are discoverable through search and live in the power category.
     await page.locator('.sidebar-search').fill('L1')
@@ -45,7 +45,9 @@ test.describe('single-terminal power flags', () => {
     )
     await expect(node.locator('[port]')).toHaveCount(1)
     expect(await node.locator('.x6-port-label').allTextContents()).toEqual([''])
-    await expect(page.locator('.x6-node[data-cell-id*="dev_power_flag_l1"][data-cell-id*="__label_"]')).toHaveCount(0)
+    await expect(
+      page.locator('.x6-node[data-cell-id*="dev_power_flag_l1"][data-cell-id*="__label_"]'),
+    ).toHaveCount(0)
     expect(await imageSvg(node)).toContain('>L1</text>')
     expect(await imageSvg(node)).not.toContain('<rect')
 
@@ -53,9 +55,7 @@ test.describe('single-terminal power flags', () => {
     const input = page.getByTestId('power-flag-text')
     await expect(input).toHaveValue('L1')
     await input.fill('L11 & QF1')
-    await expect
-      .poll(async () => imageSvg(node))
-      .toContain('>L11 &amp; QF1</text>')
+    await expect.poll(async () => imageSvg(node)).toContain('>L11 &amp; QF1</text>')
     await expect(node.locator('[port]')).toHaveCount(1)
     expect(await node.locator('.x6-port-label').allTextContents()).toEqual([''])
 
@@ -103,8 +103,8 @@ test.describe('single-terminal power flags', () => {
     await page.locator('.symbol-card').first().waitFor()
     await page.locator('.tb-btn[title="新建空白画布"]').click()
     await page.getByRole('button', { name: '创建图纸' }).click()
-    await expect(page.locator('.sidebar-header .badge')).toHaveText('103')
-    await expect(page.locator('.symbol-card')).toHaveCount(103)
+    await expect(page.locator('.sidebar-header .badge')).toHaveText('105')
+    await expect(page.locator('.symbol-card')).toHaveCount(105)
 
     await page.locator('.sidebar-search').fill('电源')
     const card = page.locator('[data-symbol-id="power_flag_generic"] .symbol-card')
@@ -132,7 +132,9 @@ test.describe('single-terminal power flags', () => {
     await expect(input).toHaveAttribute('placeholder', '')
     // Power flags draw their own text instead of canvas tag/name labels.
     await expect(
-      page.locator('.canvas-host .x6-node[data-cell-id^="dev_power_flag_generic_"][data-cell-id*="__label_"]'),
+      page.locator(
+        '.canvas-host .x6-node[data-cell-id^="dev_power_flag_generic_"][data-cell-id*="__label_"]',
+      ),
     ).toHaveCount(0)
     await expect(page.getByRole('textbox', { name: '名称', exact: true })).toHaveValue('电源')
     await expect(page.getByTestId('device-label-toggles')).toHaveCount(0)

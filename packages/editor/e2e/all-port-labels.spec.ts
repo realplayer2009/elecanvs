@@ -20,7 +20,7 @@ test('keeps every built-in and extension port label readable outside its compone
     .evaluateAll((cards) =>
       cards.map((card) => card.getAttribute('data-symbol-id')).filter(Boolean),
     )
-  expect(symbolIds.length).toBeGreaterThanOrEqual(152)
+  expect(symbolIds.length).toBeGreaterThanOrEqual(155)
   const failures: string[] = []
 
   for (const symbolId of symbolIds) {

@@ -25,7 +25,7 @@
 
 ## 1. What is elecanvs
 
-**elecanvs** is an open-source (MIT) AI-assisted electrical wiring diagram and terminal-strip plugin suite for **DeepSeek Harness (dsh)**. It includes a browser-based editor, a typed Intermediate Representation (IR), a 103-symbol built-in library with installable symbol packs, an ERC/tracing engine and 22 `dsh` tools (12 `elecanvs_*` + 10 `terminal_*`).
+**elecanvs** is an open-source (MIT) AI-assisted electrical wiring diagram and terminal-strip plugin suite for **DeepSeek Harness (dsh)**. It includes a browser-based editor, a typed Intermediate Representation (IR), a 105-symbol built-in library with installable symbol packs, an ERC/tracing engine and 22 `dsh` tools (12 `elecanvs_*` + 10 `terminal_*`).
 
 Core ideas:
 
@@ -50,7 +50,7 @@ Core ideas:
 | Document                              | Contents                                                                             |
 | ------------------------------------- | ------------------------------------------------------------------------------------ |
 | [README](../README.md)                | Project overview and quick start                                                     |
-| [Symbol catalogue](symbol-catalog.md) | All 103 built-in symbols and 50 installable pack symbols with ports and descriptions |
+| [Symbol catalogue](symbol-catalog.md) | All 105 built-in symbols and 50 installable pack symbols with ports and descriptions |
 | [Performance report](PERFORMANCE.md)  | Benchmark method and results                                                         |
 | [Model E2E](MODEL_E2E.md)             | Real `dsh` headless model test                                                       |
 | [Plan](PLAN.md)                       | Roadmap and design notes                                                             |
@@ -283,8 +283,9 @@ The **Component parameters (selection / BOM)** section in Properties provides 12
 
 ## 6. Symbol library
 
-- **103 built-in symbols**: 60 base symbols (breakers, contactors, relays, fuses, transformers, motors, switches, lamps, grounds, terminal blocks, etc., including the generic configurable component) plus 8 monochrome terminal-wiring symbols, 26 expansion symbols and 9 single-terminal power symbols (L, N, L1, L2, L3, PE, 24V, 0V and a textless generic **Power / 电源**) with editable **Power text**.
-- **2 one-click extension packs (50 more symbols)**: General Electrical (28: RCD/OVP protectors, fuse-switches, pushbuttons with lamp, alarm devices, rectifier bridge, Zener/PNP/PMOS/IGBT/SCR/optocoupler/triac, motors, generator, battery, UPS, socket, plug …) and Industrial Control & Instrumentation (22: PLC CPU/DI/DO/AI/AO/comm, HMI, industrial switch, safety light curtain, guard locking switch, stack light, flow/level/pressure transmitters, load cell, servo motor, braking unit, EMI filter, vision camera, IO-Link master, motor protector, phase-sequence relay). Installed packs become custom symbols persisted in IndexedDB and travel with `.elecanvs` project packages — **153 symbols in total**.
+- **105 built-in symbols**: 62 base symbols (breakers, contactors, relays, fuses, transformers, motors, switches, lamps, grounds, terminal blocks, etc., including the generic configurable component and the bare **Single Endpoint**) plus 8 monochrome terminal-wiring symbols, 26 expansion symbols and 9 single-terminal power symbols (L, N, L1, L2, L3, PE, 24V, 0V and a textless generic **Power / 电源**) with editable **Power text**.
+- **Single Endpoint (one port only)**: under **Cabinet & wiring → Terminals & grounding**, or search "single endpoint / endpoint / test point". It draws nothing but a single terminal ring: no body graphic, no tag, no name and no pin number by default (each can be switched on in the Properties panel). Its footprint is 20 × 20 px, and the ring is a normal wireable port that takes part in net tracing and ERC.
+- **2 one-click extension packs (50 more symbols)**: General Electrical (28: RCD/OVP protectors, fuse-switches, pushbuttons with lamp, alarm devices, rectifier bridge, Zener/PNP/PMOS/IGBT/SCR/optocoupler/triac, motors, generator, battery, UPS, socket, plug …) and Industrial Control & Instrumentation (22: PLC CPU/DI/DO/AI/AO/comm, HMI, industrial switch, safety light curtain, guard locking switch, stack light, flow/level/pressure transmitters, load cell, servo motor, braking unit, EMI filter, vision camera, IO-Link master, motor protector, phase-sequence relay). Installed packs become custom symbols persisted in IndexedDB and travel with `.elecanvs` project packages — **155 symbols in total**.
 - Each symbol carries Chinese and English names, a bilingual description (`descriptionZh` / `descriptionEn`), usage notes, keywords and aliases, and port anchor metadata.
 - Symbols are organised into **13 canonical categories** folded into 4 built-in groups (**Power & distribution**, **Control & protection**, **Electronics & robotics**, **Cabinet & wiring**), plus **Custom & extensions** and **Recently used** — six collapsible groups. Legacy 10 kV, robotics sub-category and process-instrumentation names are folded automatically; custom symbols and installed packs live under Custom & extensions.
 - **Search** supports weighted Chinese/English matching. Use the category / standard / domain filters to narrow results.

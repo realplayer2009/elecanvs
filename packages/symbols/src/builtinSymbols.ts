@@ -25,6 +25,12 @@ export interface SymbolDefinition {
   ports: DevicePort[]
   defaultSpec?: string
   itemKind?: 'electrical' | 'annotation'
+  /**
+   * Bare symbols (e.g. a single endpoint) start with tag/name/port labels hidden
+   * so that nothing but the terminal itself is drawn; the user can still turn
+   * any label back on from the properties panel.
+   */
+  hideLabelsByDefault?: boolean
   standardReference?: string
   usage?: string
   keywords?: string[]
@@ -69,6 +75,9 @@ const POWER_FLAG_SYMBOLS: SymbolDefinition[] = POWER_FLAG_PRESETS.map((preset) =
     },
   ],
 }))
+
+/** ID of the minimal one-port component that draws only the terminal itself. */
+export const SINGLE_ENDPOINT_SYMBOL_ID = 'single_endpoint'
 
 const BASE_SYMBOL_LIBRARY: SymbolDefinition[] = [
   // ---- 10kV Secondary / GB/T 4728 / IEC 60617 ----
@@ -374,6 +383,25 @@ const BASE_SYMBOL_LIBRARY: SymbolDefinition[] = [
       <line x1="26" y1="40" x2="38" y2="40" stroke="#15803d" stroke-width="2"/>
     `,
     ports: [{ id: 'G', label: 'PE', side: 'top', offset: 0.5, electricalType: 'ground' }],
+  },
+  {
+    id: SINGLE_ENDPOINT_SYMBOL_ID,
+    name: '单端点',
+    defaultTagPrefix: 'EP',
+    category: '端子与接地',
+    domain: 'hybrid',
+    standard: 'CUSTOM',
+    standardReference: '通用单端点连接符',
+    usage: '只有一个端点的极简元件，不绘制外框、引线或文字，仅显示端口本身。',
+    keywords: ['单端点', '单端', '端点', '线端', '自由端', '测试点', 'endpoint', 'single terminal'],
+    itemKind: 'electrical',
+    hideLabelsByDefault: true,
+    width: 20,
+    height: 20,
+    accent: '#2563eb',
+    // Transparent placeholder: the visible terminal is the port glyph drawn by the editor.
+    svgBody: '<rect x="0" y="0" width="20" height="20" fill="transparent"/>',
+    ports: [{ id: '1', label: '1', side: 'left', offset: 0.5, electricalType: 'generic' }],
   },
 
   // ---- Robotics / Harness ----
@@ -1858,7 +1886,7 @@ const BASE_SYMBOL_LIBRARY: SymbolDefinition[] = [
   },
   {
     id: 'relay_module',
-    name: '继电器模块 (RLY)',
+    name: '继电器模块 (RLY, 2CO)',
     defaultTagPrefix: 'RLY',
     category: '开关与保护',
     domain: 'power-secondary',
@@ -1887,6 +1915,10 @@ const BASE_SYMBOL_LIBRARY: SymbolDefinition[] = [
       <g stroke="#0f172a" stroke-width="1.6">
         <path d="M146 44h8M146 68h8M146 116h8M146 140h8"/>
       </g>
+      <g fill="#64748b" font-size="7" text-anchor="end">
+        <text x="172" y="20">COM</text><text x="172" y="44">NC</text><text x="172" y="68">NO</text>
+        <text x="172" y="92">COM</text><text x="172" y="116">NC</text><text x="172" y="140">NO</text>
+      </g>
     `,
     ports: [
       {
@@ -1911,6 +1943,58 @@ const BASE_SYMBOL_LIBRARY: SymbolDefinition[] = [
       { id: '21', label: '21', side: 'right', offset: 96 / 168, electricalType: 'generic' },
       { id: '22', label: '22', side: 'right', offset: 120 / 168, electricalType: 'contact_nc' },
       { id: '24', label: '24', side: 'right', offset: 144 / 168, electricalType: 'contact_no' },
+    ],
+  },
+  {
+    id: 'relay_module_1co',
+    name: '继电器模块 (RLY, 1CO)',
+    defaultTagPrefix: 'RLY',
+    category: '开关与保护',
+    domain: 'power-secondary',
+    standard: 'GB/T 4728',
+    standardReference: 'GB/T 4728 继电器与单组转换触点组合符号',
+    usage: '表示带控制线圈和一组转换触点的继电器模块；A1/A2 为控制线圈，11/12/14 为触点回路。',
+    keywords: ['继电器模块', 'RLY', '中间继电器', '单组触点', '1CO', 'A1', 'A2'],
+    itemKind: 'electrical',
+    width: 180,
+    height: 120,
+    accent: '#7c3aed',
+    defaultSpec: 'DC24V 1CO',
+    svgBody: `
+      <rect x="4" y="4" width="172" height="112" rx="6" fill="#f5f3ff" stroke="#a78bfa" stroke-width="1.6"/>
+      <rect x="20" y="46" width="40" height="28" rx="2" fill="#fff" stroke="#5b21b6" stroke-width="1.8"/>
+      <text x="40" y="64" text-anchor="middle" font-size="12" font-weight="700" fill="#5b21b6">RLY</text>
+      <path d="M4 36h16v10M4 84h16V74" fill="none" stroke="#0f172a" stroke-width="2"/>
+      <line x1="60" y1="60" x2="128" y2="60" stroke="#94a3b8" stroke-width="1" stroke-dasharray="3 3"/>
+      <g fill="none" stroke="#0f172a" stroke-width="1.8">
+        <path d="M176 24h-36M176 48h-26M176 72h-26M150 24l-12 24"/>
+      </g>
+      <circle cx="140" cy="24" r="2.5" fill="#fff" stroke="#0f172a"/>
+      <path d="M146 44h8M146 68h8" stroke="#0f172a" stroke-width="1.6"/>
+      <g fill="#64748b" font-size="7" text-anchor="end">
+        <text x="172" y="20">COM</text><text x="172" y="44">NC</text><text x="172" y="68">NO</text>
+      </g>
+    `,
+    ports: [
+      {
+        id: 'A1',
+        label: 'A1',
+        side: 'left',
+        offset: 36 / 120,
+        electricalType: 'coil',
+        voltage: 'DC24V',
+      },
+      {
+        id: 'A2',
+        label: 'A2',
+        side: 'left',
+        offset: 84 / 120,
+        electricalType: 'coil',
+        voltage: 'DC24V',
+      },
+      { id: '11', label: '11', side: 'right', offset: 24 / 120, electricalType: 'generic' },
+      { id: '12', label: '12', side: 'right', offset: 48 / 120, electricalType: 'contact_nc' },
+      { id: '14', label: '14', side: 'right', offset: 72 / 120, electricalType: 'contact_no' },
     ],
   },
   {

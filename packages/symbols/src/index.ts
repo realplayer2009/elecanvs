@@ -3,13 +3,14 @@ import {
   SYMBOL_LIBRARY,
   BUILT_IN_SYMBOL_IDS,
   SYMBOL_MAP,
+  SINGLE_ENDPOINT_SYMBOL_ID,
   getSymbol,
   type SymbolDefinition,
 } from './builtinSymbols.js'
 import type { CustomSymbolResult } from './customSymbols.js'
 import { createSymbolRegistry, type SymbolRegistry } from './registry.js'
 
-export { SYMBOL_LIBRARY, BUILT_IN_SYMBOL_IDS, SYMBOL_MAP, getSymbol }
+export { SYMBOL_LIBRARY, BUILT_IN_SYMBOL_IDS, SYMBOL_MAP, SINGLE_ENDPOINT_SYMBOL_ID, getSymbol }
 export type { SymbolDefinition }
 export { createSymbolRegistry, type SymbolRegistry }
 

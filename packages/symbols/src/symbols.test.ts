@@ -33,8 +33,8 @@ const VALID_SAMPLE: SymbolDefinition = {
 }
 
 describe('@elecanvs/symbols library validation', () => {
-  it('validates the entire SYMBOL_LIBRARY (all 103 symbols: 77 existing + 26 expansion)', () => {
-    expect(SYMBOL_LIBRARY.length).toBe(103)
+  it('validates the entire SYMBOL_LIBRARY (all 105 symbols: 79 existing + 26 expansion)', () => {
+    expect(SYMBOL_LIBRARY.length).toBe(105)
     expect(SYMBOL_MAP.size).toBe(SYMBOL_LIBRARY.length)
     const result = validateSymbolLibrary(SYMBOL_LIBRARY)
     expect(result.issues).toEqual([])
@@ -48,6 +48,29 @@ describe('@elecanvs/symbols library validation', () => {
       new Set(['top', 'bottom', 'left', 'right']),
     )
     expect(symbol?.standard).toBe('CUSTOM')
+  })
+
+  it('provides a bare single-endpoint symbol that draws nothing but one port', () => {
+    const symbol = getSymbol('single_endpoint')
+    expect(symbol).toBeDefined()
+    if (!symbol) return
+    expect(symbol.name).toBe('单端点')
+    expect(symbol.category).toBe('端子与接地')
+    expect(symbol.ports).toHaveLength(1)
+    expect(symbol.ports[0]).toMatchObject({ id: '1', side: 'left', offset: 0.5 })
+    expect(symbol.width).toBe(20)
+    expect(symbol.height).toBe(20)
+    expect(symbol.hideLabelsByDefault).toBe(true)
+    // Only a transparent placeholder is drawn; the terminal circle comes from the port glyph.
+    expect(symbol.svgBody).not.toMatch(/<(line|circle|path|text|polyline|polygon|ellipse)\b/i)
+    expect(symbol.svgBody).toContain('fill="transparent"')
+
+    const device = instantiateDeviceFromSymbol('single_endpoint', 1, 100, 200)
+    expect(device.meta).toEqual({
+      tagLabelHidden: true,
+      nameLabelHidden: true,
+      portLabelsHidden: true,
+    })
   })
 
   it('separates the relay module coil circuit from its two changeover contact circuits', () => {
@@ -72,6 +95,28 @@ describe('@elecanvs/symbols library validation', () => {
     expect(byId.get('12')!.offset).toBeLessThan(byId.get('14')!.offset)
     expect(byId.get('21')!.offset).toBeLessThan(byId.get('22')!.offset)
     expect(byId.get('22')!.offset).toBeLessThan(byId.get('24')!.offset)
+    expect(symbol.svgBody.match(/>COM</g)).toHaveLength(2)
+    expect(symbol.svgBody.match(/>NC</g)).toHaveLength(2)
+    expect(symbol.svgBody.match(/>NO</g)).toHaveLength(2)
+  })
+
+  it('provides both one-pole and two-pole relay modules with explicit contact roles', () => {
+    const single = getSymbol('relay_module_1co')
+    const dual = getSymbol('relay_module')
+    expect(single).toBeDefined()
+    expect(dual).toBeDefined()
+    if (!single || !dual) return
+
+    expect(single.name).toContain('1CO')
+    expect(dual.name).toContain('2CO')
+    expect(single.ports).toHaveLength(5)
+    expect(dual.ports).toHaveLength(8)
+    expect(new Set(single.ports.map((port) => port.id))).toEqual(
+      new Set(['A1', 'A2', '11', '12', '14']),
+    )
+    expect(single.svgBody.match(/>COM</g)).toHaveLength(1)
+    expect(single.svgBody.match(/>NC</g)).toHaveLength(1)
+    expect(single.svgBody.match(/>NO</g)).toHaveLength(1)
   })
 
   it('has a valid Draft 2020-12 JSON Schema covering all SymbolDefinition fields', () => {
@@ -107,6 +152,7 @@ describe('@elecanvs/symbols library validation', () => {
       'usage',
       'keywords',
       'minPortSpacing',
+      'hideLabelsByDefault',
     ]) {
       expect(schema.properties).toHaveProperty(optKey)
     }
