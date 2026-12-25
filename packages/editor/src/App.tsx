@@ -79,6 +79,8 @@ import { runElkAutoLayout } from './elkLayout.js'
 import { captureLayoutToken, isLayoutTokenCurrent, runGuardedLayout } from './layoutGuard.js'
 import { reconcileEditorTransientUiState } from './editorStateReconcile.js'
 import { estimateFitScale, overviewScaleThreshold, resolveViewportLodLevel } from './viewportLod.js'
+import { applyEditorDocumentCommand } from './editorCommands.js'
+import type { EditorDocumentCommand } from './editorCommands.js'
 import type { TemplateKey } from './templates.js'
 import { DEFAULT_PATCH_PRESETS, SAMPLE_DOCS, downloadText } from './constants.js'
 import type {
@@ -557,6 +559,12 @@ function EditorApp() {
       return true
     },
     [blockPreviewMutation, commitDocument],
+  )
+
+  const commitCommand = useCallback(
+    (command: EditorDocumentCommand, recordHistory = true) =>
+      commitDoc(applyEditorDocumentCommand(baseDocRef.current, command), recordHistory),
+    [baseDocRef, commitDoc],
   )
 
   const updateBaseDoc = useCallback(
@@ -2234,8 +2242,7 @@ function EditorApp() {
             patchJson={patchJson}
             patchMsg={patchMsg}
             previewDoc={previewDoc}
-            onCommitDoc={commitDoc}
-            onUpdateBaseDoc={updateBaseDoc}
+            onCommand={commitCommand}
             onDeleteSelected={handleDeleteSelected}
             onTraceFromDevice={(device) => {
               setTraceFrom(device.tag)

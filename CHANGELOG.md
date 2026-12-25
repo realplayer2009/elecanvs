@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Panel writes go through domain commands (P4-1, 2026-12-26)**: `editorCommands.ts` grows to 22 pure commands covering devices, groups, references, power buses, wires, sheets, the document itself and terminal / relay strips (`patch-document` merges metadata and refreshes `updatedAt`, `patch-wire` / `patch-device-meta` remove keys set to `undefined`, `patch-sheet` can clear optional fields). `PropsPanel` (48 sites), `TerminalPanel` (10), `RelayStripPanel` (4) and `SheetPropsCard` (5) no longer assemble whole documents with `onCommitDoc`; they dispatch `onCommand(command)` which `App.tsx` applies through `applyEditorDocumentCommand` → `commitDoc`, keeping the preview guard and history. `Inspector.tsx` now forwards one `onCommand`. `editorCommands.test.ts` 5 → 12 tests; `pnpm run test` 875/875.
+
 ## [0.6.0] - 2026-12-25
 
 ### Added

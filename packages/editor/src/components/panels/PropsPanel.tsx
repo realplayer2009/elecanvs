@@ -44,12 +44,12 @@ import {
 import type { RouteMode } from '../../constants.js'
 import { isDeviceLocked } from '../../deviceLock.js'
 import {
+  DEVICE_LABEL_HIDDEN_META_KEYS,
+  PORT_LABELS_HIDDEN_META_KEY,
   deviceSupportsLabelVisibility,
   deviceSupportsPortLabelVisibility,
   isDeviceLabelHidden,
   isDevicePortLabelsHidden,
-  withDeviceLabelHidden,
-  withDevicePortLabelsHidden,
   type DeviceLabelKind,
 } from '../../deviceLabelVisibility.js'
 import { getDeviceScale, resetDeviceSize, scaleDevice } from '../../deviceScale.js'
@@ -63,9 +63,9 @@ import {
   getNotePointStyle,
   isNotePointDevice,
   normalizeNotePointDotStyle,
-  resizeNotePointDevice,
 } from '../../notePoint.js'
 import { WIRE_COLOR_PRESETS, isWireColorActive, swatchForeground } from '../../wireStyle.js'
+import type { EditorDocumentCommand } from '../../editorCommands.js'
 import { GenericComponentPanel } from './GenericComponentPanel.js'
 import { SheetPropsCard } from './SheetPropsCard.js'
 
@@ -84,8 +84,7 @@ interface PropsPanelProps {
   selectedReference: CrossSheetReference | undefined
   selectedPowerBus: PowerBus | undefined
   selectedWire: Wire | undefined
-  onCommitDoc: (next: ElecanvsDocument) => void
-  onUpdateBaseDoc: (updater: (current: ElecanvsDocument) => ElecanvsDocument) => void
+  onCommand: (command: EditorDocumentCommand) => void
   onDeleteSelected: () => void
   onTraceFromDevice: (device: Device) => void
   onJumpToSheet: (
@@ -112,8 +111,7 @@ export function PropsPanel({
   selectedReference,
   selectedPowerBus,
   selectedWire,
-  onCommitDoc,
-  onUpdateBaseDoc,
+  onCommand,
   onDeleteSelected,
   onTraceFromDevice,
   onJumpToSheet,
@@ -173,15 +171,7 @@ export function PropsPanel({
       )
       const portIds = new Set(ports.map((p) => p.id))
       const removedCount = selectedDevice.ports.filter((p) => !portIds.has(p.id)).length
-      onCommitDoc({
-        ...doc,
-        devices: doc.devices.map((d) => (d.id === selectedDevice.id ? { ...d, ports } : d)),
-        wires: doc.wires.filter(
-          (w) =>
-            !(w.source.deviceId === selectedDevice.id && !portIds.has(w.source.portId)) &&
-            !(w.target.deviceId === selectedDevice.id && !portIds.has(w.target.portId)),
-        ),
-      })
+      onCommand({ type: 'patch-device', id: selectedDevice.id, patch: { ports } })
       setPortMsg(
         localize('已应用 {n} 个引脚{removed}。', {
           n: ports.length,
@@ -198,12 +188,7 @@ export function PropsPanel({
     if (!selectedDevice) return
     if (isDeviceLocked(selectedDevice)) return
     const normalized = ((Math.round(rotation) % 360) + 360) % 360
-    onCommitDoc({
-      ...doc,
-      devices: doc.devices.map((device) =>
-        device.id === selectedDevice.id ? { ...device, rotation: normalized } : device,
-      ),
-    })
+    onCommand({ type: 'patch-device', id: selectedDevice.id, patch: { rotation: normalized } })
     onStatusMsg(localize('{tag} 已旋转至 {angle}°', { tag: selectedDevice.tag, angle: normalized }))
   }
 
@@ -211,10 +196,7 @@ export function PropsPanel({
     if (!selectedDevice) return
     if (isDeviceLocked(selectedDevice)) return
     const next = scaleDevice(selectedDevice, factor)
-    onCommitDoc({
-      ...doc,
-      devices: doc.devices.map((device) => (device.id === selectedDevice.id ? next : device)),
-    })
+    onCommand({ type: 'update-device', device: next })
     onStatusMsg(
       localize('{tag} 已缩放至 {scale}%', {
         tag: selectedDevice.tag,
@@ -227,27 +209,17 @@ export function PropsPanel({
     if (!selectedDevice) return
     if (isDeviceLocked(selectedDevice)) return
     const next = resetDeviceSize(selectedDevice)
-    onCommitDoc({
-      ...doc,
-      devices: doc.devices.map((device) => (device.id === selectedDevice.id ? next : device)),
-    })
+    onCommand({ type: 'update-device', device: next })
     onStatusMsg(localize('{tag} 尺寸已复原', { tag: selectedDevice.tag }))
   }
 
   const setDeviceChildSheetId = (nextSheetId: string) => {
     if (!selectedDevice) return
     const trimmed = nextSheetId.trim()
-    onCommitDoc({
-      ...doc,
-      devices: doc.devices.map((d) => {
-        if (d.id !== selectedDevice.id) return d
-        if (!trimmed) {
-          const next = { ...d }
-          delete next.childSheetId
-          return next
-        }
-        return { ...d, childSheetId: trimmed }
-      }),
+    onCommand({
+      type: 'patch-device',
+      id: selectedDevice.id,
+      patch: { childSheetId: trimmed || undefined },
     })
     onStatusMsg(
       trimmed
@@ -283,25 +255,12 @@ export function PropsPanel({
     ) {
       return
     }
-    onCommitDoc({
-      ...doc,
-      devices: doc.devices.map((device) => (device.id === next.id ? next : device)),
-      wires: doc.wires.filter(
-        (wire) =>
-          !(wire.source.deviceId === next.id && !portIds.has(wire.source.portId)) &&
-          !(wire.target.deviceId === next.id && !portIds.has(wire.target.portId)),
-      ),
-    })
+    onCommand({ type: 'update-device', device: next })
   }
 
   const updatePowerBus = (changes: Partial<Omit<PowerBus, 'id'>>) => {
     if (!selectedPowerBus) return
-    onUpdateBaseDoc((currentDoc) => ({
-      ...currentDoc,
-      powerBuses: currentDoc.powerBuses?.map((bus) =>
-        bus.id === selectedPowerBus.id ? { ...bus, ...changes } : bus,
-      ),
-    }))
+    onCommand({ type: 'patch-power-bus', id: selectedPowerBus.id, patch: changes })
   }
 
   const applyBusConductors = () => {
@@ -330,17 +289,7 @@ export function PropsPanel({
       const ports = mergeDevicePortMetadata(previousPorts, parseDevicePortDefinitions(busPortDraft))
       const portIds = new Set(ports.map((port) => port.id))
       const removedCount = previousPorts.filter((port) => !portIds.has(port.id)).length
-      onUpdateBaseDoc((currentDoc) => ({
-        ...currentDoc,
-        powerBuses: currentDoc.powerBuses?.map((bus) =>
-          bus.id === selectedPowerBus.id ? { ...bus, ports } : bus,
-        ),
-        wires: currentDoc.wires.filter(
-          (wire) =>
-            !(wire.source.deviceId === selectedPowerBus.id && !portIds.has(wire.source.portId)) &&
-            !(wire.target.deviceId === selectedPowerBus.id && !portIds.has(wire.target.portId)),
-        ),
-      }))
+      onCommand({ type: 'patch-power-bus', id: selectedPowerBus.id, patch: { ports } })
       setBusPortMsg(
         localize('已应用 {n} 个母线端口{removed}。', {
           n: ports.length,
@@ -360,32 +309,16 @@ export function PropsPanel({
       : undefined
   const updateSelectedDeviceMeta = (changes: Record<string, string | number | boolean>) => {
     if (!selectedDevice) return
-    onCommitDoc({
-      ...doc,
-      devices: doc.devices.map((d) =>
-        d.id === selectedDevice.id ? { ...d, meta: { ...d.meta, ...changes } } : d,
-      ),
-    })
+    onCommand({ type: 'patch-device-meta', id: selectedDevice.id, meta: changes })
   }
   const updateNotePointMeta = (changes: Record<string, string | number | boolean>) => {
     if (!selectedDevice) return
-    onCommitDoc({
-      ...doc,
-      devices: doc.devices.map((d) => {
-        if (d.id !== selectedDevice.id) return d
-        return resizeNotePointDevice({ ...d, meta: { ...d.meta, ...changes } })
-      }),
-    })
+    onCommand({ type: 'patch-device-meta', id: selectedDevice.id, meta: changes })
   }
   const toggleDeviceLock = () => {
     if (!selectedDevice) return
     const locked = !deviceLocked
-    onCommitDoc({
-      ...doc,
-      devices: doc.devices.map((device) =>
-        device.id === selectedDevice.id ? { ...device, meta: { ...device.meta, locked } } : device,
-      ),
-    })
+    onCommand({ type: 'patch-device-meta', id: selectedDevice.id, meta: { locked } })
     onStatusMsg(
       locked
         ? localize('{tag} 已锁定，位置与尺寸保持不变', { tag: selectedDevice.tag })
@@ -394,11 +327,10 @@ export function PropsPanel({
   }
   const toggleDeviceLabelVisibility = (kind: DeviceLabelKind, visible: boolean) => {
     if (!selectedDevice) return
-    onCommitDoc({
-      ...doc,
-      devices: doc.devices.map((device) =>
-        device.id === selectedDevice.id ? withDeviceLabelHidden(device, kind, !visible) : device,
-      ),
+    onCommand({
+      type: 'patch-device-meta',
+      id: selectedDevice.id,
+      meta: { [DEVICE_LABEL_HIDDEN_META_KEYS[kind]]: visible ? undefined : true },
     })
     const label = kind === 'tag' ? localize('位号') : localize('名称')
     onStatusMsg(
@@ -409,11 +341,10 @@ export function PropsPanel({
   }
   const toggleDevicePortLabelsVisibility = (visible: boolean) => {
     if (!selectedDevice) return
-    onCommitDoc({
-      ...doc,
-      devices: doc.devices.map((device) =>
-        device.id === selectedDevice.id ? withDevicePortLabelsHidden(device, !visible) : device,
-      ),
+    onCommand({
+      type: 'patch-device-meta',
+      id: selectedDevice.id,
+      meta: { [PORT_LABELS_HIDDEN_META_KEY]: visible ? undefined : true },
     })
     onStatusMsg(
       visible
@@ -437,11 +368,10 @@ export function PropsPanel({
             <input
               value={selectedDevice.tag}
               onChange={(e) =>
-                onCommitDoc({
-                  ...doc,
-                  devices: doc.devices.map((d) =>
-                    d.id === selectedDevice.id ? { ...d, tag: e.target.value } : d,
-                  ),
+                onCommand({
+                  type: 'patch-device',
+                  id: selectedDevice.id,
+                  patch: { tag: e.target.value },
                 })
               }
             />
@@ -452,13 +382,10 @@ export function PropsPanel({
               aria-label={lt('名称')}
               value={selectedDevice.name}
               onChange={(e) =>
-                onCommitDoc({
-                  ...doc,
-                  devices: doc.devices.map((d) =>
-                    d.id === selectedDevice.id
-                      ? resizeNotePointDevice({ ...d, name: e.target.value })
-                      : d,
-                  ),
+                onCommand({
+                  type: 'patch-device',
+                  id: selectedDevice.id,
+                  patch: { name: e.target.value },
                 })
               }
             />
@@ -518,13 +445,10 @@ export function PropsPanel({
                 placeholder={getPowerFlagPreset(selectedDevice.symbolId)?.label ?? ''}
                 onChange={(e) => {
                   const text = e.target.value
-                  onCommitDoc({
-                    ...doc,
-                    devices: doc.devices.map((d) =>
-                      d.id === selectedDevice.id
-                        ? { ...d, meta: { ...d.meta, [POWER_FLAG_TEXT_META_KEY]: text } }
-                        : d,
-                    ),
+                  onCommand({
+                    type: 'patch-device-meta',
+                    id: selectedDevice.id,
+                    meta: { [POWER_FLAG_TEXT_META_KEY]: text },
                   })
                 }}
               />
@@ -629,13 +553,10 @@ export function PropsPanel({
                   value={selectedDevice.name}
                   onChange={(e) => {
                     const text = e.target.value
-                    onCommitDoc({
-                      ...doc,
-                      devices: doc.devices.map((d) =>
-                        d.id === selectedDevice.id
-                          ? resizeNotePointDevice({ ...d, name: text })
-                          : d,
-                      ),
+                    onCommand({
+                      type: 'patch-device',
+                      id: selectedDevice.id,
+                      patch: { name: text },
                     })
                   }}
                 />
@@ -713,11 +634,10 @@ export function PropsPanel({
                   placeholder={lt('输入图纸说明或备注（支持多行）')}
                   value={selectedDevice.name}
                   onChange={(e) =>
-                    onCommitDoc({
-                      ...doc,
-                      devices: doc.devices.map((d) =>
-                        d.id === selectedDevice.id ? { ...d, name: e.target.value } : d,
-                      ),
+                    onCommand({
+                      type: 'patch-device',
+                      id: selectedDevice.id,
+                      patch: { name: e.target.value },
                     })
                   }
                 />
@@ -773,13 +693,10 @@ export function PropsPanel({
                   type="color"
                   value={String(selectedDevice.meta?.color ?? '#334155')}
                   onChange={(e) =>
-                    onCommitDoc({
-                      ...doc,
-                      devices: doc.devices.map((d) =>
-                        d.id === selectedDevice.id
-                          ? { ...d, meta: { ...d.meta, color: e.target.value } }
-                          : d,
-                      ),
+                    onCommand({
+                      type: 'patch-device-meta',
+                      id: selectedDevice.id,
+                      meta: { color: e.target.value },
                     })
                   }
                 />
@@ -792,11 +709,10 @@ export function PropsPanel({
                 <input
                   value={selectedDevice.spec ?? ''}
                   onChange={(e) =>
-                    onCommitDoc({
-                      ...doc,
-                      devices: doc.devices.map((d) =>
-                        d.id === selectedDevice.id ? { ...d, spec: e.target.value } : d,
-                      ),
+                    onCommand({
+                      type: 'patch-device',
+                      id: selectedDevice.id,
+                      patch: { spec: e.target.value },
                     })
                   }
                 />
@@ -806,11 +722,10 @@ export function PropsPanel({
                 <input
                   value={selectedDevice.location ?? ''}
                   onChange={(e) =>
-                    onCommitDoc({
-                      ...doc,
-                      devices: doc.devices.map((d) =>
-                        d.id === selectedDevice.id ? { ...d, location: e.target.value } : d,
-                      ),
+                    onCommand({
+                      type: 'patch-device',
+                      id: selectedDevice.id,
+                      patch: { location: e.target.value },
                     })
                   }
                 />
@@ -825,11 +740,10 @@ export function PropsPanel({
                       value={selectedDevice.manufacturer ?? ''}
                       placeholder={lt('如 正泰 / 施耐德 / 西门子')}
                       onChange={(e) =>
-                        onCommitDoc({
-                          ...doc,
-                          devices: doc.devices.map((d) =>
-                            d.id === selectedDevice.id ? { ...d, manufacturer: e.target.value } : d,
-                          ),
+                        onCommand({
+                          type: 'patch-device',
+                          id: selectedDevice.id,
+                          patch: { manufacturer: e.target.value },
                         })
                       }
                     />
@@ -841,13 +755,10 @@ export function PropsPanel({
                       value={selectedDevice.crossRefGroup ?? ''}
                       placeholder={lt('如 KM1 / KA2')}
                       onChange={(e) =>
-                        onCommitDoc({
-                          ...doc,
-                          devices: doc.devices.map((d) =>
-                            d.id === selectedDevice.id
-                              ? { ...d, crossRefGroup: e.target.value }
-                              : d,
-                          ),
+                        onCommand({
+                          type: 'patch-device',
+                          id: selectedDevice.id,
+                          patch: { crossRefGroup: e.target.value },
                         })
                       }
                     />
@@ -1003,11 +914,10 @@ export function PropsPanel({
             <input
               value={selectedGroup.label}
               onChange={(e) =>
-                onCommitDoc({
-                  ...doc,
-                  groups: doc.groups?.map((g) =>
-                    g.id === selectedGroup.id ? { ...g, label: e.target.value } : g,
-                  ),
+                onCommand({
+                  type: 'patch-group',
+                  id: selectedGroup.id,
+                  patch: { label: e.target.value },
                 })
               }
             />
@@ -1018,11 +928,10 @@ export function PropsPanel({
               rows={3}
               value={selectedGroup.description ?? ''}
               onChange={(e) =>
-                onCommitDoc({
-                  ...doc,
-                  groups: doc.groups?.map((g) =>
-                    g.id === selectedGroup.id ? { ...g, description: e.target.value } : g,
-                  ),
+                onCommand({
+                  type: 'patch-group',
+                  id: selectedGroup.id,
+                  patch: { description: e.target.value },
                 })
               }
             />
@@ -1034,13 +943,10 @@ export function PropsPanel({
               min={80}
               value={selectedGroup.width ?? 320}
               onChange={(e) =>
-                onCommitDoc({
-                  ...doc,
-                  groups: doc.groups?.map((g) =>
-                    g.id === selectedGroup.id
-                      ? { ...g, width: Math.max(80, Number(e.target.value)) }
-                      : g,
-                  ),
+                onCommand({
+                  type: 'patch-group',
+                  id: selectedGroup.id,
+                  patch: { width: Math.max(80, Number(e.target.value)) },
                 })
               }
             />
@@ -1052,13 +958,10 @@ export function PropsPanel({
               min={60}
               value={selectedGroup.height ?? 180}
               onChange={(e) =>
-                onCommitDoc({
-                  ...doc,
-                  groups: doc.groups?.map((g) =>
-                    g.id === selectedGroup.id
-                      ? { ...g, height: Math.max(60, Number(e.target.value)) }
-                      : g,
-                  ),
+                onCommand({
+                  type: 'patch-group',
+                  id: selectedGroup.id,
+                  patch: { height: Math.max(60, Number(e.target.value)) },
                 })
               }
             />
@@ -1074,11 +977,10 @@ export function PropsPanel({
             <input
               value={selectedReference.signal}
               onChange={(e) =>
-                onCommitDoc({
-                  ...doc,
-                  references: doc.references?.map((r) =>
-                    r.id === selectedReference.id ? { ...r, signal: e.target.value } : r,
-                  ),
+                onCommand({
+                  type: 'patch-reference',
+                  id: selectedReference.id,
+                  patch: { signal: e.target.value },
                 })
               }
             />
@@ -1088,11 +990,10 @@ export function PropsPanel({
             <select
               value={selectedReference.targetSheetId}
               onChange={(e) =>
-                onCommitDoc({
-                  ...doc,
-                  references: doc.references?.map((r) =>
-                    r.id === selectedReference.id ? { ...r, targetSheetId: e.target.value } : r,
-                  ),
+                onCommand({
+                  type: 'patch-reference',
+                  id: selectedReference.id,
+                  patch: { targetSheetId: e.target.value },
                 })
               }
             >
@@ -1151,11 +1052,10 @@ export function PropsPanel({
             <input
               value={selectedReference.targetRef ?? ''}
               onChange={(e) =>
-                onCommitDoc({
-                  ...doc,
-                  references: doc.references?.map((r) =>
-                    r.id === selectedReference.id ? { ...r, targetRef: e.target.value } : r,
-                  ),
+                onCommand({
+                  type: 'patch-reference',
+                  id: selectedReference.id,
+                  patch: { targetRef: e.target.value },
                 })
               }
             />
@@ -1165,13 +1065,10 @@ export function PropsPanel({
             <select
               value={selectedReference.direction ?? 'right'}
               onChange={(e) =>
-                onCommitDoc({
-                  ...doc,
-                  references: doc.references?.map((r) =>
-                    r.id === selectedReference.id
-                      ? { ...r, direction: e.target.value as 'left' | 'right' | 'up' | 'down' }
-                      : r,
-                  ),
+                onCommand({
+                  type: 'patch-reference',
+                  id: selectedReference.id,
+                  patch: { direction: e.target.value as 'left' | 'right' | 'up' | 'down' },
                 })
               }
             >
@@ -1284,11 +1181,10 @@ export function PropsPanel({
                   data-testid="wire-arrow-start"
                   checked={Boolean(selectedWire.arrowStart)}
                   onChange={(e) =>
-                    onCommitDoc({
-                      ...doc,
-                      wires: doc.wires.map((w) =>
-                        w.id === selectedWire.id ? { ...w, arrowStart: e.target.checked } : w,
-                      ),
+                    onCommand({
+                      type: 'patch-wire',
+                      id: selectedWire.id,
+                      patch: { arrowStart: e.target.checked },
                     })
                   }
                 />
@@ -1301,11 +1197,10 @@ export function PropsPanel({
                   data-testid="wire-arrow-end"
                   checked={Boolean(selectedWire.arrowEnd)}
                   onChange={(e) =>
-                    onCommitDoc({
-                      ...doc,
-                      wires: doc.wires.map((w) =>
-                        w.id === selectedWire.id ? { ...w, arrowEnd: e.target.checked } : w,
-                      ),
+                    onCommand({
+                      type: 'patch-wire',
+                      id: selectedWire.id,
+                      patch: { arrowEnd: e.target.checked },
                     })
                   }
                 />
@@ -1321,11 +1216,10 @@ export function PropsPanel({
             <input
               value={selectedWire.label}
               onChange={(e) =>
-                onCommitDoc({
-                  ...doc,
-                  wires: doc.wires.map((w) =>
-                    w.id === selectedWire.id ? { ...w, label: e.target.value } : w,
-                  ),
+                onCommand({
+                  type: 'patch-wire',
+                  id: selectedWire.id,
+                  patch: { label: e.target.value },
                 })
               }
             />
@@ -1337,11 +1231,10 @@ export function PropsPanel({
                 className="checkbox-input"
                 checked={selectedWire.labelVisible === true}
                 onChange={(e) =>
-                  onCommitDoc({
-                    ...doc,
-                    wires: doc.wires.map((w) =>
-                      w.id === selectedWire.id ? { ...w, labelVisible: e.target.checked } : w,
-                    ),
+                  onCommand({
+                    type: 'patch-wire',
+                    id: selectedWire.id,
+                    patch: { labelVisible: e.target.checked },
                   })
                 }
               />
@@ -1353,13 +1246,10 @@ export function PropsPanel({
             <select
               value={selectedWire.signalType}
               onChange={(e) =>
-                onCommitDoc({
-                  ...doc,
-                  wires: doc.wires.map((w) =>
-                    w.id === selectedWire.id
-                      ? { ...w, signalType: e.target.value as SignalType }
-                      : w,
-                  ),
+                onCommand({
+                  type: 'patch-wire',
+                  id: selectedWire.id,
+                  patch: { signalType: e.target.value as SignalType },
                 })
               }
             >
@@ -1382,11 +1272,10 @@ export function PropsPanel({
               value={selectedWire.gauge ?? ''}
               placeholder={lt('如 1.5mm² / 20AWG')}
               onChange={(e) =>
-                onCommitDoc({
-                  ...doc,
-                  wires: doc.wires.map((w) =>
-                    w.id === selectedWire.id ? { ...w, gauge: e.target.value } : w,
-                  ),
+                onCommand({
+                  type: 'patch-wire',
+                  id: selectedWire.id,
+                  patch: { gauge: e.target.value },
                 })
               }
             />
@@ -1411,11 +1300,10 @@ export function PropsPanel({
                       color: swatchForeground(preset.value),
                     }}
                     onClick={() =>
-                      onCommitDoc({
-                        ...doc,
-                        wires: doc.wires.map((w) =>
-                          w.id === selectedWire.id ? { ...w, color: preset.value } : w,
-                        ),
+                      onCommand({
+                        type: 'patch-wire',
+                        id: selectedWire.id,
+                        patch: { color: preset.value },
                       })
                     }
                   >
@@ -1428,11 +1316,10 @@ export function PropsPanel({
               value={selectedWire.color ?? ''}
               placeholder={lt('自定义：如 RD / BU / VT / GNYE / #2563eb')}
               onChange={(e) =>
-                onCommitDoc({
-                  ...doc,
-                  wires: doc.wires.map((w) =>
-                    w.id === selectedWire.id ? { ...w, color: e.target.value } : w,
-                  ),
+                onCommand({
+                  type: 'patch-wire',
+                  id: selectedWire.id,
+                  patch: { color: e.target.value },
                 })
               }
             />
@@ -1444,11 +1331,10 @@ export function PropsPanel({
                 className="checkbox-input"
                 checked={Boolean(selectedWire.shielded)}
                 onChange={(e) =>
-                  onCommitDoc({
-                    ...doc,
-                    wires: doc.wires.map((w) =>
-                      w.id === selectedWire.id ? { ...w, shielded: e.target.checked } : w,
-                    ),
+                  onCommand({
+                    type: 'patch-wire',
+                    id: selectedWire.id,
+                    patch: { shielded: e.target.checked },
                   })
                 }
               />
@@ -1481,13 +1367,10 @@ export function PropsPanel({
               <button
                 className="btn"
                 onClick={() => {
-                  onCommitDoc({
-                    ...doc,
-                    wires: doc.wires.map((w) =>
-                      w.id === selectedWire.id
-                        ? { ...w, manualRoute: undefined, vertices: undefined }
-                        : w,
-                    ),
+                  onCommand({
+                    type: 'patch-wire',
+                    id: selectedWire.id,
+                    patch: { manualRoute: undefined, vertices: undefined },
                   })
                   onStatusMsg(
                     localize('已将导线 {wire} 重置为自动走线', {
@@ -1503,11 +1386,10 @@ export function PropsPanel({
               <button
                 className="btn"
                 onClick={() => {
-                  onCommitDoc({
-                    ...doc,
-                    wires: doc.wires.map((w) =>
-                      w.id === selectedWire.id ? { ...w, labelPosition: undefined } : w,
-                    ),
+                  onCommand({
+                    type: 'patch-wire',
+                    id: selectedWire.id,
+                    patch: { labelPosition: undefined },
                   })
                   onStatusMsg(
                     localize('已重置导线 {wire} 标签位置', {
@@ -1562,7 +1444,7 @@ export function PropsPanel({
               doc={doc}
               sheets={sheets}
               activeSheetId={activeSheetId}
-              onCommitDoc={onCommitDoc}
+              onCommand={onCommand}
               onDuplicateSheet={onDuplicateSheet}
               onReorderSheet={onReorderSheet}
               onStatusMsg={onStatusMsg}
@@ -1573,11 +1455,7 @@ export function PropsPanel({
                 id="doc-title-input"
                 value={doc.title}
                 onChange={(e) =>
-                  onCommitDoc({
-                    ...doc,
-                    title: e.target.value,
-                    metadata: { ...doc.metadata, updatedAt: new Date().toISOString() },
-                  })
+                  onCommand({ type: 'patch-document', patch: { title: e.target.value } })
                 }
               />
             </div>
@@ -1587,10 +1465,9 @@ export function PropsPanel({
                 id="doc-standard-select"
                 value={doc.standard}
                 onChange={(e) =>
-                  onCommitDoc({
-                    ...doc,
-                    standard: e.target.value as DiagramStandard,
-                    metadata: { ...doc.metadata, updatedAt: new Date().toISOString() },
+                  onCommand({
+                    type: 'patch-document',
+                    patch: { standard: e.target.value as DiagramStandard },
                   })
                 }
               >
@@ -1605,10 +1482,9 @@ export function PropsPanel({
                 id="doc-domain-select"
                 value={doc.domain}
                 onChange={(e) =>
-                  onCommitDoc({
-                    ...doc,
-                    domain: e.target.value as DiagramDomain,
-                    metadata: { ...doc.metadata, updatedAt: new Date().toISOString() },
+                  onCommand({
+                    type: 'patch-document',
+                    patch: { domain: e.target.value as DiagramDomain },
                   })
                 }
               >
@@ -1624,13 +1500,9 @@ export function PropsPanel({
                 value={doc.metadata.project ?? ''}
                 placeholder={lt('输入项目名称')}
                 onChange={(e) =>
-                  onCommitDoc({
-                    ...doc,
-                    metadata: {
-                      ...doc.metadata,
-                      project: e.target.value,
-                      updatedAt: new Date().toISOString(),
-                    },
+                  onCommand({
+                    type: 'patch-document',
+                    patch: { metadata: { project: e.target.value } },
                   })
                 }
               />
@@ -1642,13 +1514,9 @@ export function PropsPanel({
                 value={doc.metadata.revision ?? ''}
                 placeholder={lt('如 v0.1')}
                 onChange={(e) =>
-                  onCommitDoc({
-                    ...doc,
-                    metadata: {
-                      ...doc.metadata,
-                      revision: e.target.value,
-                      updatedAt: new Date().toISOString(),
-                    },
+                  onCommand({
+                    type: 'patch-document',
+                    patch: { metadata: { revision: e.target.value } },
                   })
                 }
               />

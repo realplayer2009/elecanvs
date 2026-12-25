@@ -1,20 +1,17 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Device, ElecanvsDocument } from '@elecanvs/ir'
 import {
-  appendTerminals,
-  autoRenumberTerminals,
-  clearTerminalShortings,
   configureTerminalStrip,
   createTerminalStrip,
   getTerminalStripSpec,
   parseTerminalShortingText,
   removeTerminalShorting,
   resetTerminalStripUnitPitch,
+  setTerminalShortings,
   renderTerminalStripCsv,
   renderTerminalStripHtml,
   renderTerminalStripSvg,
   resolveTerminalStripFontSize,
-  setTerminalShortings,
   TERMINAL_STRIP_MAX_FONT_SIZE,
   TERMINAL_STRIP_MAX_UNIT_PITCH,
   TERMINAL_STRIP_MIN_FONT_SIZE,
@@ -37,6 +34,7 @@ import { CheckCircle2, Download, Plus } from 'lucide-react'
 import { downloadText } from '../../constants.js'
 import type { HighlightedTerminalUnit } from '../../constants.js'
 import { localize, useI18n } from '../../i18n.js'
+import type { EditorDocumentCommand } from '../../editorCommands.js'
 
 interface ShortingDraftRow {
   key: string
@@ -129,7 +127,7 @@ interface TerminalPanelProps {
   activeStripDevice: Device | undefined
   terminalIssues: TerminalCheckIssue[]
   highlightedTerminalUnit: HighlightedTerminalUnit | null
-  onCommitDoc: (next: ElecanvsDocument) => void
+  onCommand: (command: EditorDocumentCommand) => void
   onSelectStripTag: (tag: string) => void
   onHighlightUnit: (unit: HighlightedTerminalUnit | null) => void
   onSelectNode: (nodeId: string) => void
@@ -147,7 +145,7 @@ export function TerminalPanel({
   activeStripDevice,
   terminalIssues,
   highlightedTerminalUnit,
-  onCommitDoc,
+  onCommand,
   onSelectStripTag,
   onHighlightUnit,
   onSelectNode,
@@ -280,7 +278,7 @@ export function TerminalPanel({
       onStatusMsg(msg)
       return
     }
-    onCommitDoc(res.document)
+    onCommand({ type: 'terminal-set-shortings', tag: activeStripView.tag, groups: inputs })
     setShortingRows(shortingDraftRows(res.groups))
     setShortingError('')
     const okMsg = localize('已应用 {tag} 的短接设定：{n} 组短接', {
@@ -308,7 +306,11 @@ export function TerminalPanel({
       onStatusMsg(res.message)
       return
     }
-    onCommitDoc(res.document)
+    onCommand({
+      type: 'terminal-remove-shorting',
+      tag: activeStripView.tag,
+      ref: { groupId: g.groupId, units: g.units, side: g.side },
+    })
     setShortingError('')
     const label = g.units.join('-')
     const okMsg = localize('已取消短接组 {label}（移除 {n} 个短接桥）', {
@@ -321,7 +323,7 @@ export function TerminalPanel({
 
   const clearAllShortings = () => {
     if (!activeStripView) return
-    onCommitDoc(clearTerminalShortings(doc, activeStripView.tag))
+    onCommand({ type: 'terminal-clear-shortings', tag: activeStripView.tag })
     setShortingRows([])
     setShortingError('')
     const okMsg = localize('已取消 {tag} 的全部短接', { tag: activeStripView.tag })
@@ -344,7 +346,7 @@ export function TerminalPanel({
               x: 860 + (nextIdx - 1) * 40,
               y: 160 + (nextIdx - 1) * 30,
             })
-            onCommitDoc(res.document)
+            onCommand({ type: 'add-device', device: res.stripDevice })
             onSelectStripTag(tag)
             onSelectNode(res.stripDevice.id)
             onStatusMsg(localize('已新建 DIN 导轨端子排 {tag}（4 位）', { tag }))
@@ -357,14 +359,12 @@ export function TerminalPanel({
             <button
               className="btn secondary"
               onClick={() => {
-                onCommitDoc(
-                  appendTerminals(
-                    doc,
-                    activeStripView.tag,
-                    1,
-                    activeStripView.units[0]?.kind ?? 'feed_through',
-                  ),
-                )
+                onCommand({
+                  type: 'terminal-append',
+                  tag: activeStripView.tag,
+                  count: 1,
+                  kind: activeStripView.units[0]?.kind ?? 'feed_through',
+                })
                 onStatusMsg(localize('已向 {tag} 追加 1 位端子', { tag: activeStripView.tag }))
               }}
             >
@@ -373,7 +373,7 @@ export function TerminalPanel({
             <button
               className="btn ghost"
               onClick={() => {
-                onCommitDoc(autoRenumberTerminals(doc, activeStripView.tag))
+                onCommand({ type: 'terminal-renumber', tag: activeStripView.tag })
                 onStatusMsg(localize('已自动重排 {tag} 端子号', { tag: activeStripView.tag }))
               }}
             >
@@ -632,7 +632,11 @@ export function TerminalPanel({
                           fontSize: specDraft.fontSize,
                         })
                         if (res.ok) {
-                          onCommitDoc(res.document)
+                          onCommand({
+                            type: 'terminal-configure',
+                            tag: activeStripView.tag,
+                            patch: { ...specDraft, fontSize: specDraft.fontSize },
+                          })
                           setSpecError(null)
                           setSpecOkMsg(res.message)
                           onStatusMsg(res.message)
@@ -652,7 +656,7 @@ export function TerminalPanel({
                         const targetDeviceId = activeStripView.deviceId
                         const res = resetTerminalStripUnitPitch(doc, activeStripView.tag)
                         if (res.ok && res.stripDevice) {
-                          onCommitDoc(res.document)
+                          onCommand({ type: 'terminal-reset-pitch', tag: activeStripView.tag })
                           setSpecDraft(getTerminalStripSpec(res.stripDevice))
                           setSpecError(null)
                           setSpecOkMsg(res.message)

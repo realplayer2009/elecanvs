@@ -7,6 +7,8 @@ import type {
   GroupBox,
   PowerBus,
 } from '@elecanvs/ir'
+import { createTerminalStrip } from '@elecanvs/terminal-plugin'
+import { createRelayStrip } from './relayStrip'
 import { applyEditorDocumentCommand } from './editorCommands'
 
 function cloneDoc(overrides: Partial<ElecanvsDocument> = {}): ElecanvsDocument {
@@ -73,6 +75,153 @@ describe('editor document commands', () => {
     expect(next.devices.some((device) => device.id === target.id)).toBe(false)
     expect(next.wires.map((wire) => wire.id)).toEqual(untouched.map((wire) => wire.id))
     expect(doc.devices.some((device) => device.id === target.id)).toBe(true)
+  })
+
+  it('patches document fields and merges metadata without losing existing keys', () => {
+    const doc = cloneDoc({
+      metadata: { ...SAMPLE_CABINET_WIRING.metadata, project: 'old', revision: 'v1' },
+    })
+    const next = applyEditorDocumentCommand(doc, {
+      type: 'patch-document',
+      patch: { title: '新图纸', metadata: { project: 'new' } },
+    })
+
+    expect(next.title).toBe('新图纸')
+    expect(next.metadata.project).toBe('new')
+    expect(next.metadata.revision).toBe('v1')
+    expect(next.metadata.updatedAt).not.toBe(doc.metadata.updatedAt)
+    expect(doc.metadata.project).toBe('old')
+  })
+
+  it('applies a sheet patch and clears optional sheet fields', () => {
+    const doc = cloneDoc({
+      sheets: [
+        { id: 'S1', name: '主图', folioNumber: '01', paperSize: 'A3', standard: 'IEC 60617' },
+      ],
+    })
+    const renamed = applyEditorDocumentCommand(doc, {
+      type: 'patch-sheet',
+      id: 'S1',
+      patch: { name: '新主图' },
+    })
+    expect(renamed.sheets?.[0].name).toBe('新主图')
+    expect(renamed.sheets?.[0].paperSize).toBe('A3')
+
+    const cleared = applyEditorDocumentCommand(doc, {
+      type: 'patch-sheet',
+      id: 'S1',
+      patch: {},
+      clear: ['paperSize', 'standard'],
+    })
+    expect(cleared.sheets?.[0].paperSize).toBeUndefined()
+    expect(cleared.sheets?.[0].standard).toBeUndefined()
+    expect(applyEditorDocumentCommand(doc, { type: 'patch-sheet', id: 'missing', patch: {} })).toBe(
+      doc,
+    )
+  })
+
+  it('patches wire style fields and removes keys set to undefined', () => {
+    const doc = cloneDoc()
+    const wire = doc.wires[0]
+    const styled = applyEditorDocumentCommand(doc, {
+      type: 'patch-wire',
+      id: wire.id,
+      patch: { arrowStart: true, color: '#dc2626' },
+    })
+    expect(styled.wires[0].arrowStart).toBe(true)
+    expect(styled.wires[0].color).toBe('#dc2626')
+    expect(doc.wires[0].arrowStart).toBeUndefined()
+
+    const cleared = applyEditorDocumentCommand(styled, {
+      type: 'patch-wire',
+      id: wire.id,
+      patch: { color: undefined },
+    })
+    expect(cleared.wires[0].color).toBeUndefined()
+    expect(applyEditorDocumentCommand(doc, { type: 'patch-wire', id: 'missing', patch: {} })).toBe(
+      doc,
+    )
+  })
+
+  it('patches device meta and removes undefined keys', () => {
+    const doc = cloneDoc()
+    const device = doc.devices[0]
+    const next = applyEditorDocumentCommand(doc, {
+      type: 'patch-device-meta',
+      id: device.id,
+      meta: { tagLabelHidden: true, note: 'x' },
+    })
+    expect(next.devices[0].meta?.tagLabelHidden).toBe(true)
+    expect(next.devices[0].meta?.note).toBe('x')
+
+    const cleared = applyEditorDocumentCommand(next, {
+      type: 'patch-device-meta',
+      id: device.id,
+      meta: { note: undefined },
+    })
+    expect(cleared.devices[0].meta?.note).toBeUndefined()
+    expect(cleared.devices[0].meta?.tagLabelHidden).toBe(true)
+    expect(
+      applyEditorDocumentCommand(doc, { type: 'patch-device-meta', id: 'missing', meta: {} }),
+    ).toBe(doc)
+  })
+
+  it('routes terminal strip commands through the terminal engine', () => {
+    const base = cloneDoc()
+    const created = createTerminalStrip(base, { tag: 'X9', unitCount: 4 })
+    const doc = created.document
+    const strip = created.stripDevice
+    const configured = applyEditorDocumentCommand(doc, {
+      type: 'terminal-configure',
+      tag: strip.tag,
+      patch: { fontSize: 18 },
+    })
+    expect(configured).not.toBe(doc)
+    const spec = configured.devices.find((device) => device.id === strip.id)
+    expect(spec?.meta?.term_fontSize).toBe(18)
+    // unknown tag is a no-op rather than throwing
+    expect(
+      applyEditorDocumentCommand(doc, { type: 'terminal-configure', tag: 'NOPE', patch: {} }),
+    ).toBe(doc)
+
+    const appended = applyEditorDocumentCommand(doc, {
+      type: 'terminal-append',
+      tag: strip.tag,
+      count: 1,
+    })
+    expect(
+      appended.devices.find((device) => device.id === strip.id)?.ports.length ?? 0,
+    ).toBeGreaterThan(strip.ports.length)
+  })
+
+  it('routes relay strip configure commands through the relay engine', () => {
+    const doc = cloneDoc()
+    const relay = doc.devices.find((device) => device.symbolId === 'relay_strip')
+    if (!relay) return
+    const next = applyEditorDocumentCommand(doc, {
+      type: 'relay-configure',
+      deviceId: relay.id,
+      patch: { unitPitch: 80 },
+    })
+    expect(next).not.toBe(doc)
+    expect(
+      applyEditorDocumentCommand(doc, { type: 'relay-configure', deviceId: 'missing', patch: {} }),
+    ).toBe(doc)
+  })
+
+  it('routes relay strip configure commands through the relay engine', () => {
+    const base = cloneDoc()
+    const created = createRelayStrip(base, { tag: 'KA9', unitCount: 2 })
+    const doc = created.document
+    const next = applyEditorDocumentCommand(doc, {
+      type: 'relay-configure',
+      deviceId: created.relayDevice.id,
+      patch: { unitPitch: 80 },
+    })
+    expect(next).not.toBe(doc)
+    expect(
+      applyEditorDocumentCommand(doc, { type: 'relay-configure', deviceId: 'missing', patch: {} }),
+    ).toBe(doc)
   })
 
   it('deletes a wire, group, reference or power bus by id', () => {

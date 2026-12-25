@@ -8,6 +8,13 @@
 
 ---
 
+## v0.7.0 开发中（2026-12-26）：第四阶段 P4-1 完成
+
+- **P4-1 面板 command 化**：`editorCommands.ts` 扩到 22 种 command（新增 patch-device / patch-device-meta / patch-group / patch-reference / patch-wire / patch-power-bus / patch-sheet / patch-document 与 terminal-* / relay-configure），`applyEditorDocumentCommand` 纯函数；`PropsPanel` / `TerminalPanel` / `RelayStripPanel` / `SheetPropsCard` 去掉全部 `onCommitDoc(nextDoc)`（48 / 10 / 4 / 5 处）改发 `onCommand`；`App.tsx` 的 `commitCommand` 统一走 `commitDoc(applyEditorDocumentCommand(baseDocRef.current, command))`；`Inspector.tsx` 合并 `onCommand`。
+- **验证**：`editorCommands.test.ts` 5→12 项，`pnpm run test` **875/875**（87 文件），lint 0/0，typecheck 通过；E2E 门禁见下方补记。
+
+---
+
 ## v0.6.0（2026-12-25）：遗留目标收口（R-07 / R-10 / R-11 / R-20）
 
 - **R-10 状态内核**：新增 `packages/editor/src/editorWorkspace.ts`（`EditorWorkspaceState` / `editorWorkspaceReducer`：`document` / `select` / `select-nodes` / `set-active-sheet`，文档变更后 reconcile 失效选择与 active sheet）与 `useEditorWorkspaceStore`；`App.tsx` 删除 3 个独立 selection/sheet `useState`；新增 `editorCommands.ts`（`add-device` / `add-group` / `add-reference` / `add-power-bus` / `update-device` / `delete-entity`），`useCanvasCommands.ts` 改用 command。

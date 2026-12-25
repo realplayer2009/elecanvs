@@ -3,6 +3,7 @@ import type { Device, ElecanvsDocument } from '@elecanvs/ir'
 import { Plus } from 'lucide-react'
 import { isDeviceLocked } from '../../deviceLock.js'
 import { localize, useI18n } from '../../i18n.js'
+import type { EditorDocumentCommand } from '../../editorCommands.js'
 import {
   RELAY_STRIP_DEFAULT_PITCH,
   RELAY_STRIP_DEFAULT_UNITS,
@@ -40,7 +41,7 @@ interface RelayStripPanelProps {
   doc: ElecanvsDocument
   relayStrips: Device[]
   activeRelayDevice: Device | undefined
-  onCommitDoc: (next: ElecanvsDocument) => void
+  onCommand: (command: EditorDocumentCommand) => void
   onSelectRelayTag: (tag: string) => void
   onSelectNode: (nodeId: string) => void
   onStatusMsg: (msg: string) => void
@@ -51,7 +52,7 @@ export function RelayStripPanel(props: RelayStripPanelProps) {
     doc,
     relayStrips,
     activeRelayDevice,
-    onCommitDoc,
+    onCommand,
     onSelectRelayTag,
     onSelectNode,
     onStatusMsg,
@@ -156,7 +157,7 @@ export function RelayStripPanel(props: RelayStripPanelProps) {
         x: spawn.x,
         y: spawn.y,
       })
-      onCommitDoc(res.document)
+      onCommand({ type: 'add-device', device: res.relayDevice })
       onSelectNode(res.relayDevice.id)
       onSelectRelayTag(res.relayDevice.tag)
       setErrorMsg('')
@@ -197,7 +198,19 @@ export function RelayStripPanel(props: RelayStripPanelProps) {
       return
     }
     const nextSpec = getRelayStripSpec(res.relayDevice)
-    onCommitDoc(res.document)
+    onCommand({
+      type: 'relay-configure',
+      deviceId: activeRelayDevice.id,
+      patch: {
+        unitCount: Number(draft.unitCount),
+        startNumber: Number(draft.startNumber),
+        prefix: draft.prefix,
+        orientation: draft.orientation,
+        unitPitch: Number(draft.unitPitch),
+        channelModes: draft.channelModes,
+        disabledPorts: draft.disabledPorts,
+      },
+    })
     setDraftOverride(null)
     setErrorMsg('')
     setOkMsg(

@@ -1,14 +1,15 @@
 import { useState } from 'react'
 import { ArrowLeft, ArrowRight, Copy } from 'lucide-react'
-import { SHEET_PAPER_SIZES, SHEET_SCALES, SHEET_STANDARDS, updateSheet } from '@elecanvs/ir'
-import type { DiagramStandard, ElecanvsDocument, Sheet } from '@elecanvs/ir'
+import { SHEET_PAPER_SIZES, SHEET_SCALES, SHEET_STANDARDS } from '@elecanvs/ir'
+import type { DiagramStandard, ElecanvsDocument, Sheet, SheetPatch } from '@elecanvs/ir'
 import { useI18n } from '../../i18n.js'
+import type { EditorDocumentCommand } from '../../editorCommands.js'
 
 interface SheetPropsCardProps {
   doc: ElecanvsDocument
   sheets: Sheet[]
   activeSheetId: string
-  onCommitDoc: (next: ElecanvsDocument) => void
+  onCommand: (command: EditorDocumentCommand) => void
   onDuplicateSheet: (sheetId: string) => void
   onReorderSheet: (sheetId: string, toIndex: number) => void
   onStatusMsg: (msg: string) => void
@@ -20,7 +21,7 @@ export function SheetPropsCard({
   doc,
   sheets,
   activeSheetId,
-  onCommitDoc,
+  onCommand,
   onDuplicateSheet,
   onReorderSheet,
   onStatusMsg,
@@ -43,10 +44,10 @@ export function SheetPropsCard({
   }
 
   const patch = (
-    changes: Parameters<typeof updateSheet>[2],
+    changes: SheetPatch,
     msgKey: 'statusbar.sheetUpdated' = 'statusbar.sheetUpdated',
   ) => {
-    onCommitDoc(updateSheet(doc, sheet.id, changes))
+    onCommand({ type: 'patch-sheet', id: sheet.id, patch: changes })
     onStatusMsg(t(msgKey, { id: sheet.id }))
   }
 
@@ -141,16 +142,9 @@ export function SheetPropsCard({
             onChange={(e) => {
               const value = e.target.value
               if (value === '') {
-                const next = updateSheet(doc, sheet.id, {})
-                if (next.sheets) {
-                  const idx = next.sheets.findIndex((s) => s.id === sheet.id)
-                  if (idx >= 0) {
-                    delete next.sheets[idx].paperSize
-                    onCommitDoc(next)
-                    onStatusMsg(t('statusbar.sheetUpdated', { id: sheet.id }))
-                    return
-                  }
-                }
+                onCommand({ type: 'patch-sheet', id: sheet.id, patch: {}, clear: ['paperSize'] })
+                onStatusMsg(t('statusbar.sheetUpdated', { id: sheet.id }))
+                return
               }
               patch({ paperSize: value as Sheet['paperSize'] })
             }}
@@ -200,16 +194,9 @@ export function SheetPropsCard({
             onChange={(e) => {
               const value = e.target.value
               if (value === '') {
-                const next = updateSheet(doc, sheet.id, {})
-                if (next.sheets) {
-                  const idx = next.sheets.findIndex((s) => s.id === sheet.id)
-                  if (idx >= 0) {
-                    delete next.sheets[idx].standard
-                    onCommitDoc(next)
-                    onStatusMsg(t('statusbar.sheetUpdated', { id: sheet.id }))
-                    return
-                  }
-                }
+                onCommand({ type: 'patch-sheet', id: sheet.id, patch: {}, clear: ['standard'] })
+                onStatusMsg(t('statusbar.sheetUpdated', { id: sheet.id }))
+                return
               }
               patch({ standard: value as DiagramStandard })
             }}

@@ -160,11 +160,11 @@
 - [x] 文档、history、preview、selection、active sheet 归一到一个状态所有者（`editorWorkspace.ts`：`EditorWorkspaceState { document, activeSheetId, selectedId, selectedNodeIds }` 单一 reducer，文档变化后自动 reconcile 失效选择/页）。
 - [x] 用 command/reducer 表达 add/update/delete/undo/redo/apply preview（`editorCommands.ts` 纯函数 `add-device / add-group / add-reference / add-power-bus / update-device / delete-entity`；`apply-preview` 原子提交为一步可撤销历史）。
 - [x] 消除 render 期 ref 同步；ref 仅保存稳定句柄或非渲染状态。
-- [x] 所有面板通过明确 view model/action 写入，不再各自解析 base/effective doc（App 统一解析 `effectiveDoc`/view model 并传入面板，面板经 `onCommitDoc`/`onUpdateBaseDoc` 回调 → workspace store 写入；细粒度 command 化留待 Phase 4）。
+- [x] 所有面板通过明确 view model/action 写入，不再各自解析 base/effective doc（App 统一解析 `effectiveDoc`/view model 并传入面板；Phase 4 P4-1 起四个面板全部改为 `onCommand` → `editorCommands` 领域 command → workspace store 写入）。
 
 **验收**：undo/redo、preview、selection、active sheet 可由纯函数状态机测试；App 不再承担全部状态协调。
 
-**进度（2026-12-25，完成）**：`editorStore.ts`（`editorDocumentReducer`：`commit/replace/preview/clear-preview/apply-preview/undo/redo`）与 `editorWorkspace.ts`（`editorWorkspaceReducer`：`document/select/select-nodes/set-active-sheet`，文档变更后 reconcile 指针）成为唯一状态所有者；`useEditorWorkspaceStore` 取代三个独立 `useState` 与 render 期 ref 同步；`editorCommands.ts` 提供 add/update/delete 纯函数 command，`useCanvasCommands.ts` 全部改用。新增 `editorWorkspace.test.ts` 11 项、`editorCommands.test.ts` 5 项，editor 233 项单测、typecheck/build、E2E 门禁 33 项通过。剩余：面板细粒度 action 化（整份 next doc 提交保留，列 Phase 4）。
+**进度（2026-12-25，完成）**：`editorStore.ts`（`editorDocumentReducer`：`commit/replace/preview/clear-preview/apply-preview/undo/redo`）与 `editorWorkspace.ts`（`editorWorkspaceReducer`：`document/select/select-nodes/set-active-sheet`，文档变更后 reconcile 指针）成为唯一状态所有者；`useEditorWorkspaceStore` 取代三个独立 `useState` 与 render 期 ref 同步；`editorCommands.ts` 提供 add/update/delete 纯函数 command，`useCanvasCommands.ts` 全部改用。新增 `editorWorkspace.test.ts` 11 项、`editorCommands.test.ts` 5 项，editor 233 项单测、typecheck/build、E2E 门禁 33 项通过。P4-1 已补：`PropsPanel` / `TerminalPanel` / `RelayStripPanel` / `SheetPropsCard` 全部改为 `onCommand`，`editorCommands.test.ts` 12 项。
 
 ### R-11 稳定 Graph 与增量渲染
 

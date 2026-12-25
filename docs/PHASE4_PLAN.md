@@ -31,7 +31,7 @@
 | 编号 | 任务                               | 优先级 | 完成标准                                                                                                      | 状态   |
 | ---- | ---------------------------------- | ------ | ------------------------------------------------------------------------------------------------------------- | ------ |
 | P4-0 | 第四阶段计划文档                   | P0     | 本文件落库，README 索引更新                                                                                    | 完成   |
-| P4-1 | 面板 command 化（R-10 遗留）        | P1     | 4 个面板的 `onCommitDoc(nextDoc)` 改为 `editorCommands` 领域 command；面板不再拼整份文档；单测覆盖             | 待办   |
+| P4-1 | 面板 command 化（R-10 遗留）        | P1     | 4 个面板的 `onCommitDoc(nextDoc)` 改为 `editorCommands` 领域 command；面板不再拼整份文档；单测覆盖             | 完成   |
 | P4-2 | orchestrator 运行时强制             | P1     | `tools/pre-execute` 校验 `planWorkflow`：`clarify` / `unsupported` 状态禁止 mutation；单测 + eval 覆盖         | 待办   |
 | P4-3 | DSH 版本兼容矩阵 + 运行时版本提示   | P1     | 插件 apply 读取 DSH 版本，不兼容时明确警告；至少再验证一个版本；`DSH_INTEGRATION.md` 矩阵更新                  | 待办   |
 | P4-4 | KiCad 总线成员展开                  | P2     | `D[0..7]` 总线标签展开为成员网络；bus_entry 归属成员；golden fixture 与文档更新                                | 待办   |
@@ -49,6 +49,8 @@
 - `PropsPanel` 的 52 处 `onCommitDoc({...doc, devices: ...})` 逐段替换为 `onCommand({ type, ... })`（由 App 转 `applyEditorDocumentCommand` → `commitDocument`）；删端口连带删导线这类组合逻辑收进 command。
 - 面板只拿 view model（`doc`、`selectedDevice`、`summary` 等）与 action 回调，不再直接拼 next document。
 - 验证：`editorCommands.test.ts` 覆盖每个 command 的正常 / 缺 id / 不可变；面板行为用现有 E2E 回归（属性面板、端子排、继电器组、页属性）。
+
+**进度（2026-12-26，完成）**：`editorCommands.ts` 扩到 22 种 command（`add-device / add-group / add-reference / add-power-bus / update-device / patch-device / patch-device-meta / patch-group / patch-reference / patch-wire / patch-power-bus / patch-sheet / patch-document / delete-entity / terminal-append / terminal-renumber / terminal-clear-shortings / terminal-set-shortings / terminal-remove-shorting / terminal-configure / terminal-reset-pitch / relay-configure`），`patch-document` 合并 `metadata` 并刷新 `updatedAt`，`patch-wire` / `patch-device-meta` 支持 `undefined` 删键，`patch-sheet` 支持 `clear` 可选字段。`PropsPanel`（48 处）、`TerminalPanel`（10 处）、`RelayStripPanel`（4 处）、`SheetPropsCard`（5 处）不再调用 `onCommitDoc(nextDoc)`，改传 `onCommand(command)`；`App.tsx` 新增 `commitCommand = commitDoc(applyEditorDocumentCommand(baseDocRef.current, command))` 统一走 preview guard 与 history；`Inspector.tsx` 的 `onCommitDoc` / `onUpdateBaseDoc` 合并为 `onCommand`。`editorCommands.test.ts` 5→12 项（新增 patch-document / patch-sheet / patch-wire / patch-device-meta / terminal-configure + append / relay-configure）；`pnpm run test` 875/875，lint 0 / 0，typecheck 通过。
 
 ### P4-2 orchestrator 运行时强制
 

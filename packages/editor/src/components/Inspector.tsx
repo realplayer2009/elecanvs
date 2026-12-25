@@ -34,6 +34,7 @@ import { RelayStripPanel } from './panels/RelayStripPanel.js'
 import { AiPatchPanel } from './panels/AiPatchPanel.js'
 import { IoPanel } from './panels/IoPanel.js'
 import { useI18n } from '../i18n.js'
+import type { EditorDocumentCommand } from '../editorCommands.js'
 import './Inspector.css'
 
 interface InspectorProps {
@@ -67,8 +68,7 @@ interface InspectorProps {
   patchJson: string
   patchMsg: string
   previewDoc: ElecanvsDocument | null
-  onCommitDoc: (next: ElecanvsDocument) => void
-  onUpdateBaseDoc: (updater: (current: ElecanvsDocument) => ElecanvsDocument) => void
+  onCommand: (command: EditorDocumentCommand) => void
   onDeleteSelected: () => void
   onTraceFromDevice: (device: Device) => void
   onJumpToSheet: (
@@ -215,8 +215,7 @@ export function Inspector(props: InspectorProps) {
               selectedReference={props.selectedReference}
               selectedPowerBus={props.selectedPowerBus}
               selectedWire={props.selectedWire}
-              onCommitDoc={props.onCommitDoc}
-              onUpdateBaseDoc={props.onUpdateBaseDoc}
+              onCommand={props.onCommand}
               onDeleteSelected={props.onDeleteSelected}
               onTraceFromDevice={props.onTraceFromDevice}
               onJumpToSheet={props.onJumpToSheet}
@@ -266,7 +265,7 @@ export function Inspector(props: InspectorProps) {
               activeStripDevice={props.activeStripDevice}
               terminalIssues={props.terminalIssues}
               highlightedTerminalUnit={props.highlightedTerminalUnit}
-              onCommitDoc={props.onCommitDoc}
+              onCommand={props.onCommand}
               onSelectStripTag={props.onSelectStripTag}
               onHighlightUnit={props.onHighlightUnit}
               onSelectNode={props.onSelectNode}
@@ -288,7 +287,7 @@ export function Inspector(props: InspectorProps) {
               doc={props.doc}
               relayStrips={props.relayStrips}
               activeRelayDevice={props.activeRelayDevice}
-              onCommitDoc={props.onCommitDoc}
+              onCommand={props.onCommand}
               onSelectRelayTag={props.onSelectRelayTag}
               onSelectNode={props.onSelectNode}
               onStatusMsg={props.onStatusMsg}
