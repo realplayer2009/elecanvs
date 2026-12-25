@@ -13,11 +13,7 @@ import type {
 } from '@elecanvs/ir'
 import { buildDeviceSvgDataUrl, resolveSymbol, type SymbolDefinition } from '@elecanvs/symbols'
 import { buildTerminalStripSvgDataUrl, getTerminalStripSpec } from '@elecanvs/terminal-plugin'
-import {
-  buildGenericComponentSvgDataUrl,
-  clampGenericOffset,
-  isGenericComponent,
-} from './genericComponent.js'
+import { buildGenericComponentSvgDataUrl, isGenericComponent } from './genericComponent.js'
 import { deviceLockToX6Node, getDeviceLockId, isDeviceLocked } from './deviceLock.js'
 import { buildRelayStripSvgDataUrl, isRelayStripDevice } from './relayStrip.js'
 import { localize } from './i18n.js'
@@ -26,25 +22,27 @@ import { planGraphCellUpdate, type GraphCellJson } from './graphCellDiff.js'
 import {
   PORT_LABEL_MARKUP,
   buildDevicePortGroups,
+  buildDevicePortItems,
   getPortLabelBgAttrs,
-  getPortLabelShifts,
-  getPortLabelSize,
 } from './portLabelLayout.js'
+export { getAlignedPortOffset } from './portLabelLayout.js'
 import {
-  LARGE_DIAGRAM_ORTH_WIRE_THRESHOLD,
-  LARGE_DIAGRAM_SIMPLE_CONNECTOR_THRESHOLD,
   getLargeDiagramEdgeOptions,
   hashStringList,
-  type LargeDiagramEdgeOptions,
+  shouldUseOverviewLod,
 } from './edgeRenderOptions.js'
-import { updateEdgeLabelsInPlace } from './edgeLabelUpdate.js'
+import type { RenderLodLevel } from './viewportLod.js'
 export {
   LARGE_DIAGRAM_ORTH_WIRE_THRESHOLD,
   LARGE_DIAGRAM_SIMPLE_CONNECTOR_THRESHOLD,
+  LARGE_DIAGRAM_OVERVIEW_WIRE_THRESHOLD,
   getLargeDiagramEdgeOptions,
   hashStringList,
+  shouldUseOverviewLod,
   type LargeDiagramEdgeOptions,
-}
+} from './edgeRenderOptions.js'
+export type { RenderLodLevel } from './viewportLod.js'
+import { updateEdgeLabelsInPlace } from './edgeLabelUpdate.js'
 const renderedCellSignatures = new WeakMap<Graph, Map<string, string>>()
 const DEVICE_SVG_CACHE_LIMIT = 256
 const deviceSvgDataUrlCache = new Map<string, string>()
@@ -251,33 +249,12 @@ export function getDeviceLabelNodes(device: Device): Array<Record<string, unknow
   return [deviceLabelToX6Node(device, 'tag'), deviceLabelToX6Node(device, 'name')]
 }
 
-function portPairKey(port: Device['ports'][number]): string {
-  return port.pinNumber || port.label || port.id
-}
-
-export function getAlignedPortOffset(device: Device, port: Device['ports'][number]): number {
-  const oppositeSide =
-    port.side === 'left'
-      ? 'right'
-      : port.side === 'right'
-        ? 'left'
-        : port.side === 'top'
-          ? 'bottom'
-          : 'top'
-  const peers = device.ports.filter((candidate) => candidate.side === oppositeSide)
-  const paired = peers.find((candidate) => portPairKey(candidate) === portPairKey(port))
-  if (paired) return Math.round(((port.offset + paired.offset) / 2) * 10000) / 10000
-  const sameSide = device.ports.filter((candidate) => candidate.side === port.side)
-  if (sameSide.length === 1 && peers.length === 1) {
-    return Math.round(((port.offset + peers[0].offset) / 2) * 10000) / 10000
-  }
-  return port.offset
-}
-
 export interface RenderSymbolOptions {
   resolveSymbol?: (id: string) => SymbolDefinition | undefined
   /** Terminal strip whose shorting overlay is shown on the canvas (others render clean). */
   focusedTerminalStripId?: string | null
+  /** Optional LOD override; `overview` drops port label markup for large drawings. */
+  lod?: RenderLodLevel
 }
 
 export function deviceToX6Node(
@@ -336,71 +313,14 @@ export function deviceToX6Node(
           ? getDeviceSvgDataUrl(sym, device.tag, device.name)
           : ''
 
+  const overview = options?.lod === 'overview'
   const portGroups = buildDevicePortGroups(
     isTerminalStrip || isRelayStrip,
     isGeneric,
     isHorizontalStrip || isRelayStrip,
+    overview,
   )
-
-  const portLayouts = device.ports.map((p) => {
-    const offset = isGeneric ? clampGenericOffset(p.offset) : getAlignedPortOffset(device, p)
-    const x =
-      p.side === 'left' ? 0 : p.side === 'right' ? device.width : Math.round(device.width * offset)
-    const y =
-      p.side === 'top'
-        ? 0
-        : p.side === 'bottom'
-          ? device.height
-          : Math.round(device.height * offset)
-    const displayLabel = isHorizontalStrip
-      ? (p.label.match(/([LR]\d*)$/i)?.[1] ?? p.id.match(/([LR]\d*)$/i)?.[1] ?? p.label)
-      : p.label
-    const labelSize = getPortLabelSize(displayLabel, isHorizontalStrip ? 7.5 : 8.5)
-
-    return {
-      port: p,
-      id: p.id,
-      side: p.side,
-      displayLabel,
-      x,
-      y,
-      labelWidth: labelSize.width,
-      labelHeight: labelSize.height,
-    }
-  })
-  const labelShifts = getPortLabelShifts(portLayouts, device)
-  const items = portLayouts.map(({ port: p, displayLabel, x, y }) => {
-    const shift = labelShifts.get(p.id) ?? { x: 0, y: 0 }
-    const horizontal = p.side === 'top' || p.side === 'bottom'
-
-    return {
-      id: p.id,
-      group: p.side,
-      args: { x, y },
-      label: {
-        position: {
-          name: 'inside',
-          args: horizontal
-            ? { x: shift.x, y: p.side === 'top' ? 14 : -14 }
-            : { x: p.side === 'left' ? 14 : -14, y: shift.y },
-        },
-      },
-      attrs: {
-        text: { text: displayLabel },
-        labelBg: getPortLabelBgAttrs(displayLabel, p.side, isHorizontalStrip ? 7.5 : 8.5),
-        circle: {
-          title: `${p.id} (${p.electricalType})`,
-          stroke: p.optional
-            ? '#94a3b8'
-            : p.electricalType === 'power_pos'
-              ? '#dc2626'
-              : p.electricalType === 'power_neg'
-                ? '#2563eb'
-                : '#0f172a',
-        },
-      },
-    }
-  })
+  const items = buildDevicePortItems(device, isGeneric, isHorizontalStrip, overview)
 
   const hasSubdiagram = Boolean(device.childSheetId && !isTerminalStrip && !isRelayStrip)
   const badgeX = device.width - 10
@@ -556,6 +476,7 @@ export function wireToX6Edge(
     excludeNodes?: string[]
     forceOrth?: boolean
     simpleConnector?: boolean
+    overview?: boolean
   },
 ): Record<string, unknown> {
   const color = getWireColor(wire)
@@ -636,8 +557,9 @@ export function wireToX6Edge(
                 strokeWidth: 0.8,
                 rx: 4,
                 ry: 4,
-                refWidth: 6,
-                refHeight: 2,
+                // Overview LOD skips the reference-sized pill so X6 never runs
+                // getBBox() on hundreds/thousands of tiny wire labels.
+                ...(options?.overview ? {} : { refWidth: 6, refHeight: 2 }),
                 refX: -3,
                 refY: -1,
               },
@@ -683,11 +605,13 @@ export function renderDocumentToGraph(
   doc: ElecanvsDocument,
   options?: RenderSymbolOptions,
 ): void {
+  const overview = shouldUseOverviewLod(doc, options?.lod)
+  const nodeOptions: RenderSymbolOptions = { ...options, lod: overview ? 'overview' : 'full' }
   const groups = (doc.groups ?? []).map(groupBoxToX6Node)
   const buses = (doc.powerBuses ?? []).map(powerBusToX6Node)
   const references = (doc.references ?? []).map(crossSheetReferenceToX6Node)
   const nodes = doc.devices.map((device) => ({
-    ...deviceToX6Node(device, options),
+    ...deviceToX6Node(device, nodeOptions),
     movable: !isDeviceLocked(device),
   }))
   const labels = doc.devices.flatMap(getDeviceLabelNodes)
@@ -697,7 +621,9 @@ export function renderDocumentToGraph(
   // skip building the per-device exclude list entirely there.
   const excludeNodes = edgeOptions.forceOrth ? [] : getManhattanExcludeNodes(doc)
   const excludeNodesHash = hashStringList(excludeNodes)
-  const edges = doc.wires.map((wire) => wireToX6Edge(wire, { excludeNodes, ...edgeOptions }))
+  const edges = doc.wires.map((wire) =>
+    wireToX6Edge(wire, { excludeNodes, ...edgeOptions, overview }),
+  )
   const desiredCells: GraphCellJson[] = [
     ...groups,
     ...labels,

@@ -1,0 +1,139 @@
+/**
+ * Pure, browser-safe viewport/LOD helpers. No X6 or DOM imports so these stay
+ * cheap to call from render paths and unit tests.
+ */
+import type { ElecanvsDocument } from '@elecanvs/ir'
+
+export interface DocumentBounds {
+  x: number
+  y: number
+  width: number
+  height: number
+}
+
+/** Below this zoom scale a large diagram switches to the cheap overview LOD. */
+export const OVERVIEW_SCALE_THRESHOLD = 0.45
+/** Diagrams with more devices than this may use the overview LOD when zoomed out. */
+export const LARGE_DIAGRAM_OVERVIEW_DEVICE_THRESHOLD = 120
+
+export type RenderLodLevel = 'full' | 'overview'
+
+/**
+ * Pure LOD decision: only large diagrams (device count above the exclusive
+ * threshold) that are also zoomed out (scale below the exclusive threshold)
+ * drop to the overview LOD.
+ */
+export function resolveRenderLodLevel(scale: number, deviceCount: number): RenderLodLevel {
+  return deviceCount > LARGE_DIAGRAM_OVERVIEW_DEVICE_THRESHOLD && scale < OVERVIEW_SCALE_THRESHOLD
+    ? 'overview'
+    : 'full'
+}
+
+function intersects(a: DocumentBounds, b: DocumentBounds): boolean {
+  return (
+    a.x <= b.x + b.width && a.x + a.width >= b.x && a.y <= b.y + b.height && a.y + a.height >= b.y
+  )
+}
+
+/**
+ * Axis-aligned bounds covering every device, group, power bus and cross-sheet
+ * reference in the document. Returns `null` for an empty drawing.
+ */
+export function getDocumentBounds(doc: ElecanvsDocument): DocumentBounds | null {
+  let minX = Number.POSITIVE_INFINITY
+  let minY = Number.POSITIVE_INFINITY
+  let maxX = Number.NEGATIVE_INFINITY
+  let maxY = Number.NEGATIVE_INFINITY
+  let count = 0
+
+  const include = (entity: DocumentBounds) => {
+    count += 1
+    minX = Math.min(minX, entity.x)
+    minY = Math.min(minY, entity.y)
+    maxX = Math.max(maxX, entity.x + entity.width)
+    maxY = Math.max(maxY, entity.y + entity.height)
+  }
+
+  for (const device of doc.devices ?? []) include(device)
+  for (const group of doc.groups ?? []) include(group)
+  for (const bus of doc.powerBuses ?? []) include(bus)
+  for (const reference of doc.references ?? []) include(reference)
+
+  if (count === 0) return null
+  return { x: minX, y: minY, width: maxX - minX, height: maxY - minY }
+}
+
+/**
+ * Pure viewport culling: keep only entities intersecting the padded viewport,
+ * wires whose source OR target is visible, and the remote endpoint
+ * devices/powerBuses/references of those kept wires so no edge dangles. Sheets,
+ * nets, metadata and other document fields are preserved intact.
+ */
+export function filterDocumentByViewport(
+  doc: ElecanvsDocument,
+  viewport: DocumentBounds,
+  padding = 240,
+): ElecanvsDocument {
+  const padded: DocumentBounds = {
+    x: viewport.x - padding,
+    y: viewport.y - padding,
+    width: viewport.width + padding * 2,
+    height: viewport.height + padding * 2,
+  }
+
+  const visibleDevices = (doc.devices ?? []).filter((device) => intersects(device, padded))
+  const visibleGroups = (doc.groups ?? []).filter((group) => intersects(group, padded))
+  const visibleBuses = (doc.powerBuses ?? []).filter((bus) => intersects(bus, padded))
+  const visibleReferences = (doc.references ?? []).filter((ref) => intersects(ref, padded))
+
+  const visibleIds = new Set<string>()
+  for (const device of visibleDevices) visibleIds.add(device.id)
+  for (const group of visibleGroups) visibleIds.add(group.id)
+  for (const bus of visibleBuses) visibleIds.add(bus.id)
+  for (const reference of visibleReferences) visibleIds.add(reference.id)
+
+  const wires = (doc.wires ?? []).filter(
+    (wire) => visibleIds.has(wire.source.deviceId) || visibleIds.has(wire.target.deviceId),
+  )
+
+  const neededIds = new Set<string>()
+  for (const wire of wires) {
+    if (!visibleIds.has(wire.source.deviceId)) neededIds.add(wire.source.deviceId)
+    if (!visibleIds.has(wire.target.deviceId)) neededIds.add(wire.target.deviceId)
+  }
+
+  const devices = [...visibleDevices]
+  const groups = [...visibleGroups]
+  const powerBuses = [...visibleBuses]
+  const references = [...visibleReferences]
+  if (neededIds.size > 0) {
+    const present = new Set<string>(devices.map((device) => device.id))
+    for (const device of doc.devices ?? []) {
+      if (neededIds.has(device.id) && !present.has(device.id)) {
+        devices.push(device)
+        present.add(device.id)
+      }
+    }
+    for (const bus of doc.powerBuses ?? []) {
+      if (neededIds.has(bus.id) && !present.has(bus.id)) {
+        powerBuses.push(bus)
+        present.add(bus.id)
+      }
+    }
+    for (const reference of doc.references ?? []) {
+      if (neededIds.has(reference.id) && !present.has(reference.id)) {
+        references.push(reference)
+        present.add(reference.id)
+      }
+    }
+  }
+
+  return {
+    ...doc,
+    devices,
+    ...(doc.groups ? { groups } : {}),
+    ...(doc.powerBuses ? { powerBuses } : {}),
+    ...(doc.references ? { references } : {}),
+    wires,
+  }
+}

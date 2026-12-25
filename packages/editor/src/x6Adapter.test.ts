@@ -14,6 +14,7 @@ import {
   hashStringList,
   powerBusToX6Node,
   renderDocumentToGraph,
+  shouldUseOverviewLod,
   wireToX6Edge,
 } from './x6Adapter'
 import { getDeviceLabelId } from './x6Adapter'
@@ -501,15 +502,82 @@ describe('wireToX6Edge', () => {
     expect(edge.router).toMatchObject({ name: 'orth' })
     expect(json(json(edge.router).args)).not.toHaveProperty('excludeNodes')
   })
+
+  it('omits the label pill refWidth/refHeight in overview LOD', () => {
+    const full = json(wireToX6Edge(simpleWire({ label: '101' })))
+    const overview = json(wireToX6Edge(simpleWire({ label: '101' }), { overview: true }))
+
+    const fullBody = json(json((full.labels as JsonRecord[])[0].attrs).body)
+    expect(fullBody.refWidth).toBe(6)
+    expect(fullBody.refHeight).toBe(2)
+
+    const overviewLabel = (overview.labels as JsonRecord[])[0]
+    const overviewAttrs = json(overviewLabel.attrs)
+    expect(json(overviewAttrs.label).text).toBe('101')
+    const overviewBody = json(overviewAttrs.body)
+    expect(overviewBody.fill).toBe('#ffffff')
+    expect(overviewBody).not.toHaveProperty('refWidth')
+    expect(overviewBody).not.toHaveProperty('refHeight')
+    // Router/geometry/data stay identical to the full render.
+    expect(overview.router).toEqual(full.router)
+    expect(overview.source).toEqual(full.source)
+    expect(overview.target).toEqual(full.target)
+    expect(overview.data).toEqual(full.data)
+  })
 })
 
 describe('large diagram LOD thresholds', () => {
-  it('switches forceOrth at 201 wires and simpleConnector at 401 wires', () => {
-    expect(getLargeDiagramEdgeOptions(100)).toEqual({ forceOrth: false, simpleConnector: false })
-    expect(getLargeDiagramEdgeOptions(200)).toEqual({ forceOrth: false, simpleConnector: false })
-    expect(getLargeDiagramEdgeOptions(201)).toEqual({ forceOrth: true, simpleConnector: false })
-    expect(getLargeDiagramEdgeOptions(400)).toEqual({ forceOrth: true, simpleConnector: false })
-    expect(getLargeDiagramEdgeOptions(401)).toEqual({ forceOrth: true, simpleConnector: true })
+  it('switches forceOrth at 201 wires, overview at 301 wires and simpleConnector at 401 wires', () => {
+    expect(getLargeDiagramEdgeOptions(100)).toEqual({
+      forceOrth: false,
+      simpleConnector: false,
+      overview: false,
+    })
+    expect(getLargeDiagramEdgeOptions(200)).toEqual({
+      forceOrth: false,
+      simpleConnector: false,
+      overview: false,
+    })
+    expect(getLargeDiagramEdgeOptions(201)).toEqual({
+      forceOrth: true,
+      simpleConnector: false,
+      overview: false,
+    })
+    expect(getLargeDiagramEdgeOptions(300)).toEqual({
+      forceOrth: true,
+      simpleConnector: false,
+      overview: false,
+    })
+    expect(getLargeDiagramEdgeOptions(301)).toEqual({
+      forceOrth: true,
+      simpleConnector: false,
+      overview: true,
+    })
+    expect(getLargeDiagramEdgeOptions(400)).toEqual({
+      forceOrth: true,
+      simpleConnector: false,
+      overview: true,
+    })
+    expect(getLargeDiagramEdgeOptions(401)).toEqual({
+      forceOrth: true,
+      simpleConnector: true,
+      overview: true,
+    })
+  })
+
+  it('shouldUseOverviewLod honors explicit lod overrides and auto thresholds', () => {
+    const small = { devices: new Array(120).fill({}), wires: new Array(300).fill({}) }
+    expect(shouldUseOverviewLod(small)).toBe(false)
+    expect(shouldUseOverviewLod(small, 'full')).toBe(false)
+    expect(shouldUseOverviewLod(small, 'overview')).toBe(true)
+
+    const manyDevices = { devices: new Array(121).fill({}), wires: [] }
+    expect(shouldUseOverviewLod(manyDevices)).toBe(true)
+    expect(shouldUseOverviewLod(manyDevices, 'full')).toBe(false)
+
+    const manyWires = { devices: [], wires: new Array(301).fill({}) }
+    expect(shouldUseOverviewLod(manyWires)).toBe(true)
+    expect(shouldUseOverviewLod(manyWires, 'full')).toBe(false)
   })
 
   it('hashStringList is deterministic, order-sensitive and content-sensitive', () => {
@@ -984,6 +1052,124 @@ describe('renderDocumentToGraph large diagram LOD', () => {
       `[perf] synthetic 2002-item render: first=${firstMs.toFixed(1)}ms noop=${secondMs.toFixed(1)}ms cells=${cellCount}`,
     )
     expect(firstMs).toBeLessThan(5000)
+  })
+})
+
+function manyCoilDoc(deviceCount: number, wireCount: number): ElecanvsDocument {
+  const devices = Array.from({ length: deviceCount }, (_, i) =>
+    coilDevice(`od${i}`, { tag: `K${i}`, x: i * 20, y: 0 }),
+  )
+  const wires = Array.from({ length: wireCount }, (_, i) => ({
+    id: `ow${i}`,
+    label: `${i}`,
+    source: { deviceId: `od${i % deviceCount}`, portId: 'A1' },
+    target: { deviceId: `od${(i + 1) % deviceCount}`, portId: 'A2' },
+    signalType: 'dc_control' as const,
+  }))
+  return makeDoc({ id: 'doc-overview', title: 'Overview', devices, wires })
+}
+
+describe('overview LOD', () => {
+  it('strips port label markup while keeping exact port anchor coordinates', () => {
+    const device = symbolDevice('coil', { id: 'k1', tag: 'KM1', x: 12, y: 34 })
+    const full = json(deviceToX6Node(device))
+    const overview = json(deviceToX6Node(device, { lod: 'overview' }))
+
+    const fullPorts = json(full.ports)
+    const overviewPorts = json(overview.ports)
+    const fullItems = fullPorts.items as JsonRecord[]
+    const overviewItems = overviewPorts.items as JsonRecord[]
+    expect(overviewItems).toHaveLength(fullItems.length)
+    for (const [index, item] of overviewItems.entries()) {
+      expect(item).toEqual({
+        id: fullItems[index].id,
+        group: fullItems[index].group,
+        args: fullItems[index].args,
+      })
+      expect(Object.keys(item).sort()).toEqual(['args', 'group', 'id'])
+    }
+    // No labelBg rect/text anywhere in overview port markup.
+    expect(JSON.stringify(overviewPorts)).not.toContain('labelBg')
+    expect(JSON.stringify(overviewPorts)).not.toContain('label')
+    expect(JSON.stringify(fullPorts)).toContain('labelBg')
+
+    const overviewGroups = json(overviewPorts.groups)
+    for (const side of ['top', 'bottom', 'left', 'right']) {
+      const group = json(overviewGroups[side])
+      expect(group).toEqual({
+        position: { name: 'absolute' },
+        attrs: {
+          circle: { r: 2, magnet: true, stroke: '#64748b', strokeWidth: 0.8, fill: '#fff' },
+        },
+      })
+    }
+  })
+
+  it('auto-switches large diagrams to overview LOD and keeps exact cell counts', () => {
+    const { graph, fake } = fakeGraph()
+    const doc = manyCoilDoc(121, 2)
+    renderDocumentToGraph(graph, doc)
+
+    expect(fake.cells.size).toBe(doc.devices.length * 4 + doc.wires.length)
+    expect(fake.log.added.length).toBe(doc.devices.length * 4 + doc.wires.length)
+    const deviceCell = fake.cells.get('od0')!
+    const portItems = json(deviceCell.props.ports).items as JsonRecord[]
+    expect(portItems.length).toBeGreaterThan(0)
+    for (const item of portItems) {
+      expect(item).not.toHaveProperty('attrs')
+      expect(item).not.toHaveProperty('label')
+    }
+    expect(JSON.stringify(deviceCell.props.ports)).not.toContain('labelBg')
+    const wireLabels = fake.cells.get('ow0')!.props.labels as JsonRecord[]
+    expect(wireLabels).toHaveLength(1)
+    const body = json(json(wireLabels[0].attrs).body)
+    expect(body).not.toHaveProperty('refWidth')
+    expect(body).not.toHaveProperty('refHeight')
+  })
+
+  it('auto-switches on wire count alone even for a small device count', () => {
+    const { graph, fake } = fakeGraph()
+    const doc = manyCoilDoc(2, 301)
+    renderDocumentToGraph(graph, doc)
+
+    expect(fake.cells.size).toBe(2 * 4 + 301)
+    const portItems = json(fake.cells.get('od0')!.props.ports).items as JsonRecord[]
+    expect(portItems.every((item) => !('attrs' in item))).toBe(true)
+    const wireLabels = fake.cells.get('ow0')!.props.labels as JsonRecord[]
+    expect(json(json(wireLabels[0].attrs).body)).not.toHaveProperty('refWidth')
+  })
+
+  it('explicit lod full overrides auto overview', () => {
+    const { graph, fake } = fakeGraph()
+    const doc = manyCoilDoc(121, 2)
+    renderDocumentToGraph(graph, doc, { lod: 'full' })
+
+    expect(fake.cells.size).toBe(doc.devices.length * 4 + doc.wires.length)
+    const portItems = json(fake.cells.get('od0')!.props.ports).items as JsonRecord[]
+    expect(portItems.length).toBeGreaterThan(0)
+    expect(portItems.every((item) => json(json(item.attrs)).labelBg !== undefined)).toBe(true)
+    expect(JSON.stringify(fake.cells.get('od0')!.props.ports)).toContain('labelBg')
+    const wireLabels = fake.cells.get('ow0')!.props.labels as JsonRecord[]
+    expect(json(json(wireLabels[0].attrs).body).refWidth).toBe(6)
+  })
+
+  it('keeps small diagrams pixel-identical to the full render', () => {
+    const { graph, fake } = fakeGraph()
+    const doc = incrementalDoc()
+    renderDocumentToGraph(graph, doc)
+
+    const deviceCell = fake.cells.get('d1')!
+    expect(deviceCell.props.ports).toEqual(json(deviceToX6Node(doc.devices[0])).ports)
+    expect(deviceCell.props.ports).toEqual(
+      json(deviceToX6Node(doc.devices[0], { lod: 'full' })).ports,
+    )
+    expect(JSON.stringify(deviceCell.props.ports)).toContain('labelBg')
+
+    const wireLabels = fake.cells.get('w1')!.props.labels as JsonRecord[]
+    expect(wireLabels).toHaveLength(1)
+    const body = json(json(wireLabels[0].attrs).body)
+    expect(body.refWidth).toBe(6)
+    expect(body.refHeight).toBe(2)
   })
 })
 

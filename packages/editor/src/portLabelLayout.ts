@@ -1,4 +1,5 @@
 import type { Device } from '@elecanvs/ir'
+import { clampGenericOffset } from './genericComponent.js'
 
 export const PORT_LABEL_MARKUP = [
   { tagName: 'rect', selector: 'labelBg' },
@@ -152,11 +153,123 @@ export function getPortLabelShifts(
   return shifts
 }
 
+function portPairKey(port: Device['ports'][number]): string {
+  return port.pinNumber || port.label || port.id
+}
+
+export function getAlignedPortOffset(device: Device, port: Device['ports'][number]): number {
+  const oppositeSide =
+    port.side === 'left'
+      ? 'right'
+      : port.side === 'right'
+        ? 'left'
+        : port.side === 'top'
+          ? 'bottom'
+          : 'top'
+  const peers = device.ports.filter((candidate) => candidate.side === oppositeSide)
+  const paired = peers.find((candidate) => portPairKey(candidate) === portPairKey(port))
+  if (paired) return Math.round(((port.offset + paired.offset) / 2) * 10000) / 10000
+  const sameSide = device.ports.filter((candidate) => candidate.side === port.side)
+  if (sameSide.length === 1 && peers.length === 1) {
+    return Math.round(((port.offset + peers[0].offset) / 2) * 10000) / 10000
+  }
+  return port.offset
+}
+
+/**
+ * Build the X6 `ports.items` array for a device. In overview LOD we skip all
+ * label width/shift/background measuring and emit only exact anchor coords, so
+ * large drawings keep identical wire endpoints without thousands of tiny SVG
+ * label rects/texts and lodash `baseMerge` overhead.
+ */
+export function buildDevicePortItems(
+  device: Device,
+  isGeneric: boolean,
+  isHorizontalStrip: boolean,
+  overview = false,
+): Record<string, unknown>[] {
+  const fontSize = isHorizontalStrip ? 7.5 : 8.5
+  const baseLayouts = device.ports.map((p) => {
+    const offset = isGeneric ? clampGenericOffset(p.offset) : getAlignedPortOffset(device, p)
+    const x =
+      p.side === 'left' ? 0 : p.side === 'right' ? device.width : Math.round(device.width * offset)
+    const y =
+      p.side === 'top'
+        ? 0
+        : p.side === 'bottom'
+          ? device.height
+          : Math.round(device.height * offset)
+    const displayLabel = isHorizontalStrip
+      ? (p.label.match(/([LR]\d*)$/i)?.[1] ?? p.id.match(/([LR]\d*)$/i)?.[1] ?? p.label)
+      : p.label
+    return { port: p, id: p.id, side: p.side, displayLabel, x, y }
+  })
+  if (overview) {
+    return baseLayouts.map(({ id, side, x, y }) => ({ id, group: side, args: { x, y } }))
+  }
+  const portLayouts = baseLayouts.map((layout) => {
+    const labelSize = getPortLabelSize(layout.displayLabel, fontSize)
+    return {
+      ...layout,
+      labelWidth: labelSize.width,
+      labelHeight: labelSize.height,
+    }
+  })
+  const labelShifts = getPortLabelShifts(portLayouts, device)
+  return portLayouts.map(({ port: p, displayLabel, x, y }) => {
+    const shift = labelShifts.get(p.id) ?? { x: 0, y: 0 }
+    const horizontal = p.side === 'top' || p.side === 'bottom'
+
+    return {
+      id: p.id,
+      group: p.side,
+      args: { x, y },
+      label: {
+        position: {
+          name: 'inside',
+          args: horizontal
+            ? { x: shift.x, y: p.side === 'top' ? 14 : -14 }
+            : { x: p.side === 'left' ? 14 : -14, y: shift.y },
+        },
+      },
+      attrs: {
+        text: { text: displayLabel },
+        labelBg: getPortLabelBgAttrs(displayLabel, p.side, fontSize),
+        circle: {
+          title: `${p.id} (${p.electricalType})`,
+          stroke: p.optional
+            ? '#94a3b8'
+            : p.electricalType === 'power_pos'
+              ? '#dc2626'
+              : p.electricalType === 'power_neg'
+                ? '#2563eb'
+                : '#0f172a',
+        },
+      },
+    }
+  })
+}
+
 export function buildDevicePortGroups(
   isTerminalStrip: boolean,
   isGeneric: boolean,
   isHorizontalStrip: boolean,
+  overview = false,
 ): Record<string, unknown> {
+  if (overview) {
+    const minimalGroup = () => ({
+      position: { name: 'absolute' },
+      attrs: {
+        circle: { r: 2, magnet: true, stroke: '#64748b', strokeWidth: 0.8, fill: '#fff' },
+      },
+    })
+    return {
+      top: minimalGroup(),
+      bottom: minimalGroup(),
+      left: minimalGroup(),
+      right: minimalGroup(),
+    }
+  }
   const insideLabel = {
     markup: PORT_LABEL_MARKUP,
     position: { name: 'inside', args: { offset: 14 } },
