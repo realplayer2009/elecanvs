@@ -608,14 +608,14 @@ export function wireToX6Edge(
             attrs: {
               label: {
                 text: wire.label,
-                visibility: wire.labelVisible === false ? 'hidden' : 'visible',
+                visibility: wire.labelVisible === true ? 'visible' : 'hidden',
                 fontSize: 10,
                 fontWeight: 600,
                 fill: '#0f172a',
                 fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
               },
               body: {
-                visibility: wire.labelVisible === false ? 'hidden' : 'visible',
+                visibility: wire.labelVisible === true ? 'visible' : 'hidden',
                 fill: '#ffffff',
                 stroke: color,
                 strokeWidth: 0.8,

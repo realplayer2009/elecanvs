@@ -1295,7 +1295,7 @@ export function PropsPanel({
               <input
                 type="checkbox"
                 className="checkbox-input"
-                checked={selectedWire.labelVisible !== false}
+                checked={selectedWire.labelVisible === true}
                 onChange={(e) =>
                   onCommitDoc({
                     ...doc,

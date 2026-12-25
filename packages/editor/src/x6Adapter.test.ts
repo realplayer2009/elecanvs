@@ -511,7 +511,7 @@ describe('wireToX6Edge', () => {
     expect(edge.labels).toEqual([])
   })
 
-  it('hides the wire label only when labelVisible is false', () => {
+  it('hides the wire label by default and shows it only when explicitly enabled', () => {
     const hidden = json(wireToX6Edge(simpleWire({ label: '101', labelVisible: false })))
     const visible = json(wireToX6Edge(simpleWire({ label: '101', labelVisible: true })))
     const legacy = json(wireToX6Edge(simpleWire({ label: '101' })))
@@ -525,6 +525,22 @@ describe('wireToX6Edge', () => {
     expect(hidden.data).toMatchObject({ label: '101' })
     expect(visible.labels).toHaveLength(1)
     expect(legacy.labels).toHaveLength(1)
+    expect(visible.labels).toEqual([
+      expect.objectContaining({
+        attrs: expect.objectContaining({
+          label: expect.objectContaining({ visibility: 'visible' }),
+          body: expect.objectContaining({ visibility: 'visible' }),
+        }),
+      }),
+    ])
+    expect(legacy.labels).toEqual([
+      expect.objectContaining({
+        attrs: expect.objectContaining({
+          label: expect.objectContaining({ visibility: 'hidden' }),
+          body: expect.objectContaining({ visibility: 'hidden' }),
+        }),
+      }),
+    ])
   })
 
   it('uses orth without excludeNodes when forceOrth is requested', () => {
@@ -835,7 +851,7 @@ describe('renderDocumentToGraph incremental updates', () => {
     fake.resetLog()
     renderDocumentToGraph(graph, {
       ...doc,
-      wires: [{ ...doc.wires[0], labelVisible: false }],
+      wires: [{ ...doc.wires[0], labelVisible: true }],
     })
 
     expect(fake.log.removed).toEqual([])

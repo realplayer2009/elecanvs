@@ -8,13 +8,20 @@ test('wires default to black without arrows, and arrows plus colour are editable
   await expect(page.locator('.symbol-card').first()).toBeVisible()
 
   const edge = page.locator('.canvas-host .x6-edge[data-cell-id="w1"]')
+  const mainPath = edge.locator('path').nth(1)
+  await mainPath.dispatchEvent('mousedown', { bubbles: true, button: 0 })
+  await mainPath.dispatchEvent('mouseup', { bubbles: true, button: 0 })
+  await mainPath.dispatchEvent('click', { bubbles: true, button: 0 })
+  await page
+    .locator('.inspector-body')
+    .getByRole('checkbox', { name: '在画布上显示线号 / 回路标号' })
+    .check()
   const wireLabel = edge.locator('.x6-edge-label').first()
   await expect(wireLabel).toBeVisible()
   await wireLabel.dispatchEvent('mousedown', { bubbles: true, button: 0 })
   await wireLabel.dispatchEvent('mouseup', { bubbles: true, button: 0 })
   await wireLabel.dispatchEvent('click', { bubbles: true, button: 0 })
 
-  const mainPath = edge.locator('path').nth(1)
   const labelRect = wireLabel.locator('rect')
 
   // Default: black ink, no arrowheads at either end.

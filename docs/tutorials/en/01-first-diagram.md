@@ -33,11 +33,11 @@ Open `http://127.0.0.1:5178`. Use `EN/中文` in the top-right corner to change 
 
 Search or filter the left symbol library by category, standard, and domain. Place:
 
-| Tag | Search term | Purpose |
-| --- | --- | --- |
-| PS1 | power supply | DC24V source |
-| H1 | indicator lamp | Load indication |
-| X1 | terminal strip | Supply terminals |
+| Tag | Search term    | Purpose          |
+| --- | -------------- | ---------------- |
+| PS1 | power supply   | DC24V source     |
+| H1  | indicator lamp | Load indication  |
+| X1  | terminal strip | Supply terminals |
 
 Click a symbol card to add it to the current sheet, or drag it to a target position. Hover over a card and click its info button to read bilingual descriptions and port information.
 
@@ -66,6 +66,7 @@ Connections must land on real ports. If dragging does not connect, zoom in and c
 
 - Drag a wire to move a segment in parallel; double-click to add a bend, drag a bend to reroute, and double-click a bend to remove it.
 - Drag wire labels independently. Device tag and name labels can also be moved separately.
+- Wire labels are hidden by default. Select a wire and enable **Show wire number / circuit label** in the properties panel to show them; disabling it hides them again without losing the label data.
 - Select two or more devices to use alignment; distribution requires three or more.
 - **Auto layout** runs ELK on the current sheet. Undo it if you need to preserve manual routing.
 - The top-bar grid button toggles 10px snapping; **Fit canvas** or `Ctrl+0` restores the overview.

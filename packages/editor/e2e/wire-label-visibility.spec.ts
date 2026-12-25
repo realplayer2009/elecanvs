@@ -1,21 +1,27 @@
 import { expect, test } from '@playwright/test'
 import { readFile } from 'node:fs/promises'
 
-test('wire number / circuit label can be hidden and shown persistently', async ({ page }) => {
+test('wire number / circuit label defaults to hidden and can be shown persistently', async ({
+  page,
+}) => {
   await page.goto('/')
   await expect(page.locator('.symbol-card').first()).toBeVisible()
 
   const edge = page.locator('.canvas-host .x6-edge[data-cell-id="w1"]')
-  const wireLabel = edge.locator('.x6-edge-label').first()
-  await expect(wireLabel).toBeVisible()
-  await wireLabel.dispatchEvent('mousedown', { bubbles: true, button: 0 })
-  await wireLabel.dispatchEvent('mouseup', { bubbles: true, button: 0 })
-  await wireLabel.dispatchEvent('click', { bubbles: true, button: 0 })
+  const mainPath = edge.locator('path').nth(1)
+  await mainPath.dispatchEvent('mousedown', { bubbles: true, button: 0 })
+  await mainPath.dispatchEvent('mouseup', { bubbles: true, button: 0 })
+  await mainPath.dispatchEvent('click', { bubbles: true, button: 0 })
+  await expect(edge.locator('.x6-edge-label text')).toBeHidden()
 
   const visibilityToggle = page
     .locator('.inspector-body')
     .getByRole('checkbox', { name: '在画布上显示线号 / 回路标号' })
-  await expect(visibilityToggle).toBeChecked()
+  await expect(visibilityToggle).not.toBeChecked()
+
+  await visibilityToggle.check()
+  await expect(edge.locator('.x6-edge-label')).toHaveCount(1)
+  await expect(edge.locator('.x6-edge-label text')).toBeVisible()
 
   await visibilityToggle.uncheck()
   await expect(edge.locator('.x6-edge-label')).toHaveCount(1)

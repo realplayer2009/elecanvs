@@ -203,7 +203,7 @@ export interface Wire {
   id: string
   /** Wire label / 线号 / 回路标号 (e.g. "101", "102", "A411", "CAN_H"). */
   label: string
-  /** Whether the wire label is rendered on the canvas. Defaults to true when absent. */
+  /** Whether the wire label is rendered on the canvas. Defaults to false when absent. */
   labelVisible?: boolean
   /**
    * Owner sheet for page-scoped views and exports. When absent, the wire is

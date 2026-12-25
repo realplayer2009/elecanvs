@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Wire number / circuit labels hidden by default (2026-12-25)**: `Wire.labelVisible` now defaults to hidden when absent and the Properties panel checkbox becomes opt-in to show the label. Label data, connectivity and exports are unchanged; `wireToX6Edge` renders the label text and background only when `labelVisible === true`. Docs, unit tests and E2E updated.
+
 ## [0.4.2] - 2026-12-25
 
 ### Fixed
