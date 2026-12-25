@@ -1,11 +1,13 @@
 import { describe, expect, it, vi } from 'vitest'
 import {
+  BRIDGE_EDITOR_SOURCE,
   BRIDGE_HOST_SOURCE,
   checkBridgeSessionAndRevision,
   createBridgeRequestId,
   isValidOrigin,
   resolveHostTargetOrigin,
   validateBridgeHostMessage,
+  validateBridgeEditorMessage,
   createElecanvsPostMessageBridge,
 } from './index.js'
 
@@ -219,6 +221,85 @@ describe('@elecanvs/bridge-protocol postMessage security contract', () => {
         currentRevision: 2,
       }),
     ).toEqual({ ok: true })
+  })
+
+  it('validates local project RPC payloads without allowing directory handles', () => {
+    const request = {
+      source: BRIDGE_EDITOR_SOURCE,
+      type: 'local_project_request',
+      requestId: 'local-1',
+      sessionId: 'sess-1',
+    }
+    expect(
+      validateBridgeEditorMessage({ ...request, payload: { operation: 'open' } }),
+    ).toMatchObject({ ok: true, message: { payload: { operation: 'open' } } })
+    expect(
+      validateBridgeEditorMessage({ ...request, payload: { operation: 'clear' } }),
+    ).toMatchObject({ ok: true, message: { payload: { operation: 'clear' } } })
+
+    const save = validateBridgeEditorMessage({
+      ...request,
+      payload: {
+        operation: 'save',
+        identity: { documentId: 'doc-1', projectId: 'project-1' },
+        files: [{ path: 'project.elecanvs', content: '{}' }],
+      },
+    })
+    expect(save).toMatchObject({
+      ok: true,
+      message: {
+        payload: {
+          operation: 'save',
+          identity: { documentId: 'doc-1', projectId: 'project-1' },
+          files: [{ path: 'project.elecanvs', content: '{}', mediaType: 'application/json' }],
+        },
+      },
+    })
+
+    expect(
+      validateBridgeEditorMessage({
+        ...request,
+        payload: { operation: 'open', handle: { kind: 'directory' } },
+      }),
+    ).toMatchObject({
+      ok: true,
+      message: { payload: { operation: 'open' } },
+    })
+    expect(
+      validateBridgeEditorMessage({
+        ...request,
+        payload: {
+          operation: 'save',
+          identity: { documentId: 'doc-1' },
+          files: [{ path: 'project.elecanvs', content: 42 }],
+        },
+      }),
+    ).toMatchObject({ ok: false, code: 'INVALID_PAYLOAD' })
+    expect(
+      validateBridgeEditorMessage({ ...request, sessionId: '', payload: { operation: 'open' } }),
+    ).toMatchObject({ ok: false, code: 'INVALID_SESSION' })
+
+    const openResult = validateBridgeHostMessage({
+      source: BRIDGE_HOST_SOURCE,
+      type: 'local_project_result',
+      requestId: 'local-1',
+      sessionId: 'sess-1',
+      payload: {
+        operation: 'open',
+        directoryName: 'demo',
+        source: { fileName: 'document.json', kind: 'document', text: '{}' },
+      },
+    })
+    expect(openResult.ok).toBe(true)
+    expect(
+      validateBridgeHostMessage({
+        source: BRIDGE_HOST_SOURCE,
+        type: 'local_project_result',
+        requestId: 'local-1',
+        sessionId: 'sess-1',
+        payload: { operation: 'open', directoryName: 'demo', handle: { kind: 'directory' } },
+      }),
+    ).toMatchObject({ ok: false, code: 'INVALID_PAYLOAD' })
   })
 
   it('client postMessage bridge enforces explicit origin and attaches requestId/sessionId', () => {

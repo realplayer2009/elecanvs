@@ -1,4 +1,4 @@
-import { buildPortConnectionMap, resolveWireEndpoint } from '@elecanvs/ir'
+import { buildPortConnectionMap, createId, resolveWireEndpoint } from '@elecanvs/ir'
 import type {
   Device,
   DevicePort,
@@ -38,6 +38,11 @@ const KIND_LABELS: Record<TerminalKind, string> = {
 export function getTerminalKindLabel(kind: TerminalKind): string {
   return KIND_LABELS[kind] ?? kind
 }
+
+/** 标准继电器触点高度；用作参数化端子排相邻端子的中心节距。 */
+export const TERMINAL_STRIP_UNIT_PITCH = 70
+export const TERMINAL_STRIP_MIN_UNIT_PITCH = 20
+export const TERMINAL_STRIP_MAX_UNIT_PITCH = 500
 
 function inferUnitNumber(port: DevicePort, fallbackIdx: number): string {
   if (port.pinNumber && port.pinNumber.trim()) return port.pinNumber.trim()
@@ -93,6 +98,13 @@ function clampHoleCount(v: unknown, fallback: 1 | 2 | 3 | 4 = 1): 1 | 2 | 3 | 4 
 export function normalizeTerminalStripSpec(raw?: Partial<TerminalStripSpec>): TerminalStripSpec {
   const unitRaw = typeof raw?.unitCount === 'number' ? raw.unitCount : Number(raw?.unitCount)
   const unitCount = Number.isFinite(unitRaw) ? Math.max(1, Math.min(128, Math.floor(unitRaw))) : 4
+  const pitchRaw = typeof raw?.unitPitch === 'number' ? raw.unitPitch : Number(raw?.unitPitch)
+  const unitPitch = Number.isFinite(pitchRaw)
+    ? Math.max(
+        TERMINAL_STRIP_MIN_UNIT_PITCH,
+        Math.min(TERMINAL_STRIP_MAX_UNIT_PITCH, Math.floor(pitchRaw)),
+      )
+    : TERMINAL_STRIP_UNIT_PITCH
 
   const inCount = raw?.inCount !== undefined ? clampHoleCount(raw.inCount, 1) : 1
   const outCount = raw?.outCount !== undefined ? clampHoleCount(raw.outCount, 1) : 1
@@ -115,6 +127,7 @@ export function normalizeTerminalStripSpec(raw?: Partial<TerminalStripSpec>): Te
 
   return {
     unitCount,
+    unitPitch,
     inCount,
     outCount,
     orientation,
@@ -228,6 +241,8 @@ export function getTerminalStripSpec(dev: Device): TerminalStripSpec {
 
   return normalizeTerminalStripSpec({
     unitCount: typeof meta.term_unitCount === 'number' ? meta.term_unitCount : inferredUnitCount,
+    unitPitch:
+      typeof meta.term_unitPitch === 'number' ? meta.term_unitPitch : TERMINAL_STRIP_UNIT_PITCH,
     inCount:
       typeof meta.term_inCount === 'number'
         ? clampHoleCount(meta.term_inCount, inferredInCount)
@@ -252,6 +267,7 @@ export function getTerminalStripSpec(dev: Device): TerminalStripSpec {
 function specToMeta(spec: TerminalStripSpec): Record<string, string | number> {
   return {
     term_unitCount: spec.unitCount,
+    term_unitPitch: spec.unitPitch,
     term_inCount: spec.inCount,
     term_outCount: spec.outCount,
     term_orientation: spec.orientation,
@@ -281,7 +297,7 @@ export function computeTerminalStripLayout(spec: TerminalStripSpec): {
   if (s.orientation === 'vertical') {
     const headerH = 24
     const padB = 10
-    const rowH = Math.max(30, Math.max(s.inCount, s.outCount) * 18 + 10)
+    const rowH = Math.max(s.unitPitch, Math.max(s.inCount, s.outCount) * 18 + 10)
     const width = 128
     const height = headerH + s.unitCount * rowH + padB
 
@@ -324,7 +340,7 @@ export function computeTerminalStripLayout(spec: TerminalStripSpec): {
 
   const headerW = 28
   const padR = 10
-  const colW = Math.max(36, Math.max(s.inCount, s.outCount) * 20 + 12)
+  const colW = Math.max(s.unitPitch, Math.max(s.inCount, s.outCount) * 20 + 12)
   const height = 112
   const width = headerW + s.unitCount * colW + padR
 
@@ -448,6 +464,8 @@ export function configureTerminalStrip(
   nextDev.height = layout.height
   nextDev.ports = layout.ports
   nextDev.meta = { ...(nextDev.meta ?? {}), ...specToMeta(nextSpec) }
+  delete nextDev.meta.originalWidth
+  delete nextDev.meta.originalHeight
   nextDev.spec = formatTerminalSpecText(nextSpec)
 
   for (const w of next.wires) {
@@ -479,6 +497,58 @@ export function configureTerminalStrip(
     spec: nextSpec,
     stripDevice: nextDev,
     message: `已更新端子排 ${nextDev.tag}：${nextSpec.unitCount} 位 · ${nextSpec.inCount}进${nextSpec.outCount}出 · ${orientLabel} · ${getTerminalKindLabel(nextSpec.kind)}`,
+  }
+}
+
+function isParameterizedTerminalStrip(dev: Device): boolean {
+  if (dev.meta?.sheetInterface === true || dev.ports.length < 2) return false
+  return (
+    dev.symbolId === 'terminal_strip' ||
+    (dev.symbolId === 'terminal_block' &&
+      (typeof dev.meta?.term_unitCount === 'number' ||
+        isTerminalOrientation(dev.meta?.term_orientation)))
+  )
+}
+
+export function resetTerminalStripUnitPitch(
+  doc: ElecanvsDocument,
+  stripIdOrTag: string,
+): ConfigureTerminalStripResult {
+  const dev = doc.devices.find(
+    (d) => isTerminalDevice(d) && (d.id === stripIdOrTag || d.tag === stripIdOrTag),
+  )
+  if (!dev) {
+    return {
+      ok: false,
+      document: doc,
+      spec: normalizeTerminalStripSpec(),
+      message: `未找到端子排: ${stripIdOrTag}`,
+    }
+  }
+  if (!isParameterizedTerminalStrip(dev)) {
+    return {
+      ok: false,
+      document: doc,
+      spec: getTerminalStripSpec(dev),
+      message: `端子排 ${dev.tag} 不是可恢复标准节距的参数化端子排`,
+    }
+  }
+
+  const result = configureTerminalStrip(doc, dev.id, {
+    ...getTerminalStripSpec(dev),
+    unitPitch: TERMINAL_STRIP_UNIT_PITCH,
+  })
+  if (!result.ok || !result.stripDevice) return result
+
+  const nextDevice = result.document.devices.find((d) => d.id === dev.id)!
+  if (nextDevice.meta) {
+    delete nextDevice.meta.originalWidth
+    delete nextDevice.meta.originalHeight
+  }
+
+  return {
+    ...result,
+    message: `已恢复端子排 ${nextDevice.tag} 的标准节距：${TERMINAL_STRIP_UNIT_PITCH}`,
   }
 }
 
@@ -718,6 +788,7 @@ export interface CreateTerminalStripOptions {
   inCount?: 1 | 2 | 3 | 4
   outCount?: 1 | 2 | 3 | 4
   orientation?: TerminalOrientation
+  unitPitch?: number
   numbering?: Partial<TerminalStripSpec['numbering']>
   x?: number
   y?: number
@@ -734,6 +805,7 @@ export function createTerminalStrip(
     inCount: opts.inCount,
     outCount: opts.outCount,
     orientation: opts.orientation,
+    unitPitch: opts.unitPitch,
     numbering: opts.numbering ? { start: 1, prefix: '', step: 1, ...opts.numbering } : undefined,
     kind: isSimpleTerminalKind(rawKind) ? rawKind : 'feed_through',
   })
@@ -744,7 +816,7 @@ export function createTerminalStrip(
     : layout.ports.map((p) => ({ ...p, terminalKind: rawKind }))
 
   const device: Device = {
-    id: `dev_term_${opts.tag.replace(/[^a-zA-Z0-9_]/g, '_')}_${Date.now()}`,
+    id: createId('dev_term_' + opts.tag.replace(/[^a-zA-Z0-9_]/g, '_')),
     tag: opts.tag,
     symbolId: 'terminal_strip',
     name: opts.name ?? `${opts.tag} 端子排`,
@@ -888,6 +960,7 @@ export function appendTerminals(
   dev.meta = {
     ...(dev.meta ?? {}),
     term_unitCount: totalUnits,
+    term_unitPitch: spec.unitPitch,
     term_inCount: spec.inCount,
     term_outCount: spec.outCount,
     term_orientation: spec.orientation,

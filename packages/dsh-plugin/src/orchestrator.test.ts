@@ -17,8 +17,8 @@ const evalSet = JSON.parse(
 ) as EvalInstruction[]
 
 describe('planWorkflow', () => {
-  it('ships ten evaluation instructions covering every workflow', () => {
-    expect(evalSet).toHaveLength(10)
+  it('ships fourteen evaluation instructions covering every workflow', () => {
+    expect(evalSet).toHaveLength(14)
     expect(new Set(evalSet.map((item) => item.expectedWorkflow))).toEqual(
       new Set<WorkflowId>([
         'summarize',
@@ -67,6 +67,8 @@ describe('planWorkflow', () => {
     ['导出接线表 CSV', 'elecanvs_export_wirelist'],
     ['export WireViz YAML', 'elecanvs_export_wireviz'],
     ['export DXF', 'elecanvs_export_dxf'],
+    ['导出 KiCad 网表', 'elecanvs_export_kicad_netlist'],
+    ['export KiCad netlist', 'elecanvs_export_kicad_netlist'],
   ])('selects the export tool for %s', (instruction, tool) => {
     expect(planWorkflow(`${instruction} a.elecanvs.json`).steps.map((step) => step.tool)).toContain(
       tool,
@@ -76,6 +78,8 @@ describe('planWorkflow', () => {
   it.each([
     ['import QET a.qet', 'elecanvs_import_qet'],
     ['导入 WireViz a.yaml', 'elecanvs_import_wireviz'],
+    ['导入 KiCad 原理图 a.kicad_sch', 'elecanvs_import_kicad'],
+    ['import KiCad a.kicad_sch', 'elecanvs_import_kicad'],
   ])('selects the import tool for %s and then runs ERC', (instruction, tool) => {
     const plan = planWorkflow(instruction)
     expect(plan.steps.map((step) => step.tool)).toEqual([tool, 'elecanvs_erc'])
@@ -136,10 +140,26 @@ describe('planWorkflow', () => {
     expect(JSON.stringify(context)).toBe(snapshot)
   })
 
-  it('lists all 22 real tools without duplicates', () => {
-    expect(listToolNames()).toHaveLength(22)
-    expect(new Set(listToolNames()).size).toBe(22)
+  it('lists all 24 real tools without duplicates', () => {
+    expect(listToolNames()).toHaveLength(24)
+    expect(new Set(listToolNames()).size).toBe(24)
     expect(listToolNames()).toContain('terminal_shorting')
+    expect(listToolNames()).toContain('elecanvs_export_kicad_netlist')
+    expect(listToolNames()).toContain('elecanvs_import_kicad')
+  })
+
+  it('routes KiCad schematic import to elecanvs_import_kicad then elecanvs_erc', () => {
+    const plan = planWorkflow('导入 KiCad 原理图 a.kicad_sch')
+    expect(plan.id).toBe('import')
+    expect(plan.steps.map((step) => step.tool)).toEqual(['elecanvs_import_kicad', 'elecanvs_erc'])
+    expect(plan.missing).toBeUndefined()
+    expect(plan.requiresConfirmation).toBe(false)
+  })
+
+  it('routes KiCad netlist export to elecanvs_export_kicad_netlist', () => {
+    const plan = planWorkflow('导出 KiCad 网表 a.elecanvs.json')
+    expect(plan.id).toBe('export')
+    expect(plan.steps.map((step) => step.tool)).toContain('elecanvs_export_kicad_netlist')
   })
 
   it('routes grouped shorting requests to terminal_shorting with preview and confirmation', () => {

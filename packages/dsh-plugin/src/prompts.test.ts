@@ -17,9 +17,11 @@ const ELECANVS_TOOL_NAMES = [
   'elecanvs_export_wirelist',
   'elecanvs_export_wireviz',
   'elecanvs_export_dxf',
+  'elecanvs_export_kicad_netlist',
   'elecanvs_terminal_strip',
   'elecanvs_import_wireviz',
   'elecanvs_import_qet',
+  'elecanvs_import_kicad',
 ]
 
 describe('elecanvs prompt constants', () => {

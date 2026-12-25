@@ -36,6 +36,8 @@ import type {
 import type { TerminalKind } from '@elecanvs/ir'
 import { runErc } from '@elecanvs/ir'
 import {
+  TERMINAL_STRIP_MAX_UNIT_PITCH,
+  TERMINAL_STRIP_MIN_UNIT_PITCH,
   TERMINAL_SHORTING_DELETION_SCOPE,
   addTerminalBridge,
   appendTerminals,
@@ -496,11 +498,17 @@ export function createTerminalTools(
     {
       name: 'terminal_configure',
       description:
-        '参数化配置端子排（位数、多进多出、横竖排方向、起始号/前缀/步长、类型）；若拟删端子孔仍有连线则阻断并返回 blockedPorts。',
+        '参数化配置端子排（位数、相邻节距、多进多出、横竖排方向、起始号/前缀/步长、类型）；若拟删端子孔仍有连线则阻断并返回 blockedPorts。',
       parameters: {
         path: { type: 'string', required: true, description: '相对工作区的 .elecanvs.json 路径' },
         strip: { type: 'string', required: true, description: '端子排位号 tag 或设备 id' },
         unitCount: { type: 'integer', minimum: 1, maximum: 128, description: '端子位数（1-128）' },
+        unitPitch: {
+          type: 'integer',
+          minimum: TERMINAL_STRIP_MIN_UNIT_PITCH,
+          maximum: TERMINAL_STRIP_MAX_UNIT_PITCH,
+          description: `相邻端子中心节距（${TERMINAL_STRIP_MIN_UNIT_PITCH}-${TERMINAL_STRIP_MAX_UNIT_PITCH}）`,
+        },
         inCount: {
           type: 'integer',
           minimum: 1,
@@ -543,6 +551,13 @@ export function createTerminalTools(
       async execute(args) {
         const path = String(args.path)
         const unitCount = integerArgument(args.unitCount, 'unitCount', 1, 128, path)
+        const unitPitch = integerArgument(
+          args.unitPitch,
+          'unitPitch',
+          TERMINAL_STRIP_MIN_UNIT_PITCH,
+          TERMINAL_STRIP_MAX_UNIT_PITCH,
+          path,
+        )
         const inCount = integerArgument(args.inCount, 'inCount', 1, 4, path)
         const outCount = integerArgument(args.outCount, 'outCount', 1, 4, path)
         const orientation = enumArgument(
@@ -557,6 +572,7 @@ export function createTerminalTools(
         const { absPath, doc, hash: baseHash } = await loadDoc(rootScope.current(), path)
         const patch: Partial<TerminalStripSpec> = {}
         if (unitCount !== undefined) patch.unitCount = unitCount
+        if (unitPitch !== undefined) patch.unitPitch = unitPitch
         if (inCount !== undefined) patch.inCount = inCount as 1 | 2 | 3 | 4
         if (outCount !== undefined) patch.outCount = outCount as 1 | 2 | 3 | 4
         if (orientation !== undefined) patch.orientation = orientation as TerminalOrientation

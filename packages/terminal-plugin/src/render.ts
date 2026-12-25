@@ -126,7 +126,7 @@ function renderCanvasShortingOverlay(
  * Dynamically render the canvas-ready SVG for a parameterized terminal strip Device.
  * Hole circles strictly align 1:1 with each port's normalized `offset`.
  */
-export function buildTerminalStripSvg(dev: Device): string {
+export function buildTerminalStripSvg(dev: Device, options?: { showShorting?: boolean }): string {
   const spec = getTerminalStripSpec(dev)
   const palette =
     dev.meta?.term_style === 'monochrome'
@@ -146,7 +146,10 @@ export function buildTerminalStripSvg(dev: Device): string {
     isSpare: false,
     bridged: false,
   }))
-  const shortingGroups = deriveTerminalShortingGroups(dev, unitViews)
+  // Shorting links are a selection-time aid: the editor only shows them on the terminal
+  // strip the user clicked, while exports keep the default (show all groups).
+  const shortingGroups =
+    options?.showShorting === false ? [] : deriveTerminalShortingGroups(dev, unitViews)
   /** Unit-number label centres, filled while units are drawn; consumed by the shorting overlay. */
   const unitCenters = new Map<string, { x: number; y: number }>()
   /** Pill markup per unit (rect + number), re-drawn on top of shorting links so labels stay readable. */
@@ -421,8 +424,11 @@ export function buildTerminalStripSvg(dev: Device): string {
   return lines.join('\n')
 }
 
-export function buildTerminalStripSvgDataUrl(dev: Device): string {
-  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(buildTerminalStripSvg(dev))}`
+export function buildTerminalStripSvgDataUrl(
+  dev: Device,
+  options?: { showShorting?: boolean },
+): string {
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(buildTerminalStripSvg(dev, options))}`
 }
 
 /**

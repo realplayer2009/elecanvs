@@ -12,6 +12,7 @@ export interface TerminalNumberingSpec {
 
 export interface TerminalStripSpec {
   unitCount: number
+  unitPitch: number
   inCount: 1 | 2 | 3 | 4
   outCount: 1 | 2 | 3 | 4
   orientation: TerminalOrientation

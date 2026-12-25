@@ -10,6 +10,16 @@ import {
   isValidOrigin,
   validateBridgeEditorMessage,
 } from './bridge.js'
+import {
+  LocalProjectNotFoundError,
+  readLocalProjectRawSource,
+  writeLocalProjectFiles,
+} from '@elecanvs/bridge-protocol/local-project'
+import type {
+  BridgeLocalProjectRequestMessage,
+  BridgeLocalProjectIdentity,
+} from '@elecanvs/bridge-protocol'
+import { parseProjectPackage, validateDocument, validateDocumentIntegrity } from '@elecanvs/ir'
 
 export interface ElecanvsHostConnectionStatus {
   phase: 'loading' | 'ready' | 'error'
@@ -23,7 +33,7 @@ export interface ElecanvsHostConnectionOptions {
   iframe: HTMLIFrameElement
   editorUrl: string
   hostOrigin: string
-  hostWindow?: Pick<Window, 'addEventListener' | 'removeEventListener'>
+  hostWindow?: HostWindow
   timeoutMs?: number
   /** How often to resend hello until the editor answers ready. Defaults to 500ms. */
   retryIntervalMs?: number
@@ -38,8 +48,61 @@ export interface ElecanvsHostConnection {
   dispose(): void
 }
 
+type DirectoryPicker = (options?: {
+  mode?: 'read' | 'readwrite'
+  id?: string
+}) => Promise<FileSystemDirectoryHandle>
+
+type HostWindow = Pick<Window, 'addEventListener' | 'removeEventListener'> & {
+  showDirectoryPicker?: DirectoryPicker
+}
+
+interface HostLocalFolderBinding {
+  directory: FileSystemDirectoryHandle
+  identity: BridgeLocalProjectIdentity
+}
+
 export const DEFAULT_EDITOR_URL = 'http://127.0.0.1:5178'
 const DEFAULT_HANDSHAKE_TIMEOUT_MS = 12_000
+
+function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : String(error)
+}
+
+function parseRawIdentity(raw: {
+  kind: 'project' | 'document'
+  text: string
+  fileName: string
+}): BridgeLocalProjectIdentity {
+  if (raw.kind === 'project') {
+    const parsed = parseProjectPackage(raw.text)
+    if (!parsed.ok) {
+      throw new Error(
+        `${raw.fileName}: ${parsed.issues.map((issue) => `[${issue.code}] ${issue.message}`).join('; ')}`,
+      )
+    }
+    return { documentId: parsed.project.document.id, projectId: parsed.project.manifest.id }
+  }
+  const validated = validateDocument(JSON.parse(raw.text))
+  if (!validated.valid || !validated.document) {
+    throw new Error(
+      `${raw.fileName}: ${validated.issues.map((issue) => `${issue.path ?? '$'} ${issue.message}`).join('; ')}`,
+    )
+  }
+  const integrity = validateDocumentIntegrity(validated.document)
+  if (!integrity.valid) {
+    throw new Error(
+      `${raw.fileName}: ${integrity.issues.map((issue) => `${issue.path ?? '$'} ${issue.message}`).join('; ')}`,
+    )
+  }
+  return { documentId: validated.document.id }
+}
+
+function identitiesMatch(a: BridgeLocalProjectIdentity, b: BridgeLocalProjectIdentity): boolean {
+  if (a.documentId !== b.documentId) return false
+  if (a.projectId && b.projectId && a.projectId !== b.projectId) return false
+  return true
+}
 
 /** Build the iframe URL and pass the host origin the editor must accept. */
 export function buildElecanvsEditorUrl(editorUrl: string, hostOrigin: string): string {
@@ -66,7 +129,7 @@ export function createElecanvsHostConnection(
   options: ElecanvsHostConnectionOptions,
 ): ElecanvsHostConnection {
   const { iframe, editorUrl, hostOrigin, onStatus } = options
-  const hostWindow = options.hostWindow ?? window
+  const hostWindow = (options.hostWindow ?? window) as HostWindow
   const timeoutMs = options.timeoutMs ?? DEFAULT_HANDSHAKE_TIMEOUT_MS
   const retryIntervalMs = options.retryIntervalMs ?? 500
   const iframeUrl = buildElecanvsEditorUrl(editorUrl, hostOrigin)
@@ -77,6 +140,7 @@ export function createElecanvsHostConnection(
   let retryTimer: ReturnType<typeof setInterval> | undefined
   let started = false
   let active = false
+  const localFolderBindings = new Map<string, HostLocalFolderBinding>()
 
   const publish = (status: ElecanvsHostConnectionStatus) => {
     if (!disposed) onStatus?.(status)
@@ -97,6 +161,91 @@ export function createElecanvsHostConnection(
     active = false
     clearTimers()
     publish({ phase: 'error', code, message })
+  }
+
+  const pickDirectory = async (mode: 'read' | 'readwrite') => {
+    const picker = hostWindow.showDirectoryPicker
+    if (typeof picker !== 'function') {
+      throw Object.assign(new Error('当前宿主不支持文件夹选择'), { name: 'NotSupportedError' })
+    }
+    return picker.call(hostWindow, { mode, id: 'elecanvs-project' })
+  }
+
+  const handleLocalProjectRequest = async (message: BridgeLocalProjectRequestMessage) => {
+    const { operation } = message.payload
+    try {
+      if (operation === 'clear') {
+        localFolderBindings.delete(message.sessionId)
+        bridge.localProjectResult(message.requestId, { operation: 'clear' })
+        return
+      }
+
+      if (operation === 'open') {
+        const directory = await pickDirectory('readwrite')
+        const source = await readLocalProjectRawSource(directory)
+        const identity = parseRawIdentity(source)
+        localFolderBindings.set(message.sessionId, { directory, identity })
+        bridge.localProjectResult(message.requestId, {
+          operation: 'open',
+          directoryName: directory.name,
+          source,
+        })
+        return
+      }
+
+      let binding = localFolderBindings.get(message.sessionId)
+      if (!binding) {
+        const directory = await pickDirectory('readwrite')
+        binding = { directory, identity: message.payload.identity }
+        localFolderBindings.set(message.sessionId, binding)
+      }
+
+      let existing: Awaited<ReturnType<typeof readLocalProjectRawSource>> | null = null
+      try {
+        existing = await readLocalProjectRawSource(binding.directory)
+      } catch (error) {
+        if (!(error instanceof LocalProjectNotFoundError)) throw error
+      }
+      if (existing) {
+        const existingIdentity = parseRawIdentity(existing)
+        if (!identitiesMatch(existingIdentity, message.payload.identity)) {
+          throw Object.assign(
+            new Error(
+              `目标文件夹已有不同项目（${existingIdentity.projectId ?? existingIdentity.documentId}），已拒绝覆盖`,
+            ),
+            { name: 'TypeMismatchError' },
+          )
+        }
+      }
+
+      const writtenPaths = await writeLocalProjectFiles(binding.directory, message.payload.files)
+      localFolderBindings.set(message.sessionId, {
+        directory: binding.directory,
+        identity: message.payload.identity,
+      })
+      bridge.localProjectResult(message.requestId, {
+        operation: 'save',
+        directoryName: binding.directory.name,
+        writtenPaths,
+      })
+    } catch (error) {
+      const name = error instanceof Error ? error.name : 'LOCAL_PROJECT_FAILED'
+      const code =
+        name === 'AbortError'
+          ? 'PICKER_CANCELLED'
+          : name === 'NotSupportedError'
+            ? 'PICKER_UNSUPPORTED'
+            : name === 'NotAllowedError'
+              ? 'PERMISSION_DENIED'
+              : name === 'TypeMismatchError'
+                ? 'IDENTITY_CONFLICT'
+                : 'LOCAL_PROJECT_FAILED'
+      bridge.localProjectError(message.requestId, {
+        operation,
+        code,
+        message: errorMessage(error),
+      })
+    }
   }
 
   const onMessage = (event: MessageEvent) => {
@@ -121,6 +270,12 @@ export function createElecanvsHostConnection(
     if (message.type === 'error') {
       if (!message.sessionId && message.code !== 'INVALID_SESSION') return
       fail(message.code, message.message)
+      return
+    }
+
+    if (message.type === 'local_project_request') {
+      if (disposed) return
+      void handleLocalProjectRequest(message)
       return
     }
 
@@ -182,6 +337,7 @@ export function createElecanvsHostConnection(
       disposed = true
       active = false
       clearTimers()
+      localFolderBindings.clear()
       hostWindow.removeEventListener('message', onMessage as EventListener)
       iframe.removeEventListener('load', onLoad)
     },

@@ -6,6 +6,8 @@
  * browser and Node.js environments.
  */
 
+import type { LocalProjectFile, LocalProjectRawSource } from './localProjectFiles.js'
+
 export const BRIDGE_HOST_SOURCE = 'dsh-elecanvs-host' as const
 export const BRIDGE_EDITOR_SOURCE = 'dsh-elecanvs-editor' as const
 
@@ -60,12 +62,59 @@ export interface BridgeTraceMessage {
   payload: { from: string; to?: string }
 }
 
+export type BridgeLocalProjectOperation = 'open' | 'save' | 'clear'
+
+export interface BridgeLocalProjectIdentity {
+  documentId: string
+  projectId?: string
+}
+
+export type BridgeLocalProjectRequestPayload =
+  | { operation: 'open' }
+  | { operation: 'save'; identity: BridgeLocalProjectIdentity; files: LocalProjectFile[] }
+  | { operation: 'clear' }
+
+export type BridgeLocalProjectResultPayload =
+  | {
+      operation: 'open'
+      directoryName: string
+      source: LocalProjectRawSource
+    }
+  | { operation: 'save'; directoryName: string; writtenPaths: string[] }
+  | { operation: 'clear' }
+
+export interface BridgeLocalProjectRequestMessage {
+  source: typeof BRIDGE_EDITOR_SOURCE
+  type: 'local_project_request'
+  requestId: string
+  sessionId: string
+  payload: BridgeLocalProjectRequestPayload
+}
+
+export interface BridgeLocalProjectResultMessage {
+  source: typeof BRIDGE_HOST_SOURCE
+  type: 'local_project_result'
+  requestId: string
+  sessionId: string
+  payload: BridgeLocalProjectResultPayload
+}
+
+export interface BridgeLocalProjectErrorMessage {
+  source: typeof BRIDGE_HOST_SOURCE
+  type: 'local_project_error'
+  requestId: string
+  sessionId: string
+  payload: { operation: BridgeLocalProjectOperation; code: string; message: string }
+}
+
 export type BridgeHostMessage =
   | BridgeHelloMessage
   | BridgeLoadDocumentMessage
   | BridgePreviewPatchMessage
   | BridgeApplyPatchMessage
   | BridgeTraceMessage
+  | BridgeLocalProjectResultMessage
+  | BridgeLocalProjectErrorMessage
 
 export interface BridgeResultMessage {
   source: typeof BRIDGE_EDITOR_SOURCE
@@ -86,7 +135,8 @@ export interface BridgeErrorMessage {
   message: string
 }
 
-export type BridgeEditorMessage = BridgeReadyMessage | BridgeResultMessage | BridgeErrorMessage
+export type BridgeEditorMessage =
+  BridgeReadyMessage | BridgeResultMessage | BridgeErrorMessage | BridgeLocalProjectRequestMessage
 
 export type BridgeHostMessageValidationResult =
   | { ok: true; message: BridgeHostMessage }
@@ -120,6 +170,37 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
 
 function isNonEmptyString(value: unknown): value is string {
   return typeof value === 'string' && value.trim().length > 0
+}
+
+function isLocalProjectOperation(value: unknown): value is BridgeLocalProjectOperation {
+  return value === 'open' || value === 'save' || value === 'clear'
+}
+
+function isLocalProjectIdentity(value: unknown): value is BridgeLocalProjectIdentity {
+  return (
+    isPlainObject(value) &&
+    isNonEmptyString(value.documentId) &&
+    (value.projectId === undefined || typeof value.projectId === 'string')
+  )
+}
+
+function isLocalProjectFile(value: unknown): value is LocalProjectFile {
+  return (
+    isPlainObject(value) &&
+    isNonEmptyString(value.path) &&
+    typeof value.content === 'string' &&
+    (value.mediaType === undefined || typeof value.mediaType === 'string')
+  )
+}
+
+function isLocalProjectRawSource(value: unknown): value is LocalProjectRawSource {
+  return (
+    isPlainObject(value) &&
+    isNonEmptyString(value.fileName) &&
+    (value.kind === 'project' || value.kind === 'document') &&
+    typeof value.text === 'string' &&
+    (value.customSymbolsText === undefined || typeof value.customSymbolsText === 'string')
+  )
 }
 
 /**
@@ -348,6 +429,121 @@ export function validateBridgeHostMessage(data: unknown): BridgeHostMessageValid
     }
   }
 
+  if (type === 'local_project_result') {
+    if (!isPlainObject(data.payload) || !isLocalProjectOperation(data.payload.operation)) {
+      return {
+        ok: false,
+        code: 'INVALID_PAYLOAD',
+        message: 'local_project_result.payload.operation 无效',
+        requestId,
+        sessionId,
+      }
+    }
+    const payload = data.payload
+    if (payload.operation === 'open') {
+      if (!isNonEmptyString(payload.directoryName) || !isLocalProjectRawSource(payload.source)) {
+        return {
+          ok: false,
+          code: 'INVALID_PAYLOAD',
+          message: 'local_project_result.open 缺少目录名或项目内容',
+          requestId,
+          sessionId,
+        }
+      }
+      return {
+        ok: true,
+        message: {
+          source: BRIDGE_HOST_SOURCE,
+          type: 'local_project_result',
+          requestId,
+          sessionId,
+          payload: {
+            operation: 'open',
+            directoryName: payload.directoryName,
+            source: {
+              fileName: payload.source.fileName,
+              kind: payload.source.kind,
+              text: payload.source.text,
+              ...(payload.source.customSymbolsText !== undefined
+                ? { customSymbolsText: payload.source.customSymbolsText }
+                : {}),
+            },
+          },
+        },
+      }
+    }
+    if (payload.operation === 'save') {
+      if (
+        !isNonEmptyString(payload.directoryName) ||
+        !Array.isArray(payload.writtenPaths) ||
+        payload.writtenPaths.some((path) => !isNonEmptyString(path))
+      ) {
+        return {
+          ok: false,
+          code: 'INVALID_PAYLOAD',
+          message: 'local_project_result.save 缺少目录名或写入文件列表',
+          requestId,
+          sessionId,
+        }
+      }
+      return {
+        ok: true,
+        message: {
+          source: BRIDGE_HOST_SOURCE,
+          type: 'local_project_result',
+          requestId,
+          sessionId,
+          payload: {
+            operation: 'save',
+            directoryName: payload.directoryName,
+            writtenPaths: payload.writtenPaths,
+          },
+        },
+      }
+    }
+    return {
+      ok: true,
+      message: {
+        source: BRIDGE_HOST_SOURCE,
+        type: 'local_project_result',
+        requestId,
+        sessionId,
+        payload: { operation: 'clear' },
+      },
+    }
+  }
+
+  if (type === 'local_project_error') {
+    if (
+      !isPlainObject(data.payload) ||
+      !isLocalProjectOperation(data.payload.operation) ||
+      !isNonEmptyString(data.payload.code) ||
+      typeof data.payload.message !== 'string'
+    ) {
+      return {
+        ok: false,
+        code: 'INVALID_PAYLOAD',
+        message: 'local_project_error.payload 必须包含 operation、code 和 message',
+        requestId,
+        sessionId,
+      }
+    }
+    return {
+      ok: true,
+      message: {
+        source: BRIDGE_HOST_SOURCE,
+        type: 'local_project_error',
+        requestId,
+        sessionId,
+        payload: {
+          operation: data.payload.operation,
+          code: data.payload.code,
+          message: data.payload.message,
+        },
+      },
+    }
+  }
+
   return {
     ok: false,
     code: 'INVALID_PAYLOAD',
@@ -480,6 +676,91 @@ export function validateBridgeEditorMessage(data: unknown): BridgeEditorMessageV
     }
   }
 
+  if (type === 'local_project_request') {
+    if (!requestId) {
+      return {
+        ok: false,
+        code: 'INVALID_PAYLOAD',
+        message: 'local_project_request 缺少有效的 requestId',
+      }
+    }
+    if (!sessionId) {
+      return {
+        ok: false,
+        code: 'INVALID_SESSION',
+        message: 'local_project_request 缺少有效的 sessionId',
+        requestId,
+      }
+    }
+    const payload = data.payload
+    if (!isPlainObject(payload) || !isLocalProjectOperation(payload.operation)) {
+      return {
+        ok: false,
+        code: 'INVALID_PAYLOAD',
+        message: 'local_project_request.payload.operation 无效',
+        requestId,
+        sessionId,
+      }
+    }
+    if (payload.operation === 'save') {
+      if (!isLocalProjectIdentity(payload.identity) || !Array.isArray(payload.files)) {
+        return {
+          ok: false,
+          code: 'INVALID_PAYLOAD',
+          message: 'local_project_request.save 缺少 identity 或 files',
+          requestId,
+          sessionId,
+        }
+      }
+      if (
+        payload.files.length > 64 ||
+        payload.files.some((file) => !isLocalProjectFile(file)) ||
+        payload.files.reduce((total, file) => total + file.content.length, 0) > 32 * 1024 * 1024
+      ) {
+        return {
+          ok: false,
+          code: 'INVALID_PAYLOAD',
+          message: 'local_project_request.save 文件列表无效或超过 32 MiB',
+          requestId,
+          sessionId,
+        }
+      }
+      return {
+        ok: true,
+        message: {
+          source: BRIDGE_EDITOR_SOURCE,
+          type: 'local_project_request',
+          requestId,
+          sessionId,
+          payload: {
+            operation: 'save',
+            identity: {
+              documentId: payload.identity.documentId,
+              ...(payload.identity.projectId !== undefined
+                ? { projectId: payload.identity.projectId }
+                : {}),
+            },
+            files: payload.files.map((file) => ({
+              path: file.path,
+              content: file.content,
+              mediaType: file.mediaType ?? 'application/json',
+            })),
+          },
+        },
+      }
+    }
+    return {
+      ok: true,
+      message: {
+        source: BRIDGE_EDITOR_SOURCE,
+        type: 'local_project_request',
+        requestId,
+        sessionId,
+        payload: { operation: payload.operation },
+      },
+    }
+  }
+
   return { ok: false, code: 'INVALID_PAYLOAD', message: `不支持的桥接消息类型: ${String(type)}` }
 }
 
@@ -509,7 +790,9 @@ export function createElecanvsPostMessageBridge(
       | BridgeLoadDocumentMessage
       | BridgePreviewPatchMessage
       | BridgeApplyPatchMessage
-      | BridgeTraceMessage,
+      | BridgeTraceMessage
+      | BridgeLocalProjectResultMessage
+      | BridgeLocalProjectErrorMessage,
   ) => {
     iframe?.contentWindow?.postMessage(message, targetOrigin)
   }
@@ -572,6 +855,27 @@ export function createElecanvsPostMessageBridge(
         payload: { from, ...(to !== undefined ? { to } : {}) },
       })
       return requestId
+    },
+    localProjectResult(requestId: string, payload: BridgeLocalProjectResultPayload) {
+      send({
+        source: BRIDGE_HOST_SOURCE,
+        type: 'local_project_result',
+        requestId,
+        sessionId,
+        payload,
+      })
+    },
+    localProjectError(
+      requestId: string,
+      payload: { operation: BridgeLocalProjectOperation; code: string; message: string },
+    ) {
+      send({
+        source: BRIDGE_HOST_SOURCE,
+        type: 'local_project_error',
+        requestId,
+        sessionId,
+        payload,
+      })
     },
   }
 }

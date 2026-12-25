@@ -33,7 +33,7 @@ describe('dsh-elecanvs plugin apply', () => {
     // Real DSH 0.3.0-rc.5 has no workingDirectory service; requiring it kept
     // both plugins pending at web boot.
     expect(inject).toEqual(['tools', 'systemPrompt'])
-    expect(tools).toHaveLength(12)
+    expect(tools).toHaveLength(14)
     expect(sections).toHaveLength(1)
     expect(sections[0]).toMatchObject({
       name: 'elecanvs:assistant-policy',

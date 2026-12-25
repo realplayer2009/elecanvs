@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
+import { SAMPLE_CABINET_WIRING, createProjectPackage } from '@elecanvs/ir'
 import { buildElecanvsEditorUrl, createElecanvsHostConnection } from './hostBridge.js'
 
 function createFakeWindow() {
@@ -39,6 +40,109 @@ function createFakeIframe() {
     },
   } as unknown as HTMLIFrameElement
   return { iframe, postMessage, contentWindow, listeners }
+}
+
+function createFakeProjectDirectory(initialFiles: Record<string, string> = {}) {
+  const files = new Map(Object.entries(initialFiles))
+  const directories = new Set(['symbols'])
+  const notFound = () => Object.assign(new Error('Not found'), { name: 'NotFoundError' })
+  const parentPath = (path: string) => path.split('/').slice(0, -1).join('/')
+  const joinPath = (prefix: string, name: string) => (prefix ? `${prefix}/${name}` : name)
+  const makeDirectory = (prefix = ''): FileSystemDirectoryHandle => {
+    const directory = {
+      kind: 'directory',
+      name: prefix ? prefix.split('/').at(-1)! : 'elecanvs-local',
+      values: async function* () {
+        const children = new Map<string, 'file' | 'directory'>()
+        for (const path of files.keys()) {
+          if (parentPath(path) !== prefix) continue
+          const name = path.slice(prefix ? prefix.length + 1 : 0)
+          if (name && !name.includes('/')) children.set(name, 'file')
+        }
+        for (const path of directories) {
+          if (parentPath(path) !== prefix) continue
+          const name = path.slice(prefix ? prefix.length + 1 : 0)
+          if (name && !name.includes('/')) children.set(name, 'directory')
+        }
+        for (const [name, kind] of children) yield { name, kind }
+      },
+      getDirectoryHandle: async (name: string, options?: { create?: boolean }) => {
+        const path = joinPath(prefix, name)
+        if (!directories.has(path)) {
+          if (!options?.create) throw notFound()
+          directories.add(path)
+        }
+        return makeDirectory(path)
+      },
+      getFileHandle: async (name: string, options?: { create?: boolean }) => {
+        const path = joinPath(prefix, name)
+        if (!files.has(path)) {
+          if (!options?.create) throw notFound()
+          const parent = parentPath(path)
+          if (parent) directories.add(parent)
+          files.set(path, '')
+        }
+        return {
+          kind: 'file',
+          name,
+          getFile: async () => {
+            const content = files.get(path)
+            if (content === undefined) throw notFound()
+            return { text: async () => content } as File
+          },
+          createWritable: async () => {
+            let content = ''
+            return {
+              write: async (value: string) => {
+                content = value
+              },
+              close: async () => {
+                files.set(path, content)
+              },
+              abort: async () => {},
+            }
+          },
+        } as unknown as FileSystemFileHandle
+      },
+      removeEntry: async (name: string) => {
+        const path = joinPath(prefix, name)
+        if (files.delete(path)) return
+        if (directories.delete(path)) return
+        throw notFound()
+      },
+      queryPermission: async () => 'granted',
+      requestPermission: async () => 'granted',
+    }
+    return directory as unknown as FileSystemDirectoryHandle
+  }
+  return { directory: makeDirectory(), files }
+}
+
+function projectFiles(documentId: string, projectId: string) {
+  const pkg = createProjectPackage({
+    document: { ...SAMPLE_CABINET_WIRING, id: documentId },
+    name: `Project ${projectId}`,
+    appVersion: '0.3.0',
+    id: projectId,
+    createdAt: '2026-01-01T00:00:00.000Z',
+    updatedAt: '2026-01-01T00:00:00.000Z',
+  })
+  return [
+    { path: 'project.elecanvs', mediaType: 'application/json', content: JSON.stringify(pkg) },
+    { path: 'document.json', mediaType: 'application/json', content: JSON.stringify(pkg.document) },
+  ]
+}
+
+async function waitForHostReply(
+  postMessage: ReturnType<typeof vi.fn>,
+  requestId: string,
+): Promise<Record<string, unknown>> {
+  await vi.waitFor(() => {
+    expect(postMessage.mock.calls.some(([message]) => message?.requestId === requestId)).toBe(true)
+  })
+  return postMessage.mock.calls
+    .map(([message]) => message as Record<string, unknown>)
+    .find((message) => message.requestId === requestId)!
 }
 
 describe('elecanvs host iframe connection', () => {
@@ -207,5 +311,176 @@ describe('elecanvs host iframe connection', () => {
     } finally {
       vi.useRealTimers()
     }
+  })
+
+  it('opens a local project in the host window and returns only JSON data', async () => {
+    const pkg = createProjectPackage({
+      document: SAMPLE_CABINET_WIRING,
+      name: 'Host project',
+      appVersion: '0.3.0',
+      id: 'project-host',
+      createdAt: '2026-01-01T00:00:00.000Z',
+      updatedAt: '2026-01-01T00:00:00.000Z',
+    })
+    const { directory } = createFakeProjectDirectory({
+      'project.elecanvs': JSON.stringify(pkg),
+    })
+    const showDirectoryPicker = vi.fn().mockResolvedValue(directory)
+    const hostWindow = { ...createFakeWindow(), showDirectoryPicker }
+    const { iframe, postMessage, contentWindow } = createFakeIframe()
+    const connection = createElecanvsHostConnection({
+      iframe,
+      editorUrl: 'http://127.0.0.1:5178',
+      hostOrigin: 'http://127.0.0.1:59881',
+      hostWindow: hostWindow as unknown as Window,
+    })
+    const request = {
+      source: 'dsh-elecanvs-editor',
+      type: 'local_project_request',
+      requestId: 'local-open',
+      sessionId: connection.sessionId,
+      payload: { operation: 'open' },
+    }
+    hostWindow.emit('message', {
+      origin: 'http://evil.example',
+      source: contentWindow,
+      data: request,
+    })
+    hostWindow.emit('message', { origin: 'http://127.0.0.1:5178', source: {}, data: request })
+    hostWindow.emit('message', {
+      origin: 'http://127.0.0.1:5178',
+      source: contentWindow,
+      data: { ...request, sessionId: 'other-session' },
+    })
+    expect(showDirectoryPicker).not.toHaveBeenCalled()
+
+    hostWindow.emit('message', {
+      origin: 'http://127.0.0.1:5178',
+      source: contentWindow,
+      data: request,
+    })
+    const reply = await waitForHostReply(postMessage, 'local-open')
+    expect(showDirectoryPicker).toHaveBeenCalledWith({ mode: 'readwrite', id: 'elecanvs-project' })
+    expect(reply).toMatchObject({
+      type: 'local_project_result',
+      payload: {
+        operation: 'open',
+        directoryName: 'elecanvs-local',
+        source: { kind: 'project', fileName: 'project.elecanvs' },
+      },
+    })
+    expect(reply.payload.source.handle).toBeUndefined()
+    connection.dispose()
+  })
+
+  it('reuses the host directory handle and refuses to overwrite a different project', async () => {
+    const { directory, files } = createFakeProjectDirectory()
+    const showDirectoryPicker = vi.fn().mockResolvedValue(directory)
+    const hostWindow = { ...createFakeWindow(), showDirectoryPicker }
+    const { iframe, postMessage, contentWindow } = createFakeIframe()
+    const connection = createElecanvsHostConnection({
+      iframe,
+      editorUrl: 'http://127.0.0.1:5178',
+      hostOrigin: 'http://127.0.0.1:59881',
+      hostWindow: hostWindow as unknown as Window,
+    })
+    const sendSave = (requestId: string, documentId: string, projectId: string) => {
+      hostWindow.emit('message', {
+        origin: 'http://127.0.0.1:5178',
+        source: contentWindow,
+        data: {
+          source: 'dsh-elecanvs-editor',
+          type: 'local_project_request',
+          requestId,
+          sessionId: connection.sessionId,
+          payload: {
+            operation: 'save',
+            identity: { documentId, projectId },
+            files: projectFiles(documentId, projectId),
+          },
+        },
+      })
+    }
+
+    sendSave('local-save-1', 'doc-a', 'project-a')
+    await expect(waitForHostReply(postMessage, 'local-save-1')).resolves.toMatchObject({
+      type: 'local_project_result',
+      payload: { operation: 'save', directoryName: 'elecanvs-local' },
+    })
+    expect(showDirectoryPicker).toHaveBeenCalledTimes(1)
+    expect(JSON.parse(files.get('project.elecanvs') ?? '{}').document.id).toBe('doc-a')
+
+    sendSave('local-save-2', 'doc-a', 'project-a')
+    await waitForHostReply(postMessage, 'local-save-2')
+    expect(showDirectoryPicker).toHaveBeenCalledTimes(1)
+    const beforeConflict = files.get('project.elecanvs')
+
+    sendSave('local-save-conflict', 'doc-b', 'project-b')
+    await expect(waitForHostReply(postMessage, 'local-save-conflict')).resolves.toMatchObject({
+      type: 'local_project_error',
+      payload: { operation: 'save', code: 'IDENTITY_CONFLICT' },
+    })
+    expect(files.get('project.elecanvs')).toBe(beforeConflict)
+    expect(showDirectoryPicker).toHaveBeenCalledTimes(1)
+    connection.dispose()
+  })
+
+  it('maps picker cancellation and unsupported hosts to stable error codes', async () => {
+    const cancelledWindow = {
+      ...createFakeWindow(),
+      showDirectoryPicker: vi
+        .fn()
+        .mockRejectedValue(Object.assign(new Error('cancelled'), { name: 'AbortError' })),
+    }
+    const cancelled = createFakeIframe()
+    const cancelledConnection = createElecanvsHostConnection({
+      iframe: cancelled.iframe,
+      editorUrl: 'http://127.0.0.1:5178',
+      hostOrigin: 'http://127.0.0.1:59881',
+      hostWindow: cancelledWindow as unknown as Window,
+    })
+    cancelledWindow.emit('message', {
+      origin: 'http://127.0.0.1:5178',
+      source: cancelled.contentWindow,
+      data: {
+        source: 'dsh-elecanvs-editor',
+        type: 'local_project_request',
+        requestId: 'local-cancel',
+        sessionId: cancelledConnection.sessionId,
+        payload: { operation: 'open' },
+      },
+    })
+    await expect(waitForHostReply(cancelled.postMessage, 'local-cancel')).resolves.toMatchObject({
+      type: 'local_project_error',
+      payload: { operation: 'open', code: 'PICKER_CANCELLED' },
+    })
+    cancelledConnection.dispose()
+
+    const unsupportedWindow = createFakeWindow()
+    const unsupported = createFakeIframe()
+    const unsupportedConnection = createElecanvsHostConnection({
+      iframe: unsupported.iframe,
+      editorUrl: 'http://127.0.0.1:5178',
+      hostOrigin: 'http://127.0.0.1:59881',
+      hostWindow: unsupportedWindow as unknown as Window,
+    })
+    unsupportedWindow.emit('message', {
+      origin: 'http://127.0.0.1:5178',
+      source: unsupported.contentWindow,
+      data: {
+        source: 'dsh-elecanvs-editor',
+        type: 'local_project_request',
+        requestId: 'local-unsupported',
+        sessionId: unsupportedConnection.sessionId,
+        payload: { operation: 'open' },
+      },
+    })
+    await expect(
+      waitForHostReply(unsupported.postMessage, 'local-unsupported'),
+    ).resolves.toMatchObject({
+      type: 'local_project_error',
+      payload: { operation: 'open', code: 'PICKER_UNSUPPORTED' },
+    })
+    unsupportedConnection.dispose()
   })
 })

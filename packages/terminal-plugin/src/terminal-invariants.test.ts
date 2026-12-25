@@ -138,6 +138,11 @@ describe('terminal dsh argument validation', () => {
       'double_level',
     ])
     expect(props('terminal_configure').unitCount).toMatchObject({ minimum: 1, maximum: 128 })
+    expect(props('terminal_configure').unitPitch).toMatchObject({
+      type: 'integer',
+      minimum: 20,
+      maximum: 500,
+    })
     expect(props('terminal_configure').orientation.enum).toEqual(['vertical', 'horizontal'])
     expect(props('terminal_bridge').action.enum).toEqual(['add', 'remove'])
     expect(props('terminal_export').format.enum).toEqual(['svg', 'html', 'markdown', 'csv'])

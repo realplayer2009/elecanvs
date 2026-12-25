@@ -32,9 +32,11 @@ const ELECANVS_TOOLS = [
   'elecanvs_export_wirelist',
   'elecanvs_export_wireviz',
   'elecanvs_export_dxf',
+  'elecanvs_export_kicad_netlist',
   'elecanvs_terminal_strip',
   'elecanvs_import_wireviz',
   'elecanvs_import_qet',
+  'elecanvs_import_kicad',
 ] as const
 
 const TERMINAL_TOOLS = [
@@ -51,7 +53,7 @@ const TERMINAL_TOOLS = [
 ] as const
 
 const PATH_PATTERN =
-  /(?:[A-Za-z]:\\|\.?\.?[\\/])?[\w@.+()\-\u4e00-\u9fff]+(?:[\\/][\w@.+()\-\u4e00-\u9fff]+)*\.(?:elecanvs\.)?(?:json|qet|ya?ml)\b/i
+  /(?:[A-Za-z]:\\|\.?\.?[\\/])?[\w@.+()\-\u4e00-\u9fff]+(?:[\\/][\w@.+()\-\u4e00-\u9fff]+)*\.(?:elecanvs\.)?(?:json|qet|ya?ml|kicad_sch|net)\b/i
 
 function has(text: string, pattern: RegExp): boolean {
   pattern.lastIndex = 0
@@ -64,7 +66,7 @@ function withPath(plan: WorkflowPlan, text: string, context?: WorkflowContext): 
       ...plan,
       missing: ['path'],
       question:
-        '请提供工作区内的 elecanvs JSON 文件路径（导入时也可提供 .qet / WireViz YAML 路径）。/ Please provide a workspace-relative elecanvs JSON path (or a .qet / WireViz YAML path for imports).',
+        '请提供工作区内的 elecanvs JSON 文件路径（导入时也可提供 .qet / .kicad_sch / WireViz YAML 路径）。/ Please provide a workspace-relative elecanvs JSON path (or a .qet / .kicad_sch / WireViz YAML path for imports).',
     }
   }
   return plan
@@ -172,8 +174,13 @@ function exportPlan(text: string): WorkflowPlan {
     },
     {
       tool: 'elecanvs_export_dxf',
-      keyword: /DXF|dxf|CAD|cad/i,
+      keyword: /dxf|\bcad\b|autocad|librecad|中望/i,
       purpose: '导出 DXF R12 ASCII 图纸',
+    },
+    {
+      tool: 'elecanvs_export_kicad_netlist',
+      keyword: /kicad|网表|netlist|\.net\b/i,
+      purpose: '导出 KiCad version E 网表（.net）',
     },
   ]
   const selected = tools.filter((item) => has(text, item.keyword))
@@ -195,8 +202,15 @@ function exportPlan(text: string): WorkflowPlan {
 function importPlan(text: string): WorkflowPlan {
   const tool = /QET|qet|qelectrotech/i.test(text)
     ? 'elecanvs_import_qet'
-    : 'elecanvs_import_wireviz'
-  const sourceArg = tool === 'elecanvs_import_qet' ? 'qetPath' : 'yamlPath'
+    : /kicad_sch|kicad/i.test(text)
+      ? 'elecanvs_import_kicad'
+      : 'elecanvs_import_wireviz'
+  const sourceArg =
+    tool === 'elecanvs_import_qet'
+      ? 'qetPath'
+      : tool === 'elecanvs_import_kicad'
+        ? 'kicadPath'
+        : 'yamlPath'
   return {
     id: 'import',
     steps: [
@@ -333,11 +347,13 @@ export function planWorkflow(text: string, context?: WorkflowContext): WorkflowP
     plan = terminalPlan(input)
   } else if (
     /导入|import|qet|qelectrotech/i.test(input) ||
-    (/wireviz/i.test(input) && !/导出|export/i.test(input))
+    (/wireviz|kicad/i.test(input) && !/导出|export|网表|netlist/i.test(input))
   ) {
     plan = importPlan(input)
   } else if (
-    /导出|export|BOM|bom|接线表|线缆表|wire[ -]?list|DXF|dxf|CAD|cad|CSV|csv/i.test(input)
+    /导出|export|BOM|bom|接线表|线缆表|wire[ -]?list|DXF|dxf|CAD|cad|CSV|csv|kicad|netlist|网表|\.net\b/i.test(
+      input,
+    )
   ) {
     plan = exportPlan(input)
   } else if (
@@ -370,7 +386,7 @@ export function planWorkflow(text: string, context?: WorkflowContext): WorkflowP
   return withPath(plan, input, context)
 }
 
-/** All 21 tool names exposed by the main and terminal plugins. */
+/** All 24 tool names exposed by the main and terminal plugins (14 elecanvs + 10 terminal). */
 export function listToolNames(): string[] {
   return [...ELECANVS_TOOLS, ...TERMINAL_TOOLS]
 }

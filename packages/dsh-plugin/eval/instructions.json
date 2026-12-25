@@ -73,5 +73,37 @@
     "expectedTools": [],
     "requiresConfirmation": false,
     "notes": "纯闲聊必须追问，不调用工具"
+  },
+  {
+    "id": "eval-11-kicad-import-zh",
+    "instruction": "导入 examples/demo.kicad_sch 并保存为 examples/demo-imported.elecanvs.json",
+    "expectedWorkflow": "import",
+    "expectedTools": ["elecanvs_import_kicad", "elecanvs_erc"],
+    "requiresConfirmation": true,
+    "notes": "KiCad 原理图导入写出新文件需要确认并紧随 ERC"
+  },
+  {
+    "id": "eval-12-kicad-netlist-en",
+    "instruction": "Export a KiCad netlist for examples/10kv.elecanvs.json",
+    "expectedWorkflow": "export",
+    "expectedTools": ["elecanvs_export_kicad_netlist"],
+    "requiresConfirmation": false,
+    "notes": "KiCad version E 网表导出"
+  },
+  {
+    "id": "eval-13-terminal-shorting-zh",
+    "instruction": "把 examples/10kv.elecanvs.json 中端子排 X1 的 3 4 5 短接为一组",
+    "expectedWorkflow": "terminal",
+    "expectedTools": ["terminal_list", "terminal_check", "terminal_shorting", "terminal_shorting"],
+    "requiresConfirmation": true,
+    "notes": "参数化短接组：先检查再预览 write=false，确认后 write=true"
+  },
+  {
+    "id": "eval-14-patch-en",
+    "instruction": "Rename wire w1 to 201-NEW in examples/robot.elecanvs.json",
+    "expectedWorkflow": "patch",
+    "expectedTools": ["elecanvs_summary", "elecanvs_erc", "elecanvs_apply_patch", "elecanvs_apply_patch"],
+    "requiresConfirmation": true,
+    "notes": "英文 Patch 修改同样遵循 read → ERC → preview → confirm write"
   }
 ]

@@ -26,8 +26,10 @@
 - `elecanvs_export_wirelist(path)`：返回 Pin-to-Pin 接线表 CSV 文本，不落盘。
 - `elecanvs_export_wireviz(path)`：返回 WireViz YAML 文本，不落盘。
 - `elecanvs_export_dxf(path)`：返回 DXF R12 ASCII 文本，不落盘。
+- `elecanvs_export_kicad_netlist(path, source?, date?, tool?)`：返回 KiCad 6/7/8 version E S-expression 网表（.net）文本，不落盘；传入固定 `date` 可复现。
 - `elecanvs_import_wireviz(yamlPath, outPath?)`：把 WireViz YAML 转成 elecanvs IR。给出 `outPath` 会写新文件，必须事先确认路径与写入意图；随后运行 ERC。
 - `elecanvs_import_qet(qetPath, outPath?)`：把 QElectroTech .qet XML 转成 elecanvs IR。给出 `outPath` 会写新文件，必须事先确认；随后运行 ERC。
+- `elecanvs_import_kicad(kicadPath, outPath?, title?, scale?)`：把 KiCad 6–10 .kicad_sch 原理图转成 elecanvs IR；可选 `title` 覆盖标题、`scale` 调整坐标缩放。给出 `outPath` 会写新文件，必须事先确认；随后运行 ERC。
 
 ### 端子排插件
 
@@ -179,8 +181,10 @@ Every path must be relative to the configured rootDir and stay inside it. Tags, 
 - `elecanvs_export_wirelist(path)`: returns pin-to-pin wire-list CSV text without writing.
 - `elecanvs_export_wireviz(path)`: returns WireViz YAML text without writing.
 - `elecanvs_export_dxf(path)`: returns DXF R12 ASCII text without writing.
+- `elecanvs_export_kicad_netlist(path, source?, date?, tool?)`: returns KiCad 6/7/8 version E S-expression netlist (.net) text without writing; passing a fixed `date` makes it reproducible.
 - `elecanvs_import_wireviz(yamlPath, outPath?)`: converts WireViz YAML to elecanvs IR. Supplying `outPath` writes a new file and requires prior confirmation of the path and write intent; run ERC afterward.
 - `elecanvs_import_qet(qetPath, outPath?)`: converts QElectroTech .qet XML to elecanvs IR. Supplying `outPath` writes a new file and requires prior confirmation; run ERC afterward.
+- `elecanvs_import_kicad(kicadPath, outPath?, title?, scale?)`: converts KiCad 6–10 .kicad_sch schematics to elecanvs IR; optional `title` overrides the title and `scale` adjusts coordinate scaling. Supplying `outPath` writes a new file and requires prior confirmation; run ERC afterward.
 
 ### Terminal plugin
 

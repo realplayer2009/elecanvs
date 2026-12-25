@@ -10,6 +10,10 @@
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
+    },
+    "./local-project": {
+      "types": "./dist/localProjectFiles.d.ts",
+      "default": "./dist/localProjectFiles.js"
     }
   },
   "scripts": {

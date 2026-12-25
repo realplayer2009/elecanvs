@@ -30,6 +30,7 @@ import {
   setTerminalShortings,
 } from './index.js'
 import { Config, createTerminalTools } from './dsh.js'
+import * as terminalPlugin from './index.js'
 
 async function fileHash(path: string): Promise<string> {
   return createHash('sha256')
@@ -267,6 +268,7 @@ describe('@elecanvs/terminal-plugin', () => {
       expect(okRes.written).toBe(true)
       expect(okRes.spec).toEqual({
         unitCount: 4,
+        unitPitch: 70,
         inCount: 2,
         outCount: 3,
         orientation: 'horizontal',
@@ -336,6 +338,7 @@ describe('@elecanvs/terminal-plugin', () => {
   it('normalizes specs and respects boundaries', () => {
     expect(normalizeTerminalStripSpec()).toEqual({
       unitCount: 4,
+      unitPitch: 70,
       inCount: 1,
       outCount: 1,
       orientation: 'vertical',
@@ -345,6 +348,7 @@ describe('@elecanvs/terminal-plugin', () => {
 
     const minClamped = normalizeTerminalStripSpec({
       unitCount: 0,
+      unitPitch: 0,
       inCount: 0 as 1,
       outCount: -2 as 1,
       numbering: { start: -5, prefix: '  X ', step: 0 },
@@ -353,6 +357,7 @@ describe('@elecanvs/terminal-plugin', () => {
     })
     expect(minClamped).toEqual({
       unitCount: 1,
+      unitPitch: 70,
       inCount: 1,
       outCount: 1,
       orientation: 'vertical',
@@ -362,6 +367,7 @@ describe('@elecanvs/terminal-plugin', () => {
 
     const maxClamped = normalizeTerminalStripSpec({
       unitCount: 500,
+      unitPitch: 999,
       inCount: 9 as 4,
       outCount: 12 as 4,
       orientation: 'horizontal',
@@ -369,6 +375,8 @@ describe('@elecanvs/terminal-plugin', () => {
       kind: 'ground',
     })
     expect(maxClamped.unitCount).toBe(128)
+    expect(minClamped.unitPitch).toBe(20)
+    expect(maxClamped.unitPitch).toBe(500)
     expect(maxClamped.inCount).toBe(4)
     expect(maxClamped.outCount).toBe(4)
     expect(maxClamped.orientation).toBe('horizontal')
@@ -381,6 +389,150 @@ describe('@elecanvs/terminal-plugin', () => {
       normalizeTerminalStripSpec({ unitCount: 128, inCount: 2, outCount: 3 }),
     )
     expect(l128.ports).toHaveLength(128 * 5)
+  })
+
+  it('uses the standard 70 unit pitch for vertical and horizontal strips', () => {
+    const vertical = computeTerminalStripLayout(
+      normalizeTerminalStripSpec({ orientation: 'vertical', unitCount: 3 }),
+    )
+    const horizontal = computeTerminalStripLayout(
+      normalizeTerminalStripSpec({ orientation: 'horizontal', unitCount: 3 }),
+    )
+
+    expect(vertical.width).toBe(128)
+    expect(horizontal.height).toBe(112)
+    const verticalPitch =
+      (vertical.ports.find((port) => port.id === '2L')!.offset -
+        vertical.ports.find((port) => port.id === '1L')!.offset) *
+      vertical.height
+    const horizontalPitch =
+      (horizontal.ports.find((port) => port.id === '2L')!.offset -
+        horizontal.ports.find((port) => port.id === '1L')!.offset) *
+      horizontal.width
+    expect(verticalPitch).toBeCloseTo(70, 1)
+    expect(horizontalPitch).toBeCloseTo(70, 1)
+  })
+
+  it('uses a custom unit pitch for vertical and horizontal strips', () => {
+    const vertical = computeTerminalStripLayout(
+      normalizeTerminalStripSpec({ orientation: 'vertical', unitCount: 3, unitPitch: 95 }),
+    )
+    const horizontal = computeTerminalStripLayout(
+      normalizeTerminalStripSpec({ orientation: 'horizontal', unitCount: 3, unitPitch: 95 }),
+    )
+
+    const verticalPitch =
+      (vertical.ports.find((port) => port.id === '2L')!.offset -
+        vertical.ports.find((port) => port.id === '1L')!.offset) *
+      vertical.height
+    const horizontalPitch =
+      (horizontal.ports.find((port) => port.id === '2L')!.offset -
+        horizontal.ports.find((port) => port.id === '1L')!.offset) *
+      horizontal.width
+    expect(verticalPitch).toBeCloseTo(95, 1)
+    expect(horizontalPitch).toBeCloseTo(95, 1)
+  })
+
+  it('persists a custom unit pitch in metadata and when appending terminals', () => {
+    const created = createTerminalStrip(SAMPLE_10KV_SECONDARY, {
+      tag: 'X95',
+      unitCount: 2,
+      orientation: 'vertical',
+      unitPitch: 95,
+    })
+
+    expect(created.stripDevice.meta?.term_unitPitch).toBe(95)
+    expect(getTerminalStripSpec(created.stripDevice).unitPitch).toBe(95)
+
+    const appended = appendTerminals(created.document, 'X95', 1)
+    const device = appended.devices.find((candidate) => candidate.id === created.stripDevice.id)!
+    expect(getTerminalStripSpec(device).unitPitch).toBe(95)
+  })
+
+  it('restores parameterized strips to the standard unit pitch without losing bridges', () => {
+    const created = createTerminalStrip(SAMPLE_10KV_SECONDARY, {
+      tag: 'X70',
+      unitCount: 2,
+      orientation: 'vertical',
+    })
+    const bridged = addTerminalBridge(
+      created.document,
+      'X70',
+      '1L',
+      '2L',
+      'shorting_bar',
+      '测试短接',
+    )
+    const legacy = structuredClone(bridged)
+    const legacyDevice = legacy.devices.find((d) => d.id === created.stripDevice.id)!
+    legacyDevice.width = 128
+    legacyDevice.height = 94
+    for (const port of legacyDevice.ports) {
+      const unitIndex = port.id.startsWith('1') ? 0 : 1
+      port.offset = Number(((24 + unitIndex * 30 + 15) / 94).toFixed(4))
+    }
+    legacyDevice.meta = {
+      ...(legacyDevice.meta ?? {}),
+      originalWidth: 128,
+      originalHeight: 94,
+    }
+
+    const reset = Reflect.get(terminalPlugin, 'resetTerminalStripUnitPitch')
+    expect(reset).toBeTypeOf('function')
+    const result = reset(legacy, 'X70')
+
+    expect(result.ok).toBe(true)
+    expect(result.stripDevice.width).toBe(128)
+    expect(result.stripDevice.height).toBe(174)
+    expect(result.stripDevice.meta?.originalWidth).toBeUndefined()
+    expect(result.stripDevice.meta?.originalHeight).toBeUndefined()
+    expect(result.stripDevice.ports.map((p: { id: string }) => p.id)).toEqual([
+      '1L',
+      '1R',
+      '2L',
+      '2R',
+    ])
+    expect(result.stripDevice.bridges).toEqual([
+      { fromPortId: '1L', toPortId: '2L', kind: 'shorting_bar', label: '测试短接' },
+    ])
+    const resetPitch =
+      (result.stripDevice.ports.find((port: { id: string }) => port.id === '2L')!.offset -
+        result.stripDevice.ports.find((port: { id: string }) => port.id === '1L')!.offset) *
+      result.stripDevice.height
+    expect(resetPitch).toBeCloseTo(70)
+  })
+
+  it('refuses to reset sheet interfaces and legacy non-parameterized terminals', () => {
+    const legacy = structuredClone(SAMPLE_10KV_SECONDARY)
+    const legacyDevice = legacy.devices.find((d) => d.tag === '1D')!
+    legacyDevice.meta = { ...(legacyDevice.meta ?? {}), sheetInterface: true }
+
+    const reset = Reflect.get(terminalPlugin, 'resetTerminalStripUnitPitch')
+    expect(reset).toBeTypeOf('function')
+    const result = reset(legacy, '1D')
+
+    expect(result.ok).toBe(false)
+    expect(result.document).toBe(legacy)
+  })
+
+  it('clears stale scale metadata when configuring a standard strip', () => {
+    const created = createTerminalStrip(SAMPLE_10KV_SECONDARY, {
+      tag: 'X70',
+      unitCount: 2,
+    })
+    const scaled = structuredClone(created.document)
+    const scaledDevice = scaled.devices.find((d) => d.id === created.stripDevice.id)!
+    scaledDevice.meta = {
+      ...(scaledDevice.meta ?? {}),
+      originalWidth: 128,
+      originalHeight: scaledDevice.height,
+    }
+
+    const result = configureTerminalStrip(scaled, 'X70', { unitCount: 3 })
+
+    expect(result.ok).toBe(true)
+    expect(result.stripDevice!.meta?.originalWidth).toBeUndefined()
+    expect(result.stripDevice!.meta?.originalHeight).toBeUndefined()
   })
 
   it('infers legacy 1D spec as test vertical strip', () => {
@@ -675,6 +827,21 @@ describe('@elecanvs/terminal-plugin', () => {
     const merged = after.nets.find((n) => n.id === net1)!
     expect(merged.ports.map((p) => p.portId)).toEqual(expect.arrayContaining(['1L', '2L']))
     expect(after.summary.netCount).toBe(before.summary.netCount - 1)
+  })
+
+  it('hides the shorting overlay on the canvas unless that strip is focused', () => {
+    const created = createTerminalStrip(SAMPLE_10KV_SECONDARY, { tag: 'X27', unitCount: 4 })
+    const res = setTerminalShortings(created.document, 'X27', [{ units: ['1', '2'] }])
+    expect(res.ok).toBe(true)
+    const dev = res.document.devices.find((d) => d.tag === 'X27')!
+    const withOverlay = buildTerminalStripSvg(dev)
+    const hidden = buildTerminalStripSvg(dev, { showShorting: false })
+    expect(withOverlay).toContain('class="term-short-group"')
+    expect(hidden).not.toContain('term-short-group')
+    // Exports / PDF keep the default: shorting links are still drawn.
+    expect(buildTerminalStripSvgDataUrl(dev)).toContain('term-short-group')
+    const hiddenUrl = buildTerminalStripSvgDataUrl(dev, { showShorting: false })
+    expect(decodeURIComponent(hiddenUrl)).not.toContain('term-short-group')
   })
 
   it('draws shorting groups as thick black links through the terminal number labels', () => {

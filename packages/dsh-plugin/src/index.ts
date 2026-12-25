@@ -1,8 +1,8 @@
 /**
  * DeepSeek Harness (dsh) Cordis plugin for elecanvs.
  *
- * Exposes 12 model-facing tools over `.elecanvs.json`, WireViz YAML, and
- * QElectroTech `.qet` XML files, strictly compatible with real `dsh`
+ * Exposes 14 model-facing tools over `.elecanvs.json`, WireViz YAML,
+ * QElectroTech `.qet` XML, and KiCad `.kicad_sch`/`.net` files, strictly compatible with real `dsh`
  * (`@deepseek-ai/cordis` + `@deepseek-ai/dsh-tools` `ToolRuntime`):
  *   - Every tool includes `parameters`, `output.schema`, `output.render`, and `execute`.
  *   - `Config` implements Standard Schema v1 so Cordis validates `rootDir` on load.
@@ -35,6 +35,7 @@ import {
   detectSheetCycles,
   explainDevice,
   exportBomCsv,
+  exportKicadNetlist,
   exportWireListCsv,
   exportWireVizYaml,
   filterDocumentBySheet,
@@ -46,7 +47,12 @@ import {
   tracePath,
 } from '@elecanvs/ir'
 import type { PatchOperation } from '@elecanvs/ir'
-import { exportDxf, importQetXml, importWireVizYaml } from '@elecanvs/importers'
+import {
+  exportDxf,
+  importKicadSchematic,
+  importQetXml,
+  importWireVizYaml,
+} from '@elecanvs/importers'
 import { buildTerminalSchedule, renderTerminalScheduleCsv } from '@elecanvs/terminal-plugin'
 import { ELECANVS_SYSTEM_PROMPT } from './prompts.js'
 
@@ -120,7 +126,7 @@ function renderJsonText(
 }
 
 function pathArgOf(args: Record<string, unknown>): string | undefined {
-  for (const key of ['path', 'yamlPath', 'qetPath']) {
+  for (const key of ['path', 'yamlPath', 'qetPath', 'kicadPath']) {
     const value = args[key]
     if (typeof value === 'string' && value.length > 0) return value
   }
@@ -724,6 +730,47 @@ export function createElecanvsTools(
       },
     },
     {
+      name: 'elecanvs_export_kicad_netlist',
+      description:
+        '导出 KiCad 6/7/8 eeschema 可直接读取的 version E S-expression 网表（.net）；传入固定 date 可逐字节复现。',
+      parameters: {
+        path: {
+          type: 'string',
+          required: true,
+          description: '相对工作区的 .elecanvs.json 文件路径',
+        },
+        source: { type: 'string', description: '可选：网表 design.source 字段（默认 elecanvs）' },
+        date: {
+          type: 'string',
+          description: '可选：固定网表 design.date（默认当前时间；传入固定值可复现）',
+        },
+        tool: { type: 'string', description: '可选：网表 design.tool 字段' },
+      },
+      output: {
+        schema: {
+          type: 'object',
+          additionalProperties: false,
+          properties: { netlist: { type: 'string' } },
+          required: ['netlist'],
+        },
+        render: (_args, value) => [
+          { type: 'text', text: String((value as { netlist: string }).netlist) },
+        ],
+      },
+      async execute(args) {
+        const { doc } = await loadDoc(rootScope.current(), String(args.path), {
+          allowIntegrityIssues: true,
+        })
+        return {
+          netlist: exportKicadNetlist(doc, {
+            ...(typeof args.source === 'string' ? { source: args.source } : {}),
+            ...(typeof args.date === 'string' ? { date: args.date } : {}),
+            ...(typeof args.tool === 'string' ? { tool: args.tool } : {}),
+          }),
+        }
+      },
+    },
+    {
       name: 'elecanvs_terminal_strip',
       description:
         '按逻辑端子单元聚合生成端子排接线表（结构化 JSON + CSV），包含柜内侧/柜外侧接线、备用孔与短接组。',
@@ -933,6 +980,115 @@ export function createElecanvsTools(
           wireCount: doc.wires.length,
           ...writeInfo,
           ercCount: runErc(doc).length,
+        })
+      },
+    },
+    {
+      name: 'elecanvs_import_kicad',
+      description:
+        '将 KiCad 6–10 .kicad_sch 原理图导入并转换为 .elecanvs.json（内嵌 lib_symbols、多单元与电源网络）。',
+      parameters: {
+        kicadPath: {
+          type: 'string',
+          required: true,
+          description: '相对工作区的 .kicad_sch 原理图文件路径',
+        },
+        outPath: { type: 'string', description: '可选：保存转换后的 .elecanvs.json 路径' },
+        overwrite: {
+          type: 'boolean',
+          description: 'outPath 已存在时是否允许覆盖（默认 false；需同时提供 expectedHash）',
+        },
+        expectedHash: {
+          type: 'string',
+          description: '覆盖已有 outPath 时必填：目标文件当前 SHA-256 哈希',
+        },
+        allowErcErrors: {
+          type: 'boolean',
+          description: '显式允许导入结果带 ERC error 落盘（默认 false；需要单独审批）',
+        },
+        title: { type: 'string', description: '可选：覆盖导入文档标题（默认取 KiCad 标题栏）' },
+        scale: { type: 'number', description: '可选：KiCad 坐标缩放系数（默认 5）' },
+      },
+      output: {
+        schema: OPEN_OBJECT_SCHEMA,
+        render: renderJsonText,
+      },
+      async execute(args) {
+        const absIn = assertSafePath(rootScope.current(), String(args.kicadPath))
+        const raw = await readTextOrThrow(absIn, String(args.kicadPath))
+        let result
+        try {
+          result = importKicadSchematic(raw, {
+            ...(args.title ? { title: String(args.title) } : {}),
+            ...(args.scale !== undefined ? { scale: args.scale as number } : {}),
+          })
+        } catch (err) {
+          throw new DshToolError({
+            code: 'IMPORT_FAILED',
+            message: `KiCad 原理图导入失败: ${err instanceof Error ? err.message : String(err)}`,
+            path: String(args.kicadPath),
+            expected: 'KiCad 6–10 .kicad_sch S-expression 原理图文件',
+            actual: 'S-expression 解析或 IR 校验失败',
+            suggestion:
+              '请确认文件是 KiCad 6–10 保存的 .kicad_sch（顶层 kicad_sch）且包含 lib_symbols 与 symbol 定义；仅支持顶层图',
+            cause: err,
+          })
+        }
+        const doc = result.document
+        let written = false
+        let writeInfo: Record<string, unknown> = { written: false }
+        if (args.outPath) {
+          const absOut = assertSafePath(rootScope.current(), String(args.outPath))
+          if (absOut === absIn) {
+            throw new DshToolError({
+              code: 'SAME_TARGET',
+              message: 'outPath 不能与输入文件相同',
+              path: String(args.outPath),
+              suggestion: '请为导入结果指定另一个 .json 输出路径',
+            })
+          }
+          const writeRes = await gatewayFor(rootScope.current()).writeDocument({
+            tool: 'elecanvs_import_kicad',
+            path: String(args.outPath),
+            document: doc,
+            mode: 'create',
+            overwrite: args.overwrite === true,
+            ...(args.expectedHash !== undefined ? { expectedHash: String(args.expectedHash) } : {}),
+            allowedExtensions: ['.json'],
+            ercErrors: ercErrorCount(doc),
+            allowErcErrors: args.allowErcErrors === true,
+          })
+          if (!writeRes.ok) {
+            throw new DshToolError({
+              code: writeRes.code,
+              message: writeRes.message,
+              path: String(args.outPath),
+              suggestion: writeFailureSuggestion(writeRes.code),
+              ...(writeRes.currentHash !== undefined
+                ? { actual: `currentHash=${writeRes.currentHash}` }
+                : {}),
+            })
+          }
+          written = true
+          writeInfo = {
+            written: true,
+            overwritten: writeRes.overwritten,
+            path: writeRes.path,
+            hash: writeRes.hash,
+            ...(writeRes.backupPath !== undefined ? { backupPath: writeRes.backupPath } : {}),
+            ...(writeRes.auditId !== undefined ? { auditId: writeRes.auditId } : {}),
+          }
+        }
+        return toJsonValue({
+          title: doc.title,
+          deviceCount: doc.devices.length,
+          wireCount: doc.wires.length,
+          ...writeInfo,
+          warnings: result.warnings,
+          stats: result.stats,
+          summary: summarizeDocument(doc),
+          ercCount: runErc(doc).length,
+          ...(written ? {} : { document: doc }),
         })
       },
     },
