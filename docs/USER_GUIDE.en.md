@@ -25,7 +25,7 @@
 
 ## 1. What is elecanvs
 
-**elecanvs** is an open-source (MIT) AI-assisted electrical wiring diagram and terminal-strip plugin suite for **DeepSeek Harness (dsh)**. It includes a browser-based editor, a typed Intermediate Representation (IR), a 102-symbol built-in library with installable symbol packs, an ERC/tracing engine and 22 `dsh` tools (12 `elecanvs_*` + 10 `terminal_*`).
+**elecanvs** is an open-source (MIT) AI-assisted electrical wiring diagram and terminal-strip plugin suite for **DeepSeek Harness (dsh)**. It includes a browser-based editor, a typed Intermediate Representation (IR), a 103-symbol built-in library with installable symbol packs, an ERC/tracing engine and 22 `dsh` tools (12 `elecanvs_*` + 10 `terminal_*`).
 
 Core ideas:
 
@@ -50,7 +50,7 @@ Core ideas:
 | Document                              | Contents                                                                             |
 | ------------------------------------- | ------------------------------------------------------------------------------------ |
 | [README](../README.md)                | Project overview and quick start                                                     |
-| [Symbol catalogue](symbol-catalog.md) | All 102 built-in symbols and 50 installable pack symbols with ports and descriptions |
+| [Symbol catalogue](symbol-catalog.md) | All 103 built-in symbols and 50 installable pack symbols with ports and descriptions |
 | [Performance report](PERFORMANCE.md)  | Benchmark method and results                                                         |
 | [Model E2E](MODEL_E2E.md)             | Real `dsh` headless model test                                                       |
 | [Plan](PLAN.md)                       | Roadmap and design notes                                                             |
@@ -206,6 +206,7 @@ Rules:
 - Labels are excluded from box selection, `Ctrl/⌘+A`, alignment and multi-select; they cannot be deleted by `Delete` (select the device instead).
 - Text annotations, group boxes and cross-sheet references do not have labels.
 - **Show / hide**: with a regular device selected, the **Tag / name labels** group in Properties offers **Show tag** and **Show name** switches to hide or restore each label independently. A hidden label is not drawn on the canvas and no longer acts as a wire-routing obstacle; re-check it to bring it back (the dragged position is kept). This only affects display and **still works while the device is locked**. Text annotations, note points, group boxes, cross-sheet references and single-ended power flags draw their own text and have no such switches. The flags are stored in `Device.meta.tagLabelHidden` / `nameLabelHidden` and persist with IR export and draft autosave.
+- **Pin names show / hide**: for devices with ports (regular symbols, generic components, relay banks, terminal strips and so on), the **Pin names** area in Properties offers a **Show pin names** switch that hides the pin names / port numbers drawn outside the ports (for example `13`, `14` or `U1_NO`). Hiding them leaves port anchors, connection points, existing wires and nets completely unchanged, and does not affect the tag / name labels; unused ports still render as X. When pin names are hidden, the tag and name labels automatically move closer to the device (manually dragged offsets are kept). This only affects display and **still works while the device is locked**. Devices without ports, text annotations, note points, group boxes, cross-sheet references and power flags (which draw their own text) have no such switch. The flag is stored in `Device.meta.portLabelsHidden` and persists with IR export and draft autosave.
 
 ### 5.5 Wires and junctions
 
@@ -282,8 +283,8 @@ The **Component parameters (selection / BOM)** section in Properties provides 12
 
 ## 6. Symbol library
 
-- **102 built-in symbols**: 60 base symbols (breakers, contactors, relays, fuses, transformers, motors, switches, lamps, grounds, terminal blocks, etc., including the generic configurable component) plus 8 monochrome terminal-wiring symbols, 26 expansion symbols and 8 single-terminal power symbols (L, N, L1, L2, L3, PE, 24V, 0V) with editable **Power text**.
-- **2 one-click extension packs (50 more symbols)**: General Electrical (28: RCD/OVP protectors, fuse-switches, pushbuttons with lamp, alarm devices, rectifier bridge, Zener/PNP/PMOS/IGBT/SCR/optocoupler/triac, motors, generator, battery, UPS, socket, plug …) and Industrial Control & Instrumentation (22: PLC CPU/DI/DO/AI/AO/comm, HMI, industrial switch, safety light curtain, guard locking switch, stack light, flow/level/pressure transmitters, load cell, servo motor, braking unit, EMI filter, vision camera, IO-Link master, motor protector, phase-sequence relay). Installed packs become custom symbols persisted in IndexedDB and travel with `.elecanvs` project packages — **152 symbols in total**.
+- **103 built-in symbols**: 60 base symbols (breakers, contactors, relays, fuses, transformers, motors, switches, lamps, grounds, terminal blocks, etc., including the generic configurable component) plus 8 monochrome terminal-wiring symbols, 26 expansion symbols and 9 single-terminal power symbols (L, N, L1, L2, L3, PE, 24V, 0V and a textless generic **Power / 电源**) with editable **Power text**.
+- **2 one-click extension packs (50 more symbols)**: General Electrical (28: RCD/OVP protectors, fuse-switches, pushbuttons with lamp, alarm devices, rectifier bridge, Zener/PNP/PMOS/IGBT/SCR/optocoupler/triac, motors, generator, battery, UPS, socket, plug …) and Industrial Control & Instrumentation (22: PLC CPU/DI/DO/AI/AO/comm, HMI, industrial switch, safety light curtain, guard locking switch, stack light, flow/level/pressure transmitters, load cell, servo motor, braking unit, EMI filter, vision camera, IO-Link master, motor protector, phase-sequence relay). Installed packs become custom symbols persisted in IndexedDB and travel with `.elecanvs` project packages — **153 symbols in total**.
 - Each symbol carries Chinese and English names, a bilingual description (`descriptionZh` / `descriptionEn`), usage notes, keywords and aliases, and port anchor metadata.
 - Symbols are organised into **13 canonical categories** folded into 4 built-in groups (**Power & distribution**, **Control & protection**, **Electronics & robotics**, **Cabinet & wiring**), plus **Custom & extensions** and **Recently used** — six collapsible groups. Legacy 10 kV, robotics sub-category and process-instrumentation names are folded automatically; custom symbols and installed packs live under Custom & extensions.
 - **Search** supports weighted Chinese/English matching. Use the category / standard / domain filters to narrow results.

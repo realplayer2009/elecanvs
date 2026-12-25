@@ -137,6 +137,55 @@ describe('deviceToX6Node', () => {
     expect(decodeURIComponent(href)).toContain('Custom Block')
   })
 
+  it('hides pin names and their label groups when meta.portLabelsHidden is set, and restores them', () => {
+    const base = symbolDevice('generic_component', {
+      id: 'gen2',
+      tag: 'U2',
+      width: 180,
+      height: 120,
+      ports: [
+        { id: 'L1', label: 'IN', side: 'left', offset: 0.3, electricalType: 'generic' },
+        { id: 'T1', label: 'EN', side: 'top', offset: 0.5, electricalType: 'generic' },
+      ],
+    })
+    const shown = json(deviceToX6Node(base))
+    const shownPorts = json(shown.ports)
+    const shownItems = shownPorts.items as JsonRecord[]
+    expect(shownItems[0]).toHaveProperty('label')
+    expect(shownItems[0]).toMatchObject({ attrs: { text: { text: 'IN' } } })
+    expect(shownItems[0]).toHaveProperty('attrs.labelBg')
+    for (const side of ['top', 'bottom', 'left', 'right']) {
+      expect(shownPorts.groups).toMatchObject({ [side]: { label: expect.anything() } })
+    }
+
+    const hiddenDevice = {
+      ...base,
+      meta: { ...base.meta, portLabelsHidden: true },
+    }
+    const hidden = json(deviceToX6Node(hiddenDevice))
+    const hiddenPorts = json(hidden.ports)
+    const hiddenItems = hiddenPorts.items as JsonRecord[]
+    // Anchors stay exactly where they were so wires do not move.
+    expect(hiddenItems.map((item) => ({ id: item.id, args: item.args }))).toEqual(
+      shownItems.map((item) => ({ id: item.id, args: item.args })),
+    )
+    expect(hiddenItems[0]).not.toHaveProperty('label')
+    expect(hiddenItems[0]).not.toHaveProperty('attrs.labelBg')
+    expect(hiddenItems[0]).not.toHaveProperty('attrs.text')
+    expect(hiddenItems[0]).toMatchObject({ attrs: { circle: { title: 'L1 (generic)' } } })
+    expect(hiddenItems[1]).not.toHaveProperty('label')
+    for (const side of ['top', 'bottom', 'left', 'right']) {
+      expect((hiddenPorts.groups as JsonRecord)[side]).not.toHaveProperty('label')
+    }
+    // The generated SVG and port geometry are untouched.
+    expect(hidden.imageUrl).toBe(shown.imageUrl)
+
+    const restored = json(deviceToX6Node({ ...hiddenDevice, meta: { ...base.meta } }))
+    const restoredItems = json(restored.ports).items as JsonRecord[]
+    expect(restoredItems[0]).toMatchObject({ attrs: { text: { text: 'IN' } } })
+    expect(restoredItems[0]).toHaveProperty('label')
+  })
+
   it('renders a terminal strip through the terminal-plugin SVG renderer', () => {
     const device = symbolDevice('terminal_block', {
       id: 'x1',
@@ -1388,6 +1437,16 @@ describe('device label offsets clear outside port labels', () => {
 
     const relay = createRelayStrip(makeDoc(), { tag: 'KA8' }).relayDevice
     const moved = { ...relay, meta: { ...relay.meta, nameLabelDy: 120 } }
+    expect(getDeviceLabelOffset(moved, 'name').dy).toBe(120)
+  })
+
+  it('lets tag and name labels sit close to the device when pin names are hidden', () => {
+    const relay = createRelayStrip(makeDoc(), { tag: 'KA7' }).relayDevice
+    const hidden = { ...relay, meta: { ...relay.meta, portLabelsHidden: true } }
+    expect(getDeviceLabelOffset(hidden, 'tag').dy).toBe(-hidden.height / 2 - 14)
+    expect(getDeviceLabelOffset(hidden, 'name').dy).toBe(hidden.height / 2 + 16)
+    // A manually dragged label keeps its offset even while pin names are hidden.
+    const moved = { ...hidden, meta: { ...hidden.meta, nameLabelDy: 120 } }
     expect(getDeviceLabelOffset(moved, 'name').dy).toBe(120)
   })
 })

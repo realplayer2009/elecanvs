@@ -506,9 +506,9 @@ export const SYMBOL_DOCS: Record<string, SymbolDoc> = {
   relay_module: {
     nameEn: 'Relay Module (RLY)',
     descriptionZh:
-      '继电器模块，把多路控制信号经内部继电器转换为隔离的干接点输出，用于驱动风机、加热器等负载或上传状态。',
+      '单继电器模块：左侧 A1/A2 为控制线圈，右侧 11/12/14 与 21/22/24 为两组转换触点，分别用于控制回路与负载/信号回路。',
     descriptionEn:
-      'Relay module that converts multiple control signals into isolated dry-contact outputs to drive fans, heaters or other loads and to report status.',
+      'Single relay module: A1/A2 on the left are the control coil; 11/12/14 and 21/22/24 on the right are two changeover contact circuits for load or signal switching.',
     aliases: ['RLY', '继电器模块', '继电器板', 'relay board', 'relay module', 'jidianqi mokuai'],
   },
   solid_state_relay: {

@@ -32,7 +32,7 @@
 | P3-2 | KiCad `bus` / `bus_entry` | P1     | 解析 bus / bus_entry；bus entry 作为两段导线进入连通性；bus 标签网络正确；单测 + `KICAD_INTEROP.md` 边界更新               | 完成 |
 | P3-3 | 多 sheet KiCad 网表导出   | P1     | 按 `doc.sheets` 层级输出多个 `(sheet ...)`，每个元件带正确 sheetname/sheetfile/sheetpath；网络与 `buildNetlist` 一致；单测 | 完成 |
 | P3-4 | macOS dmg 桌面打包        | P2     | `desktop:package` 在 macOS 上额外产出 dmg（`hdiutil`，可用 `--no-dmg` 关闭）；更新 DESKTOP/RELEASE/测试                    | 完成 |
-| P3-5 | 0.5.0 版本收口与发布      | P0     | 9 个 manifest 升 0.5.0；CHANGELOG `[0.5.0]` 定稿；文档/计数刷新；全部门禁通过；commit + tag `v0.5.0` + push                | 待办 |
+| P3-5 | 0.5.0 版本收口与发布      | P0     | 9 个 manifest 升 0.5.0；CHANGELOG `[0.5.0]` 定稿；文档/计数刷新；全部门禁通过；commit + tag `v0.5.0` + push                | 完成 |
 
 ## 3. 各项要点
 
@@ -104,3 +104,11 @@
 
 - `scripts/package-desktop.mjs`：`parseCliArgs` 新增 `--no-dmg`；新增导出 `dmgFileName`、`stageDesktopEntries`（按条目写文件并保留权限）、`hasHdiutil`（`process.platform === 'darwin'` 且 `hdiutil help` 返回 0）、`createDmg`（`hdiutil create -volname Elecanvs -srcfolder … -ov -format UDZO`）。`main` 在 mac 目标打包后、`process.platform === 'darwin'` 且有 `hdiutil` 时，把 mac 条目去掉顶层目录（`Elecanvs.app` 直接在卷根）暂存到临时目录、加 `/Applications` 符号链接后生成 `elecanvs-<version>-macos-arm64.dmg`，写 `.sha256` 并在 `desktop-manifest.json` 追加 `format: "dmg"` 的 artifact；其他平台打印 `skipping dmg…` 继续，hdiutil 失败只警告不失败。
 - 验证：`node --test scripts/package-desktop.test.mjs` 9/9 通过（新增 dmg 命名/暂存 helpers、darwin 端到端 dmg 生成 + `hdiutil imageinfo` 验 UDZO + `--no-dmg` 跳过）；本机实跑 `--platform mac` 产出 21 MB dmg，`hdiutil attach` 确认卷根有 `Elecanvs.app`、README/LICENSE/SHA256SUMS、`Applications -> /Applications`；`docs/DESKTOP.md`、`CHANGELOG.md`、`AGENTS.md` 已同步。
+
+### P3-5 0.5.0 版本收口与发布（2026-12-25，完成）
+
+- 9 个 manifest 由 0.4.2 升到 **0.5.0**（`node scripts/version.mjs 0.5.0`），`CHANGELOG.md` 的 Unreleased 定稿为 `[0.5.0] - 2026-12-25` 并保留空 Unreleased 段。
+- 0.5.0 同时纳入并行会话积压的未提交改动：引脚名称独立显隐（`Device.meta.portLabelsHidden`）、第九个通用「电源」符号（内置 103）、导线编号默认隐藏等；对应文档/计数同步（`pnpm run test` 844/844、E2E 106/106、门禁 33/33）。
+- 文档刷新：`docs/RELEASE.md` 当前版本 0.5.0、`docs/DESKTOP.md` 示例版本、`docs/DSH_INTEGRATION.md` 兼容性声明、`docs/SPRINT_METRICS.md` 当前基线与 0.5.0 记录行、`AGENTS.md` 单测计数 844/844。
+- 门禁：`format:check`、`lint`（0 error / 0 warnings）、`typecheck`、`build`、`test` **844/844（85 文件，8 包）**、`docs:verify`、`arch:test` + `arch:check`、`test:e2e:gate` **33/33**、`test:e2e` **106/106（41 文件，1.9m）**、`perf:gate` **PASS**（X6 中位 3154 / 5253 / 4797 ms）、`desktop:test` 9/9、`release:check` 11 pass / 0 fail（提交前 1 warning = 脏工作区）。
+- 提交 `release: v0.5.0` 并打 tag `v0.5.0`；push 受本机到 GitHub 的网络限制（此前 1631bbd 起多次 push 超时），如仍失败需网络恢复后 `git push origin main --tags`。

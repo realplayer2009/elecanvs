@@ -16,7 +16,7 @@ import {
 } from './powerFlags.js'
 
 describe('single-terminal power flags', () => {
-  it('ships L, N, L1, L2, L3, PE, +24V and 0V presets', () => {
+  it('ships L, N, L1, L2, L3, PE, +24V, 0V and a generic textless 电源 preset', () => {
     expect(POWER_FLAG_PRESETS.map((preset) => preset.label)).toEqual([
       'L',
       'N',
@@ -26,11 +26,19 @@ describe('single-terminal power flags', () => {
       'PE',
       '+24V',
       '0V',
+      '',
     ])
     expect(new Set(POWER_FLAG_PRESETS.map((preset) => preset.id)).size).toBe(
       POWER_FLAG_PRESETS.length,
     )
-    expect(POWER_FLAG_PRESETS).toHaveLength(8)
+    expect(POWER_FLAG_PRESETS).toHaveLength(9)
+    const generic = POWER_FLAG_PRESETS.find((preset) => preset.id === 'power_flag_generic')
+    expect(generic).toMatchObject({
+      label: '',
+      nameZh: '电源',
+      nameEn: 'Power',
+      defaultSpec: '',
+    })
   })
 
   it('registers each preset as a frameless single-port power symbol with docs', () => {
@@ -50,7 +58,11 @@ describe('single-terminal power flags', () => {
         offset: 0.5,
         electricalType: preset.electricalType,
       })
-      expect(symbol?.svgBody).toContain(`>${escapePowerFlagText(preset.label)}</text>`)
+      if (preset.label) {
+        expect(symbol?.svgBody).toContain(`>${escapePowerFlagText(preset.label)}</text>`)
+      } else {
+        expect(symbol?.svgBody).not.toContain('<text')
+      }
       expect(symbol?.svgBody).not.toContain('<rect')
       expect(POWER_FLAG_DOCS[preset.id]?.nameEn).toBe(preset.nameEn)
       expect(symbol?.nameEn).toBe(preset.nameEn)
@@ -61,9 +73,32 @@ describe('single-terminal power flags', () => {
     expect(getPowerFlagPreset('fuse_fu')).toBeUndefined()
   })
 
-  it('adds exactly eight symbols to the built-in library', () => {
+  it('adds exactly nine symbols to the built-in library', () => {
     const flags = SYMBOL_LIBRARY.filter((symbol) => isPowerFlagSymbolId(symbol.id))
-    expect(flags).toHaveLength(8)
+    expect(flags).toHaveLength(9)
+  })
+
+  it('ships a generic 电源 symbol without inner text and with empty default spec', () => {
+    const symbol = SYMBOL_MAP.get('power_flag_generic')
+    expect(symbol).toBeDefined()
+    expect(symbol?.name).toBe('电源')
+    expect(symbol?.nameEn).toBe('Power')
+    expect(symbol?.svgBody).not.toContain('<text')
+    expect(symbol?.defaultSpec).toBeUndefined()
+    expect(symbol?.ports).toHaveLength(1)
+    expect(symbol?.ports[0]).toMatchObject({ side: 'bottom', offset: 0.5 })
+
+    expect(resolvePowerFlagText({ symbolId: 'power_flag_generic' })).toBe('')
+    expect(
+      resolvePowerFlagText({
+        symbolId: 'power_flag_generic',
+        meta: { [POWER_FLAG_TEXT_META_KEY]: 'VCC' },
+      }),
+    ).toBe('VCC')
+    const url = decodeURIComponent(buildPowerFlagSvgDataUrl({ symbolId: 'power_flag_generic' }))
+    expect(url).not.toContain('<text')
+    expect(url).toContain('<circle')
+    expect(url).toContain('<line')
   })
 
   it('resolves default and custom text from device.meta.powerText', () => {
@@ -150,5 +185,11 @@ describe('single-terminal power flags', () => {
     expect(
       searchSymbols(SYMBOL_LIBRARY, { query: '+24V', limit: 10 }).map((hit) => hit.symbol.id),
     ).toContain('power_flag_24v')
+    expect(
+      searchSymbols(SYMBOL_LIBRARY, { query: '电源', limit: 20 }).map((hit) => hit.symbol.id),
+    ).toContain('power_flag_generic')
+    expect(
+      searchSymbols(SYMBOL_LIBRARY, { query: 'Power', limit: 20 }).map((hit) => hit.symbol.id),
+    ).toContain('power_flag_generic')
   })
 })

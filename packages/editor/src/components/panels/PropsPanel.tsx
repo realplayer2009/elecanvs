@@ -45,8 +45,11 @@ import type { RouteMode } from '../../constants.js'
 import { isDeviceLocked } from '../../deviceLock.js'
 import {
   deviceSupportsLabelVisibility,
+  deviceSupportsPortLabelVisibility,
   isDeviceLabelHidden,
+  isDevicePortLabelsHidden,
   withDeviceLabelHidden,
+  withDevicePortLabelsHidden,
   type DeviceLabelKind,
 } from '../../deviceLabelVisibility.js'
 import { getDeviceScale, resetDeviceSize, scaleDevice } from '../../deviceScale.js'
@@ -404,6 +407,26 @@ export function PropsPanel({
         : localize('{tag} 的{label}已隐藏', { tag: selectedDevice.tag, label }),
     )
   }
+  const toggleDevicePortLabelsVisibility = (visible: boolean) => {
+    if (!selectedDevice) return
+    onCommitDoc({
+      ...doc,
+      devices: doc.devices.map((device) =>
+        device.id === selectedDevice.id ? withDevicePortLabelsHidden(device, !visible) : device,
+      ),
+    })
+    onStatusMsg(
+      visible
+        ? localize('{tag} 的{label}已显示', {
+            tag: selectedDevice.tag,
+            label: localize('引脚名称'),
+          })
+        : localize('{tag} 的{label}已隐藏', {
+            tag: selectedDevice.tag,
+            label: localize('引脚名称'),
+          }),
+    )
+  }
 
   return (
     <div>
@@ -463,6 +486,23 @@ export function PropsPanel({
                     onChange={(e) => toggleDeviceLabelVisibility('name', e.target.checked)}
                   />
                   {lt('显示名称')}
+                </label>
+              </div>
+            </div>
+          )}
+          {deviceSupportsPortLabelVisibility(selectedDevice) && (
+            <div className="field">
+              <label>{lt('引脚名称')}</label>
+              <div className="device-label-toggles" data-testid="device-port-label-toggles">
+                <label>
+                  <input
+                    type="checkbox"
+                    className="checkbox-input"
+                    data-testid="device-port-labels-visible"
+                    checked={!isDevicePortLabelsHidden(selectedDevice)}
+                    onChange={(e) => toggleDevicePortLabelsVisibility(e.target.checked)}
+                  />
+                  {lt('显示引脚名称')}
                 </label>
               </div>
             </div>

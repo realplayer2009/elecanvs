@@ -8,6 +8,14 @@
 
 ---
 
+## v0.5.0 发布（2026-12-25）：第三阶段收口
+
+- **KiCad 收尾**：P3-1 编辑器多文件导入（`kicadImportFiles.ts` + 多选 `.kicad_sch`）；P3-2 `bus` / `bus_entry` 解析（bus 仅几何、bus_entry 两段连通）；P3-3 多 sheet 网表导出（按 `doc.sheets` 层级输出 sheet 行与 `Sheetname` / `Sheetfile` / `sheetpath`）。
+- **桌面分发**：P3-4 macOS dmg（`hdiutil`，UDZO，卷根 `Elecanvs.app` + Applications 快捷方式；非 macOS 跳过；`--no-dmg` 关闭；不签名/不公证；sha256 进 `desktop-manifest.json` 与 sidecar）。
+- **版本**：9 个 manifest 0.5.0，`CHANGELOG.md` 的 `[0.5.0] - 2026-12-25` 已定稿，tag `v0.5.0`。
+- **同期合入**：引脚名称显隐、通用「电源」符号（内置 103）、导线编号默认隐藏、`PropsPanel` 格式化等并行会话改动。
+- **验证**：`pnpm run test` 844/844（85 文件，8 包）、`test:e2e` 106/106（41 文件）、`test:e2e:gate` 33/33、`perf:gate` PASS（X6 中位 3154 / 5253 / 4797 ms）、`format:check` / `lint` / `typecheck` / `build` / `docs:verify` / `arch:check` / `release:check`（提交前 1 脏工作区 warning）通过，`desktop:test` 9/9。
+
 ## 第二阶段 P2-8 桌面分发（2026-12-25）
 
 - 新增 `scripts/package-desktop.mjs`（`pnpm run desktop:package` / `desktop:test`）：零新依赖，用 `deflateRaw` + CRC32 写确定性 zip；产出 `elecanvs-<version>-macos-arm64.zip`（`Elecanvs.app`）与 `elecanvs-<version>-windows-x64.zip`（`Elecanvs.cmd`），复用系统 Node `>=22.13`，包内带 `SHA256SUMS.txt` / `manifest.json` / `README.md` / `LICENSE`，外部带 `.sha256` 与 `desktop-manifest.json`。
@@ -28,15 +36,16 @@
 
 ## 本次会话补充（2026-12-25）：元件体验与继电器组
 
-- **元件库整改**：102 个内置符号完成 13 分类 / 6 大组规范化（`taxonomy.ts`），新增 2 个一键安装扩展包共 50 个符号（`extensionPacks.ts`，合计可安装 152 个）；新增 8 个单端点电源符号（L / N / L1 / L2 / L3 / PE / 24V / 0V，单端口，属性面板可自定义「电源文字」并保存在 `Device.meta.powerText`）；指示灯等紧凑符号去掉装饰外框；元件库搜索/分组/角标与导入流程整理。
+- **元件库整改**：103 个内置符号完成 13 分类 / 6 大组规范化（`taxonomy.ts`），新增 2 个一键安装扩展包共 50 个符号（`extensionPacks.ts`，合计可安装 153 个）；新增 9 个单端点电源符号（L / N / L1 / L2 / L3 / PE / 24V / 0V / 电源，单端口，属性面板可自定义「电源文字」并保存在 `Device.meta.powerText`；「电源」默认无图形文字）；指示灯等紧凑符号去掉装饰外框；元件库搜索/分组/角标与导入流程整理。
 - **元件锁定与删除保护**：锁定元件在属性面板、右键菜单与 Delete/Backspace 删除路径上均受保护；画布不再绘制小锁图标、不产生额外走线障碍，锁定统一在属性面板「元件锁定」切换。锁定同时冻结几何：通用元件端口侧别/位置/增删/均分/间距控件与 Alt+拖动端口、继电器组路数/排列方向/触点形式/停用端口设置均被禁用或拦截；端口名称、电气类型、位号、名称与 BOM 元数据仍可编辑。
 - **元件扩展参数**：属性面板新增 12 项「元件参数（选型 / BOM）」——制造商、关联位号组、额定电压/电流/功率、线圈电压、触点容量、极数、防护等级、工作温度、安装方式、备注（`deviceParams.ts`，前两项写 `Device.manufacturer` / `Device.crossRefGroup`，其余写 `Device.meta`）。
 - **导线与端子体验**：拖动已接线元件时按对端端口磁吸对齐（横线保持 y、竖线保持 x）；双击导线新增折点并保持平直；参数化端子排点击画布端子排后才显示参数/短接/校核。
 - **多路继电器组**：新增「继电器组」标签页与 `relay_strip` 设备（1–12 路，NO/COM/NC 端口，横向/竖向，自动落点避让，已接线通道删除保护）；每路可选 SPDT / SPST-NO / SPST-NC，未用或手动停用的端口在画布绘制为 X、不可接线（`DevicePort.disabled`），已接线端子/通道受保护；IR 文档校验同时拒绝引用停用端口的导线与短接桥；新增 `relayStrip.test.ts`、`portLabelLayout.test.ts` 中停用端口 X 单测，以及 `e2e/relay-strip.spec.ts`（7 项，含触点形式、停用端口、拒接、标签避让、锁定保护与草稿恢复持久化验证）与 `e2e/device-params.spec.ts`。
 - **继电器组节距**：`relayStrip.ts` 支持 `unitPitch`（60–240 px，默认 72，较旧版 96 更紧凑；旧数据无元数据时按实际外形推断）；修改节距同步重算继电器组外形与端口偏移，端口 ID、已接导线和网络不变，属性面板提供节距输入与「恢复默认节距」，锁定后冻结；渲染改为局部坐标 + `scale(pitch/96)`。
 - **说明点标注**：新增 `notePoint.ts` 与 `note_point` 设备——空心点 / 实心点 / 无圆点 + 多行自动折行说明文字（`Device.name`），字号 8–48、颜色可调（`meta.dotStyle/fontSize/color`），左侧符号库「标注工具」入口，双击画布说明点聚焦属性面板；不参与旋转、缩放、电气连通与 ERC。
+- **标签与引脚名称显隐**：属性面板「位号 / 名称标签」提供显示位号 / 显示名称开关；带端口设备另设「引脚名称」→「显示引脚名称」开关（`Device.meta.portLabelsHidden`），隐藏端口外侧引脚名/编号但保留端口锚点、导线与未用端口 X，隐藏后位号/名称标签自动贴近（手动拖动偏移保留），锁定后仍可切换并随 IR/草稿持久化。单测 `deviceLabelVisibility.test.ts`、`x6Adapter.test.ts` 与 `e2e/device-label-visibility.spec.ts` 覆盖。
 - **验证（最新）**：8 包单测 780 项全过（editor 187，含 `notePoint.test.ts`、继电器节距单测），editor `tsc --noEmit` 通过，Vite 构建成功，Playwright E2E 93 项全过（新增 `e2e/note-point-and-relay-pitch.spec.ts` 2 项）；`node scripts/verify-docs.mjs` 通过。文档：`docs/USER_GUIDE.md` 4.2/8.7 与 `docs/USER_GUIDE.en.md` 5.7/9.7 已更新。
-- **验证（2026-12-25 早前）**：8 包单测 754 项全过（editor 164、ir 236、symbols 103、terminal-plugin 51、dsh-plugin 102、importers 43、dsh-utils 44、bridge-protocol 11），8 包 `tsc --noEmit` 通过，Playwright E2E 84 项全过；`docs/symbol-catalog.md` 已重建为 102 内置符号 + 50 扩展包符号。
+- **验证（2026-12-25 早前）**：8 包单测 754 项全过（editor 164、ir 236、symbols 103、terminal-plugin 51、dsh-plugin 102、importers 43、dsh-utils 44、bridge-protocol 11），8 包 `tsc --noEmit` 通过，Playwright E2E 84 项全过；`docs/symbol-catalog.md` 已更新为 103 内置符号 + 50 扩展包符号。
 - 文档：`docs/USER_GUIDE.md` 8.7 与 `docs/USER_GUIDE.en.md` 9.7；CHANGELOG Unreleased 已记录。
 
 ---

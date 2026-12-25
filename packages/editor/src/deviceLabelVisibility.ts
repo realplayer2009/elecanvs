@@ -46,3 +46,27 @@ export function getVisibleDeviceLabelKinds(device: Device): DeviceLabelKind[] {
   if (!deviceSupportsLabelVisibility(device)) return []
   return (['tag', 'name'] as const).filter((kind) => !isDeviceLabelHidden(device, kind))
 }
+
+/** Device.meta key storing per-device pin/port label visibility; absent means visible. */
+export const PORT_LABELS_HIDDEN_META_KEY = 'portLabelsHidden'
+
+/**
+ * Devices whose ports are drawn by the editor (so their pin names can be
+ * hidden). Symbols without ports, annotations and power flags (which draw
+ * their own text) have nothing to toggle.
+ */
+export function deviceSupportsPortLabelVisibility(device: Device): boolean {
+  return deviceSupportsLabelVisibility(device) && device.ports.length > 0
+}
+
+export function isDevicePortLabelsHidden(device: Device): boolean {
+  return device.meta?.[PORT_LABELS_HIDDEN_META_KEY] === true
+}
+
+/** Return a copy of the device with its pin/port labels shown (hidden=false) or hidden. */
+export function withDevicePortLabelsHidden(device: Device, hidden: boolean): Device {
+  const meta = { ...device.meta }
+  if (hidden) meta[PORT_LABELS_HIDDEN_META_KEY] = true
+  else delete meta[PORT_LABELS_HIDDEN_META_KEY]
+  return { ...device, meta }
+}

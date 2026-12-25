@@ -33,8 +33,8 @@ const VALID_SAMPLE: SymbolDefinition = {
 }
 
 describe('@elecanvs/symbols library validation', () => {
-  it('validates the entire SYMBOL_LIBRARY (all 102 symbols: 76 existing + 26 expansion)', () => {
-    expect(SYMBOL_LIBRARY.length).toBe(102)
+  it('validates the entire SYMBOL_LIBRARY (all 103 symbols: 77 existing + 26 expansion)', () => {
+    expect(SYMBOL_LIBRARY.length).toBe(103)
     expect(SYMBOL_MAP.size).toBe(SYMBOL_LIBRARY.length)
     const result = validateSymbolLibrary(SYMBOL_LIBRARY)
     expect(result.issues).toEqual([])
@@ -48,6 +48,30 @@ describe('@elecanvs/symbols library validation', () => {
       new Set(['top', 'bottom', 'left', 'right']),
     )
     expect(symbol?.standard).toBe('CUSTOM')
+  })
+
+  it('separates the relay module coil circuit from its two changeover contact circuits', () => {
+    const symbol = getSymbol('relay_module')
+    expect(symbol).toBeDefined()
+    if (!symbol) return
+    const byId = new Map(symbol.ports.map((port) => [port.id, port]))
+
+    expect(symbol.width).toBe(180)
+    expect(symbol.height).toBe(168)
+    expect(byId.get('A1')).toMatchObject({ side: 'left', electricalType: 'coil' })
+    expect(byId.get('A2')).toMatchObject({ side: 'left', electricalType: 'coil' })
+    expect(byId.get('A1')!.offset).toBeCloseTo(60 / 168, 4)
+    expect(byId.get('A2')!.offset).toBeCloseTo(108 / 168, 4)
+    expect(byId.get('11')).toMatchObject({ side: 'right', electricalType: 'generic' })
+    expect(byId.get('12')).toMatchObject({ side: 'right', electricalType: 'contact_nc' })
+    expect(byId.get('14')).toMatchObject({ side: 'right', electricalType: 'contact_no' })
+    expect(byId.get('21')).toMatchObject({ side: 'right', electricalType: 'generic' })
+    expect(byId.get('22')).toMatchObject({ side: 'right', electricalType: 'contact_nc' })
+    expect(byId.get('24')).toMatchObject({ side: 'right', electricalType: 'contact_no' })
+    expect(byId.get('11')!.offset).toBeLessThan(byId.get('12')!.offset)
+    expect(byId.get('12')!.offset).toBeLessThan(byId.get('14')!.offset)
+    expect(byId.get('21')!.offset).toBeLessThan(byId.get('22')!.offset)
+    expect(byId.get('22')!.offset).toBeLessThan(byId.get('24')!.offset)
   })
 
   it('has a valid Draft 2020-12 JSON Schema covering all SymbolDefinition fields', () => {

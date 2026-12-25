@@ -25,6 +25,7 @@ import {
   deviceSupportsLabelVisibility,
   getVisibleDeviceLabelKinds,
   isDeviceLabelHidden,
+  isDevicePortLabelsHidden,
   type DeviceLabelKind,
 } from './deviceLabelVisibility.js'
 import { localize } from './i18n.js'
@@ -217,8 +218,11 @@ export function getDeviceLabelOffset(
   // so the default tag / name label must clear them on the top / bottom sides.
   // Without this the name label of relay strips and generic components with
   // bottom ports was printed straight on top of the port labels.
-  const hasTopPorts = device.ports.some((port) => port.side === 'top')
-  const hasBottomPorts = device.ports.some((port) => port.side === 'bottom')
+  // When the pin names are hidden there is nothing to clear, so the tag/name
+  // labels can sit close to the device again.
+  const portLabelsVisible = !isDevicePortLabelsHidden(device)
+  const hasTopPorts = portLabelsVisible && device.ports.some((port) => port.side === 'top')
+  const hasBottomPorts = portLabelsVisible && device.ports.some((port) => port.side === 'bottom')
   const fallbackDy =
     kind === 'tag'
       ? -device.height / 2 - (hasTopPorts ? PORT_LABEL_GAP + 21 : 14)
@@ -356,14 +360,16 @@ export function deviceToX6Node(
     isHorizontalStrip || isRelayStrip,
     overview,
   )
-  if (isPowerFlag) {
-    // Power flags draw their own text; drop the boxed port-label markup from
-    // every group so no label node can appear around the single port.
+  const hidePortLabels = isPowerFlag || isDevicePortLabelsHidden(device)
+  if (hidePortLabels) {
+    // Power flags draw their own text and devices can turn pin names off;
+    // drop the boxed port-label markup from every group so no label node can
+    // appear around the ports.
     for (const group of Object.values(portGroups)) {
       if (group && typeof group === 'object') delete (group as Record<string, unknown>).label
     }
   }
-  const items = buildDevicePortItems(device, isGeneric, isHorizontalStrip, overview, isPowerFlag)
+  const items = buildDevicePortItems(device, isGeneric, isHorizontalStrip, overview, hidePortLabels)
 
   const hasSubdiagram = Boolean(device.childSheetId && !isTerminalStrip && !isRelayStrip)
   const badgeX = device.width - 10

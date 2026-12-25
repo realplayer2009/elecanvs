@@ -125,6 +125,8 @@ export const EN_PHRASES: Record<string, string> = {
   '位号 / 名称标签': 'Tag / name labels',
   显示位号: 'Show tag',
   显示名称: 'Show name',
+  引脚名称: 'Pin names',
+  显示引脚名称: 'Show pin names',
   '{tag} 的{label}已显示': '{tag} {label} shown',
   '{tag} 的{label}已隐藏': '{tag} {label} hidden',
   元件锁定: 'Component lock',

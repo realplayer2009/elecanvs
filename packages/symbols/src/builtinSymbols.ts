@@ -39,9 +39,9 @@ export interface SymbolDefinition {
 }
 
 /**
- * Single-terminal power flags (L / N / L1 / L2 / L3 / PE / +24V / 0V) built
- * from the shared presets. The drawn text is editable per placed device via
- * `device.meta.powerText` (see buildPowerFlagSvgDataUrl in powerFlags.ts).
+ * Single-terminal power flags (L / N / L1 / L2 / L3 / PE / +24V / 0V / 电源)
+ * built from the shared presets. The drawn text is editable per placed device
+ * via `device.meta.powerText` (see buildPowerFlagSvgDataUrl in powerFlags.ts).
  */
 const POWER_FLAG_SYMBOLS: SymbolDefinition[] = POWER_FLAG_PRESETS.map((preset) => ({
   id: preset.id,
@@ -57,7 +57,7 @@ const POWER_FLAG_SYMBOLS: SymbolDefinition[] = POWER_FLAG_PRESETS.map((preset) =
   width: POWER_FLAG_WIDTH,
   height: POWER_FLAG_HEIGHT,
   accent: preset.color,
-  defaultSpec: preset.defaultSpec,
+  defaultSpec: preset.defaultSpec || undefined,
   svgBody: `\n      ${buildPowerFlagSvgBody(preset.label, preset.color)}\n    `,
   ports: [
     {
@@ -1864,47 +1864,53 @@ const BASE_SYMBOL_LIBRARY: SymbolDefinition[] = [
     domain: 'power-secondary',
     standard: 'GB/T 4728',
     standardReference: 'GB/T 4728 继电器与触点组合符号',
-    usage: '表示带线圈和多组触点的继电器模块，用于信号隔离与扩展。',
-    keywords: ['继电器模块', 'RLY', '中间继电器', '触点组'],
+    usage:
+      '表示带控制线圈和两组转换触点的继电器模块；A1/A2 为控制线圈，11/12/14 与 21/22/24 为触点回路。',
+    keywords: ['继电器模块', 'RLY', '中间继电器', '触点组', '2CO', 'A1', 'A2'],
     itemKind: 'electrical',
-    width: 144,
-    height: 100,
+    width: 180,
+    height: 168,
     accent: '#7c3aed',
     defaultSpec: 'DC24V 2CO',
     svgBody: `
-      <rect x="4" y="4" width="136" height="92" rx="6" fill="#f5f3ff" stroke="#a78bfa" stroke-width="1.6"/>
-      <rect x="16" y="20" width="40" height="52" fill="#fff" stroke="#5b21b6" stroke-width="1.8"/>
-      <text x="36" y="50" text-anchor="middle" font-size="12" font-weight="700" fill="#5b21b6">RLY</text>
-      <line x1="36" y1="4" x2="36" y2="20" stroke="#0f172a" stroke-width="2"/>
-      <line x1="36" y1="72" x2="36" y2="96" stroke="#0f172a" stroke-width="2"/>
+      <rect x="4" y="4" width="172" height="160" rx="6" fill="#f5f3ff" stroke="#a78bfa" stroke-width="1.6"/>
+      <rect x="20" y="70" width="40" height="28" rx="2" fill="#fff" stroke="#5b21b6" stroke-width="1.8"/>
+      <text x="40" y="88" text-anchor="middle" font-size="12" font-weight="700" fill="#5b21b6">RLY</text>
+      <path d="M4 60h16v10M4 108h16V98" fill="none" stroke="#0f172a" stroke-width="2"/>
+      <line x1="60" y1="84" x2="128" y2="84" stroke="#94a3b8" stroke-width="1" stroke-dasharray="3 3"/>
       <g fill="none" stroke="#0f172a" stroke-width="1.8">
-        <path d="M78 26h20m0 0 18-10M78 44h58M78 62h20m0 0 18-10"/>
+        <path d="M176 24h-36M176 48h-26M176 72h-26M150 24l-12 24M176 96h-36M176 120h-26M176 144h-26M150 96l-12 24"/>
       </g>
-      <g fill="#fff" stroke="#0f172a"><circle cx="98" cy="26" r="2.5"/><circle cx="116" cy="62" r="2.5"/></g>
+      <g fill="#fff" stroke="#0f172a">
+        <circle cx="140" cy="24" r="2.5"/><circle cx="140" cy="96" r="2.5"/>
+      </g>
+      <g stroke="#0f172a" stroke-width="1.6">
+        <path d="M146 44h8M146 68h8M146 116h8M146 140h8"/>
+      </g>
     `,
     ports: [
       {
         id: 'A1',
         label: 'A1',
-        side: 'top',
-        offset: 36 / 144,
+        side: 'left',
+        offset: 60 / 168,
         electricalType: 'coil',
         voltage: 'DC24V',
       },
       {
         id: 'A2',
         label: 'A2',
-        side: 'bottom',
-        offset: 36 / 144,
+        side: 'left',
+        offset: 108 / 168,
         electricalType: 'coil',
         voltage: 'DC24V',
       },
-      { id: '11', label: '11', side: 'left', offset: 26 / 100, electricalType: 'contact_no' },
-      { id: '12', label: '12', side: 'right', offset: 35 / 100, electricalType: 'contact_nc' },
-      { id: '14', label: '14', side: 'right', offset: 26 / 100, electricalType: 'contact_no' },
-      { id: '21', label: '21', side: 'left', offset: 62 / 100, electricalType: 'contact_nc' },
-      { id: '22', label: '22', side: 'right', offset: 62 / 100, electricalType: 'contact_nc' },
-      { id: '24', label: '24', side: 'right', offset: 71 / 100, electricalType: 'contact_no' },
+      { id: '11', label: '11', side: 'right', offset: 24 / 168, electricalType: 'generic' },
+      { id: '12', label: '12', side: 'right', offset: 48 / 168, electricalType: 'contact_nc' },
+      { id: '14', label: '14', side: 'right', offset: 72 / 168, electricalType: 'contact_no' },
+      { id: '21', label: '21', side: 'right', offset: 96 / 168, electricalType: 'generic' },
+      { id: '22', label: '22', side: 'right', offset: 120 / 168, electricalType: 'contact_nc' },
+      { id: '24', label: '24', side: 'right', offset: 144 / 168, electricalType: 'contact_no' },
     ],
   },
   {

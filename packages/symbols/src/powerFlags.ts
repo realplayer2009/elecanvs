@@ -27,7 +27,8 @@ export interface PowerFlagPreset {
 /**
  * Single-terminal power flags: one bottom port and no decorative frame.
  * They carry a potential label (L/N/L1/L2/L3/PE/+24V/0V) that can be renamed
- * per placed device through `device.meta.powerText`.
+ * per placed device through `device.meta.powerText`. The generic `power_flag_generic`
+ * preset starts without any inner text and is simply named "电源" / "Power".
  */
 export const POWER_FLAG_PRESETS: readonly PowerFlagPreset[] = Object.freeze([
   {
@@ -157,6 +158,21 @@ export const POWER_FLAG_PRESETS: readonly PowerFlagPreset[] = Object.freeze([
     defaultSpec: 'DC24V',
     aliases: ['0V', 'GND', 'COM', '负极', '参考地', 'DC24V', 'fuji'],
     keywords: ['电源', '直流', '0V', 'GND', '负极', '电源标记', '单端'],
+  },
+  {
+    id: 'power_flag_generic',
+    label: '',
+    nameZh: '电源',
+    nameEn: 'Power',
+    descriptionZh:
+      '通用单端点电源标记，图形内不预置任何文字；可在属性面板的「电源文字」中输入所需电位或名称（如 +5V、VCC、AC220V），留空时只显示电源符号。',
+    descriptionEn:
+      'Generic single-terminal power flag with no preset inner text; enter any potential or name (such as +5V, VCC or AC220V) in the Power text field in Properties, or leave it blank to show only the power glyph.',
+    color: '#ea580c',
+    electricalType: 'power_pos',
+    defaultSpec: '',
+    aliases: ['电源', 'power', 'PWR', '供电', '通用电源', '电源标记', 'dianyuan'],
+    keywords: ['电源', '通用', '可自定义', '电源标记', '单端', 'power'],
   },
 ])
 

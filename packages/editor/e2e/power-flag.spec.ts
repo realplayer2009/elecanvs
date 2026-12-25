@@ -25,8 +25,8 @@ test.describe('single-terminal power flags', () => {
     await page.locator('.symbol-card').first().waitFor()
     await page.locator('.tb-btn[title="新建空白画布"]').click()
     await page.getByRole('button', { name: '创建图纸' }).click()
-    await expect(page.locator('.sidebar-header .badge')).toHaveText('102')
-    await expect(page.locator('.symbol-card')).toHaveCount(102)
+    await expect(page.locator('.sidebar-header .badge')).toHaveText('103')
+    await expect(page.locator('.symbol-card')).toHaveCount(103)
 
     // The new power flags are discoverable through search and live in the power category.
     await page.locator('.sidebar-search').fill('L1')
@@ -92,5 +92,56 @@ test.describe('single-terminal power flags', () => {
     await input.fill('中性线')
     await expect.poll(async () => imageSvg(node)).toContain('>中性线</text>')
     await expect(node.locator('[port]')).toHaveCount(1)
+  })
+
+  test('adds a generic 电源 flag with no inner text and accepts optional custom text', async ({
+    page,
+  }) => {
+    const errors: string[] = []
+    page.on('pageerror', (error) => errors.push(error.message))
+    await page.goto('/')
+    await page.locator('.symbol-card').first().waitFor()
+    await page.locator('.tb-btn[title="新建空白画布"]').click()
+    await page.getByRole('button', { name: '创建图纸' }).click()
+    await expect(page.locator('.sidebar-header .badge')).toHaveText('103')
+    await expect(page.locator('.symbol-card')).toHaveCount(103)
+
+    await page.locator('.sidebar-search').fill('电源')
+    const card = page.locator('[data-symbol-id="power_flag_generic"] .symbol-card')
+    await expect(card).toBeVisible()
+    await expect(card).toContainText('电源')
+    await expect(card).not.toContainText('+24V')
+    const preview = decodeURIComponent((await card.locator('img').getAttribute('src')) ?? '')
+    expect(preview).not.toContain('<text')
+    expect(preview).not.toContain('+24V')
+
+    await card.click()
+    const node = page
+      .locator(
+        '.canvas-host .x6-node[data-cell-id^="dev_power_flag_generic_"]:not([data-cell-id*="__label_"])',
+      )
+      .first()
+    await expect(node).toBeVisible()
+    await expect(node.locator('[port]')).toHaveCount(1)
+    expect(await imageSvg(node)).not.toContain('<text')
+
+    await node.click({ position: { x: 22, y: 18 } })
+    await expect(page.locator('.tab-btn', { hasText: '属性' })).toHaveClass(/active/)
+    const input = page.getByTestId('power-flag-text')
+    await expect(input).toHaveValue('')
+    await expect(input).toHaveAttribute('placeholder', '')
+    // Power flags draw their own text instead of canvas tag/name labels.
+    await expect(
+      page.locator('.canvas-host .x6-node[data-cell-id^="dev_power_flag_generic_"][data-cell-id*="__label_"]'),
+    ).toHaveCount(0)
+    await expect(page.getByRole('textbox', { name: '名称', exact: true })).toHaveValue('电源')
+    await expect(page.getByTestId('device-label-toggles')).toHaveCount(0)
+
+    // The blank generic flag can still be given any power text when needed.
+    await input.fill('VCC')
+    await expect.poll(async () => imageSvg(node)).toContain('>VCC</text>')
+    await input.fill('')
+    await expect.poll(async () => imageSvg(node)).not.toContain('<text')
+    expect(errors).toEqual([])
   })
 })
