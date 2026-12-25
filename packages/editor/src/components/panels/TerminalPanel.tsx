@@ -14,6 +14,8 @@ import {
   renderTerminalStripHtml,
   renderTerminalStripSvg,
   setTerminalShortings,
+  TERMINAL_STRIP_MAX_UNIT_PITCH,
+  TERMINAL_STRIP_MIN_UNIT_PITCH,
   TERMINAL_STRIP_UNIT_PITCH,
 } from '@elecanvs/terminal-plugin'
 import type {
@@ -430,6 +432,30 @@ export function TerminalPanel({
                             unitCount: Math.max(
                               1,
                               Math.min(128, Math.floor(Number(e.target.value) || 1)),
+                            ),
+                          })
+                        }}
+                      />
+                    </div>
+                    <div className="field">
+                      <label htmlFor="terminal-unit-pitch">{lt('节距')}</label>
+                      <input
+                        id="terminal-unit-pitch"
+                        type="number"
+                        min={TERMINAL_STRIP_MIN_UNIT_PITCH}
+                        max={TERMINAL_STRIP_MAX_UNIT_PITCH}
+                        step={1}
+                        value={specDraft.unitPitch}
+                        onChange={(e) => {
+                          setSpecOkMsg('')
+                          setSpecDraft({
+                            ...specDraft,
+                            unitPitch: Math.max(
+                              TERMINAL_STRIP_MIN_UNIT_PITCH,
+                              Math.min(
+                                TERMINAL_STRIP_MAX_UNIT_PITCH,
+                                Math.floor(Number(e.target.value) || TERMINAL_STRIP_UNIT_PITCH),
+                              ),
                             ),
                           })
                         }}

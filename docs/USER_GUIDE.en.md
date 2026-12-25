@@ -370,16 +370,17 @@ The terminal strip is a standalone plugin capability. You can use it in the edit
 
 Set the following in **Terminal strip parameters** and click **Apply parameters**:
 
-| Parameter      | Range                        | Meaning                                |
-| -------------- | ---------------------------- | -------------------------------------- |
-| Units          | 1–128                        | Number of terminal units (`unitCount`) |
-| Inbound holes  | 1–4                          | Cabinet-side ports per unit            |
-| Outbound holes | 1–4                          | Field-side ports per unit              |
-| Orientation    | Vertical / Horizontal        | Canvas and SVG layout                  |
-| Kind           | Feed-through / Test / Ground | `feed_through` / `test` / `ground`     |
-| Number prefix  | Text, e.g. `U`               | Terminal number prefix                 |
-| Start number   | ≥ 0                          | First number                           |
-| Step           | ≥ 1                          | Number increment                       |
+| Parameter      | Range                        | Meaning                                                                                                               |
+| -------------- | ---------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| Units          | 1–128                        | Number of terminal units (`unitCount`)                                                                                |
+| Unit pitch     | 20–500                       | Center-to-center pitch between adjacent units; default 70, automatically enlarged when multiple holes need more space |
+| Inbound holes  | 1–4                          | Cabinet-side ports per unit                                                                                           |
+| Outbound holes | 1–4                          | Field-side ports per unit                                                                                             |
+| Orientation    | Vertical / Horizontal        | Canvas and SVG layout                                                                                                 |
+| Kind           | Feed-through / Test / Ground | `feed_through` / `test` / `ground`                                                                                    |
+| Number prefix  | Text, e.g. `U`               | Terminal number prefix                                                                                                |
+| Start number   | ≥ 0                          | First number                                                                                                          |
+| Step           | ≥ 1                          | Number increment                                                                                                      |
 
 **Protection rule**: shrinking the strip, changing hole counts or renumbering is **rejected** if it would break an already-wired port. The response lists the blocked ports and their wire numbers (`blockedPorts`) and the document is left unchanged. Disconnect or migrate those wires first.
 

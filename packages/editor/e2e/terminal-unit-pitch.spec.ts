@@ -95,3 +95,19 @@ test('restores a horizontal terminal strip unit pitch', async ({ page }) => {
     await rm(dir, { recursive: true, force: true })
   }
 })
+
+test('accepts a numeric unit pitch from the terminal parameters panel', async ({ page }) => {
+  const { dir, device } = await loadStrip(page, 'vertical')
+  try {
+    const image = device.locator('image')
+    const pitchInput = page.locator('.term-config-box').getByLabel('节距')
+    await expect(pitchInput).toHaveValue('70')
+
+    await pitchInput.fill('95')
+    await page.locator('.term-config-box').getByRole('button', { name: '应用参数' }).click()
+
+    await expect(image).toHaveAttribute('height', String(24 + 2 * 95 + 10))
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+})

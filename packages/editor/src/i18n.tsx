@@ -818,6 +818,7 @@ const EN_PHRASES: Record<string, string> = {
   '{tag} — {name}（{used}/{total} 在用）': '{tag} — {name} ({used}/{total} in use)',
   端子排参数配置: 'Terminal strip parameters',
   数量: 'Units',
+  节距: 'Unit pitch',
   进线孔: 'Inputs',
   出线孔: 'Outputs',
   方向: 'Orientation',

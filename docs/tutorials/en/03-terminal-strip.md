@@ -22,16 +22,17 @@ Create a parametric DIN-rail terminal strip, configure cabinet/field holes, use 
 
 Expand **Terminal strip parameters**:
 
-| Parameter | Suggested value | Meaning |
-| --- | --- | --- |
-| Count | 6 | Number of positions |
-| Inputs | 1 | Cabinet-side holes per position |
-| Outputs | 1 | Field-side holes per position |
-| Orientation | Vertical | Horizontal is also available |
-| Type | Feed-through | Test and ground are alternatives |
-| Prefix | Empty | Use `U` or another prefix if required |
-| Start number | 1 | First position number |
-| Step | 1 | Number increment |
+| Parameter    | Suggested value | Meaning                                                            |
+| ------------ | --------------- | ------------------------------------------------------------------ |
+| Count        | 6               | Number of positions                                                |
+| Unit pitch   | 70              | Center-to-center distance between adjacent positions; enter 20–500 |
+| Inputs       | 1               | Cabinet-side holes per position                                    |
+| Outputs      | 1               | Field-side holes per position                                      |
+| Orientation  | Vertical        | Horizontal is also available                                       |
+| Type         | Feed-through    | Test and ground are alternatives                                   |
+| Prefix       | Empty           | Use `U` or another prefix if required                              |
+| Start number | 1               | First position number                                              |
+| Step         | 1               | Number increment                                                   |
 
 Click **Apply parameters**. If reducing positions or holes would affect wired ports, the panel reports blocking details such as `blockedPorts`; resolve those connections before applying.
 

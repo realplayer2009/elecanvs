@@ -357,7 +357,7 @@ describe('@elecanvs/terminal-plugin', () => {
     })
     expect(minClamped).toEqual({
       unitCount: 1,
-      unitPitch: 70,
+      unitPitch: 20,
       inCount: 1,
       outCount: 1,
       orientation: 'vertical',
