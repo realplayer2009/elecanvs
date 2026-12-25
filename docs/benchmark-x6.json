@@ -1,6 +1,6 @@
 {
   "benchmark": "X6 whole-drawing DOM rendering via editor UI import",
-  "generatedAt": "2026-12-25T04:42:51.384Z",
+  "generatedAt": "2026-12-25T09:39:26.389Z",
   "environment": {
     "platform": "darwin",
     "platformRelease": "25.6.0",
@@ -19,12 +19,8 @@
     "baseUrl": "http://127.0.0.1:4188"
   },
   "options": {
-    "sizes": [
-      500,
-      1000,
-      2000
-    ],
-    "runs": 2,
+    "sizes": [500, 1000, 2000],
+    "runs": 3,
     "timeoutMs": 180000,
     "build": false
   },
@@ -54,93 +50,130 @@
       "expectedX6Edges": 360,
       "replicas": 20,
       "schemaValid": true,
-      "jsonKB": 199.4,
+      "jsonKB": 192.9,
       "samples": [
         {
           "run": 1,
-          "timestamp": "2026-12-25T04:42:07.092Z",
+          "timestamp": "2026-12-25T09:38:45.203Z",
           "success": true,
-          "renderMs": 3536,
-          "nodeProtocolElapsedMs": 3539.31,
-          "inputDispatchMs": 14.52,
-          "expectedNodes": 640,
+          "renderMs": 3169.5,
+          "nodeProtocolElapsedMs": 3172.11,
+          "inputDispatchMs": 13.48,
+          "expectedNodes": 480,
           "expectedEdges": 360,
-          "observedAtMs": 4112.1,
+          "observedAtMs": 3787.9,
           "dom": {
-            "totalPageNodes": 15719,
-            "canvasNodes": 7013,
-            "x6Nodes": 640,
+            "totalPageNodes": 22369,
+            "canvasNodes": 10269,
+            "x6Nodes": 480,
             "x6Edges": 360,
-            "cellsWithDataId": 1000,
+            "cellsWithDataId": 840,
             "x6Ports": 780,
-            "svgElements": 7010,
+            "svgElements": 10266,
             "images": 160
           },
           "longTasks": [
             {
-              "startMs": 669.1,
-              "durationMs": 3359
+              "startMs": 712.9,
+              "durationMs": 2980
             }
           ],
           "jsHeap": {
-            "usedMB": 30.85,
-            "totalMB": 126.02,
+            "usedMB": 57.96,
+            "totalMB": 117.34,
             "limitMB": 4192
           },
           "title": "Benchmark 500 — elecanvs",
-          "importStatus": "已导入图纸：Benchmark 500（160 设备 / 360 导线）网格吸附已开启（10px）GB/T 4728 · 设备 160 · 导线 360 · ERC 0 告警",
-          "longestLongTaskMs": 3359,
+          "importStatus": "已导入图纸：Benchmark 500（160 设备 / 360 导线）网格吸附已开启（1px）GB/T 4728 · 设备 160 · 导线 360 · ERC 0 告警",
+          "longestLongTaskMs": 2980,
           "error": null,
           "consoleErrors": []
         },
         {
           "run": 2,
-          "timestamp": "2026-12-25T04:42:11.286Z",
+          "timestamp": "2026-12-25T09:38:48.971Z",
           "success": true,
-          "renderMs": 3624.1,
-          "nodeProtocolElapsedMs": 3626.52,
-          "inputDispatchMs": 29.9,
-          "expectedNodes": 640,
+          "renderMs": 3154.3,
+          "nodeProtocolElapsedMs": 3156.01,
+          "inputDispatchMs": 10.31,
+          "expectedNodes": 480,
           "expectedEdges": 360,
-          "observedAtMs": 4069.7,
+          "observedAtMs": 3649,
           "dom": {
-            "totalPageNodes": 15719,
-            "canvasNodes": 7013,
-            "x6Nodes": 640,
+            "totalPageNodes": 22369,
+            "canvasNodes": 10269,
+            "x6Nodes": 480,
             "x6Edges": 360,
-            "cellsWithDataId": 1000,
+            "cellsWithDataId": 840,
             "x6Ports": 780,
-            "svgElements": 7010,
+            "svgElements": 10266,
             "images": 160
           },
           "longTasks": [
             {
-              "startMs": 545.2,
-              "durationMs": 3441
+              "startMs": 596.4,
+              "durationMs": 2969
             }
           ],
           "jsHeap": {
-            "usedMB": 29.86,
-            "totalMB": 125.41,
+            "usedMB": 77.92,
+            "totalMB": 119.47,
             "limitMB": 4192
           },
           "title": "Benchmark 500 — elecanvs",
-          "importStatus": "已导入图纸：Benchmark 500（160 设备 / 360 导线）网格吸附已开启（10px）GB/T 4728 · 设备 160 · 导线 360 · ERC 0 告警",
-          "longestLongTaskMs": 3441,
+          "importStatus": "已导入图纸：Benchmark 500（160 设备 / 360 导线）网格吸附已开启（1px）GB/T 4728 · 设备 160 · 导线 360 · ERC 0 告警",
+          "longestLongTaskMs": 2969,
+          "error": null,
+          "consoleErrors": []
+        },
+        {
+          "run": 3,
+          "timestamp": "2026-12-25T09:38:52.741Z",
+          "success": true,
+          "renderMs": 3141.3,
+          "nodeProtocolElapsedMs": 3142.69,
+          "inputDispatchMs": 30.94,
+          "expectedNodes": 480,
+          "expectedEdges": 360,
+          "observedAtMs": 3671.3,
+          "dom": {
+            "totalPageNodes": 22369,
+            "canvasNodes": 10269,
+            "x6Nodes": 480,
+            "x6Edges": 360,
+            "cellsWithDataId": 840,
+            "x6Ports": 780,
+            "svgElements": 10266,
+            "images": 160
+          },
+          "longTasks": [
+            {
+              "startMs": 634.1,
+              "durationMs": 2964
+            }
+          ],
+          "jsHeap": {
+            "usedMB": 54.5,
+            "totalMB": 120.33,
+            "limitMB": 4192
+          },
+          "title": "Benchmark 500 — elecanvs",
+          "importStatus": "已导入图纸：Benchmark 500（160 设备 / 360 导线）网格吸附已开启（1px）GB/T 4728 · 设备 160 · 导线 360 · ERC 0 告警",
+          "longestLongTaskMs": 2964,
           "error": null,
           "consoleErrors": []
         }
       ],
       "summary": {
-        "successfulRuns": 2,
+        "successfulRuns": 3,
         "failedRuns": 0,
-        "renderMedianMs": 3580.05,
-        "renderMinMs": 3536,
-        "renderMaxMs": 3624.1,
-        "domNodesMedian": 7013,
+        "renderMedianMs": 3154.3,
+        "renderMinMs": 3141.3,
+        "renderMaxMs": 3169.5,
+        "domNodesMedian": 10269,
         "longTaskCountMedian": 1,
-        "longestLongTaskMedianMs": 3400,
-        "usedJSHeapMedianMB": 30.36
+        "longestLongTaskMedianMs": 2969,
+        "usedJSHeapMedianMB": 57.96
       }
     },
     {
@@ -152,101 +185,142 @@
       "expectedX6Edges": 702,
       "replicas": 39,
       "schemaValid": true,
-      "jsonKB": 387.7,
+      "jsonKB": 375.1,
       "samples": [
         {
           "run": 1,
-          "timestamp": "2026-12-25T04:42:16.073Z",
+          "timestamp": "2026-12-25T09:38:58.579Z",
           "success": true,
-          "renderMs": 4217.7,
-          "nodeProtocolElapsedMs": 4221.89,
-          "inputDispatchMs": 41.55,
-          "expectedNodes": 1248,
+          "renderMs": 5261.4,
+          "nodeProtocolElapsedMs": 5264.76,
+          "inputDispatchMs": 35.53,
+          "expectedNodes": 936,
           "expectedEdges": 702,
-          "observedAtMs": 4668,
+          "observedAtMs": 5742,
           "dom": {
-            "totalPageNodes": 29019,
-            "canvasNodes": 13663,
-            "x6Nodes": 1248,
+            "totalPageNodes": 41863,
+            "canvasNodes": 20016,
+            "x6Nodes": 936,
             "x6Edges": 702,
-            "cellsWithDataId": 1950,
+            "cellsWithDataId": 1638,
             "x6Ports": 1521,
-            "svgElements": 13660,
+            "svgElements": 20013,
             "images": 312
           },
           "longTasks": [
             {
-              "startMs": 522.4,
-              "durationMs": 106
+              "startMs": 545.2,
+              "durationMs": 101
             },
             {
-              "startMs": 642.7,
-              "durationMs": 3912
+              "startMs": 661.5,
+              "durationMs": 4934
             }
           ],
           "jsHeap": {
-            "usedMB": 54.17,
-            "totalMB": 115.18,
+            "usedMB": 61.87,
+            "totalMB": 119.02,
             "limitMB": 4192
           },
           "title": "Benchmark 1000 — elecanvs",
-          "importStatus": "已导入图纸：Benchmark 1000（312 设备 / 702 导线）网格吸附已开启（10px）GB/T 4728 · 设备 312 · 导线 702 · ERC 0 告警",
-          "longestLongTaskMs": 3912,
+          "importStatus": "已导入图纸：Benchmark 1000（312 设备 / 702 导线）网格吸附已开启（1px）GB/T 4728 · 设备 312 · 导线 702 · ERC 0 告警",
+          "longestLongTaskMs": 4934,
           "error": null,
           "consoleErrors": []
         },
         {
           "run": 2,
-          "timestamp": "2026-12-25T04:42:20.976Z",
+          "timestamp": "2026-12-25T09:39:04.406Z",
           "success": true,
-          "renderMs": 4324.3,
-          "nodeProtocolElapsedMs": 4327.18,
-          "inputDispatchMs": 44.78,
-          "expectedNodes": 1248,
+          "renderMs": 5225,
+          "nodeProtocolElapsedMs": 5228.69,
+          "inputDispatchMs": 33.18,
+          "expectedNodes": 936,
           "expectedEdges": 702,
-          "observedAtMs": 4781.3,
+          "observedAtMs": 5729.4,
           "dom": {
-            "totalPageNodes": 29019,
-            "canvasNodes": 13663,
-            "x6Nodes": 1248,
+            "totalPageNodes": 41863,
+            "canvasNodes": 20016,
+            "x6Nodes": 936,
             "x6Edges": 702,
-            "cellsWithDataId": 1950,
+            "cellsWithDataId": 1638,
             "x6Ports": 1521,
-            "svgElements": 13660,
+            "svgElements": 20013,
             "images": 312
           },
           "longTasks": [
             {
-              "startMs": 532.2,
-              "durationMs": 104
+              "startMs": 566.2,
+              "durationMs": 103
             },
             {
-              "startMs": 648.6,
-              "durationMs": 4017
+              "startMs": 681.3,
+              "durationMs": 4911
             }
           ],
           "jsHeap": {
-            "usedMB": 59.03,
-            "totalMB": 113.06,
+            "usedMB": 46.88,
+            "totalMB": 119.52,
             "limitMB": 4192
           },
           "title": "Benchmark 1000 — elecanvs",
-          "importStatus": "已导入图纸：Benchmark 1000（312 设备 / 702 导线）网格吸附已开启（10px）GB/T 4728 · 设备 312 · 导线 702 · ERC 0 告警",
-          "longestLongTaskMs": 4017,
+          "importStatus": "已导入图纸：Benchmark 1000（312 设备 / 702 导线）网格吸附已开启（1px）GB/T 4728 · 设备 312 · 导线 702 · ERC 0 告警",
+          "longestLongTaskMs": 4911,
+          "error": null,
+          "consoleErrors": []
+        },
+        {
+          "run": 3,
+          "timestamp": "2026-12-25T09:39:10.225Z",
+          "success": true,
+          "renderMs": 5253.3,
+          "nodeProtocolElapsedMs": 5256.3,
+          "inputDispatchMs": 33.96,
+          "expectedNodes": 936,
+          "expectedEdges": 702,
+          "observedAtMs": 5738.9,
+          "dom": {
+            "totalPageNodes": 41863,
+            "canvasNodes": 20016,
+            "x6Nodes": 936,
+            "x6Edges": 702,
+            "cellsWithDataId": 1638,
+            "x6Ports": 1521,
+            "svgElements": 20013,
+            "images": 312
+          },
+          "longTasks": [
+            {
+              "startMs": 548.9,
+              "durationMs": 103
+            },
+            {
+              "startMs": 664.4,
+              "durationMs": 4934
+            }
+          ],
+          "jsHeap": {
+            "usedMB": 55.11,
+            "totalMB": 121.45,
+            "limitMB": 4192
+          },
+          "title": "Benchmark 1000 — elecanvs",
+          "importStatus": "已导入图纸：Benchmark 1000（312 设备 / 702 导线）网格吸附已开启（1px）GB/T 4728 · 设备 312 · 导线 702 · ERC 0 告警",
+          "longestLongTaskMs": 4934,
           "error": null,
           "consoleErrors": []
         }
       ],
       "summary": {
-        "successfulRuns": 2,
+        "successfulRuns": 3,
         "failedRuns": 0,
-        "renderMedianMs": 4271,
-        "renderMinMs": 4217.7,
-        "renderMaxMs": 4324.3,
-        "domNodesMedian": 13663,
+        "renderMedianMs": 5253.3,
+        "renderMinMs": 5225,
+        "renderMaxMs": 5261.4,
+        "domNodesMedian": 20016,
         "longTaskCountMedian": 2,
-        "longestLongTaskMedianMs": 3964.5,
-        "usedJSHeapMedianMB": 56.6
+        "longestLongTaskMedianMs": 4934,
+        "usedJSHeapMedianMB": 55.11
       }
     },
     {
@@ -258,109 +332,142 @@
       "expectedX6Edges": 1386,
       "replicas": 77,
       "schemaValid": true,
-      "jsonKB": 764.2,
+      "jsonKB": 739.6,
       "samples": [
         {
           "run": 1,
-          "timestamp": "2026-12-25T04:42:36.077Z",
+          "timestamp": "2026-12-25T09:39:15.624Z",
           "success": true,
-          "renderMs": 14469.3,
-          "nodeProtocolElapsedMs": 14476.8,
-          "inputDispatchMs": 41.01,
-          "expectedNodes": 2464,
+          "renderMs": 4814.8,
+          "nodeProtocolElapsedMs": 4819.4,
+          "inputDispatchMs": 43,
+          "expectedNodes": 1848,
           "expectedEdges": 1386,
-          "observedAtMs": 14992.1,
+          "observedAtMs": 5314.5,
           "dom": {
-            "totalPageNodes": 55619,
-            "canvasNodes": 26963,
-            "x6Nodes": 2464,
+            "totalPageNodes": 50821,
+            "canvasNodes": 24495,
+            "x6Nodes": 1848,
             "x6Edges": 1386,
-            "cellsWithDataId": 3850,
+            "cellsWithDataId": 3234,
             "x6Ports": 3003,
-            "svgElements": 26960,
+            "svgElements": 24492,
             "images": 616
           },
           "longTasks": [
             {
-              "startMs": 601.3,
-              "durationMs": 444
+              "startMs": 577.3,
+              "durationMs": 364
             },
             {
-              "startMs": 1066,
-              "durationMs": 13653
-            },
-            {
-              "startMs": 14721.6,
-              "durationMs": 55
+              "startMs": 962,
+              "durationMs": 4157
             }
           ],
           "jsHeap": {
-            "usedMB": 73.23,
-            "totalMB": 137.73,
+            "usedMB": 89.85,
+            "totalMB": 130.35,
             "limitMB": 4192
           },
           "title": "Benchmark 2000 — elecanvs",
-          "importStatus": "已导入图纸：Benchmark 2000（616 设备 / 1386 导线）网格吸附已开启（10px）GB/T 4728 · 设备 616 · 导线 1386 · ERC 0 告警",
-          "longestLongTaskMs": 13653,
+          "importStatus": "已导入图纸：Benchmark 2000（616 设备 / 1386 导线）网格吸附已开启（1px）GB/T 4728 · 设备 616 · 导线 1386 · ERC 0 告警",
+          "longestLongTaskMs": 4157,
           "error": null,
           "consoleErrors": []
         },
         {
           "run": 2,
-          "timestamp": "2026-12-25T04:42:51.377Z",
+          "timestamp": "2026-12-25T09:39:21.001Z",
           "success": true,
-          "renderMs": 14701.8,
-          "nodeProtocolElapsedMs": 14707.3,
-          "inputDispatchMs": 35.05,
-          "expectedNodes": 2464,
+          "renderMs": 4794.3,
+          "nodeProtocolElapsedMs": 4798.52,
+          "inputDispatchMs": 42.05,
+          "expectedNodes": 1848,
           "expectedEdges": 1386,
-          "observedAtMs": 15176.1,
+          "observedAtMs": 5287.5,
           "dom": {
-            "totalPageNodes": 55619,
-            "canvasNodes": 26963,
-            "x6Nodes": 2464,
+            "totalPageNodes": 50821,
+            "canvasNodes": 24495,
+            "x6Nodes": 1848,
             "x6Edges": 1386,
-            "cellsWithDataId": 3850,
+            "cellsWithDataId": 3234,
             "x6Ports": 3003,
-            "svgElements": 26960,
+            "svgElements": 24492,
             "images": 616
           },
           "longTasks": [
             {
-              "startMs": 543.4,
-              "durationMs": 407
+              "startMs": 569.9,
+              "durationMs": 363
             },
             {
-              "startMs": 968.6,
-              "durationMs": 13937
-            },
-            {
-              "startMs": 14908.7,
-              "durationMs": 58
+              "startMs": 952.6,
+              "durationMs": 4143
             }
           ],
           "jsHeap": {
-            "usedMB": 80.77,
-            "totalMB": 137.98,
+            "usedMB": 62.31,
+            "totalMB": 130.35,
             "limitMB": 4192
           },
           "title": "Benchmark 2000 — elecanvs",
-          "importStatus": "已导入图纸：Benchmark 2000（616 设备 / 1386 导线）网格吸附已开启（10px）GB/T 4728 · 设备 616 · 导线 1386 · ERC 0 告警",
-          "longestLongTaskMs": 13937,
+          "importStatus": "已导入图纸：Benchmark 2000（616 设备 / 1386 导线）网格吸附已开启（1px）GB/T 4728 · 设备 616 · 导线 1386 · ERC 0 告警",
+          "longestLongTaskMs": 4143,
+          "error": null,
+          "consoleErrors": []
+        },
+        {
+          "run": 3,
+          "timestamp": "2026-12-25T09:39:26.378Z",
+          "success": true,
+          "renderMs": 4797.2,
+          "nodeProtocolElapsedMs": 4802.03,
+          "inputDispatchMs": 42.45,
+          "expectedNodes": 1848,
+          "expectedEdges": 1386,
+          "observedAtMs": 5292.3,
+          "dom": {
+            "totalPageNodes": 50821,
+            "canvasNodes": 24495,
+            "x6Nodes": 1848,
+            "x6Edges": 1386,
+            "cellsWithDataId": 3234,
+            "x6Ports": 3003,
+            "svgElements": 24492,
+            "images": 616
+          },
+          "longTasks": [
+            {
+              "startMs": 572.1,
+              "durationMs": 360
+            },
+            {
+              "startMs": 954.2,
+              "durationMs": 4141
+            }
+          ],
+          "jsHeap": {
+            "usedMB": 60.38,
+            "totalMB": 131.35,
+            "limitMB": 4192
+          },
+          "title": "Benchmark 2000 — elecanvs",
+          "importStatus": "已导入图纸：Benchmark 2000（616 设备 / 1386 导线）网格吸附已开启（1px）GB/T 4728 · 设备 616 · 导线 1386 · ERC 0 告警",
+          "longestLongTaskMs": 4141,
           "error": null,
           "consoleErrors": []
         }
       ],
       "summary": {
-        "successfulRuns": 2,
+        "successfulRuns": 3,
         "failedRuns": 0,
-        "renderMedianMs": 14585.55,
-        "renderMinMs": 14469.3,
-        "renderMaxMs": 14701.8,
-        "domNodesMedian": 26963,
-        "longTaskCountMedian": 3,
-        "longestLongTaskMedianMs": 13795,
-        "usedJSHeapMedianMB": 77
+        "renderMedianMs": 4797.2,
+        "renderMinMs": 4794.3,
+        "renderMaxMs": 4814.8,
+        "domNodesMedian": 24495,
+        "longTaskCountMedian": 2,
+        "longestLongTaskMedianMs": 4143,
+        "usedJSHeapMedianMB": 62.31
       }
     }
   ]

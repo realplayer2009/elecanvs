@@ -71,7 +71,8 @@ function parseArgs(argv) {
   ) {
     throw new Error('--sizes must be a comma-separated list of distinct positive integers')
   }
-  if (!Number.isSafeInteger(options.runs) || options.runs <= 0) throw new Error('--runs must be positive')
+  if (!Number.isSafeInteger(options.runs) || options.runs <= 0)
+    throw new Error('--runs must be positive')
   if (!Number.isSafeInteger(options.port) || options.port < 1 || options.port > 65535) {
     throw new Error('--port must be between 1 and 65535')
   }
@@ -161,31 +162,59 @@ async function runCommand(command, args, cwd) {
     stdio: ['ignore', 'pipe', 'pipe'],
   })
   let output = ''
-  child.stdout.on('data', (chunk) => { output = `${output}${chunk}`.slice(-12_000) })
-  child.stderr.on('data', (chunk) => { output = `${output}${chunk}`.slice(-12_000) })
+  child.stdout.on('data', (chunk) => {
+    output = `${output}${chunk}`.slice(-12_000)
+  })
+  child.stderr.on('data', (chunk) => {
+    output = `${output}${chunk}`.slice(-12_000)
+  })
   const exitCode = await new Promise((resolve, reject) => {
     child.once('error', reject)
     child.once('close', resolve)
   })
-  if (exitCode !== 0) throw new Error(`Command failed (${exitCode}): ${command} ${args.join(' ')}\n${output}`)
+  if (exitCode !== 0)
+    throw new Error(`Command failed (${exitCode}): ${command} ${args.join(' ')}\n${output}`)
 }
 
 async function startPreview(port) {
   const baseUrl = `http://127.0.0.1:${port}`
   const child = spawn(
     'pnpm',
-    ['--filter', '@elecanvs/editor', 'exec', 'vite', 'preview', '--port', String(port), '--strictPort', '--host', '127.0.0.1'],
-    { cwd: ROOT_DIR, env: { ...process.env, CI: '' }, detached: true, stdio: ['ignore', 'pipe', 'pipe'] },
+    [
+      '--filter',
+      '@elecanvs/editor',
+      'exec',
+      'vite',
+      'preview',
+      '--port',
+      String(port),
+      '--strictPort',
+      '--host',
+      '127.0.0.1',
+    ],
+    {
+      cwd: ROOT_DIR,
+      env: { ...process.env, CI: '' },
+      detached: true,
+      stdio: ['ignore', 'pipe', 'pipe'],
+    },
   )
   let serverOutput = ''
-  child.stdout.on('data', (chunk) => { serverOutput = `${serverOutput}${chunk}`.slice(-8000) })
-  child.stderr.on('data', (chunk) => { serverOutput = `${serverOutput}${chunk}`.slice(-8000) })
+  child.stdout.on('data', (chunk) => {
+    serverOutput = `${serverOutput}${chunk}`.slice(-8000)
+  })
+  child.stderr.on('data', (chunk) => {
+    serverOutput = `${serverOutput}${chunk}`.slice(-8000)
+  })
   let spawnError = null
-  child.once('error', (error) => { spawnError = error })
+  child.once('error', (error) => {
+    spawnError = error
+  })
   const deadline = Date.now() + 30_000
   while (Date.now() < deadline) {
     if (spawnError) throw spawnError
-    if (child.exitCode !== null) throw new Error(`Preview server exited early (${child.exitCode})\n${serverOutput}`)
+    if (child.exitCode !== null)
+      throw new Error(`Preview server exited early (${child.exitCode})\n${serverOutput}`)
     try {
       const response = await fetch(baseUrl, { signal: AbortSignal.timeout(1000) })
       if (response.ok) return { child, baseUrl }
@@ -207,7 +236,11 @@ async function stopPreview(child) {
     child.kill('SIGTERM')
   }
   const forced = setTimeout(() => {
-    try { process.kill(-child.pid, 'SIGKILL') } catch { child.kill('SIGKILL') }
+    try {
+      process.kill(-child.pid, 'SIGKILL')
+    } catch {
+      child.kill('SIGKILL')
+    }
   }, 3000)
   await exited
   clearTimeout(forced)
@@ -223,10 +256,16 @@ async function openEditorPage(browser, baseUrl, timeoutMs) {
   })
   await page.goto(baseUrl, { waitUntil: 'domcontentloaded', timeout: timeoutMs })
   await page.locator('.canvas-host.x6-graph').waitFor({ state: 'visible', timeout: timeoutMs })
-  await page.waitForFunction(() => document.querySelectorAll('.canvas-host .x6-node').length > 0, null, {
-    timeout: timeoutMs,
-  })
-  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))))
+  await page.waitForFunction(
+    () => document.querySelectorAll('.canvas-host .x6-node').length > 0,
+    null,
+    {
+      timeout: timeoutMs,
+    },
+  )
+  await page.evaluate(
+    () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+  )
   return { context, page, errors }
 }
 
@@ -240,7 +279,9 @@ async function selectImportPanel(page) {
 }
 
 async function measureImport(page, input, doc, timeoutMs) {
-  const expectedNodes = doc.devices.length * 4 // device + tag/name labels + lock badge
+  // X6 renders 3 nodes per device: the device itself + tag/name labels (the
+  // lock badge node was removed when locks became invisible, v0.4.1).
+  const expectedNodes = doc.devices.length * 3
   const expectedEdges = doc.wires.length
   const payload = {
     name: `${doc.id}.elecanvs.json`,
@@ -258,7 +299,10 @@ async function measureImport(page, input, doc, timeoutMs) {
     try {
       state.observer = new PerformanceObserver((list) => {
         for (const entry of list.getEntries()) {
-          state.longTasks.push({ startMs: round(entry.startTime), durationMs: round(entry.duration) })
+          state.longTasks.push({
+            startMs: round(entry.startTime),
+            durationMs: round(entry.duration),
+          })
         }
       })
       state.observer.observe({ entryTypes: ['longtask'] })
@@ -286,7 +330,9 @@ async function measureImport(page, input, doc, timeoutMs) {
       { timeout: timeoutMs },
     )
     // X6 can enqueue follow-up renderer jobs; require two quiet animation frames.
-    await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))))
+    await page.evaluate(
+      () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+    )
   } catch (caught) {
     error = caught instanceof Error ? caught.message : String(caught)
   }
@@ -323,7 +369,10 @@ async function measureImport(page, input, doc, timeoutMs) {
     }
   })
   const longTasks = browserElapsedMs.longTasks.filter((task) => task.startMs >= 0)
-  const success = !error && browserElapsedMs.dom.x6Nodes === expectedNodes && browserElapsedMs.dom.x6Edges === expectedEdges
+  const success =
+    !error &&
+    browserElapsedMs.dom.x6Nodes === expectedNodes &&
+    browserElapsedMs.dom.x6Edges === expectedEdges
   return {
     run: 0,
     timestamp: new Date().toISOString(),
@@ -341,10 +390,15 @@ async function measureImport(page, input, doc, timeoutMs) {
 
 async function main() {
   const options = parseArgs(process.argv.slice(2))
-  if (options.help) { usage(); return 0 }
+  if (options.help) {
+    usage()
+    return 0
+  }
   const distIndex = path.join(EDITOR_DIR, 'dist', 'index.html')
   if (!options.baseUrl && !existsSync(distIndex) && !options.build) {
-    throw new Error(`Missing ${distIndex}; run pnpm --filter @elecanvs/editor build or pass --build`)
+    throw new Error(
+      `Missing ${distIndex}; run pnpm --filter @elecanvs/editor build or pass --build`,
+    )
   }
   if (options.build) await runCommand('pnpm', ['--filter', '@elecanvs/editor', 'build'], ROOT_DIR)
 
@@ -361,13 +415,17 @@ async function main() {
     const baseUrl = options.baseUrl ?? preview.baseUrl
     browser = await chromium.launch({ channel: 'chrome', headless: !options.headed })
     const browserVersion = browser.version()
-    console.log(`Chrome ${browserVersion} · Node ${process.version} · ${baseUrl} · ${options.headed ? 'headed' : 'headless'}`)
+    console.log(
+      `Chrome ${browserVersion} · Node ${process.version} · ${baseUrl} · ${options.headed ? 'headed' : 'headless'}`,
+    )
 
     for (const target of options.sizes) {
       const doc = buildDocument(target)
       const validation = validateDocumentSchema(doc)
       if (!validation.valid) {
-        throw new Error(`Synthetic document failed schema validation: ${JSON.stringify(validation.issues)}`)
+        throw new Error(
+          `Synthetic document failed schema validation: ${JSON.stringify(validation.issues)}`,
+        )
       }
       const jsonBytes = Buffer.byteLength(JSON.stringify(doc))
       const row = {
@@ -404,7 +462,9 @@ async function main() {
             error: message,
             consoleErrors: editor?.errors ?? [],
           })
-          console.log(`${target} items · run ${run}/${options.runs} · FAIL · ${message.split('\n')[0]}`)
+          console.log(
+            `${target} items · run ${run}/${options.runs} · FAIL · ${message.split('\n')[0]}`,
+          )
         } finally {
           await editor?.context.close().catch(() => {})
         }
@@ -424,7 +484,14 @@ async function main() {
         cpuCores: os.cpus().length,
         totalMemoryGB: round(os.totalmem() / 1024 / 1024 / 1024, 1),
         node: process.version,
-        playwrightVersion: JSON.parse(await (await import('node:fs/promises')).readFile(path.join(EDITOR_DIR, 'node_modules', '@playwright', 'test', 'package.json'), 'utf8')).version,
+        playwrightVersion: JSON.parse(
+          await (
+            await import('node:fs/promises')
+          ).readFile(
+            path.join(EDITOR_DIR, 'node_modules', '@playwright', 'test', 'package.json'),
+            'utf8',
+          ),
+        ).version,
         chrome: browser.version(),
         headless: !options.headed,
         viewport: VIEWPORT,
@@ -440,10 +507,14 @@ async function main() {
         source: 'SAMPLE_CABINET_WIRING replicated exactly as packages/editor/scripts/benchmark.mjs',
         itemsPerReplica: ITEMS_PER_REPLICA,
         itemDefinition: 'devices + wires',
-        timerStart: 'Immediately before input[type=file].setInputFiles() dispatches the in-memory JSON file',
-        timerEnd: 'After exact .x6-node and .x6-edge DOM counts plus two requestAnimationFrame callbacks',
-        domNodeDefinition: 'All descendant elements inside .canvas-host; X6 creates 3 nodes per device (device, tag label, name label) and 1 edge per wire',
-        isolation: 'Fresh browser context and page per run; initial cabinet sample loads before timing',
+        timerStart:
+          'Immediately before input[type=file].setInputFiles() dispatches the in-memory JSON file',
+        timerEnd:
+          'After exact .x6-node and .x6-edge DOM counts plus two requestAnimationFrame callbacks',
+        domNodeDefinition:
+          'All descendant elements inside .canvas-host; X6 creates 3 nodes per device (device, tag label, name label) and 1 edge per wire',
+        isolation:
+          'Fresh browser context and page per run; initial cabinet sample loads before timing',
         limitations: [
           'Headless system Chrome on this machine; not a cross-browser guarantee',
           'UI import includes file reading, JSON parse, IR validation, React state updates, ERC and X6 rendering',
@@ -471,7 +542,9 @@ async function main() {
 }
 
 main()
-  .then((code) => { process.exitCode = code })
+  .then((code) => {
+    process.exitCode = code
+  })
   .catch((error) => {
     console.error(error.stack ?? error)
     process.exitCode = 1

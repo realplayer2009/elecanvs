@@ -59,6 +59,8 @@ interface UseDshBridgeOptions {
   setTraceResult: (result: TraceResult | null) => void
   setActiveTab: (tab: TabKey) => void
   setStatusMsg: (msg: string) => void
+  /** Schedule a fit-to-view after a document load (sets the first-render LOD hint). */
+  requestFitView?: (delayMs?: number) => void
 }
 
 export function useDshBridge({
@@ -83,6 +85,7 @@ export function useDshBridge({
   setTraceResult,
   setActiveTab,
   setStatusMsg,
+  requestFitView,
 }: UseDshBridgeOptions) {
   const pendingLocalProjectRequestsRef = useRef(new Map<string, PendingLocalProjectRequest>())
 
@@ -262,7 +265,8 @@ export function useDshBridge({
         pendingFocusIdRef.current = null
         clearPreview()
         setStatusMsg(localize('已从 dsh 加载图纸：{title}', { title: res.document.title }))
-        setTimeout(() => graphRef.current?.zoomToFit({ padding: 48, maxScale: 1 }), 40)
+        if (requestFitView) requestFitView(40)
+        else setTimeout(() => graphRef.current?.zoomToFit({ padding: 48, maxScale: 1 }), 40)
         reply({
           source: BRIDGE_EDITOR_SOURCE,
           type: 'result',
@@ -377,6 +381,7 @@ export function useDshBridge({
     setTraceFrom,
     setTraceResult,
     setTraceTo,
+    requestFitView,
   ])
 
   return {

@@ -78,7 +78,7 @@ import {
 import { runElkAutoLayout } from './elkLayout.js'
 import { captureLayoutToken, isLayoutTokenCurrent, runGuardedLayout } from './layoutGuard.js'
 import { reconcileEditorTransientUiState } from './editorStateReconcile.js'
-import { resolveViewportLodLevel } from './viewportLod.js'
+import { estimateFitScale, overviewScaleThreshold, resolveViewportLodLevel } from './viewportLod.js'
 import type { TemplateKey } from './templates.js'
 import { DEFAULT_PATCH_PRESETS, SAMPLE_DOCS, downloadText } from './constants.js'
 import type {
@@ -103,6 +103,7 @@ import type { ClipboardPayload } from './clipboardOps.js'
 import { TopBar } from './components/TopBar.js'
 import { Inspector } from './components/Inspector.js'
 import { useElecanvsGraph } from './hooks/useElecanvsGraph.js'
+import { useFitViewRequest } from './hooks/useFitViewRequest.js'
 import { useDshBridge } from './hooks/useDshBridge.js'
 import { useSheetNavigation } from './hooks/useSheetNavigation.js'
 import { useCanvasCommands } from './hooks/useCanvasCommands.js'
@@ -238,6 +239,10 @@ function EditorApp() {
   const containerRef = useRef<HTMLDivElement | null>(null)
   const minimapRef = useRef<HTMLDivElement | null>(null)
   const graphRef = useRef<Graph | null>(null)
+  const { fitPending, setFitPending, canvasSize, requestFitView } = useFitViewRequest(
+    containerRef,
+    graphRef,
+  )
   const isSyncingRef = useRef(false)
   const bridgeSessionRef = useRef<string | null>(null)
   const bridgeRevisionRef = useRef<number>(0)
@@ -416,10 +421,15 @@ function EditorApp() {
   const zoomPercent = Math.round(zoomScale * 100)
   // Viewport-aware LOD: large diagrams render the cheap overview while zoomed
   // far out and restore full port labels / wire pills once the user zooms in.
-  const renderLod = useMemo(
-    () => resolveViewportLodLevel(zoomScale, sheetDoc),
-    [zoomScale, sheetDoc],
-  )
+  const renderLod = useMemo(() => {
+    const resolved = resolveViewportLodLevel(zoomScale, sheetDoc)
+    if (resolved !== 'full' || !fitPending) return resolved
+    if (canvasSize.width <= 0 || canvasSize.height <= 0) return resolved
+    const estimate = estimateFitScale(sheetDoc, canvasSize)
+    return estimate !== null && estimate < overviewScaleThreshold(sheetDoc.devices.length)
+      ? 'overview'
+      : resolved
+  }, [zoomScale, sheetDoc, fitPending, canvasSize])
   const incomingRefs = useMemo(
     () => findIncomingReferences(effectiveDoc, resolvedActiveSheetId),
     [effectiveDoc, resolvedActiveSheetId],
@@ -597,6 +607,7 @@ function EditorApp() {
     setTraceResult,
     setActiveTab,
     setStatusMsg,
+    requestFitView,
   })
 
   const {
@@ -659,6 +670,7 @@ function EditorApp() {
     localize,
     hostLocalProjectSupported,
     requestHostLocalProject,
+    requestFitView,
   })
 
   const handleQuickSave = () => {
@@ -734,11 +746,9 @@ function EditorApp() {
 
   useEffect(() => {
     if (canvasRefreshToken === 0) return
-    const frame = requestAnimationFrame(() => {
-      graphRef.current?.zoomToFit({ padding: 48, maxScale: 1 })
-    })
+    const frame = requestAnimationFrame(() => requestFitView())
     return () => cancelAnimationFrame(frame)
-  }, [canvasRefreshToken])
+  }, [canvasRefreshToken, requestFitView])
 
   // Keep segments + vertices tools attached to the currently selected wire (including after re-sync).
   useEffect(() => {
@@ -780,14 +790,11 @@ function EditorApp() {
     if (sheetChanged) {
       if (!pendingId) setSelectedId(null)
       if (!isSheetEmpty) {
-        const timer = setTimeout(
-          () => graphRef.current?.zoomToFit({ padding: 48, maxScale: 1 }),
-          30,
-        )
+        const timer = setTimeout(() => requestFitView(), 30)
         return () => clearTimeout(timer)
       }
     }
-  }, [resolvedActiveSheetId, sheetDoc, isSheetEmpty])
+  }, [resolvedActiveSheetId, sheetDoc, isSheetEmpty, requestFitView])
 
   // Keep browser tab title synchronized with the active document title
   useEffect(() => {
@@ -797,9 +804,9 @@ function EditorApp() {
   // Initial fit on mount and sample change
   useEffect(() => {
     if (sampleKey === 'custom') return
-    const timer = setTimeout(() => graphRef.current?.zoomToFit({ padding: 48, maxScale: 1 }), 50)
+    const timer = setTimeout(() => requestFitView(), 50)
     return () => clearTimeout(timer)
-  }, [sampleKey])
+  }, [sampleKey, requestFitView])
 
   // Track multi-selection of nodes in the graph for align / distribute / nudge
   useEffect(() => {
@@ -835,14 +842,17 @@ function EditorApp() {
   useEffect(() => {
     const graph = graphRef.current
     if (!graph) return
-    const updateZoom = () => setZoomScale(graph.zoom())
+    const updateZoom = () => {
+      setFitPending(false)
+      setZoomScale(graph.zoom())
+    }
     updateZoom()
     // X6 emits `scale` (not `scale:change`) whenever zoom/zoomToFit changes the transform.
     graph.on('scale', updateZoom)
     return () => {
       graph.off('scale', updateZoom)
     }
-  }, [])
+  }, [setFitPending])
 
   // Keyboard shortcuts: undo/redo, zoom, nudge, align, grid, help
   useEffect(() => {
@@ -1104,7 +1114,7 @@ function EditorApp() {
     const preset = DEFAULT_PATCH_PRESETS.find((p) => p.domain === key)
     if (preset) setPatchJson(JSON.stringify(preset.ops, null, 2))
     setStatusMsg(localize('已加载示例：{title}', { title: next.title }))
-    setTimeout(() => graphRef.current?.zoomToFit({ padding: 48, maxScale: 1 }), 40)
+    requestFitView(40)
   }
 
   const switchSample = (key: DocumentSourceKey) => {
@@ -1134,7 +1144,7 @@ function EditorApp() {
     setPatchMsg('')
     savedDocSnapshotRef.current = JSON.stringify(nextDoc)
     setStatusMsg(localize('已从模板创建：{title}', { title: nextDoc.title }))
-    setTimeout(() => graphRef.current?.zoomToFit({ padding: 48, maxScale: 1 }), 40)
+    requestFitView(40)
   }
 
   const handleCreateFromTemplate = (nextDoc: ElecanvsDocument, templateKey: TemplateKey | null) => {
@@ -1342,7 +1352,7 @@ function EditorApp() {
         layout: runElkAutoLayout,
         apply: (laidOut) => {
           commitDoc(laidOut)
-          setTimeout(() => graphRef.current?.zoomToFit({ padding: 48, maxScale: 1 }), 50)
+          requestFitView(50)
           setStatusMsg(localize('ELK 自动正交布局完成。'))
         },
         onStale: () => {
@@ -1420,7 +1430,7 @@ function EditorApp() {
         }),
       )
       setStatusMsg(localize('AI 补丁 Diff 预览中：{summary}', { summary: res.diff.summary }))
-      setTimeout(() => graphRef.current?.zoomToFit({ padding: 48, maxScale: 1 }), 60)
+      requestFitView(60)
     } catch (e) {
       setPatchMsg(localize('JSON 解析失败：{msg}', { msg: (e as Error).message }))
     }

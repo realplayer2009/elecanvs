@@ -296,6 +296,14 @@ export function buildDevicePortItems(
   })
 }
 
+/**
+ * No-op port label layout used by the overview LOD (see x6Adapter's
+ * `registerPortLabelLayout` call). Overview hides port labels, and X6's stock
+ * layouts deep-merge option objects for every port on every layout pass, which
+ * dominates import time on large diagrams.
+ */
+export const OVERVIEW_PORT_LABEL_LAYOUT = 'elecanvs-overview'
+
 export function buildDevicePortGroups(
   isTerminalStrip: boolean,
   isGeneric: boolean,
@@ -305,6 +313,7 @@ export function buildDevicePortGroups(
   if (overview) {
     const minimalGroup = () => ({
       position: { name: 'absolute' },
+      label: { position: { name: OVERVIEW_PORT_LABEL_LAYOUT } },
       attrs: {
         circle: { r: 2, magnet: true, stroke: '#64748b', strokeWidth: 0.8, fill: '#fff' },
       },

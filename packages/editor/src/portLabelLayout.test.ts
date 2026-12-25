@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Device } from '@elecanvs/ir'
 import {
+  OVERVIEW_PORT_LABEL_LAYOUT,
   buildDevicePortGroups,
   buildDevicePortItems,
   getAlignedPortOffset,
@@ -100,8 +101,11 @@ describe('portLabelLayout', () => {
       string,
       Record<string, unknown>
     >
-    expect(overviewGroups.left.label).toBeUndefined()
-    expect(overviewGroups.top.label).toBeUndefined()
+    // Overview hides the label markup but points at the no-op label layout so
+    // X6 never runs its per-port defaultsDeep presets on large imports.
+    expect(overviewGroups.left.label).toEqual({ position: { name: OVERVIEW_PORT_LABEL_LAYOUT } })
+    expect(overviewGroups.top.label).toEqual({ position: { name: OVERVIEW_PORT_LABEL_LAYOUT } })
+    expect((overviewGroups.left.label as { markup?: unknown }).markup).toBeUndefined()
 
     const fullItems = buildDevicePortItems(dev, false, false, false) as Array<{
       id: string

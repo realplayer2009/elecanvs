@@ -1,5 +1,10 @@
 import { describe, expect, it, vi } from 'vitest'
-vi.mock('@antv/x6', () => ({ Graph: class {}, Model: { fromJSON: () => ({}) } }))
+vi.mock('@antv/x6', () => ({
+  Graph: class {
+    static registerPortLabelLayout() {}
+  },
+  Model: { fromJSON: () => ({}) },
+}))
 
 import { createSymbolRegistry } from '@elecanvs/symbols'
 import type { Device } from '@elecanvs/ir'

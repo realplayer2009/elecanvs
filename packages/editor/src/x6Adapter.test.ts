@@ -35,6 +35,7 @@ vi.mock('@elecanvs/symbols', async (importOriginal) => {
 // X6 cannot be loaded directly in Node (its ESM package ships a CJS-style lib
 // bundle), and the adapter only needs Model.fromJSON to materialize cell JSON.
 vi.mock('@antv/x6', () => ({
+  Graph: { registerPortLabelLayout: () => {} },
   Model: {
     fromJSON: ({ cells }: { cells: Array<{ id: string; shape: string }> }) => [...cells],
   },
@@ -1184,9 +1185,10 @@ describe('overview LOD', () => {
       })
       expect(Object.keys(item).sort()).toEqual(['args', 'group', 'id'])
     }
-    // No labelBg rect/text anywhere in overview port markup.
+    // No labelBg rect/text anywhere in overview port markup; the only label
+    // reference is the no-op layout name that skips X6's defaultsDeep presets.
     expect(JSON.stringify(overviewPorts)).not.toContain('labelBg')
-    expect(JSON.stringify(overviewPorts)).not.toContain('label')
+    expect(JSON.stringify(overviewPorts)).not.toContain('text')
     expect(JSON.stringify(fullPorts)).toContain('labelBg')
 
     const overviewGroups = json(overviewPorts.groups)
@@ -1194,6 +1196,7 @@ describe('overview LOD', () => {
       const group = json(overviewGroups[side])
       expect(group).toEqual({
         position: { name: 'absolute' },
+        label: { position: { name: 'elecanvs-overview' } },
         attrs: {
           circle: { r: 2, magnet: true, stroke: '#64748b', strokeWidth: 0.8, fill: '#fff' },
         },

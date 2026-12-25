@@ -1,0 +1,113 @@
+# elecanvs 第二阶段优化计划（0.5.x 周期）
+
+> 基线：`07ba937`（v0.4.2 之后，2026-12-25）
+> 依据：[OPTIMIZATION_PLAN.md](OPTIMIZATION_PLAN.md)、[PLAN.md](PLAN.md)、[REVIEW_BACKLOG.md](REVIEW_BACKLOG.md)、[PERFORMANCE.md](PERFORMANCE.md)、[SPRINT_METRICS.md](SPRINT_METRICS.md)
+> 目标：v0.4.2 已把「功能完整 + 发布门禁」补齐；第二阶段把重心放到 **大图真的可用、AI 真的可靠、集成真的可移植**。
+
+## 1. 起点（v0.4.2 实测）
+
+| 指标                         | v0.4.2 值                                                    | 来源                                     |
+| ---------------------------- | ------------------------------------------------------------ | ---------------------------------------- |
+| 单元测试                     | 793 / 793（8 包）+ 14 node:test                              | `pnpm run test`                          |
+| Playwright E2E               | 98 项 / 38 文件                                              | `pnpm run test:e2e`                      |
+| 发布 E2E 门禁                | 28 项 / 9 文件                                               | `pnpm run test:e2e:gate`                 |
+| X6 首屏（500 / 1000 / 2000） | 未复采（旧值 2000 档约 14.5 s，当时无动态 LOD）              | `docs/benchmark-x6.json`                 |
+| 动态 LOD                     | 大图（>120 设备）在缩放 <45% 时走 overview；缩放进回切 full  | `viewportLod.ts` / `dynamic-lod.spec.ts` |
+| 线号标签                     | 默认隐藏，属性面板勾选显示                                   | `07ba937`                                |
+| DSH 兼容                     | 0.3.0-rc.5 实测（Web 侧栏 + 真实模型写闭环）；其他版本未验证 | `docs/DSH_INTEGRATION.md`                |
+
+已知短板：
+
+1. **首屏 LOD 是「先全量再降级」**：`renderLod` 取自 `zoomScale`，而大图导入时 `zoomScale` 仍是 1（100%），
+   先按 full LOD 渲染一遍，`zoomToFit` 后才切 overview 再渲染一遍。
+2. **LOD 阈值无滞后**：缩放停在 45% 附近会来回切换 full/overview。
+3. **指标基线过期**：`SPRINT_METRICS.md` 还写着 752 单测 / 81 E2E。
+4. **DSH 集成仍有本机绝对路径**：`cordis.patch.yml` 指向本机仓库；orchestrator 只有提示词约束没有运行时强制。
+5. **KiCad 只导入顶层图**：层次化子图 / sheet pin / bus entry 未支持。
+
+## 2. 任务表（按执行顺序）
+
+| 编号 | 任务                            | 优先级 | 完成标准                                                                                                | 状态   |
+| ---- | ------------------------------- | ------ | ------------------------------------------------------------------------------------------------------- | ------ |
+| P2-0 | 第二阶段计划文档                | P0     | 本文件落库，AGENTS/README 索引更新                                                                      | 完成   |
+| P2-1 | 大图首屏 LOD 预判               | P0     | 载入大图时按预估适配比例直接选 overview；2000 档 X6 首屏 renderMs 中位 ≤ 8000 ms（原约 14.5 s）         | 进行中 |
+| P2-2 | LOD 阈值滞后与切换稳定性        | P1     | 45% 进 overview、50% 回 full 的滞后带；临界缩放不抖动；dynamic-lod E2E 通过                             | 待办   |
+| P2-3 | 基准复采与门禁阈值              | P0     | 重跑 500/1000/2000 三档写入 `docs/benchmark-x6.json`；`perf:gate` 阈值同步；`PERFORMANCE.md` 更新       | 待办   |
+| P2-4 | 指标基线刷新                    | P1     | `SPRINT_METRICS.md` 当前基线表更新到 0.4.2 实测并追加一行记录                                           | 待办   |
+| P2-5 | DSH 集成可靠性                  | P1     | `cordis.patch.yml` 去本机绝对路径；orchestrator 对未知 mutation / 复合意图有运行时行为与测试；eval 扩展 | 待办   |
+| P2-6 | 编辑器集成测试补齐（R-19 余项） | P1     | `useElecanvsGraph` / `x6Adapter` DOM 集成用例入 `test:e2e:gate`；覆盖率门禁保持                         | 待办   |
+| P2-7 | KiCad 层次化导入                | P2     | 递归子图、sheet pin、bus entry；多 sheet 网表导出                                                       | 待办   |
+| P2-8 | 桌面分发（macOS / Windows）     | P2     | 打包脚本 + 产物校验（此前延后）                                                                         | 待办   |
+
+## 3. 各项要点
+
+### P2-1 大图首屏 LOD 预判
+
+- **问题**：`renderLod = resolveViewportLodLevel(zoomScale, sheetDoc)`，导入时 `zoomScale` 初始为 1，
+  大图先走 full LOD（X6 2000 图元约 14.5 s），`zoomToFit` 后 `scale` 事件才把它切到 overview，二次渲染。
+- **方案**：
+  1. `viewportLod.ts` 新增纯函数 `estimateFitScale(doc, viewport, { padding: 48, maxScale: 1 })`，复用 `getDocumentBounds`；
+     没有图元或视口尺寸未知时返回 `null`。
+  2. 文档载入（导入 JSON / 打开项目 / 模板 / 样例 / 切页）后、首次同步前，用预估适配比例决定 LOD；
+     预估比例低于 overview 阈值时直接按 overview 渲染，避免「full → overview」两遍。
+  3. 预估比例与 `zoomToFit` 实际比例可能略有差异，由 P2-2 的滞后带兜底。
+- **验收**：`estimateFitScale` 单测（空文档 / 视口过小 / 上限 1 / 大图）；dynamic-lod E2E 仍通过；
+  基准 2000 档 renderMs 中位 ≤ 8000 ms；`perf:gate` 通过。
+
+**落地记录（2026-12-25）**
+
+- 首屏预判：`App.tsx` 在 `zoomToFit` 前用 `estimateFitScale(doc, canvasSize)` 预判适配比例决定 `renderLod`；
+  导入 / 打开项目 / 模板 / 切页 / DSH 导入都经 `requestFitView()`，由 `fitPending` 在画布尺寸就绪后再执行一次 `zoomToFit`。
+- 实测：2000 档预估适配比例约 46%，但 full 细节在 46% 时仍需 12.5 s → 追加**按规模分级阈值**：
+  `overviewScaleThreshold(deviceCount)` 对 >400 设备的图要求 scale ≥ 100% 才回 full（`HUGE_DIAGRAM_OVERVIEW_DEVICE_THRESHOLD`）。
+- 根因级发现：导入 2000 档 12.7 s 的 CPU profile 里 **7.0 s 花在 X6 端口标签布局的 `toResult` → lodash `defaultsDeep`**
+  （每端口每次布局都深合并一遍默认值）。overview 端口组改挂 no-op 布局 `elecanvs-overview`
+  （`Graph.registerPortLabelLayout`，无标签也无需默认值），overview 的端口仍可磁吸。
+- 复采（`docs/benchmark-x6.json`，Chrome 159 headless，3 次中位）：500 → **3154 ms**，1000 → **5253 ms**，2000 → **4797 ms**（此前 2000 档 12464 ms）。
+- 验证：`pnpm --filter @elecanvs/editor test` 205/205；`dynamic-lod.spec.ts` 通过；`tsc --noEmit`、eslint 通过。
+
+### P2-2 LOD 阈值滞后
+
+- `OVERVIEW_SCALE_THRESHOLD = 0.45` 进 overview，回到 full 需要 `scale ≥ 0.5`（新增 `FULL_SCALE_THRESHOLD`）。
+- `resolveViewportLodLevel(scale, doc, previous?)` 可选传入上一次级别，落在滞后带内时保持不变。
+- 验收：单测覆盖滞后带两个方向；`dynamic-lod.spec.ts` 通过。
+
+### P2-3 基准复采与门禁阈值
+
+- `node packages/editor/scripts/benchmark-x6.mjs --sizes 500,1000,2000 --runs 2 --build --json docs/benchmark-x6.json`。
+- 用新中位更新 `scripts/performance-gate.mjs` 的 X6 阈值（留 ~2x 余量，不设不可达阈值）。
+- 同步 `docs/PERFORMANCE.md`、`docs/performance-gate-report.md`。
+
+### P2-4 指标基线刷新
+
+- `docs/SPRINT_METRICS.md`「当前基线」表更新为 0.4.2 实测值（793 单测、98 E2E、gate 28、Lint 0/0、覆盖率）。
+- 追加一行 `2026-12-25 | v0.4.2 发布` 记录。
+
+### P2-5 DSH 集成可靠性
+
+- `cordis.patch.yml` 里的本机绝对路径 → 用 `pnpm run dsh:patch` 的可移植产物或相对路径方案；
+  需确认 DSH 对 `rootDir` 的解析（`exec.agent.session` → `workingDirectory.get` 已存在）。
+- orchestrator：未知 mutation → `unsupported`；复合意图 → 多步计划或追问（先有测试再改行为）。
+- eval：多步 / 多页 / 端子排自然语言指令补充到 `eval/instructions.json`。
+
+### P2-6 编辑器集成测试（R-19 余项）
+
+- 为 `useElecanvsGraph`（渲染/重渲染/清理）、`x6Adapter`（节点/端口/标签 DOM 契约）补 DOM 级集成用例，
+  并入 `test:e2e:gate`（控制数量，保持 30 s 级）。
+
+### P2-7 KiCad 层次化导入（P2）
+
+- 递归 `Sheet` / `extends`、`hierarchical_label` / sheet pin 映射、bus entry；多 sheet 网表导出。
+- 先写失败的 fixture 测试，再实现。
+
+### P2-8 桌面分发（P2）
+
+- macOS（arm64 dmg/zip）与 Windows（nsis）打包；产物校验和与 release 附件。此前用户决定延后，待 P0–P1 收口后再启动。
+
+## 4. 节奏与规则
+
+- 一次只做一个可独立验收的任务；每批改动单独提交，写明问题 / 根因 / 方案 / 验证命令 / 残余风险。
+- 每批四门禁：`format:check`、`lint`、`typecheck`、相关 `test`；涉及构建/文档时加 `build`、`docs:verify`、`release:check`。
+- 每轮至少交付一个可验证改进；完成的条目在本文件与 Timeline 标记，并在 [REVIEW_BACKLOG.md](REVIEW_BACKLOG.md) 勾选对应项。
+- 需要产品决策的（是否公开发 npm、是否删旧导出 API、是否改项目包格式）先列方案等确认，不阻塞其他任务。
+- 破坏性操作（删除数据、批量迁移、发布）必须先确认。

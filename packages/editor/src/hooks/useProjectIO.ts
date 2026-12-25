@@ -115,6 +115,8 @@ export interface UseProjectIOOptions {
   requestHostLocalProject?: (
     payload: BridgeLocalProjectRequestPayload,
   ) => Promise<BridgeLocalProjectResultPayload> | null
+  /** Schedule a fit-to-view after a document load (sets the first-render LOD hint). */
+  requestFitView?: (delayMs?: number) => void
 }
 
 export function useProjectIO({
@@ -143,6 +145,7 @@ export function useProjectIO({
   localize,
   hostLocalProjectSupported = false,
   requestHostLocalProject,
+  requestFitView,
 }: UseProjectIOOptions) {
   const savedDocSnapshotRef = useRef<string | null>(JSON.stringify(SAMPLE_CABINET_WIRING))
   const saveProjectRef = useRef<(() => void) | null>(null)
@@ -406,7 +409,8 @@ export function useProjectIO({
     setTraceResult(null)
     savedDocSnapshotRef.current = null
     setStatusMsg(localize('已恢复上次未保存草稿：{title}', { title: restored.title }))
-    setTimeout(() => graphRef.current?.zoomToFit({ padding: 48, maxScale: 1 }), 40)
+    if (requestFitView) requestFitView(40)
+    else setTimeout(() => graphRef.current?.zoomToFit({ padding: 48, maxScale: 1 }), 40)
   }
 
   const handleDismissDraft = () => {
@@ -451,7 +455,8 @@ export function useProjectIO({
     bumpSheetEditingReset()
     pendingFocusIdRef.current = null
     setTraceResult(null)
-    setTimeout(() => graphRef.current?.zoomToFit({ padding: 48, maxScale: 1 }), 40)
+    if (requestFitView) requestFitView(40)
+    else setTimeout(() => graphRef.current?.zoomToFit({ padding: 48, maxScale: 1 }), 40)
     setStatusMsg(
       localize('已导入图纸：{title}（{devices} 设备 / {wires} 导线）', {
         title: imported.title,
@@ -776,7 +781,8 @@ export function useProjectIO({
       setActiveSheetId(getDefaultSheetId(result.document))
     }
     bumpSheetEditingReset()
-    setTimeout(() => graphRef.current?.zoomToFit({ padding: 48, maxScale: 1 }), 40)
+    if (requestFitView) requestFitView(40)
+    else setTimeout(() => graphRef.current?.zoomToFit({ padding: 48, maxScale: 1 }), 40)
     const restoredSnap = createVersionSnapshot(result.document, {
       reason: 'restore',
       label: localize('回退到：{label}', { label: snapshot.label }),

@@ -1,11 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import type { Device, ElecanvsDocument, PowerBus, Wire } from '@elecanvs/ir'
 import {
+  HUGE_DIAGRAM_FULL_DETAIL_SCALE,
+  HUGE_DIAGRAM_OVERVIEW_DEVICE_THRESHOLD,
   LARGE_DIAGRAM_OVERVIEW_DEVICE_THRESHOLD,
   LARGE_DIAGRAM_OVERVIEW_WIRE_THRESHOLD,
   OVERVIEW_SCALE_THRESHOLD,
   filterDocumentByViewport,
+  estimateFitScale,
   getDocumentBounds,
+  overviewScaleThreshold,
   resolveRenderLodLevel,
   resolveViewportLodLevel,
 } from './viewportLod'
@@ -113,6 +117,35 @@ describe('resolveViewportLodLevel', () => {
     expect(
       resolveViewportLodLevel(1, { ...dense, wires: wires(LARGE_DIAGRAM_OVERVIEW_WIRE_THRESHOLD) }),
     ).toBe('full')
+  })
+
+  it('keeps huge diagrams in overview until zoomed to 100%', () => {
+    const huge = {
+      devices: devices(HUGE_DIAGRAM_OVERVIEW_DEVICE_THRESHOLD + 1),
+      wires: [],
+    }
+    // The 2000-item fixture fits at ~46%: still overview, unlike a merely large diagram.
+    expect(resolveViewportLodLevel(0.46, huge)).toBe('overview')
+    expect(resolveViewportLodLevel(HUGE_DIAGRAM_FULL_DETAIL_SCALE - 0.01, huge)).toBe('overview')
+    expect(resolveViewportLodLevel(HUGE_DIAGRAM_FULL_DETAIL_SCALE, huge)).toBe('full')
+    // Exactly at the device threshold the regular 45% rule still applies.
+    const large = {
+      devices: devices(HUGE_DIAGRAM_OVERVIEW_DEVICE_THRESHOLD),
+      wires: [],
+    }
+    expect(resolveViewportLodLevel(0.46, large)).toBe('full')
+  })
+
+  it('raises the overview threshold only above the huge-device threshold', () => {
+    expect(overviewScaleThreshold(LARGE_DIAGRAM_OVERVIEW_DEVICE_THRESHOLD)).toBe(
+      OVERVIEW_SCALE_THRESHOLD,
+    )
+    expect(overviewScaleThreshold(HUGE_DIAGRAM_OVERVIEW_DEVICE_THRESHOLD)).toBe(
+      OVERVIEW_SCALE_THRESHOLD,
+    )
+    expect(overviewScaleThreshold(HUGE_DIAGRAM_OVERVIEW_DEVICE_THRESHOLD + 1)).toBe(
+      HUGE_DIAGRAM_FULL_DETAIL_SCALE,
+    )
   })
 })
 
@@ -257,5 +290,36 @@ describe('filterDocumentByViewport', () => {
     expect(filtered.powerBuses).toBeUndefined()
     expect(filtered.references).toBeUndefined()
     expect(filtered.devices).toHaveLength(1)
+  })
+})
+
+describe('estimateFitScale', () => {
+  it('returns null for an empty document or an unusable viewport', () => {
+    expect(estimateFitScale(makeDoc({ devices: [] }), { width: 1200, height: 800 })).toBeNull()
+    const doc = makeDoc({ devices: [device('d1', 0, 0)] })
+    expect(estimateFitScale(doc, { width: 96, height: 800 })).toBeNull()
+    expect(estimateFitScale(doc, { width: 1200, height: 0 })).toBeNull()
+  })
+
+  it('fits a large diagram below the overview threshold', () => {
+    const devices = Array.from({ length: 144 }, (_, index) =>
+      device(`d${index}`, 40 + (index % 16) * 180, 40 + Math.floor(index / 16) * 140),
+    )
+    const scale = estimateFitScale(makeDoc({ devices }), { width: 950, height: 700 })
+    expect(scale).not.toBeNull()
+    expect(scale as number).toBeLessThan(OVERVIEW_SCALE_THRESHOLD)
+  })
+
+  it('never upscales past maxScale and accounts for padding', () => {
+    const doc = makeDoc({ devices: [device('d1', 0, 0)] })
+    expect(estimateFitScale(doc, { width: 1200, height: 800 })).toBe(1)
+    const wide = makeDoc({
+      devices: [device('a', 0, 0, { width: 500, height: 300 })],
+    })
+    // 600x400 viewport minus 48 px padding on both sides: width ratio (600-96)/500 = 1.008 → capped at 1.
+    expect(estimateFitScale(wide, { width: 600, height: 400 })).toBe(1)
+    // 400x300 viewport: width (400-96)/500 = 0.608 is tighter than height (300-96)/300 = 0.68.
+    expect(estimateFitScale(wide, { width: 400, height: 300 })).toBeCloseTo((400 - 96) / 500, 5)
+    expect(estimateFitScale(wide, { width: 600, height: 400 }, 0, 0.5)).toBe(0.5)
   })
 })

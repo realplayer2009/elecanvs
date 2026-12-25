@@ -30,15 +30,26 @@ import {
 import { localize } from './i18n.js'
 import { getWireColor, getWireLineAttrs } from './wireStyle.js'
 import { captureNodeBBoxes, refreshEdgesAfterNodeMove } from './wireRedraw.js'
-import { Model, type Graph } from '@antv/x6'
+import { Graph, Model } from '@antv/x6'
 import { planGraphCellUpdate, type GraphCellJson } from './graphCellDiff.js'
 import {
+  OVERVIEW_PORT_LABEL_LAYOUT,
   PORT_LABEL_GAP,
   PORT_LABEL_MARKUP,
   buildDevicePortGroups,
   buildDevicePortItems,
   getPortLabelBgAttrs,
 } from './portLabelLayout.js'
+
+// The overview LOD hides port labels but still needs magnetable ports. X6's
+// stock label layouts deep-merge option objects for every port on every layout
+// pass (≈7 s for the 2000-item benchmark), so overview ports use this no-op
+// layout instead.
+Graph.registerPortLabelLayout(
+  OVERVIEW_PORT_LABEL_LAYOUT,
+  () => ({ position: { x: 0, y: 0 }, angle: 0, attrs: {} }),
+  true,
+)
 export { getAlignedPortOffset } from './portLabelLayout.js'
 import {
   getLargeDiagramEdgeOptions,

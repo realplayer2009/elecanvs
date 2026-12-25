@@ -15,10 +15,59 @@ export interface DocumentBounds {
 export const OVERVIEW_SCALE_THRESHOLD = 0.45
 /** Diagrams with more devices than this may use the overview LOD when zoomed out. */
 export const LARGE_DIAGRAM_OVERVIEW_DEVICE_THRESHOLD = 120
+/**
+ * Diagrams above this device count stay in overview until the user zooms to
+ * 100%: the 2000-item fixture fits at ~46% where full detail (port labels,
+ * wire pills) costs ~20 s to render while overview takes ~1 s.
+ */
+export const HUGE_DIAGRAM_OVERVIEW_DEVICE_THRESHOLD = 400
+/** Zoom scale at which even a huge diagram is allowed to render full detail. */
+export const HUGE_DIAGRAM_FULL_DETAIL_SCALE = 1
 /** Wire-dense diagrams keep the overview LOD at every zoom level. */
 export const LARGE_DIAGRAM_OVERVIEW_WIRE_THRESHOLD = 300
 
 export type RenderLodLevel = 'full' | 'overview'
+
+export interface ViewportSize {
+  width: number
+  height: number
+}
+
+/**
+ * Zoom threshold below which a diagram with `deviceCount` devices uses the
+ * overview LOD. Large diagrams switch at 45%, huge ones only at 100%.
+ */
+export function overviewScaleThreshold(deviceCount: number): number {
+  return deviceCount > HUGE_DIAGRAM_OVERVIEW_DEVICE_THRESHOLD
+    ? HUGE_DIAGRAM_FULL_DETAIL_SCALE
+    : OVERVIEW_SCALE_THRESHOLD
+}
+
+/**
+ * Estimate the zoom scale X6 `zoomToFit({ padding, maxScale })` will pick for
+ * a document in a viewport of the given size. Used to choose the LOD for the
+ * very first render of a freshly loaded diagram, before zoomToFit emits its
+ * `scale` event (otherwise a large diagram renders full detail once and then
+ * re-renders in overview).
+ *
+ * Returns `null` when the document has no bounds or the viewport is too small
+ * after padding.
+ */
+export function estimateFitScale(
+  doc: ElecanvsDocument,
+  viewport: ViewportSize,
+  padding = 48,
+  maxScale = 1,
+): number | null {
+  const bounds = getDocumentBounds(doc)
+  if (!bounds) return null
+  const availableWidth = viewport.width - padding * 2
+  const availableHeight = viewport.height - padding * 2
+  if (availableWidth <= 0 || availableHeight <= 0) return null
+  const contentWidth = Math.max(bounds.width, 1)
+  const contentHeight = Math.max(bounds.height, 1)
+  return Math.min(availableWidth / contentWidth, availableHeight / contentHeight, maxScale)
+}
 
 /**
  * Pure LOD decision: only large diagrams (device count above the exclusive
@@ -42,7 +91,7 @@ export function resolveViewportLodLevel(
   doc: { devices: readonly unknown[]; wires: readonly unknown[] },
 ): RenderLodLevel {
   if (doc.devices.length > LARGE_DIAGRAM_OVERVIEW_DEVICE_THRESHOLD) {
-    return scale < OVERVIEW_SCALE_THRESHOLD ? 'overview' : 'full'
+    return scale < overviewScaleThreshold(doc.devices.length) ? 'overview' : 'full'
   }
   return doc.wires.length > LARGE_DIAGRAM_OVERVIEW_WIRE_THRESHOLD ? 'overview' : 'full'
 }
