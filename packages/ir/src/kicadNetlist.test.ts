@@ -511,4 +511,130 @@ describe('exportKicadNetlist', () => {
     expect(output).toContain('(date "2026-12-24T00:00:00.000Z")')
     expect(output.endsWith('\n')).toBe(true)
   })
+
+  it('maps hierarchical sheets to KiCad sheet paths, tstamps and sheetfiles', () => {
+    const rootDevice = makeDevice('r1', 'R1', { sheetId: 'root', ports: [makePort('1')] })
+    const powerBlock = makeDevice('blk_power', 'U_POWER', {
+      sheetId: 'root',
+      childSheetId: 'power-sheet',
+      meta: { kicadSheetFile: 'power.kicad_sch' },
+    })
+    const powerDevice = makeDevice('r2', 'R2', {
+      sheetId: 'power-sheet',
+      ports: [makePort('1')],
+    })
+    const driverBlock = makeDevice('blk_driver', 'U_DRIVER', {
+      sheetId: 'power-sheet',
+      childSheetId: 'driver-sheet',
+      meta: { kicadSheetFile: 'driver.kicad_sch' },
+    })
+    const driverDevice = makeDevice('r3', 'R3', {
+      sheetId: 'driver-sheet',
+      ports: [makePort('1')],
+    })
+    const driverLoad = makeDevice('r4', 'R4', {
+      sheetId: 'driver-sheet',
+      ports: [makePort('1')],
+    })
+    const doc = makeDoc({
+      sheets: [
+        { id: 'root', name: 'Root' },
+        { id: 'power-sheet', name: 'Power', parentSheetId: 'root', folioNumber: '10' },
+        { id: 'driver-sheet', name: 'Driver', parentSheetId: 'power-sheet' },
+      ],
+      devices: [rootDevice, powerBlock, powerDevice, driverBlock, driverDevice, driverLoad],
+      wires: [
+        makeWire('w1', rootDevice, '1', powerBlock, '1'),
+        makeWire('w2', powerDevice, '1', driverBlock, '1'),
+        makeWire('w3', driverDevice, '1', driverLoad, '1'),
+      ],
+    })
+
+    const { root, components } = parseExport(doc)
+    const sheets = children(child(root, 'design'), 'sheet')
+    expect(sheets.map((sheet) => childText(sheet, 'name'))).toEqual([
+      '/',
+      '/Power/',
+      '/Power/Driver/',
+    ])
+    expect(sheets.map((sheet) => childText(sheet, 'number'))).toEqual(['1', '10', '3'])
+    const tstamps = sheets.map((sheet) => childText(sheet, 'tstamps'))
+    expect(tstamps[0]).toBe('/')
+    expect(tstamps[1]).toMatch(/^\/[0-9a-f-]{36}\/$/)
+    expect(tstamps[2].startsWith(tstamps[1])).toBe(true)
+    expect(tstamps[2].slice(tstamps[1].length)).toMatch(/^[0-9a-f-]{36}\/$/)
+
+    const byRef = new Map(components.map((component) => [childText(component, 'ref'), component]))
+    const propertyValue = (component: SExpr, name: string): string => {
+      const property = children(component, 'property').find(
+        (candidate) => childText(candidate, 'name') === name,
+      )
+      if (!property) throw new Error(`Missing property: ${name}`)
+      return childText(property, 'value')
+    }
+    expect(propertyValue(byRef.get('R1')!, 'Sheetname')).toBe('/')
+    expect(propertyValue(byRef.get('R1')!, 'Sheetfile')).toBe('root.kicad_sch')
+    expect(propertyValue(byRef.get('R2')!, 'Sheetname')).toBe('/Power/')
+    expect(propertyValue(byRef.get('R2')!, 'Sheetfile')).toBe('power.kicad_sch')
+    expect(propertyValue(byRef.get('R3')!, 'Sheetname')).toBe('/Power/Driver/')
+    expect(propertyValue(byRef.get('R3')!, 'Sheetfile')).toBe('driver.kicad_sch')
+    expect(propertyValue(byRef.get('R4')!, 'Sheetname')).toBe('/Power/Driver/')
+    expect(propertyValue(byRef.get('U_POWER')!, 'Sheetname')).toBe('/')
+    for (const [ref, index] of [
+      ['R1', 0],
+      ['R2', 1],
+      ['R3', 2],
+      ['R4', 2],
+      ['U_POWER', 0],
+    ] as const) {
+      const sheetpath = child(byRef.get(ref)!, 'sheetpath')
+      expect(asList(child(sheetpath, 'names'))).toEqual(['names', childText(sheets[index], 'name')])
+      expect(asList(child(sheetpath, 'tstamps'))).toEqual(['tstamps', tstamps[index]])
+    }
+    expect(exportKicadNetlist(doc, { date: '2026-12-24T00:00:00.000Z' })).toBe(
+      exportKicadNetlist(doc, { date: '2026-12-24T00:00:00.000Z' }),
+    )
+  })
+
+  it('falls back to the sheet id for the sheetfile and supports additional root sheets', () => {
+    const first = makeDevice('a', 'A1', { sheetId: 'root', ports: [makePort('1')] })
+    const second = makeDevice('b', 'B1', { sheetId: 'backup-sheet', ports: [makePort('1')] })
+    const doc = makeDoc({
+      sheets: [
+        { id: 'root', name: 'Root' },
+        { id: 'backup-sheet', name: 'Backup' },
+      ],
+      devices: [first, second],
+      wires: [makeWire('w1', first, '1', second, '1')],
+    })
+    const { root, components } = parseExport(doc)
+    const sheets = children(child(root, 'design'), 'sheet')
+    expect(sheets.map((sheet) => childText(sheet, 'name'))).toEqual(['/', '/Backup/'])
+    expect(sheets.map((sheet) => childText(sheet, 'number'))).toEqual(['1', '2'])
+    expect(childText(sheets[1], 'tstamps')).toMatch(/^\/[0-9a-f-]{36}\/$/)
+    const propertyValue = (component: SExpr, name: string): string => {
+      const property = children(component, 'property').find(
+        (candidate) => childText(candidate, 'name') === name,
+      )
+      if (!property) throw new Error(`Missing property: ${name}`)
+      return childText(property, 'value')
+    }
+    const byRef = new Map(components.map((component) => [childText(component, 'ref'), component]))
+    expect(propertyValue(byRef.get('A1')!, 'Sheetname')).toBe('/')
+    expect(propertyValue(byRef.get('A1')!, 'Sheetfile')).toBe('root.kicad_sch')
+    expect(propertyValue(byRef.get('B1')!, 'Sheetname')).toBe('/Backup/')
+    expect(propertyValue(byRef.get('B1')!, 'Sheetfile')).toBe('backup-sheet.kicad_sch')
+  })
+
+  it('keeps the legacy single-sheet netlist output byte for byte', () => {
+    const device = makeDevice('r1', 'R1', { sheetId: 'sheet-1', ports: [makePort('1')] })
+    const doc = makeDoc({
+      sheets: [{ id: 'sheet-1', name: '主图' }],
+      devices: [device],
+    })
+    const output = exportKicadNetlist(doc, { date: '2026-12-24T00:00:00.000Z' })
+    expect(output).toContain('    (sheet (number "1") (name "/") (tstamps "/")))\n')
+    expect(output).toContain('(property (name "Sheetfile") (value "/"))')
+    expect(output).not.toContain('sheet-1.kicad_sch')
+  })
 })

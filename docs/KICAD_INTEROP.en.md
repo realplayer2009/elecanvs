@@ -43,7 +43,7 @@ A KiCad library symbol maps to a built-in symbol when its type matches **and** i
 | Connector        | `connector_6pin` |           108×112 |     6 |
 | Motor            | `motor`          |            112×92 |     4 |
 | Relay coil       | `relay_coil`     |             84×68 |     2 |
-| Relay module     | `relay_module`   |           144×100 |     8 |
+| Relay module     | `relay_module`   |           180×168 |     8 |
 | Indicator/LED    | `indicator_lamp` |             84×68 |     2 |
 | Fuse             | `fuse_fu`        |             84×60 |     2 |
 | Terminal block   | `terminal_block` |             88×92 |     5 |
@@ -93,6 +93,7 @@ const result = importKicadSchematic(readFileSync('pic_programmer.kicad_sch', 'ut
 - `PowerBus`es with electrical ports are exported as components so net node references resolve; portless buses, annotations and portless devices are skipped; nets left with only skipped ports are omitted.
 - Pin type mapping: `power_pos`/`ac_phase` → `power_out`; `power_neg`/`ac_neutral`/`ground` → `power_in`; `signal_io`/`can_h`/`can_l`/`ethercat`/`rs485` → `bidirectional`; everything else → `passive`. `pin` uses `pinNumber ?? port.id`; an empty or `~` pinfunction falls back to `pin`.
 - Footprints come from `device.meta.footprint` (empty string when unset); `tstamps` derive from SHA-256 of the device id, so output is byte-stable when `options.date` is fixed.
+- Multi-sheet documents emit one `(sheet (number …) (name …) (tstamps …))` row per sheet following the `doc.sheets` hierarchy (the first root is `/` with `/`; children are `/Parent/Child/` with `parent tstamps + <sheet uuid>/`; further roots are `/<name>/` with `/<uuid>/`; `number` uses `folioNumber`, else pre-order sequence). Each component's `Sheetname` / `Sheetfile` / `sheetpath` follows its `sheetId`; `Sheetfile` prefers the parent block device's `meta.kicadSheetFile`, else `<sheet.id>.kicad_sch`. Single-sheet documents keep the legacy `/` output byte for byte.
 
 ```ts
 import { exportKicadNetlist } from '@elecanvs/ir'
@@ -106,7 +107,7 @@ const text = exportKicadNetlist(doc, {
 
 ### 2.3 Known limits
 
-- Multi-sheet documents are flattened into a single `/` sheetpath; no outer `.kicad_sch` hierarchy is generated.
+- No outer `.kicad_sch` sheet files are generated; multi-sheet hierarchy is expressed only through the `sheet` table and `sheetpath` (bus members are not expanded).
 - Graphics, layout and harness physical properties are not exported; footprints are empty unless `meta.footprint` is configured.
 - As with `buildNetlist`, isolated ports still form single-node nets.
 
@@ -115,7 +116,7 @@ const text = exportKicadNetlist(doc, {
 | Check                                                                                                  | Command                                                                          | Result                               |
 | ------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------- | ------------------------------------ |
 | Importer unit tests (22 KiCad-specific, 6 hierarchical, 11 QET)                                        | `pnpm --filter @elecanvs/importers test`                                         | 50/50 passed (incl. golden fixtures) |
-| Netlist exporter unit tests (12)                                                                       | `pnpm --filter @elecanvs/ir test`                                                | 239/239 passed                       |
+| Netlist exporter unit tests (15)                                                                       | `pnpm --filter @elecanvs/ir test`                                                | 242/242 passed                       |
 | Headless Chrome interaction checks (94 symbols / 7 templates / import / netlist download / English UI) | `cd packages/editor && node scripts/verify-kicad.mjs` (preview on 4173 required) | 23/23 passed                         |
 | Playwright E2E                                                                                         | `env -u CI pnpm run test:e2e`                                                    | 98/98 passed                         |
 

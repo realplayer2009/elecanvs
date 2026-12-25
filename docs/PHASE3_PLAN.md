@@ -30,7 +30,7 @@
 | P3-0 | 第三阶段计划文档          | P0     | 本文件落库，README/AGENTS 索引更新                                                                                         | 完成 |
 | P3-1 | 编辑器 KiCad 多文件导入   | P1     | IoPanel 可多选 `.kicad_sch`（含子图纸），自动识别根图并传 `sheetFiles`；状态栏显示层次化统计/警告；E2E 通过                | 完成 |
 | P3-2 | KiCad `bus` / `bus_entry` | P1     | 解析 bus / bus_entry；bus entry 作为两段导线进入连通性；bus 标签网络正确；单测 + `KICAD_INTEROP.md` 边界更新               | 完成 |
-| P3-3 | 多 sheet KiCad 网表导出   | P1     | 按 `doc.sheets` 层级输出多个 `(sheet ...)`，每个元件带正确 sheetname/sheetfile/sheetpath；网络与 `buildNetlist` 一致；单测 | 待办 |
+| P3-3 | 多 sheet KiCad 网表导出   | P1     | 按 `doc.sheets` 层级输出多个 `(sheet ...)`，每个元件带正确 sheetname/sheetfile/sheetpath；网络与 `buildNetlist` 一致；单测 | 完成 |
 | P3-4 | macOS dmg 桌面打包        | P2     | `desktop:package` 在 macOS 上额外产出 dmg（`hdiutil`，可用 `--no-dmg` 关闭）；更新 DESKTOP/RELEASE/测试                    | 待办 |
 | P3-5 | 0.5.0 版本收口与发布      | P0     | 9 个 manifest 升 0.5.0；CHANGELOG `[0.5.0]` 定稿；文档/计数刷新；全部门禁通过；commit + tag `v0.5.0` + push                | 待办 |
 
@@ -94,3 +94,8 @@
 - `packages/importers/src/kicad.ts`：`KicadImportStats` 新增 `buses` / `busEntries`。`(bus (pts …))` 只记录几何与边界（`busSegments`），不进入电气并查集；`(bus_entry (at x y) (size dx dy))` 转成 `(x,y)→(x+dx,y+dy)` 的两点线段并入 `segments`，与导线端点/引脚按既有 `pointOnSegment` 规则合并；缺少有效 `size` 的 bus_entry 仍计为不支持。
 - 落在总线上的标签（如 `D[0..7]`）不再计入「未落在任何导线上」警告，也不生成网络；`bus` / `bus_entry` 移出「不支持的图纸图元」计数。
 - 验证：`kicad.test.ts` 新增 2 项（总线不短接 D0/D1、总线标签不生成网络；bus_entry 两端导线并成同一网络），`kicad-direct-multiunit` golden fixture 去掉 bus 警告行；`pnpm --filter @elecanvs/importers test` 52/52 通过；`KICAD_INTEROP(.en).md`、`CHANGELOG.md`、`AGENTS.md` 已同步。
+
+### P3-3 多 sheet KiCad 网表导出（2026-12-25，完成）
+
+- `packages/ir/src/kicadNetlist.ts`：新增 `KicadSheetRef` / `SheetPlan` 与 `buildSheetPlan(doc)`。`doc.sheets` 多于 1 张时用 `getSheetTree` 前序遍历：首个根 `name "/"`、`tstamps "/"`；子层 `name = 父路径 + sheet.name + "/"`、`tstamps = 父 tstamps + <stableTstamp(sheet.id)> + "/"`；其余根 `/<name>/` 与 `/<uuid>/`；`number` 取 `folioNumber`，缺省用前序序号。design 段输出多行 `(sheet (number …) (name …) (tstamps …))`；`renderComponent` 按元件 `sheetId` 写 `Sheetname` / `Sheetfile` / `sheetpath`，`Sheetfile` 优先取父块设备的 `meta.kicadSheetFile`，否则 `<sheet.id>.kicad_sch`。`doc.sheets` 为空或仅 1 张时输出与旧版逐字节一致。
+- 验证：`kicadNetlist.test.ts` 新增 3 项（3 层 `Root → Power → Driver` 的 sheet 表/编号/嵌套 tstamps/各元件 sheetpath 与 sheetfile、额外根与 `sheetId` 回退、单 sheet 旧输出），`pnpm --filter @elecanvs/ir test` 242/242 通过；`KICAD_INTEROP(.en).md`、`CHANGELOG.md`、`AGENTS.md` 已同步。

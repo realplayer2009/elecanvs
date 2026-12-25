@@ -43,7 +43,7 @@ elecanvs 与 KiCad 之间提供两条实用通道：把 KiCad 6–10 的 `.kicad
 | Connector        | `connector_6pin` |        108×112 |      6 |
 | Motor            | `motor`          |         112×92 |      4 |
 | Relay coil       | `relay_coil`     |          84×68 |      2 |
-| Relay module     | `relay_module`   |        144×100 |      8 |
+| Relay module     | `relay_module`   |        180×168 |      8 |
 | Indicator/LED    | `indicator_lamp` |          84×68 |      2 |
 | Fuse             | `fuse_fu`        |          84×60 |      2 |
 | Terminal block   | `terminal_block` |          88×92 |      5 |
@@ -93,6 +93,7 @@ const result = importKicadSchematic(readFileSync('pic_programmer.kicad_sch', 'ut
 - 有电气端口的 `PowerBus` 会作为元件导出（保证网络节点引用可解析）；无端口母线、annotation 与无端口设备跳过；仅含已跳过端口的网络不输出。
 - 引脚类型映射：`power_pos`/`ac_phase` → `power_out`；`power_neg`/`ac_neutral`/`ground` → `power_in`；`signal_io`/`can_h`/`can_l`/`ethercat`/`rs485` → `bidirectional`；其余 → `passive`。`pin` 优先 `pinNumber ?? port.id`，空标签或 `~` 的 pinfunction 回退为 `pin`。
 - 封装取 `device.meta.footprint`（未配置时为空字符串）；`tstamps` 由设备 id 的 SHA-256 派生，固定 `options.date` 时输出逐字节稳定。
+- 多页文档按 `doc.sheets` 层级输出多个 `(sheet (number …) (name …) (tstamps …))`：首个根为 `/` 与 `/`，子层为 `父路径 + name + "/"` 与 `父 tstamps + <sheet uuid>/`（uuid 由 sheet id 的 SHA-256 派生），其余根为 `/<name>/` 与 `/<uuid>/`；`number` 取 `folioNumber`，缺省用先序遍历序号。每个元件的 `Sheetname` / `Sheetfile` / `sheetpath` 取自其 `sheetId`，`Sheetfile` 优先用父块设备的 `meta.kicadSheetFile`，否则 `<sheet.id>.kicad_sch`。仅有一张 sheet 时保持旧的 `/` 输出逐字节不变。
 
 ```ts
 import { exportKicadNetlist } from '@elecanvs/ir'
@@ -106,7 +107,7 @@ const text = exportKicadNetlist(doc, {
 
 ### 2.3 已知边界
 
-- 多页文档扁平化为一个 `/` sheetpath，不导出真正的外层 `.kicad_sch` 图纸层级。
+- 不生成外层 `.kicad_sch` 图纸文件；多页文档只通过 `sheet` 表与 `sheetpath` 表达层级（`bus` 成员不展开）。
 - 不导出图形、布局、线束物理属性；未配置 `meta.footprint` 时封装为空。
 - 与 `buildNetlist` 一致，孤立端口也会形成单节点网络。
 
@@ -115,7 +116,7 @@ const text = exportKicadNetlist(doc, {
 | 检查                                                                  | 命令                                                                        | 结果                             |
 | --------------------------------------------------------------------- | --------------------------------------------------------------------------- | -------------------------------- |
 | 导入器单元测试（22 项 KiCad 专项、6 项层次化、11 项 QET）             | `pnpm --filter @elecanvs/importers test`                                    | 50/50 通过（含 golden fixtures） |
-| 网表导出单元测试（12 项）                                             | `pnpm --filter @elecanvs/ir test`                                           | 239/239 通过                     |
+| 网表导出单元测试（15 项）                                             | `pnpm --filter @elecanvs/ir test`                                           | 242/242 通过                     |
 | 无头 Chrome 交互核验（94 符号 / 7 模板 / 导入 / 网表下载 / 英文界面） | `cd packages/editor && node scripts/verify-kicad.mjs`（需 preview 在 4173） | 23/23 通过                       |
 | 编辑器多文件规划单测（11 项）                                         | `pnpm --filter @elecanvs/editor test`                                       | `kicadImportFiles.test.ts` 通过  |
 | Playwright E2E                                                        | `env -u CI pnpm run test:e2e`                                               | 99/99 通过                       |
