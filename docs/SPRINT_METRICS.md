@@ -7,10 +7,10 @@
 
 | 指标                                      | 当前值                                   | 采集方式                                              |
 | ----------------------------------------- | ---------------------------------------- | ----------------------------------------------------- |
-| 单元测试                                  | 588 / 588（8 包）                        | `pnpm run test`                                       |
-| Playwright E2E                            | 58 / 58                                  | `env -u CI pnpm run test:e2e`                         |
+| 单元测试                                  | 752 / 752（79 文件，8 包）+ 14 node:test | `pnpm run test`                                       |
+| Playwright E2E                            | 81 / 81                                  | `env -u CI pnpm run test:e2e`                         |
 | 核心算法 + X6 首屏                        | PASS                                     | `pnpm run perf:gate`                                  |
-| 交互墙钟（edit/undo/preview/cancel/切页） | 71 / 58 / 66 / 63 / 230 ms               | `packages/editor/e2e/interaction-performance.spec.ts` |
+| 交互墙钟（edit/undo/preview/cancel/切页） | 68 / 65 / 72 / 62 / 305 ms               | `packages/editor/e2e/interaction-performance.spec.ts` |
 | 架构检查                                  | PASS（9 项自测）                         | `pnpm run arch:test && pnpm run arch:check`           |
 | 格式 / 文档                               | PASS                                     | `pnpm run format:check && pnpm run docs:verify`       |
 | 发布预检                                  | 11 pass / 0 fail / 1 warning（脏工作区） | `pnpm run release:check`                              |
@@ -33,6 +33,7 @@
 | 2026-12-25 | Round 3 Step 3（eval 14 条 + `benchmark-x6` 刷新） | `orchestrator.test.ts` 45/45 | 端口标签 6/6（前次） | 未重采 | `perf:gate` **PASS**：500/1000/2000 中位 **2974.7 / 5972.9 / 19904.75 ms**；JS 堆 118.3→**66.58 MB** (1k) / 130.68→**80.64 MB** (2k) | `arch:test` 9/9、`arch:check` PASS、`docs:verify` PASS | 0 / 0（本轮改动） | `eval/instructions.json` 10→14 条，顺带修复 `orchestrator.ts` `cad` 子串误命中 `KiCad`；修正 `benchmark-x6.mjs` 节点数断言 `×3 → ×4` 并刷新 `docs/benchmark-x6.json` |
 | 2026-12-25 | Round 3 收口合并 | **715/715**（75 文件，8 包） | **75/75**（`--workers=2`，1.2 m） | 未重采 | `perf:gate` **PASS** | 全绿（PASS / PASS / PASS） | 0 / 0 | 修复 4 eslint error / 3 warning 与 15 文件格式；补回 `fed4ebd` 的 `electric_lock` 执行器 SVG 与单测；更新 2 处 `unitPitch: 70` 与 `draftStore` 时序测试；清理 4 个旧本地分支引用 |
 | 2026-12-25 | Round 3 Step 4（`viewportLod` + `overview` LOD + 跨平台 `standalone-server`） | **735/735**（78 文件，8 包）+ 14 node:test | **76/76**（`--workers=2`，1.2 m） | 未重采 | Chrome 159 `perf:gate` **PASS**：1k/2k 中位 **4271 / 14586 ms**（较原始基线 **-59.8% / -61.0%**）；DOM 节点 **-35.8%**；JS 堆 500/1k/2k **30.36 / 56.60 / 77.00 MB**（**-51.4% / -52.2% / -41.1%**） | `arch:check` PASS | 0 / 0 | `x6Adapter.ts` 降至 **1075 行**；`standalone-server.mjs` 支持 macOS/Windows/Linux 打开浏览器与 `--help` |
+| 2026-12-25 | 端子字号/文字注释/电源标识与外部端口标签收口 | **752/752**（79 文件，8 包）+ 14 node:test | **81/81**（`--workers=2`，1.3 m） | 未重采 | 交互墙钟 68 / 65 / 72 / 62 / 305 ms | 全绿（PASS / PASS / PASS） | 0 / 0 | 端子排字号可配置并随节距自动缩放（`stripSpec.ts` / `fontSize` 8–48px）；顶栏常驻「文字」注释按钮（字号预设 + 白底卡片）；合并 8 个单端电源标识（**102 内置符号**）；修复外部端口标签 `outside` 布局、`labelBg` 对齐、`power_bus` 标签及测试 `<image>` 点击目标 |
 
 ## 复采命令
 
