@@ -31,6 +31,7 @@ interface UseElecanvsGraphOptions {
   isSyncingRef: MutableRefObject<boolean>
   docRef: MutableRefObject<ElecanvsDocument>
   baseDocRef: MutableRefObject<ElecanvsDocument>
+  previewDocRef: MutableRefObject<ElecanvsDocument | null>
   selectedIdRef: MutableRefObject<string | null>
   jumpToSheetRef: MutableRefObject<
     ((targetSheetId: string, opts?: { focusCellId?: string; status?: string }) => boolean) | null
@@ -40,7 +41,6 @@ interface UseElecanvsGraphOptions {
   attachEdgeToolsRef: MutableRefObject<
     ((edge: ReturnType<Graph['getCellById']>, mode: 'hover' | 'selected') => void) | null
   >
-  previewDoc: ElecanvsDocument | null
   snapGridRef: MutableRefObject<boolean>
   commitDoc: (next: ElecanvsDocument, recordHistory?: boolean) => void
   commitWirePatchFromCanvas: (
@@ -63,12 +63,12 @@ export function useElecanvsGraph({
   isSyncingRef,
   docRef,
   baseDocRef,
+  previewDocRef,
   selectedIdRef,
   jumpToSheetRef,
   isDraggingEdgeToolRef,
   dirtyLabelEdgesRef,
   attachEdgeToolsRef,
-  previewDoc,
   snapGridRef,
   commitDoc,
   commitWirePatchFromCanvas,
@@ -109,15 +109,21 @@ export function useElecanvsGraph({
       mousewheel: { enabled: true, modifiers: ['ctrl', 'meta'], minScale: 0.35, maxScale: 2.5 },
       interacting: {
         nodeMovable: (cellView) => {
+          if (previewDocRef.current) return false
           const data = cellView.cell.getData() as { kind?: string } | undefined
           if (data?.kind !== 'device') return true
           const device = baseDocRef.current.devices.find((item) => item.id === cellView.cell.id)
           return !isDeviceLocked(device)
         },
-        edgeLabelMovable: true,
-        vertexAddable: true,
-        vertexMovable: true,
-        vertexDeletable: true,
+        edgeMovable: () => !previewDocRef.current,
+        edgeLabelMovable: () => !previewDocRef.current,
+        arrowheadMovable: () => !previewDocRef.current,
+        magnetConnectable: () => !previewDocRef.current,
+        useEdgeTools: () => !previewDocRef.current,
+        toolsAddable: () => !previewDocRef.current,
+        vertexAddable: () => !previewDocRef.current,
+        vertexMovable: () => !previewDocRef.current,
+        vertexDeletable: () => !previewDocRef.current,
       },
       connecting: {
         allowBlank: false,
@@ -1030,13 +1036,15 @@ export function useElecanvsGraph({
     containerRef,
     dirtyLabelEdgesRef,
     docRef,
+    previewDocRef,
     graphRef,
     isDraggingEdgeToolRef,
     isSyncingRef,
     jumpToSheetRef,
     minimapRef,
-    previewDoc,
+    onContextMenuRef,
     selectedIdRef,
+    snapGridRef,
     setActiveTab,
     setHighlightedTerminalUnit,
     setSelectedId,

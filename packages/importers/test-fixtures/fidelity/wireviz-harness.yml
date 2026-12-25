@@ -1,0 +1,27 @@
+metadata:
+  title: "WireViz fidelity fixture"
+  standard: "IEC 60617"
+  revision: "B"
+  notes: "golden fixture"
+connectors:
+  X1:
+    type: "Connector"
+    subtype: "2P"
+    pincount: 2
+    pinlabels: ["1", "2"]
+  X2:
+    type: "Connector"
+    subtype: "2P"
+    pincount: 2
+    pinlabels: ["1", "2"]
+cables:
+  W1:
+    wirecount: 2
+    category: "RVV"
+    gauge: "0.75mm2"
+    colors: ["RD", "BK"]
+    length: 0.5
+connections:
+  - - X1: [1, 2]
+    - W1: [1, 2]
+    - X2: [1, 2]

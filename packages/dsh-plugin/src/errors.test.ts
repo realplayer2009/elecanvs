@@ -1,8 +1,9 @@
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { chmod, mkdtemp, readFile, rm, truncate, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { SAMPLE_10KV_SECONDARY } from '@elecanvs/ir'
+import { DEFAULT_MAX_READ_BYTES } from '@elecanvs/dsh-utils'
 import { createElecanvsTools } from './index.js'
 
 async function setup() {
@@ -225,6 +226,37 @@ describe('dsh-plugin actionable tool errors (Task 5.4)', () => {
         // If the parser is lenient, it must still produce a structurally valid document.
         expect(err.v).toMatchObject({ title: expect.any(String) })
       }
+    } finally {
+      await rm(dir, { recursive: true, force: true })
+    }
+  })
+
+  it('rejects oversized import sources and maps permission failures without raw paths', async () => {
+    const { dir, tools } = await setup()
+    try {
+      const huge = join(dir, 'huge.yaml')
+      await writeFile(huge, 'x', 'utf8')
+      await truncate(huge, DEFAULT_MAX_READ_BYTES + 1)
+      const tooLarge = await tools
+        .get('elecanvs_import_wireviz')!
+        .execute({ yamlPath: 'huge.yaml' })
+        .catch((err: unknown) => err as Error)
+      expect((tooLarge as Error).message).toContain('[FILE_TOO_LARGE]')
+      expect((tooLarge as Error).message).toContain('path=huge.yaml')
+
+      const secret = join(dir, 'private.yaml')
+      await writeFile(secret, 'connectors: {}', 'utf8')
+      await chmod(secret, 0o000)
+      const denied = await tools
+        .get('elecanvs_import_wireviz')!
+        .execute({ yamlPath: 'private.yaml' })
+        .catch((err: unknown) => err as Error)
+      const message = (denied as Error).message
+      expect(message).toContain('[PERMISSION_DENIED]')
+      expect(message).toContain('path=private.yaml')
+      expect(message).not.toContain(dir)
+      expect(message).not.toContain('permission denied')
+      await chmod(secret, 0o644)
     } finally {
       await rm(dir, { recursive: true, force: true })
     }

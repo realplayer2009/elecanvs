@@ -125,7 +125,7 @@ export function resolveSafePath(rootDir: string, candidate: string): SafePathRes
     return {
       ok: false,
       code: 'INVALID_PATH',
-      message: `无法解析路径: ${candidate} (${err instanceof Error ? err.message : String(err)})`,
+      message: `无法解析路径: ${candidate}`,
     }
   }
 }

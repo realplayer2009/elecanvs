@@ -1,4 +1,4 @@
-import { parseProjectPackage, validateDocument } from '@elecanvs/ir'
+import { parseProjectPackage, validateDocument, validateDocumentIntegrity } from '@elecanvs/ir'
 import type { ElecanvsDocument, ElecanvsProjectPackage } from '@elecanvs/ir'
 
 export interface LocalProjectSource {
@@ -12,6 +12,38 @@ export interface LocalProjectFile {
   path: string
   mediaType: string
   content: string
+}
+
+export interface LocalProjectBinding {
+  directory: FileSystemDirectoryHandle
+  documentId: string
+  projectId?: string
+}
+
+export interface LocalProjectIdentity {
+  documentId: string
+  projectId?: string
+}
+
+export class LocalProjectBindingError extends Error {
+  constructor(message: string) {
+    super(message)
+    this.name = 'LocalProjectBindingError'
+  }
+}
+
+interface LocalProjectTransactionEntry {
+  path: string
+  tempPath: string
+  backupPath: string
+  existed: boolean
+}
+
+interface LocalProjectTransactionMarker {
+  version: 1
+  id: string
+  status: 'pending' | 'committed'
+  entries: LocalProjectTransactionEntry[]
 }
 
 type DirectoryPicker = (options?: {
@@ -30,6 +62,72 @@ type LocalDirectoryHandle = FileSystemDirectoryHandle & {
 const LOCAL_PROJECT_FILE = 'project.elecanvs'
 const LOCAL_DOCUMENT_FILE = 'document.json'
 const LOCAL_SYMBOLS_FILE = 'symbols/custom-symbols.json'
+const LOCAL_TRANSACTION_MARKER = '.elecanvs-tx.json'
+
+function isSafeLocalPath(path: unknown): path is string {
+  return (
+    typeof path === 'string' &&
+    path.length > 0 &&
+    !path.startsWith('/') &&
+    !path.includes('\\') &&
+    path.split('/').every((segment) => segment !== '' && segment !== '.' && segment !== '..')
+  )
+}
+
+function isLocalTransactionMarker(value: unknown): value is LocalProjectTransactionMarker {
+  if (typeof value !== 'object' || value === null) return false
+  const marker = value as Partial<LocalProjectTransactionMarker>
+  return (
+    marker.version === 1 &&
+    typeof marker.id === 'string' &&
+    marker.id.length > 0 &&
+    (marker.status === 'pending' || marker.status === 'committed') &&
+    Array.isArray(marker.entries) &&
+    marker.entries.every(
+      (entry) =>
+        typeof entry === 'object' &&
+        entry !== null &&
+        isSafeLocalPath(entry.path) &&
+        isSafeLocalPath(entry.tempPath) &&
+        isSafeLocalPath(entry.backupPath) &&
+        typeof entry.existed === 'boolean',
+    )
+  )
+}
+
+export function createLocalProjectBinding(
+  directory: FileSystemDirectoryHandle,
+  source: LocalProjectSource,
+): LocalProjectBinding {
+  const projectId = source.project?.manifest.id
+  return {
+    directory,
+    documentId: source.document.id,
+    ...(projectId ? { projectId } : {}),
+  }
+}
+
+export function isLocalProjectBindingCompatible(
+  binding: LocalProjectBinding,
+  identity: LocalProjectIdentity,
+): boolean {
+  if (binding.documentId !== identity.documentId) return false
+  if (binding.projectId && identity.projectId && binding.projectId !== identity.projectId) {
+    return false
+  }
+  return true
+}
+
+export function assertLocalProjectSaveAllowed(
+  binding: LocalProjectBinding,
+  identity: LocalProjectIdentity,
+): void {
+  if (!isLocalProjectBindingCompatible(binding, identity)) {
+    throw new LocalProjectBindingError(
+      '当前文档已切换到其他项目，已取消写入原文件夹。请重新选择保存文件夹，确认不会覆盖原项目。',
+    )
+  }
+}
 
 function getDirectoryPicker(): DirectoryPicker | null {
   if (typeof window === 'undefined') return null
@@ -100,6 +198,12 @@ export function parseLocalDocumentText(text: string, fileName: string): Elecanvs
       `${fileName}: ${result.issues.map((issue) => `${issue.path ?? '$'} ${issue.message}`).join('; ')}`,
     )
   }
+  const integrity = validateDocumentIntegrity(result.document)
+  if (!integrity.valid) {
+    throw new Error(
+      `${fileName}: ${integrity.issues.map((issue) => `${issue.path ?? '$'} ${issue.message}`).join('; ')}`,
+    )
+  }
   return result.document
 }
 
@@ -116,6 +220,7 @@ async function readCustomSymbols(
 export async function readLocalProjectDirectory(
   directory: FileSystemDirectoryHandle,
 ): Promise<LocalProjectSource> {
+  await recoverLocalProjectTransaction(directory)
   const names = await listRootNames(directory)
   const projectCandidates = Array.from(
     new Set([LOCAL_PROJECT_FILE, ...names.filter((name) => /\.elecanvs(?:\.json)?$/i.test(name))]),
@@ -182,6 +287,47 @@ async function ensureWritePermission(directory: FileSystemDirectoryHandle): Prom
   throw new Error('当前浏览器不支持请求文件夹写入权限')
 }
 
+function siblingPath(path: string, suffix: string): string {
+  const slash = path.lastIndexOf('/')
+  return slash === -1
+    ? `.${path}${suffix}`
+    : `${path.slice(0, slash + 1)}.${path.slice(slash + 1)}${suffix}`
+}
+
+async function getParentDirectory(
+  directory: FileSystemDirectoryHandle,
+  path: string,
+  create: boolean,
+): Promise<{ parent: FileSystemDirectoryHandle; name: string }> {
+  const segments = path.split('/')
+  let parent: FileSystemDirectoryHandle = directory
+  for (const segment of segments.slice(0, -1)) {
+    parent = await parent.getDirectoryHandle(segment, { create })
+  }
+  return { parent, name: segments[segments.length - 1] }
+}
+
+async function removeFileIfExists(
+  directory: FileSystemDirectoryHandle,
+  path: string,
+): Promise<void> {
+  let parent: FileSystemDirectoryHandle
+  let name: string
+  try {
+    const resolved = await getParentDirectory(directory, path, false)
+    parent = resolved.parent
+    name = resolved.name
+  } catch (error) {
+    if ((error as DOMException)?.name === 'NotFoundError') return
+    throw error
+  }
+  try {
+    await parent.removeEntry(name)
+  } catch (error) {
+    if ((error as DOMException)?.name !== 'NotFoundError') throw error
+  }
+}
+
 async function writeTextFile(
   directory: FileSystemDirectoryHandle,
   path: string,
@@ -207,14 +353,158 @@ async function writeTextFile(
   }
 }
 
+function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : String(error)
+}
+
+/**
+ * Finish or roll back a local project save that was interrupted between
+ * writing project.elecanvs, document.json and symbols/custom-symbols.json.
+ */
+export async function recoverLocalProjectTransaction(
+  directory: FileSystemDirectoryHandle,
+): Promise<boolean> {
+  const text = await readOptionalText(directory, LOCAL_TRANSACTION_MARKER)
+  if (text === null) return false
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(text)
+  } catch {
+    throw new Error(
+      `检测到无法解析的保存事务标记 ${LOCAL_TRANSACTION_MARKER}，请人工检查项目文件。`,
+    )
+  }
+  if (!isLocalTransactionMarker(parsed)) {
+    throw new Error(`检测到无效的保存事务标记 ${LOCAL_TRANSACTION_MARKER}，请人工检查项目文件。`)
+  }
+  const marker = parsed
+  await ensureWritePermission(directory)
+
+  if (marker.status === 'pending') {
+    const rollbackErrors: string[] = []
+    for (const entry of marker.entries) {
+      try {
+        if (entry.existed) {
+          const backup = await readOptionalText(directory, entry.backupPath)
+          if (backup === null) throw new Error('备份文件缺失')
+          await writeTextFile(directory, entry.path, backup)
+        } else {
+          await removeFileIfExists(directory, entry.path)
+        }
+      } catch (error) {
+        rollbackErrors.push(`${entry.path}: ${errorMessage(error)}`)
+      }
+    }
+    if (rollbackErrors.length > 0) {
+      throw new Error(
+        `上次保存中断，自动回滚未完成：${rollbackErrors.join('; ')}。事务标记已保留，请勿继续写入。`,
+      )
+    }
+  }
+
+  const cleanupErrors: string[] = []
+  for (const entry of marker.entries) {
+    for (const path of [entry.backupPath, entry.tempPath]) {
+      try {
+        await removeFileIfExists(directory, path)
+      } catch (error) {
+        cleanupErrors.push(`${path}: ${errorMessage(error)}`)
+      }
+    }
+  }
+  if (cleanupErrors.length > 0) {
+    throw new Error(`保存事务已恢复，但清理临时文件失败：${cleanupErrors.join('; ')}`)
+  }
+  await removeFileIfExists(directory, LOCAL_TRANSACTION_MARKER)
+  return true
+}
+
 export async function writeLocalProjectDirectory(
   directory: FileSystemDirectoryHandle,
   pkg: ElecanvsProjectPackage,
 ): Promise<string[]> {
   await ensureWritePermission(directory)
+  await recoverLocalProjectTransaction(directory)
   const files = buildLocalProjectFiles(pkg)
-  for (const file of files) {
-    await writeTextFile(directory, file.path, file.content)
+  const txId = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`
+  const entries: LocalProjectTransactionEntry[] = files.map((file) => ({
+    path: file.path,
+    tempPath: siblingPath(file.path, `${txId}.tmp`),
+    backupPath: siblingPath(file.path, `${txId}.bak`),
+    existed: false,
+  }))
+  let markerWritten = false
+  let committed = false
+
+  try {
+    // Stage every new file first so a full disk or permission error cannot
+    // partially replace an existing project.
+    for (let index = 0; index < files.length; index++) {
+      await writeTextFile(directory, entries[index].tempPath, files[index].content)
+    }
+    for (let index = 0; index < files.length; index++) {
+      const original = await readOptionalText(directory, files[index].path)
+      if (original !== null) {
+        entries[index].existed = true
+        await writeTextFile(directory, entries[index].backupPath, original)
+      }
+    }
+
+    const pending: LocalProjectTransactionMarker = {
+      version: 1,
+      id: txId,
+      status: 'pending',
+      entries,
+    }
+    await writeTextFile(directory, LOCAL_TRANSACTION_MARKER, JSON.stringify(pending, null, 2))
+    markerWritten = true
+
+    for (let index = 0; index < files.length; index++) {
+      await writeTextFile(directory, files[index].path, files[index].content)
+    }
+    const completed: LocalProjectTransactionMarker = {
+      ...pending,
+      status: 'committed',
+    }
+    await writeTextFile(directory, LOCAL_TRANSACTION_MARKER, JSON.stringify(completed, null, 2))
+    committed = true
+
+    for (const entry of entries) {
+      if (entry.existed) await removeFileIfExists(directory, entry.backupPath)
+      await removeFileIfExists(directory, entry.tempPath)
+    }
+    await removeFileIfExists(directory, LOCAL_TRANSACTION_MARKER)
+    return files.map((file) => file.path)
+  } catch (error) {
+    if (committed) {
+      try {
+        await recoverLocalProjectTransaction(directory)
+      } catch {
+        // The committed marker remains for the next open/save to finish cleanup.
+      }
+      throw new Error(`项目已保存，但清理保存事务失败：${errorMessage(error)}`, { cause: error })
+    }
+    if (!markerWritten) {
+      for (const entry of entries) {
+        for (const path of [entry.backupPath, entry.tempPath]) {
+          try {
+            await removeFileIfExists(directory, path)
+          } catch {
+            // Best-effort cleanup; targets were not touched before the marker.
+          }
+        }
+      }
+      throw error
+    }
+    try {
+      await recoverLocalProjectTransaction(directory)
+    } catch (recoveryError) {
+      throw new Error(
+        `保存失败：${errorMessage(error)}；回滚失败：${errorMessage(recoveryError)}。` +
+          `事务标记 ${LOCAL_TRANSACTION_MARKER} 已保留。`,
+        { cause: recoveryError },
+      )
+    }
+    throw error
   }
-  return files.map((file) => file.path)
 }

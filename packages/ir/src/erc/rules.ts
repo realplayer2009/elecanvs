@@ -1,12 +1,15 @@
 import type { DiagramDomain, ElecanvsDocument, ErcIssue, ErcSeverity, Wire } from '../types.js'
 import type { NetlistDocument } from '../netlist.js'
 import { findDiagramEntity, resolveWireEndpoint } from '../entities.js'
+import { isPortConnected, type ConnectivityGraph } from '../connectivity.js'
 import { checkCanBusTopology, checkSheetHierarchy } from './topology.js'
 
 export interface ErcContext {
   doc: ElecanvsDocument
   netlist: NetlistDocument
   connMap: Map<string, Wire[]>
+  /** Canonical connectivity graph shared with netlist and trace. */
+  connectivity: ConnectivityGraph
 }
 
 export interface ErcRule {
@@ -26,50 +29,20 @@ export interface ErcProfile {
 }
 
 function canReachSymbol(
-  doc: ElecanvsDocument,
-  connMap: Map<string, Wire[]>,
+  ctx: ErcContext,
   startDeviceId: string,
   startPortId: string,
   targetSymbolId: string,
-  maxDepth: number,
 ): boolean {
-  const deviceMap = new Map(doc.devices.map((d) => [d.id, d]))
-  const visitedPorts = new Set<string>([`${startDeviceId}:${startPortId}`])
-  const queue: Array<{ deviceId: string; portId: string; depth: number }> = [
-    { deviceId: startDeviceId, portId: startPortId, depth: 0 },
-  ]
-
-  while (queue.length > 0) {
-    const curr = queue.shift()!
-    if (curr.depth > maxDepth) continue
-    const dev = deviceMap.get(curr.deviceId)
-    if (dev?.symbolId === targetSymbolId) return true
-    const wires = connMap.get(`${curr.deviceId}:${curr.portId}`) ?? []
-    for (const w of wires) {
-      const next =
-        w.source.deviceId === curr.deviceId && w.source.portId === curr.portId ? w.target : w.source
-      const key = `${next.deviceId}:${next.portId}`
-      if (!visitedPorts.has(key)) {
-        visitedPorts.add(key)
-        queue.push({ deviceId: next.deviceId, portId: next.portId, depth: curr.depth + 1 })
-        // Pass through terminal blocks automatically
-        const nextDev = deviceMap.get(next.deviceId)
-        if (
-          nextDev &&
-          (nextDev.symbolId === 'terminal_block' || nextDev.symbolId === 'terminal_strip')
-        ) {
-          for (const p of nextDev.ports) {
-            const tpKey = `${nextDev.id}:${p.id}`
-            if (!visitedPorts.has(tpKey)) {
-              visitedPorts.add(tpKey)
-              queue.push({ deviceId: nextDev.id, portId: p.id, depth: curr.depth + 1 })
-            }
-          }
-        }
-      }
-    }
-  }
-  return false
+  const netId = ctx.netlist.portToNetId[`${startDeviceId}:${startPortId}`]
+  if (!netId) return false
+  const net = ctx.netlist.nets.find((candidate) => candidate.id === netId)
+  if (!net) return false
+  const deviceMap = new Map(ctx.doc.devices.map((device) => [device.id, device]))
+  return net.ports.some(
+    (port) =>
+      port.entityKind === 'device' && deviceMap.get(port.entityId)?.symbolId === targetSymbolId,
+  )
 }
 
 export const BUILTIN_ERC_RULES: readonly ErcRule[] = [
@@ -193,6 +166,9 @@ export const BUILTIN_ERC_RULES: readonly ErcRule[] = [
         const label = w.label.trim()
         if (!label) continue
         const entry = labelToNets.get(label) ?? { nets: new Set<string>(), wireIds: [] }
+        // Wire labels are scoped to declared logical nets. Physical net
+        // conflicts (same declaration split across components) are reported by
+        // `netlist.netIdConflicts`, not as duplicate wire-number warnings.
         entry.nets.add(w.netId ?? `__none__:${w.id}`)
         entry.wireIds.push(w.id)
         labelToNets.set(label, entry)
@@ -222,9 +198,8 @@ export const BUILTIN_ERC_RULES: readonly ErcRule[] = [
       const issues: ErcIssue[] = []
       for (const dev of ctx.doc.devices) {
         for (const port of dev.ports) {
-          const wires = ctx.connMap.get(`${dev.id}:${port.id}`) ?? []
           if (
-            wires.length === 0 &&
+            !isPortConnected(ctx.connectivity, `${dev.id}:${port.id}`) &&
             (port.electricalType === 'ct_s1' || port.electricalType === 'ct_s2')
           ) {
             issues.push({
@@ -251,9 +226,8 @@ export const BUILTIN_ERC_RULES: readonly ErcRule[] = [
       const issues: ErcIssue[] = []
       for (const dev of ctx.doc.devices) {
         for (const port of dev.ports) {
-          const wires = ctx.connMap.get(`${dev.id}:${port.id}`) ?? []
           if (
-            wires.length === 0 &&
+            !isPortConnected(ctx.connectivity, `${dev.id}:${port.id}`) &&
             port.electricalType !== 'ct_s1' &&
             port.electricalType !== 'ct_s2' &&
             !port.optional
@@ -262,8 +236,9 @@ export const BUILTIN_ERC_RULES: readonly ErcRule[] = [
               id: `dangling-pin_${issues.length + 1}`,
               code: 'WARN_DANGLING_PIN',
               severity: 'warning',
-              message: `引脚悬空：${dev.tag}.${port.id}（${port.label}）未连接任何导线`,
-              suggestion: '请连接该引脚，或在属性中将其标记为备用/可选（optional）。',
+              message: `引脚悬空：${dev.tag}.${port.id}（${port.label}）未连接任何导线或短接`,
+              suggestion:
+                '请连接该引脚、为其设置端子短接，或在属性中将其标记为备用/可选（optional）。',
               deviceIds: [dev.id],
               wireIds: [],
             })
@@ -272,8 +247,7 @@ export const BUILTIN_ERC_RULES: readonly ErcRule[] = [
       }
       for (const bus of ctx.doc.powerBuses ?? []) {
         for (const port of bus.ports ?? []) {
-          const wires = ctx.connMap.get(`${bus.id}:${port.id}`) ?? []
-          if (wires.length === 0 && !port.optional) {
+          if (!isPortConnected(ctx.connectivity, `${bus.id}:${port.id}`) && !port.optional) {
             issues.push({
               id: `dangling-pin_${issues.length + 1}`,
               code: 'WARN_DANGLING_PIN',
@@ -298,7 +272,7 @@ export const BUILTIN_ERC_RULES: readonly ErcRule[] = [
       const issues: ErcIssue[] = []
       for (const dev of ctx.doc.devices) {
         const ctS2 = dev.ports.find((p) => p.electricalType === 'ct_s2')
-        if (ctS2 && !canReachSymbol(ctx.doc, ctx.connMap, dev.id, ctS2.id, 'ground_symbol', 4)) {
+        if (ctS2 && !canReachSymbol(ctx, dev.id, ctS2.id, 'ground_symbol')) {
           issues.push({
             id: `ct-ungrounded_${issues.length + 1}`,
             code: 'WARN_CT_UNGROUNDED',

@@ -21,6 +21,9 @@ import {
 import { deviceLockToX6Node, getDeviceLockId, isDeviceLocked } from './deviceLock.js'
 import { localize } from './i18n.js'
 import { Model, type Graph } from '@antv/x6'
+import { planGraphCellUpdate, type GraphCellJson } from './graphCellDiff.js'
+
+const renderedCellSignatures = new WeakMap<Graph, Map<string, string>>()
 
 export function roundVertices(points: Array<{ x: number; y: number }>): Point[] {
   return points.map((p) => ({ x: Math.round(p.x), y: Math.round(p.y) }))
@@ -653,15 +656,65 @@ export function renderDocumentToGraph(graph: Graph, doc: ElecanvsDocument): void
   const locks = doc.devices.map(deviceLockToX6Node)
   const excludeNodes = getManhattanExcludeNodes(doc)
   const edges = doc.wires.map((wire) => wireToX6Edge(wire, { excludeNodes }))
+  const desiredCells: GraphCellJson[] = [
+    ...groups,
+    ...labels,
+    ...buses,
+    ...references,
+    ...nodes,
+    ...locks,
+    ...edges,
+  ].map((cell) => cell as GraphCellJson)
+  const nextSignatures = new Map(desiredCells.map((cell) => [cell.id, JSON.stringify(cell)]))
+  const plan = planGraphCellUpdate(
+    desiredCells,
+    graph.getCells().map((cell) => cell.id),
+    renderedCellSignatures.get(graph),
+  )
+  if (plan.changedIds.length === 0 && plan.removedIds.length === 0) return
+
   const schedule = (graph.renderer as unknown as { schedule?: { queue?: { clearJobs(): void } } })
     .schedule
   schedule?.queue?.clearJobs()
-  graph.removeCells(graph.getEdges())
-  graph.removeCells(graph.getNodes())
-  const nextCells = Model.fromJSON({
-    cells: [...groups, ...labels, ...buses, ...references, ...nodes, ...locks, ...edges],
-  })
-  nextCells.forEach((cell) => graph.addCell(cell))
+  const staleIds = new Set(plan.removedIds)
+  const staleEdges = graph.getEdges().filter((edge) => staleIds.has(edge.id))
+  const staleNodes = graph.getNodes().filter((node) => staleIds.has(node.id))
+  if (staleEdges.length > 0) graph.removeCells(staleEdges)
+  if (staleNodes.length > 0) graph.removeCells(staleNodes)
+  const cellsToAdd: GraphCellJson[] = []
+  for (const desired of plan.changedCells) {
+    const existing = graph.getCellById(desired.id)
+    if (existing && existing.shape === desired.shape) {
+      if (existing.isNode()) {
+        // Node geometry lives in `position` / `size`; setting top-level x/y/width/height
+        // through Cell.setProp does not update X6's geometry store or connected views.
+        if (typeof desired.width === 'number' && typeof desired.height === 'number') {
+          existing.setSize(desired.width, desired.height)
+        }
+        if (typeof desired.x === 'number' && typeof desired.y === 'number') {
+          existing.setPosition(desired.x, desired.y)
+        }
+      }
+      for (const [key, value] of Object.entries(desired)) {
+        if (key === 'id' || key === 'shape' || key === 'x' || key === 'y') continue
+        if (key === 'width' || key === 'height') continue
+        existing.setProp(key, value)
+      }
+    } else {
+      if (existing) graph.removeCell(existing)
+      cellsToAdd.push(desired)
+    }
+  }
+  if (cellsToAdd.length > 0) {
+    const nextCells = Model.fromJSON({ cells: cellsToAdd })
+    nextCells.forEach((cell) => graph.addCell(cell))
+  }
+  // Preserve the previous full-render behavior: document updates end the graph
+  // selection so X6's selection box does not cover freshly updated cells.
+  if (plan.changedIds.length > 0 || plan.removedIds.length > 0) {
+    graph.cleanSelection()
+  }
+  renderedCellSignatures.set(graph, nextSignatures)
 }
 
 export function groupBoxToX6Node(group: GroupBox): Record<string, unknown> {

@@ -8,4 +8,4 @@ coverage/
 test-results/
 .env
 .env.*
-
+cordis.patch.generated.yml

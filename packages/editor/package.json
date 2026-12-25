@@ -10,10 +10,12 @@
     "build": "tsc -p tsconfig.json --noEmit && vite build",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "preview": "vite preview",
+    "test": "vitest run",
     "test:e2e": "playwright test"
   },
   "dependencies": {
     "@antv/x6": "^3.1.8",
+    "@elecanvs/bridge-protocol": "workspace:*",
     "@elecanvs/importers": "workspace:*",
     "@elecanvs/ir": "workspace:*",
     "@elecanvs/symbols": "workspace:*",
@@ -32,6 +34,7 @@
     "@types/react": "^19.1.0",
     "@types/react-dom": "^19.1.0",
     "@vitejs/plugin-react": "^6.3.1",
+    "fake-indexeddb": "^6.2.9",
     "typescript": "^7.1.2",
     "vite": "^8.4.5",
     "vitest": "^5.1.2"

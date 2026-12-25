@@ -1,0 +1,41 @@
+{
+  "title": "KiCad fidelity fixture",
+  "sheets": [
+    {
+      "id": "S1",
+      "folioNumber": "01"
+    }
+  ],
+  "devices": [
+    {
+      "tag": "U1",
+      "symbolId": "functional_module",
+      "ports": ["1", "2", "5", "6"],
+      "units": "1,2",
+      "mergedUnits": 2
+    }
+  ],
+  "wires": [
+    {
+      "label": "N$1",
+      "source": "U1:2",
+      "target": "U1:5",
+      "signalType": "generic"
+    }
+  ],
+  "nets": [
+    {
+      "name": "N$1",
+      "signalType": "generic"
+    }
+  ],
+  "components": [
+    ["dev_1:1"],
+    ["dev_1:2", "dev_1:5"],
+    ["dev_1:6"]
+  ],
+  "warnings": [
+    "已忽略不支持的图纸图元：bus×1",
+    "设备 dev_1 的不同引脚在同一网络 N$1 中，已生成短接导线"
+  ]
+}

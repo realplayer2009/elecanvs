@@ -161,6 +161,24 @@ function main() {
       missing.length === 0 ? 'pass' : 'fail',
       missing.length === 0 ? 'index.html and assets directory are present.' : `Missing ${missing.join(' and ')}. 先运行 pnpm run build`,
     );
+
+    const dshManifest = readManifest(join(ROOT, 'packages/dsh-plugin/package.json'));
+    const clientEntry = dshManifest?.exports?.['./client']?.default;
+    const clientIssues = [];
+    if (dshManifest?.dsh?.client?.platform !== 'web') clientIssues.push('dsh.client.platform 应为 web');
+    if (typeof clientEntry !== 'string' || !clientEntry.includes('client.bundle.js')) {
+      clientIssues.push('exports["./client"].default 未指向 client.bundle.js');
+    }
+    for (const path of ['packages/dsh-plugin/dist/client.bundle.js', 'packages/dsh-plugin/dist/client.d.ts']) {
+      if (!existsSync(join(ROOT, path))) clientIssues.push(`缺少 ${path}`);
+    }
+    add(
+      'DSH client artifacts',
+      clientIssues.length === 0 ? 'pass' : 'fail',
+      clientIssues.length === 0
+        ? 'manifest and built client bundle/declarations are present.'
+        : `${clientIssues.join('; ')}。先运行 pnpm run build`,
+    );
   }
 
   if (allowDirty) {

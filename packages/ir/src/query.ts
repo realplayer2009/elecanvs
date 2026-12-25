@@ -5,24 +5,33 @@ import {
   resolveWireEndpoint,
   type DiagramEntity,
 } from './entities.js'
-import { resolveSubdiagramPortBindings } from './hierarchy.js'
+import {
+  buildConnectivityGraph,
+  isPortConnected,
+  otherPortOfEdge,
+  type ConnectivityGraph,
+} from './connectivity.js'
+import { buildNetlist } from './netlist.js'
 
-export function buildPortConnectionMap(doc: ElecanvsDocument): Map<string, Wire[]> {
+export function buildPortConnectionMap(
+  doc: ElecanvsDocument,
+  graph: ConnectivityGraph = buildConnectivityGraph(doc),
+): Map<string, Wire[]> {
   const map = new Map<string, Wire[]>()
-  const push = (key: string, wire: Wire) => {
-    const list = map.get(key)
-    if (list) list.push(wire)
-    else map.set(key, [wire])
-  }
-  for (const w of doc.wires) {
-    push(`${w.source.deviceId}:${w.source.portId}`, w)
-    push(`${w.target.deviceId}:${w.target.portId}`, w)
+  for (const [key, edges] of graph.edgesByPort) {
+    const wires: Wire[] = []
+    for (const edge of edges) {
+      if (edge.kind !== 'wire' || !edge.wireId) continue
+      const wire = graph.wireById.get(edge.wireId)
+      if (wire) wires.push(wire)
+    }
+    if (wires.length > 0) map.set(key, wires)
   }
   return map
 }
 
 export function summarizeDocument(doc: ElecanvsDocument): DocumentSummary {
-  const connMap = buildPortConnectionMap(doc)
+  const graph = buildConnectivityGraph(doc)
   return {
     id: doc.id,
     title: doc.title,
@@ -42,13 +51,13 @@ export function summarizeDocument(doc: ElecanvsDocument): DocumentSummary {
       signalType: bus.signalType,
       voltage: bus.voltage,
       portCount: bus.ports?.length ?? 0,
-      connectedPortCount: (bus.ports ?? []).filter(
-        (port) => (connMap.get(`${bus.id}:${port.id}`)?.length ?? 0) > 0,
+      connectedPortCount: (bus.ports ?? []).filter((port) =>
+        isPortConnected(graph, `${bus.id}:${port.id}`),
       ).length,
     })),
     devices: doc.devices.map((d) => {
-      const connectedPortCount = d.ports.filter(
-        (p) => (connMap.get(`${d.id}:${p.id}`)?.length ?? 0) > 0,
+      const connectedPortCount = d.ports.filter((p) =>
+        isPortConnected(graph, `${d.id}:${p.id}`),
       ).length
       return {
         id: d.id,
@@ -84,7 +93,7 @@ export function summarizeDocument(doc: ElecanvsDocument): DocumentSummary {
 export function explainDevice(doc: ElecanvsDocument, idOrTag: string): string {
   const entity = findDiagramEntity(doc, idOrTag)
   if (!entity) return `未找到设备或母线: ${idOrTag}`
-  const connMap = buildPortConnectionMap(doc)
+  const graph = buildConnectivityGraph(doc)
   const lines: string[] = []
   if (entity.kind === 'powerBus' && 'conductors' in entity.source) {
     lines.push(`母线 ${entity.tag}（${entity.name}）`)
@@ -102,12 +111,26 @@ export function explainDevice(doc: ElecanvsDocument, idOrTag: string): string {
   lines.push('引脚连接:')
 
   for (const port of entity.ports) {
-    const wires = connMap.get(`${entity.id}:${port.id}`) ?? []
-    if (wires.length === 0) {
+    const key = `${entity.id}:${port.id}`
+    const edges = graph.edgesByPort.get(key) ?? []
+    if (edges.length === 0) {
       lines.push(`  - ${port.id} (${port.label}, ${port.electricalType}): [未连接]`)
       continue
     }
-    const targets = wires.map((wire) => {
+    const targets = edges.map((edge) => {
+      const otherKey = otherPortOfEdge(edge, key)
+      const otherPort = otherKey ? graph.ports[otherKey] : undefined
+      if (edge.kind === 'terminal_unit') {
+        return `端子同片 ↔ ${otherPort?.tag ?? '?'}.${otherPort?.portId ?? '?'}`
+      }
+      if (edge.kind === 'bridge') {
+        return `短接[${edge.label ?? '短接'}] ↔ ${otherPort?.tag ?? '?'}.${otherPort?.portId ?? '?'}`
+      }
+      if (edge.kind === 'hierarchy') {
+        return `跨页 → ${otherPort?.tag ?? '?'}.${otherPort?.portId ?? '?'}`
+      }
+      const wire = edge.wireId ? graph.wireById.get(edge.wireId) : undefined
+      if (!wire) return `线[${edge.id}] → ?`
       const other =
         wire.source.deviceId === entity.id && wire.source.portId === port.id
           ? wire.target
@@ -154,12 +177,11 @@ interface CrossLevelEdge {
   label: string
 }
 
-function buildCrossLevelAdjacency(doc: ElecanvsDocument): {
+function buildCrossLevelAdjacency(graph: ConnectivityGraph): {
   edgesByPort: Map<string, CrossLevelEdge[]>
   edgesByEntity: Map<string, CrossLevelEdge[]>
   boundParentIds: Set<string>
 } {
-  const { bindings } = resolveSubdiagramPortBindings(doc)
   const edgesByPort = new Map<string, CrossLevelEdge[]>()
   const edgesByEntity = new Map<string, CrossLevelEdge[]>()
   const boundParentIds = new Set<string>()
@@ -170,25 +192,29 @@ function buildCrossLevelAdjacency(doc: ElecanvsDocument): {
     else map.set(key, [edge])
   }
 
-  bindings.forEach((binding, idx) => {
-    const key = `bind_${idx}_${binding.parentDeviceId}:${binding.parentPortId}<->${binding.interfaceDeviceId}:${binding.interfacePortId}`
-    const label = `跨层级:${binding.childSheetId}.${binding.parentPortId}`
-    boundParentIds.add(binding.parentDeviceId)
+  for (const edge of graph.edges) {
+    if (!edge.valid || edge.kind !== 'hierarchy') continue
+    const parent = graph.ports[edge.from]
+    const iface = graph.ports[edge.to]
+    if (!parent || !iface) continue
+    const key = `bind_${edge.id}`
+    const label = `跨层级:${edge.childSheetId ?? ''}.${parent.portId}`
+    boundParentIds.add(parent.entityId)
 
     const down: CrossLevelEdge = {
       key,
-      fromId: binding.parentDeviceId,
-      fromPortId: binding.parentPortId,
-      toId: binding.interfaceDeviceId,
-      toPortId: binding.interfacePortId,
+      fromId: parent.entityId,
+      fromPortId: parent.portId,
+      toId: iface.entityId,
+      toPortId: iface.portId,
       label,
     }
     const up: CrossLevelEdge = {
       key,
-      fromId: binding.interfaceDeviceId,
-      fromPortId: binding.interfacePortId,
-      toId: binding.parentDeviceId,
-      toPortId: binding.parentPortId,
+      fromId: iface.entityId,
+      fromPortId: iface.portId,
+      toId: parent.entityId,
+      toPortId: parent.portId,
       label,
     }
 
@@ -196,7 +222,7 @@ function buildCrossLevelAdjacency(doc: ElecanvsDocument): {
     push(edgesByPort, `${up.fromId}:${up.fromPortId}`, up)
     push(edgesByEntity, down.fromId, down)
     push(edgesByEntity, up.fromId, up)
-  })
+  }
 
   return { edgesByPort, edgesByEntity, boundParentIds }
 }
@@ -256,6 +282,7 @@ export function traceConnectedComponent(
 
   const visitedWires = new Set<string>()
   const visitedBindings = new Set<string>()
+  const visitedBridges = new Set<string>()
   const visitedExpandedEntities = new Set<string>()
   const visitedPortStates = new Set<string>()
   const visitedNets = new Set<string>()
@@ -269,17 +296,24 @@ export function traceConnectedComponent(
     visitedExpandedEntities.add(startEntity.id)
   }
 
+  const graph = buildConnectivityGraph(doc)
+  const netlist = buildNetlist(doc)
   const wiresByEntity = new Map<string, Wire[]>()
-  for (const wire of doc.wires) {
-    const sourceWires = wiresByEntity.get(wire.source.deviceId)
+  for (const edge of graph.edges) {
+    if (!edge.valid || edge.kind !== 'wire' || !edge.wireId) continue
+    const wire = graph.wireById.get(edge.wireId)
+    const sourceEntity = graph.ports[edge.from]
+    const targetEntity = graph.ports[edge.to]
+    if (!wire || !sourceEntity || !targetEntity) continue
+    const sourceWires = wiresByEntity.get(sourceEntity.entityId)
     if (sourceWires) sourceWires.push(wire)
-    else wiresByEntity.set(wire.source.deviceId, [wire])
-    const targetWires = wiresByEntity.get(wire.target.deviceId)
+    else wiresByEntity.set(sourceEntity.entityId, [wire])
+    const targetWires = wiresByEntity.get(targetEntity.entityId)
     if (targetWires) targetWires.push(wire)
-    else wiresByEntity.set(wire.target.deviceId, [wire])
+    else wiresByEntity.set(targetEntity.entityId, [wire])
   }
 
-  const { edgesByPort, edgesByEntity, boundParentIds } = buildCrossLevelAdjacency(doc)
+  const { edgesByPort, edgesByEntity, boundParentIds } = buildCrossLevelAdjacency(graph)
 
   const enqueueNext = (entity: DiagramEntity, portId: string, depth: number) => {
     if (isTraversalBoundary(entity)) return
@@ -313,7 +347,8 @@ export function traceConnectedComponent(
       }
       if (visitedWires.has(wire.id)) continue
       visitedWires.add(wire.id)
-      if (wire.netId) visitedNets.add(wire.netId)
+      const canonicalNetId = netlist.wireToNetId[wire.id]
+      if (canonicalNetId) visitedNets.add(canonicalNetId)
 
       const other = wire.source.deviceId === curr.id ? wire.target : wire.source
       const otherEntity = entityMap.get(other.deviceId)
@@ -322,6 +357,41 @@ export function traceConnectedComponent(
 
       visit(otherEntity)
       enqueueNext(otherEntity, other.portId, curr.depth + 1)
+    }
+
+    // When tracing from a specific port, a terminal unit (same terminal number,
+    // internal/external sides) or a bridge/shorting bar is the only way to
+    // reach another port of the same device. Unrestricted entity expansion
+    // already reaches every incident wire, so these hops are omitted there to
+    // keep hop lists concise.
+    if (curr.restrictToPort && curr.portId) {
+      const portEdges = graph.edgesByPort.get(`${curr.id}:${curr.portId}`) ?? []
+      for (const connection of portEdges) {
+        if (
+          (connection.kind !== 'bridge' && connection.kind !== 'terminal_unit') ||
+          visitedBridges.has(connection.id)
+        ) {
+          continue
+        }
+        visitedBridges.add(connection.id)
+        const otherKey = otherPortOfEdge(connection, `${curr.id}:${curr.portId}`)
+        const otherPort = otherKey ? graph.ports[otherKey] : undefined
+        const otherEntity = otherPort ? entityMap.get(otherPort.entityId) : undefined
+        if (!otherPort || !otherEntity) continue
+        const hopLabel =
+          connection.kind === 'terminal_unit' ? '端子同片' : (connection.label ?? '短接')
+        hops.push(makeTraceHop(otherEntity, otherPort.portId, undefined, hopLabel))
+        const stateKey = `${otherEntity.id}:${otherPort.portId}`
+        if (!visitedPortStates.has(stateKey)) {
+          visitedPortStates.add(stateKey)
+          queue.push({
+            id: otherEntity.id,
+            portId: otherPort.portId,
+            restrictToPort: true,
+            depth: curr.depth + 1,
+          })
+        }
+      }
     }
 
     // Follow zero-length cross-level subdiagram interface jumps
@@ -368,56 +438,52 @@ export function tracePath(
   const end = findDiagramEntity(doc, toIdOrTag)
   if (!start || !end) return null
 
-  const adjByEntity = new Map<
-    string,
-    Array<{ nextId: string; wire?: Wire; wireLabel?: string; nextPort: string }>
-  >()
-  const adjByPort = new Map<
-    string,
-    Array<{ nextId: string; wire?: Wire; wireLabel?: string; nextPort: string }>
-  >()
-  const pushAdj = (
-    map: Map<string, Array<{ nextId: string; wire?: Wire; wireLabel?: string; nextPort: string }>>,
-    key: string,
-    edge: { nextId: string; wire?: Wire; wireLabel?: string; nextPort: string },
-  ) => {
+  const graph = buildConnectivityGraph(doc)
+  const netlist = buildNetlist(doc)
+  type TraceAdjacency = { nextId: string; wire?: Wire; wireLabel?: string; nextPort: string }
+  const adjByEntity = new Map<string, TraceAdjacency[]>()
+  const adjByPort = new Map<string, TraceAdjacency[]>()
+  const pushAdj = (map: Map<string, TraceAdjacency[]>, key: string, edge: TraceAdjacency) => {
     const list = map.get(key)
     if (list) list.push(edge)
     else map.set(key, [edge])
   }
 
-  for (const wire of doc.wires) {
-    if (!entityMap.has(wire.source.deviceId) || !entityMap.has(wire.target.deviceId)) continue
-    const fwd = { nextId: wire.target.deviceId, wire, nextPort: wire.target.portId }
-    const rev = { nextId: wire.source.deviceId, wire, nextPort: wire.source.portId }
-    pushAdj(adjByEntity, wire.source.deviceId, fwd)
-    pushAdj(adjByEntity, wire.target.deviceId, rev)
-    pushAdj(adjByPort, `${wire.source.deviceId}:${wire.source.portId}`, fwd)
-    pushAdj(adjByPort, `${wire.target.deviceId}:${wire.target.portId}`, rev)
-  }
-
-  const { bindings } = resolveSubdiagramPortBindings(doc)
   const boundParentIds = new Set<string>()
-  for (const binding of bindings) {
-    if (!entityMap.has(binding.parentDeviceId) || !entityMap.has(binding.interfaceDeviceId)) {
-      continue
+  for (const edge of graph.edges) {
+    if (!edge.valid) continue
+    const fromPort = graph.ports[edge.from]
+    const toPort = graph.ports[edge.to]
+    if (!fromPort || !toPort) continue
+    if (!entityMap.has(fromPort.entityId) || !entityMap.has(toPort.entityId)) continue
+
+    if (edge.kind === 'wire') {
+      const wire = edge.wireId ? graph.wireById.get(edge.wireId) : undefined
+      if (!wire) continue
+      const fwd: TraceAdjacency = { nextId: toPort.entityId, wire, nextPort: toPort.portId }
+      const rev: TraceAdjacency = { nextId: fromPort.entityId, wire, nextPort: fromPort.portId }
+      pushAdj(adjByEntity, fromPort.entityId, fwd)
+      pushAdj(adjByEntity, toPort.entityId, rev)
+      pushAdj(adjByPort, edge.from, fwd)
+      pushAdj(adjByPort, edge.to, rev)
+    } else if (edge.kind === 'hierarchy') {
+      boundParentIds.add(fromPort.entityId)
+      const label = `跨层级:${edge.childSheetId ?? ''}.${fromPort.portId}`
+      const down: TraceAdjacency = {
+        nextId: toPort.entityId,
+        wireLabel: label,
+        nextPort: toPort.portId,
+      }
+      const up: TraceAdjacency = {
+        nextId: fromPort.entityId,
+        wireLabel: label,
+        nextPort: fromPort.portId,
+      }
+      pushAdj(adjByEntity, fromPort.entityId, down)
+      pushAdj(adjByEntity, toPort.entityId, up)
+      pushAdj(adjByPort, edge.from, down)
+      pushAdj(adjByPort, edge.to, up)
     }
-    boundParentIds.add(binding.parentDeviceId)
-    const label = `跨层级:${binding.childSheetId}.${binding.parentPortId}`
-    const down = {
-      nextId: binding.interfaceDeviceId,
-      wireLabel: label,
-      nextPort: binding.interfacePortId,
-    }
-    const up = {
-      nextId: binding.parentDeviceId,
-      wireLabel: label,
-      nextPort: binding.parentPortId,
-    }
-    pushAdj(adjByEntity, binding.parentDeviceId, down)
-    pushAdj(adjByEntity, binding.interfaceDeviceId, up)
-    pushAdj(adjByPort, `${binding.parentDeviceId}:${binding.parentPortId}`, down)
-    pushAdj(adjByPort, `${binding.interfaceDeviceId}:${binding.interfacePortId}`, up)
   }
 
   // Bound parent blocks are traversed port-by-port so paths enter the subdiagram
@@ -486,7 +552,8 @@ export function tracePath(
     endpointIds.unshift(step.entityId)
     if (step.wire) {
       wireIds.unshift(step.wire.id)
-      if (step.wire.netId) netIds.add(step.wire.netId)
+      const canonicalNetId = netlist.wireToNetId[step.wire.id]
+      if (canonicalNetId) netIds.add(canonicalNetId)
     }
     hops.unshift(makeTraceHop(entity, step.nextPort, step.wire, step.wireLabel))
     cursor = step.prevKey

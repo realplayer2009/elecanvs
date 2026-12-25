@@ -61,20 +61,31 @@
 
 **保留：**
 
-- 首个 diagram folio 的标题、页号与 Sheet 归属；
+- 所有 diagram folio 的标题、页号与 Sheet 归属；Sheet ID 全局唯一（重复页号自动加后缀），设备/导线 ID 同样全局唯一；
 - 元件 UUID、位号、注释、坐标、符号类别映射；
-- 端子 ID、名称、方向与稳定端口 ID；
+- 端子 ID、名称、方向与稳定端口 ID；conductor 带 `element1`/`element2` 时按 folio 内 `(elementUuid, terminalId)` 精确定位，不受其他元件同号端子影响；
 - 导线线号、线径、颜色、源/目标端点和信号类型推断；
 - 单/双引号属性、自闭合元件、嵌套端子、conductor 文本、注释/PI/CDATA/DOCTYPE/实体。
 
 **已知损失：**
 
-- 其他 folio 不导入，并在文档备注中记录忽略数量；
 - QET 原生符号外观与精确几何不还原，仅映射到 elecanvs 符号；
 - 未知符号回退为 `generic_component`；
-- QET 项目级配置、自定义属性与未映射的导线属性不保留。
+- QET 项目级配置、自定义属性与未映射的导线属性不保留；
+- 旧式 conductor 不带 `element` 字段时，只有 `terminalId` 在全文唯一才可解析；同号（含跨 folio 重号）会保守跳过；
+- 无法解析的 conductor、重复/不支持的图纸节点与元件节点会跳过并进入 `warnings`（同时汇总到 `metadata.description`），不会静默误接或静默丢弃。
 
-**自动测试：** `packages/importers/src/qet.test.ts` 覆盖 XML 解析、稳定 ID、符号映射、导线元数据/信号类型与单 folio 行为。
+**自动测试：** `packages/importers/src/qet.test.ts`（11 项）覆盖 XML 解析、稳定 ID、符号映射、导线元数据/信号类型、同号端子按 element 精确解析、跨 folio 唯一 Sheet/设备归属、歧义跳过与显式警告。
+
+## 导入 golden fixtures
+
+`packages/importers/test-fixtures/fidelity/` 保存可复核的输入与期望摘要，`packages/importers/src/golden-fidelity.test.ts` 逐项比较：
+
+- KiCad：`kicad-direct-multiunit.kicad_sch` → `kicad-direct-multiunit.expected.json`，锁定同一位号多 unit 合并、直接脚对脚导线保留，以及不支持图元 `bus` 的显式警告；
+- QET：`qet-multifolio.qet` → `qet-multifolio.expected.json`，锁定双 folio、同号端子按 element 解析、坏 conductor 跳过与不支持节点警告；
+- WireViz：`wireviz-harness.yml` → `wireviz-harness.expected.json`，并执行 import → export → import，确认连接器、线束、线径/颜色与线号语义不变。
+
+约定：导入器可以明确告警后丢弃不支持项，但不得静默改变连接关系；golden 摘要变化必须与文档和变更说明一起评审。
 
 ## 回归命令
 

@@ -22,6 +22,7 @@ const REASON_KEYS: Record<VersionSnapshotReason, string> = {
   import: '导入快照',
   initial: '初始快照',
   template: '模板快照',
+  'before-replace': '替换前快照',
 }
 
 function formatTime(ts: number, lang: 'zh' | 'en'): string {
@@ -48,7 +49,7 @@ export function HistoryDrawer({
 }: HistoryDrawerProps) {
   const { lang, lt } = useI18n()
   const [snapshots, setSnapshots] = useState<VersionSnapshot[]>([])
-  const [loading, setLoading] = useState(false)
+  const [loading, setLoading] = useState(true)
   const [label, setLabel] = useState('')
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -56,7 +57,6 @@ export function HistoryDrawer({
   useModalFocusTrap(dialogRef, open)
 
   const reload = useCallback(async () => {
-    setLoading(true)
     const items = await listSnapshots(doc.id)
     setSnapshots(items)
     setLoading(false)
@@ -64,6 +64,7 @@ export function HistoryDrawer({
 
   useEffect(() => {
     if (!open) return
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- setState 发生在 await IndexedDB 之后，非同步级联渲染
     void reload()
   }, [open, refreshToken, reload])
 

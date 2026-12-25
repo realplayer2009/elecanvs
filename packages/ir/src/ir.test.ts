@@ -8,13 +8,11 @@ import {
   applyPatchAtomic,
   countSheetItems,
   exportBomCsv,
-  exportTerminalStripCsv,
   exportWireListCsv,
   exportWireVizYaml,
   explainDevice,
   filterDocumentBySheet,
   findIncomingReferences,
-  generateTerminalStrips,
   getDefaultSheetId,
   getDocumentSheets,
   mergeDevicePortMetadata,
@@ -31,6 +29,7 @@ import {
   tracePath,
   updateSheet,
   validateDocument,
+  validateDocumentIntegrity,
 } from './index.js'
 
 describe('@elecanvs/ir', () => {
@@ -158,17 +157,6 @@ describe('@elecanvs/ir', () => {
     expect(exportWireListCsv(SAMPLE_10KV_SECONDARY)).toContain('A411')
     expect(exportWireVizYaml(SAMPLE_ROBOTICS_HARNESS)).toContain('connectors:')
     expect(exportWireVizYaml(SAMPLE_ROBOTICS_HARNESS)).toContain('W_CAN:')
-  })
-
-  it('generates terminal strip schedules for 10kV switchgear', () => {
-    const strips = generateTerminalStrips(SAMPLE_10KV_SECONDARY)
-    expect(strips).toHaveLength(1)
-    expect(strips[0].tag).toBe('1D')
-    expect(strips[0].rows.some((r) => r.connections.some((c) => c.wireLabel === 'A411'))).toBe(true)
-    const csv = exportTerminalStripCsv(SAMPLE_10KV_SECONDARY)
-    expect(csv).toContain('端子排')
-    expect(csv).toContain('1D')
-    expect(csv).toContain('(备用/空)')
   })
 
   it('validates and patches wire manualRoute, vertices, and labelPosition', () => {
@@ -299,13 +287,6 @@ describe('@elecanvs/ir', () => {
     expect(exportWireListCsv(tagCollisionDoc)).toContain('WB2,N')
     expect(exportWireListCsv(tagCollisionDoc)).not.toContain('wb_test,N')
     expect(exportWireVizYaml(tagCollisionDoc)).toContain('WB2: [2]')
-    const collisionTerminal = generateTerminalStrips(tagCollisionDoc)
-      .find((strip) => strip.deviceId === 'x1')
-      ?.rows.find((row) => row.portId === '1L')
-    expect(
-      collisionTerminal?.connections.find((connection) => connection.wireId === 'w_bus_test')
-        ?.peerTag,
-    ).toBe('WB2')
     expect(runErc(patched.document).some((issue) => issue.code === 'ERR_INVALID_ENDPOINT')).toBe(
       false,
     )
@@ -470,7 +451,7 @@ describe('@elecanvs/ir', () => {
     expect(multiDoc.sheets?.[0].name).not.toBe('被外部修改')
   })
 
-  it('filters multi-sheet documents and excludes cross-sheet wires', () => {
+  it('filters multi-sheet documents and preserves cross-sheet wires on their owner sheet', () => {
     const doc = structuredClone(SAMPLE_CABINET_WIRING)
     const firstDev = doc.devices[0]
     const secondDev = doc.devices[1]
@@ -515,12 +496,22 @@ describe('@elecanvs/ir', () => {
       { id: 'g2', label: 'S2分组', sheetId: 'S2', x: 0, y: 0, width: 100, height: 100 },
     ]
     doc.references = [
-      { id: 'r1', targetSheetId: 'S2', signal: 'A411', x: 0, y: 0, width: 80, height: 30 },
+      {
+        id: 'r1',
+        targetSheetId: 'S2',
+        signal: 'A411',
+        linkId: 'L1',
+        x: 0,
+        y: 0,
+        width: 80,
+        height: 30,
+      },
       {
         id: 'r2',
         sheetId: 'S2',
         targetSheetId: 'S1',
         signal: 'N411',
+        linkId: 'L1',
         x: 0,
         y: 40,
         width: 80,
@@ -551,24 +542,60 @@ describe('@elecanvs/ir', () => {
         signalType: 'ac_power',
       },
     ]
+    doc.nets = [
+      { id: 'n1', name: 'N1', signalType: 'ac_power' },
+      { id: 'n2', name: 'N2', signalType: 'ac_power' },
+    ]
+    doc.wires[0].netId = 'n1'
+    doc.wires[1].netId = 'n1'
+    doc.wires[2].netId = 'n2'
+    doc.harnesses = [
+      {
+        id: 'h1',
+        tag: 'H1',
+        wireIds: ['w_s1_only', 'w_cross', 'w_s2_bus'],
+      },
+    ]
+    for (const wire of doc.wires) wire.harnessId = 'h1'
 
     const s1 = filterDocumentBySheet(doc, 'S1')
     expect(s1.devices.some((d) => d.id === firstDev.id)).toBe(true)
-    expect(s1.devices.some((d) => d.id === secondDev.id)).toBe(false)
+    expect(s1.devices.some((d) => d.id === secondDev.id)).toBe(true)
+    expect(s1.devices.find((d) => d.id === secondDev.id)?.sheetId).toBe('S2')
     expect(s1.groups?.map((g) => g.id)).toEqual(['g1'])
     expect(s1.references?.map((r) => r.id)).toEqual(['r1'])
+    expect(s1.references?.[0].linkId).toBeUndefined()
     expect(s1.powerBuses).toEqual([])
-    expect(s1.wires.map((w) => w.id)).toEqual(['w_s1_only'])
+    expect(s1.wires.map((w) => w.id)).toEqual(['w_s1_only', 'w_cross'])
     expect(s1.sheets).toEqual(doc.sheets)
-    expect(s1.nets).toEqual(doc.nets)
+    expect(s1.nets.map((n) => n.id)).toEqual(['n1'])
+    expect(s1.harnesses).toEqual([{ id: 'h1', tag: 'H1', wireIds: ['w_s1_only', 'w_cross'] }])
     expect(s1.title).toBe(doc.title)
+    expect(validateDocumentIntegrity(s1).valid).toBe(true)
 
     const s2 = filterDocumentBySheet(doc, 'S2')
     expect(s2.devices.map((d) => d.id)).toEqual([secondDev.id])
     expect(s2.groups?.map((g) => g.id)).toEqual(['g2'])
     expect(s2.references?.map((r) => r.id)).toEqual(['r2'])
+    expect(s2.references?.[0].linkId).toBeUndefined()
     expect(s2.powerBuses?.map((b) => b.id)).toEqual(['wb_s2'])
     expect(s2.wires.map((w) => w.id)).toEqual(['w_s2_bus'])
+    expect(s2.nets.map((n) => n.id)).toEqual(['n2'])
+    expect(s2.harnesses).toEqual([{ id: 'h1', tag: 'H1', wireIds: ['w_s2_bus'] }])
+    expect(validateDocumentIntegrity(s2).valid).toBe(true)
+
+    // Canvas/PDF display mode still draws only the page's own nodes.
+    const s1Display = filterDocumentBySheet(doc, 'S1', { includeCrossSheetBoundary: false })
+    expect(s1Display.devices.some((d) => d.id === secondDev.id)).toBe(false)
+    expect(s1Display.wires.map((w) => w.id)).toEqual(['w_s1_only'])
+    expect(validateDocumentIntegrity(s1Display).valid).toBe(true)
+
+    // Explicit ownership moves a wire (and its boundary endpoint) to S2.
+    doc.wires[1].sheetId = 'S2'
+    const s2Owned = filterDocumentBySheet(doc, 'S2')
+    expect(s2Owned.wires.map((w) => w.id)).toEqual(['w_cross', 'w_s2_bus'])
+    expect(s2Owned.devices.some((d) => d.id === firstDev.id)).toBe(true)
+    expect(filterDocumentBySheet(doc, 'S1').wires.map((w) => w.id)).toEqual(['w_s1_only'])
 
     expect(countSheetItems(doc, 'S2')).toEqual({
       devices: 1,

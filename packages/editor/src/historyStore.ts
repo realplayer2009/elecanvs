@@ -1,9 +1,16 @@
 import type { VersionSnapshot } from '@elecanvs/ir'
 
 const DB_NAME = 'elecanvs-history'
-const DB_VERSION = 1
+const DB_VERSION = 2
 const STORE_NAME = 'snapshots'
 const MAX_SNAPSHOTS_PER_DOCUMENT = 30
+export const MAX_HISTORY_SNAPSHOTS = 120
+export const MAX_HISTORY_BYTES = 8 * 1024 * 1024
+
+export interface HistoryBudget {
+  maxTotal?: number
+  maxBytes?: number
+}
 
 function getIndexedDB(): IDBFactory | null {
   try {
@@ -33,8 +40,16 @@ function openHistoryDB(): Promise<IDBDatabase | null> {
       request.onupgradeneeded = () => {
         try {
           const db = request.result
+          const tx = request.transaction
+          if (!tx) return
+          let store: IDBObjectStore
           if (!db.objectStoreNames.contains(STORE_NAME)) {
-            db.createObjectStore(STORE_NAME, { keyPath: 'id' })
+            store = db.createObjectStore(STORE_NAME, { keyPath: 'id' })
+          } else {
+            store = tx.objectStore(STORE_NAME)
+          }
+          if (!store.indexNames.contains('by-documentId')) {
+            store.createIndex('by-documentId', 'documentId', { unique: false })
           }
         } catch {
           // Schema upgrade failed; handled via the contains() check below.
@@ -92,12 +107,12 @@ export async function listSnapshots(documentId?: string): Promise<VersionSnapsho
 
     try {
       const tx = db.transaction(STORE_NAME, 'readonly')
-      const request = tx.objectStore(STORE_NAME).getAll()
+      const store = tx.objectStore(STORE_NAME)
+      const request = documentId ? store.index('by-documentId').getAll(documentId) : store.getAll()
       request.onsuccess = () => {
         const all = Array.isArray(request.result) ? request.result.filter(isValidSnapshot) : []
-        const filtered = documentId ? all.filter((s) => s.documentId === documentId) : all
-        filtered.sort((a, b) => b.createdAt - a.createdAt)
-        finish(filtered)
+        all.sort((a, b) => b.createdAt - a.createdAt)
+        finish(all)
       }
       request.onerror = () => finish([])
       tx.onerror = () => finish([])
@@ -115,6 +130,7 @@ export async function listSnapshots(documentId?: string): Promise<VersionSnapsho
 export async function putSnapshot(
   snapshot: VersionSnapshot,
   max = MAX_SNAPSHOTS_PER_DOCUMENT,
+  budget: HistoryBudget = {},
 ): Promise<string[] | null> {
   const db = await openHistoryDB()
   if (!db) return null
@@ -136,6 +152,8 @@ export async function putSnapshot(
       const tx = db.transaction(STORE_NAME, 'readwrite')
       const store = tx.objectStore(STORE_NAME)
       const removed: string[] = []
+      const maxTotal = Math.max(1, budget.maxTotal ?? MAX_HISTORY_SNAPSHOTS)
+      const maxBytes = Math.max(1, budget.maxBytes ?? MAX_HISTORY_BYTES)
       tx.oncomplete = () => finish(removed)
       tx.onerror = () => finish(null)
       tx.onabort = () => finish(null)
@@ -143,13 +161,34 @@ export async function putSnapshot(
       const listReq = store.getAll()
       listReq.onsuccess = () => {
         const all = Array.isArray(listReq.result) ? listReq.result.filter(isValidSnapshot) : []
-        const sameDoc = all
-          .filter((s) => s.documentId === snapshot.documentId && s.id !== snapshot.id)
-          .sort((a, b) => b.createdAt - a.createdAt)
-        const overflow = sameDoc.slice(Math.max(0, max - 1))
-        for (const stale of overflow) {
-          removed.push(stale.id)
-          store.delete(stale.id)
+        if (!all.some((item) => item.id === snapshot.id)) all.push(snapshot)
+        const victims = new Set<string>()
+        // 1. Per-document cap (newest kept).
+        const byDocument = new Map<string, VersionSnapshot[]>()
+        for (const item of all) {
+          const list = byDocument.get(item.documentId) ?? []
+          list.push(item)
+          byDocument.set(item.documentId, list)
+        }
+        for (const list of byDocument.values()) {
+          list.sort((a, b) => b.createdAt - a.createdAt)
+          for (const stale of list.slice(max)) victims.add(stale.id)
+        }
+        // 2. Global count / byte budgets, evicting the oldest non-new snapshots first.
+        const survivors = all.filter((item) => !victims.has(item.id))
+        let count = survivors.length
+        let bytes = survivors.reduce((sum, item) => sum + JSON.stringify(item).length * 2, 0)
+        const oldestFirst = [...survivors].sort((a, b) => a.createdAt - b.createdAt)
+        for (const stale of oldestFirst) {
+          if (count <= maxTotal && bytes <= maxBytes) break
+          if (stale.id === snapshot.id) continue
+          victims.add(stale.id)
+          count -= 1
+          bytes -= JSON.stringify(stale).length * 2
+        }
+        for (const id of victims) {
+          removed.push(id)
+          store.delete(id)
         }
       }
     } catch {

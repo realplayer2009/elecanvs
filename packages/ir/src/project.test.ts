@@ -189,6 +189,14 @@ describe('project package create/serialize/parse', () => {
       '非法 ElecanvsDocument: title',
     )
   })
+
+  it('rejects structurally valid documents with dangling references', () => {
+    const document = structuredClone(SAMPLE_CABINET_WIRING)
+    document.wires[0].target.deviceId = 'dev_missing_integrity'
+    expect(() => createProjectPackage({ document, appVersion: '0.2.0' })).toThrow(
+      /完整性.*wires\[0\]\.target\.deviceId/,
+    )
+  })
 })
 
 describe('project package integrity validation', () => {

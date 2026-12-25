@@ -1,6 +1,7 @@
 import type { ElecanvsDocument, ErcIssue } from '../types.js'
 import { buildNetlist } from '../netlist.js'
 import { buildPortConnectionMap } from '../query.js'
+import { buildConnectivityGraph } from '../connectivity.js'
 import { BUILTIN_ERC_RULES, type ErcContext, type ErcProfile, type ErcRule } from './rules.js'
 
 export const DEFAULT_ERC_PROFILES: Record<string, ErcProfile> = {
@@ -36,10 +37,12 @@ export function runErcWithProfile(
   const enabledSet = profile.enabledRules ? new Set(profile.enabledRules) : null
   const disabledSet = new Set(profile.disabledRules ?? [])
 
+  const connectivity = buildConnectivityGraph(doc)
   const ctx: ErcContext = {
     doc,
-    netlist: buildNetlist(doc),
-    connMap: buildPortConnectionMap(doc),
+    netlist: buildNetlist(doc, connectivity),
+    connMap: buildPortConnectionMap(doc, connectivity),
+    connectivity,
   }
 
   const allRules: readonly ErcRule[] = [...BUILTIN_ERC_RULES, ...extraRules]

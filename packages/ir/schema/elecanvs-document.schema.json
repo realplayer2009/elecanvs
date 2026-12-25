@@ -234,7 +234,18 @@
     "device": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["id", "tag", "symbolId", "name", "category", "width", "height", "x", "y", "ports"],
+      "required": [
+        "id",
+        "tag",
+        "symbolId",
+        "name",
+        "category",
+        "width",
+        "height",
+        "x",
+        "y",
+        "ports"
+      ],
       "properties": {
         "id": { "type": "string", "minLength": 1, "pattern": "\\S" },
         "itemKind": { "type": "string", "enum": ["electrical", "annotation"] },
@@ -345,10 +356,7 @@
       "properties": {
         "distance": { "type": "number" },
         "offset": {
-          "oneOf": [
-            { "type": "number" },
-            { "$ref": "#/$defs/point" }
-          ]
+          "oneOf": [{ "type": "number" }, { "$ref": "#/$defs/point" }]
         },
         "angle": { "type": "number" },
         "options": {
@@ -371,6 +379,7 @@
       "properties": {
         "id": { "type": "string", "minLength": 1, "pattern": "\\S" },
         "label": { "type": "string" },
+        "sheetId": { "type": "string" },
         "netId": { "type": "string" },
         "source": { "$ref": "#/$defs/wireEndpoint" },
         "target": { "$ref": "#/$defs/wireEndpoint" },

@@ -57,31 +57,154 @@ export function resolveItemSheetId(
   return itemSheetId?.trim() || defaultSheetId
 }
 
-export function filterDocumentBySheet(doc: ElecanvsDocument, sheetId: string): ElecanvsDocument {
-  const defaultSheetId = getDefaultSheetId(doc)
-  const cloned = structuredClone(doc)
+export interface FilterSheetOptions {
+  /**
+   * Keep cross-sheet wires on their owner sheet and include the remote
+   * endpoint as a boundary node. Defaults to true so filtering preserves
+   * connectivity for exports and downstream tools. Canvas/PDF views can set
+   * this to false to draw only items that belong to the page.
+   */
+  includeCrossSheetBoundary?: boolean
+}
 
-  const devices = cloned.devices.filter(
+export function filterDocumentBySheet(
+  doc: ElecanvsDocument,
+  sheetId: string,
+  options: FilterSheetOptions = {},
+): ElecanvsDocument {
+  const defaultSheetId = getDefaultSheetId(doc)
+  const sheetIds = new Set(getDocumentSheets(doc).map((sheet) => sheet.id))
+  const includeBoundary = options.includeCrossSheetBoundary !== false
+  const cloned = structuredClone(doc)
+  const allDevices = cloned.devices
+  const allPowerBuses = cloned.powerBuses ?? []
+  const allReferences = cloned.references
+
+  const nodeSheetIds = new Map<string, string>()
+  const nodeExists = new Set<string>()
+  for (const device of allDevices) {
+    nodeExists.add(device.id)
+    nodeSheetIds.set(device.id, resolveItemSheetId(device.sheetId, defaultSheetId))
+  }
+  for (const bus of allPowerBuses) {
+    nodeExists.add(bus.id)
+    nodeSheetIds.set(bus.id, resolveItemSheetId(bus.sheetId, defaultSheetId))
+  }
+
+  const ownerSheetOfWire = (wire: ElecanvsDocument['wires'][number]): string => {
+    const explicit = typeof wire.sheetId === 'string' ? wire.sheetId.trim() : ''
+    if (explicit && sheetIds.has(explicit)) return explicit
+    return (
+      nodeSheetIds.get(wire.source.deviceId) ??
+      nodeSheetIds.get(wire.target.deviceId) ??
+      defaultSheetId
+    )
+  }
+
+  const devices = allDevices.filter(
     (item) => resolveItemSheetId(item.sheetId, defaultSheetId) === sheetId,
   )
   const groups = cloned.groups?.filter(
     (item) => resolveItemSheetId(item.sheetId, defaultSheetId) === sheetId,
   )
-  const references = cloned.references?.filter(
+  const references = allReferences?.filter(
     (item) => resolveItemSheetId(item.sheetId, defaultSheetId) === sheetId,
   )
-  const powerBuses = cloned.powerBuses?.filter(
+  const powerBuses = allPowerBuses.filter(
     (item) => resolveItemSheetId(item.sheetId, defaultSheetId) === sheetId,
   )
 
   const visibleNodeIds = new Set<string>([
     ...devices.map((device) => device.id),
-    ...(powerBuses ?? []).map((bus) => bus.id),
+    ...powerBuses.map((bus) => bus.id),
   ])
 
-  const wires = cloned.wires.filter(
-    (wire) => visibleNodeIds.has(wire.source.deviceId) && visibleNodeIds.has(wire.target.deviceId),
-  )
+  const boundaryNodeIds = new Set<string>()
+  const wires = cloned.wires.filter((wire) => {
+    if (ownerSheetOfWire(wire) !== sheetId) return false
+    if (!nodeExists.has(wire.source.deviceId) || !nodeExists.has(wire.target.deviceId)) {
+      return false
+    }
+    const sourceVisible = visibleNodeIds.has(wire.source.deviceId)
+    const targetVisible = visibleNodeIds.has(wire.target.deviceId)
+    if (!includeBoundary) return sourceVisible && targetVisible
+    if (!sourceVisible) boundaryNodeIds.add(wire.source.deviceId)
+    if (!targetVisible) boundaryNodeIds.add(wire.target.deviceId)
+    return true
+  })
+
+  if (includeBoundary && boundaryNodeIds.size > 0) {
+    const selectedDeviceIds = new Set(devices.map((device) => device.id))
+    for (const device of allDevices) {
+      if (boundaryNodeIds.has(device.id) && !selectedDeviceIds.has(device.id)) {
+        devices.push(device)
+        selectedDeviceIds.add(device.id)
+      }
+    }
+    const selectedBusIds = new Set(powerBuses.map((bus) => bus.id))
+    for (const bus of allPowerBuses) {
+      if (boundaryNodeIds.has(bus.id) && !selectedBusIds.has(bus.id)) {
+        powerBuses.push(bus)
+        selectedBusIds.add(bus.id)
+      }
+    }
+  }
+
+  const keptWireIds = new Set(wires.map((wire) => wire.id))
+  const keptNetIds = new Set<string>()
+  for (const wire of wires) {
+    if (typeof wire.netId === 'string' && wire.netId.length > 0) keptNetIds.add(wire.netId)
+  }
+  const nets = cloned.nets.filter((net) => keptNetIds.has(net.id))
+  const keptNetIdSet = new Set(nets.map((net) => net.id))
+  for (const wire of wires) {
+    if (typeof wire.netId === 'string' && !keptNetIdSet.has(wire.netId)) delete wire.netId
+  }
+
+  const referencedHarnessIds = new Set<string>()
+  for (const wire of wires) {
+    if (typeof wire.harnessId === 'string' && wire.harnessId.length > 0) {
+      referencedHarnessIds.add(wire.harnessId)
+    }
+  }
+  const harnesses = cloned.harnesses
+    .filter(
+      (harness) =>
+        referencedHarnessIds.has(harness.id) ||
+        harness.wireIds.some((wireId) => keptWireIds.has(wireId)),
+    )
+    .map((harness) => ({
+      ...harness,
+      wireIds: harness.wireIds.filter((wireId) => keptWireIds.has(wireId)),
+    }))
+  const keptHarnessIds = new Set(harnesses.map((harness) => harness.id))
+  for (const wire of wires) {
+    if (typeof wire.harnessId === 'string' && !keptHarnessIds.has(wire.harnessId)) {
+      delete wire.harnessId
+    }
+  }
+
+  if (references) {
+    const linkCounts = new Map<string, number>()
+    for (const reference of references) {
+      if (typeof reference.linkId === 'string' && reference.linkId.length > 0) {
+        linkCounts.set(reference.linkId, (linkCounts.get(reference.linkId) ?? 0) + 1)
+      }
+    }
+    for (const reference of references) {
+      if (typeof reference.linkId === 'string' && (linkCounts.get(reference.linkId) ?? 0) < 2) {
+        delete reference.linkId
+      }
+      if (typeof reference.interfacePortId === 'string' && reference.interfacePortId.length > 0) {
+        const hasParentPort = devices.some(
+          (device) =>
+            device.childSheetId === reference.targetSheetId &&
+            device.ports.some((port) => port.id === reference.interfacePortId),
+        )
+        if (!hasParentPort) delete reference.interfacePortId
+      }
+    }
+  }
 
   cloned.devices = devices
   if (cloned.groups !== undefined) {
@@ -94,6 +217,8 @@ export function filterDocumentBySheet(doc: ElecanvsDocument, sheetId: string): E
     cloned.powerBuses = powerBuses
   }
   cloned.wires = wires
+  cloned.nets = nets
+  cloned.harnesses = harnesses
 
   return cloned
 }

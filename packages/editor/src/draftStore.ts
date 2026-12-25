@@ -6,6 +6,11 @@ const DB_VERSION = 1
 const STORE_NAME = 'drafts'
 const ACTIVE_KEY = 'active'
 
+/** Each document owns one slot, so editing B never overwrites A's recovery draft. */
+export function draftKey(documentId: string): string {
+  return `draft:${documentId}`
+}
+
 export interface SavedDraft {
   doc: ElecanvsDocument
   sampleKey: DocumentSourceKey
@@ -116,20 +121,24 @@ export async function saveDraft(draft: Omit<SavedDraft, 'version' | 'savedAt'>):
       tx.oncomplete = () => finish(true)
       tx.onerror = () => finish(false)
       tx.onabort = () => finish(false)
-      tx.objectStore(STORE_NAME).put(payload, ACTIVE_KEY)
+      const store = tx.objectStore(STORE_NAME)
+      store.put(payload, draftKey(draft.doc.id))
+      // Drop the pre-R-14 single-slot value once it has been copied into a document slot.
+      store.delete(ACTIVE_KEY)
     } catch {
       finish(false)
     }
   })
 }
 
-export async function loadDraft(): Promise<SavedDraft | null> {
+/** All valid drafts, newest first, one per document id. */
+export async function listDrafts(): Promise<SavedDraft[]> {
   const db = await openDraftDB()
-  if (!db) return null
+  if (!db) return []
 
   return new Promise((resolve) => {
     let settled = false
-    const finish = (draft: SavedDraft | null) => {
+    const finish = (drafts: SavedDraft[]) => {
       if (settled) return
       settled = true
       try {
@@ -137,25 +146,39 @@ export async function loadDraft(): Promise<SavedDraft | null> {
       } catch {
         // ignore
       }
-      resolve(draft)
+      resolve(drafts)
     }
 
     try {
       const tx = db.transaction(STORE_NAME, 'readonly')
-      const request = tx.objectStore(STORE_NAME).get(ACTIVE_KEY)
+      const request = tx.objectStore(STORE_NAME).getAll()
       request.onsuccess = () => {
-        finish(isValidSavedDraft(request.result) ? request.result : null)
+        const byDocument = new Map<string, SavedDraft>()
+        for (const item of Array.isArray(request.result) ? request.result : []) {
+          if (!isValidSavedDraft(item)) continue
+          const previous = byDocument.get(item.doc.id)
+          if (!previous || previous.savedAt < item.savedAt) byDocument.set(item.doc.id, item)
+        }
+        finish([...byDocument.values()].sort((a, b) => b.savedAt - a.savedAt))
       }
-      request.onerror = () => finish(null)
-      tx.onerror = () => finish(null)
-      tx.onabort = () => finish(null)
+      request.onerror = () => finish([])
+      tx.onerror = () => finish([])
+      tx.onabort = () => finish([])
     } catch {
-      finish(null)
+      finish([])
     }
   })
 }
 
-export async function clearDraft(): Promise<void> {
+/** Load one document's draft, or the most recently saved draft when no id is given. */
+export async function loadDraft(documentId?: string): Promise<SavedDraft | null> {
+  const drafts = await listDrafts()
+  if (documentId) return drafts.find((draft) => draft.doc.id === documentId) ?? null
+  return drafts[0] ?? null
+}
+
+/** Clear one document's draft, or every draft when no id is given. */
+export async function clearDraft(documentId?: string): Promise<void> {
   const db = await openDraftDB()
   if (!db) return
 
@@ -177,7 +200,19 @@ export async function clearDraft(): Promise<void> {
       tx.oncomplete = () => finish()
       tx.onerror = () => finish()
       tx.onabort = () => finish()
-      tx.objectStore(STORE_NAME).delete(ACTIVE_KEY)
+      const store = tx.objectStore(STORE_NAME)
+      if (!documentId) {
+        store.clear()
+        return
+      }
+      const request = store.openCursor()
+      request.onsuccess = () => {
+        const cursor = request.result
+        if (!cursor) return
+        const value = cursor.value as Partial<SavedDraft> | undefined
+        if (value?.doc?.id === documentId) cursor.delete()
+        cursor.continue()
+      }
     } catch {
       finish()
     }

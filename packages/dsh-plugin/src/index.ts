@@ -9,27 +9,36 @@
  *   - All return values are normalized to lossless JSON so `dsh-tools` accepts them cleanly.
  */
 
-import { readFile } from 'node:fs/promises'
+import { readFile, stat } from 'node:fs/promises'
 import {
+  DEFAULT_MAX_READ_BYTES,
   DshToolError,
   assertSafePath,
   compileParameterSchema,
   createRootDirConfig,
+  createWriteApprovalListener,
   loadDoc,
   normalizeToolError,
-  writeDocumentAtomic,
+  resolveSessionRoot,
+  ToolRootScope,
+  WriteGateway,
+} from '@elecanvs/dsh-utils'
+import type {
+  DshToolExecutionContextLike,
+  DshWorkingDirectoryContextLike,
+  DshWorkingDirectoryLike,
+  PreToolDecisionLike,
+  PreToolExecutionLike,
 } from '@elecanvs/dsh-utils'
 import {
   applyPatchAtomic,
   detectSheetCycles,
   explainDevice,
   exportBomCsv,
-  exportTerminalStripCsv,
   exportWireListCsv,
   exportWireVizYaml,
   filterDocumentBySheet,
   flattenSheetTree,
-  generateTerminalStrips,
   getDocumentSheets,
   runErc,
   summarizeDocument,
@@ -38,6 +47,8 @@ import {
 } from '@elecanvs/ir'
 import type { PatchOperation } from '@elecanvs/ir'
 import { exportDxf, importQetXml, importWireVizYaml } from '@elecanvs/importers'
+import { buildTerminalSchedule, renderTerminalScheduleCsv } from '@elecanvs/terminal-plugin'
+import { ELECANVS_SYSTEM_PROMPT } from './prompts.js'
 
 export interface ElecanvsPluginConfig {
   /** Workspace root every file argument is confined to. */
@@ -60,15 +71,31 @@ export interface DshToolDescriptor {
     schema: Record<string, unknown>
     render(args: Record<string, unknown>, value: unknown): DshToolOutputRenderBlock[]
   }
-  execute(args: Record<string, unknown>): Promise<unknown>
+  execute(args: Record<string, unknown>, exec?: DshToolExecutionContextLike): Promise<unknown>
 }
 
 export interface DshToolRegistryLike {
   register(tool: DshToolDescriptor): unknown
 }
 
-export interface DshContextLike {
+export interface DshContextLike extends DshWorkingDirectoryContextLike {
   tools: DshToolRegistryLike
+  systemPrompt?: {
+    section(section: {
+      name: string
+      order: number
+      text: string | ((context: unknown) => string)
+      interpolate?: boolean
+    }): unknown
+    getSectionOrder(name: string): number
+  }
+  on?(
+    event: string,
+    listener: (
+      exec: PreToolExecutionLike,
+      next: () => Promise<PreToolDecisionLike>,
+    ) => Promise<PreToolDecisionLike>,
+  ): unknown
 }
 
 type DshToolSpec = Omit<DshToolDescriptor, 'parameters'> & {
@@ -76,7 +103,10 @@ type DshToolSpec = Omit<DshToolDescriptor, 'parameters'> & {
 }
 
 export const name = 'dsh-elecanvs'
-export const inject = ['tools']
+// DSH 0.3.0-rc.5 provides no `workingDirectory` service: its native tools read
+// the per-session workspace from `exec.agent.session.header.cwd`. Requiring a
+// non-existent service keeps this plugin pending forever at boot.
+export const inject = ['tools', 'systemPrompt']
 
 function toJsonValue<T>(value: T): T {
   return JSON.parse(JSON.stringify(value)) as T
@@ -106,8 +136,20 @@ function errnoOf(err: unknown): string | undefined {
 /** Read a UTF-8 text file for the import tools, mapping fs errors to structured tool errors. */
 async function readTextOrThrow(absPath: string, displayPath: string): Promise<string> {
   try {
+    const info = await stat(absPath)
+    if (info.isFile() && info.size > DEFAULT_MAX_READ_BYTES) {
+      throw new DshToolError({
+        code: 'FILE_TOO_LARGE',
+        message: `导入源文件超过 ${DEFAULT_MAX_READ_BYTES} 字节上限: ${displayPath}`,
+        path: displayPath,
+        expected: `不超过 ${DEFAULT_MAX_READ_BYTES} 字节的导入源文件`,
+        actual: `${info.size} bytes`,
+        suggestion: '请拆分或精简导入源文件后重试',
+      })
+    }
     return await readFile(absPath, 'utf8')
   } catch (err) {
+    if (err instanceof DshToolError) throw err
     const code = errnoOf(err)
     if (code === 'ENOENT' || code === 'ENOTDIR') {
       throw new DshToolError({
@@ -120,9 +162,20 @@ async function readTextOrThrow(absPath: string, displayPath: string): Promise<st
         cause: err,
       })
     }
+    if (code === 'EACCES' || code === 'EPERM' || code === 'EROFS') {
+      throw new DshToolError({
+        code: 'PERMISSION_DENIED',
+        message: `没有读取权限: ${displayPath}`,
+        path: displayPath,
+        expected: '工作区内可读的 UTF-8 文件',
+        actual: code,
+        suggestion: '请检查文件权限后重试',
+        cause: err,
+      })
+    }
     throw new DshToolError({
       code: 'FILE_READ_FAILED',
-      message: `读取文件失败: ${displayPath} (${err instanceof Error ? err.message : String(err)})`,
+      message: `读取文件失败: ${displayPath}`,
       path: displayPath,
       expected: '工作区内可读的 UTF-8 文件',
       actual: code ?? 'unknown',
@@ -136,7 +189,44 @@ function writeFailureSuggestion(code: string): string {
   if (code === 'HASH_CONFLICT' || code === 'REVISION_CONFLICT') {
     return '文件已被其他操作修改：请重新读取 elecanvs_summary 并基于最新内容重新生成 Patch，或传入返回的 currentHash / currentRevision 重试'
   }
+  if (code === 'EXPECTED_HASH_REQUIRED') {
+    return '写回必须提供 expectedHash：请先以 write=false 预览，从返回的 hash 取基线后重试'
+  }
+  if (code === 'ERC_BLOCKED') {
+    return 'ERC 存在错误，默认禁止落盘：请先修复；如确认要带错误落盘，显式传 allowErcErrors: true 并等待单独审批'
+  }
+  if (code === 'OVERWRITE_REQUIRED' || code === 'TARGET_EXISTS') {
+    return '目标文件已存在：请显式传 overwrite: true 与 expectedHash 后重试'
+  }
+  if (code === 'WRITE_LOCKED') {
+    return '目标文件正被其他写入者占用：请稍后重试'
+  }
+  if (code === 'PERMISSION_DENIED') {
+    return '没有写入权限：请检查目录或文件权限，或改用工作区内可写路径'
+  }
+  if (code === 'DISK_FULL') {
+    return '磁盘空间不足：请清理磁盘空间后重试'
+  }
+  if (code === 'FILE_TOO_LARGE') {
+    return '目标文件过大：请拆分文档或移除不必要的内嵌资源后重试'
+  }
+  if (code === 'OUTPUT_TOO_LARGE') {
+    return '生成结果超过大小上限：请拆分文档或导出内容后重试'
+  }
+  if (code === 'TARGET_ABSENT') {
+    return '目标文件不存在：请确认路径后重试'
+  }
+  if (code === 'SAME_TARGET') {
+    return '输出路径不能与输入文件相同：请换一个 outPath'
+  }
+  if (code === 'INVALID_EXTENSION') {
+    return '输出文件扩展名不符合格式要求：请使用 .json / .svg / .html / .csv / .md 等正确后缀'
+  }
   return '写入失败，文档未被修改：请检查磁盘空间、目录写权限与路径后重试'
+}
+
+function ercErrorCount(doc: Parameters<typeof runErc>[0]): number {
+  return runErc(doc).filter((issue) => issue.severity === 'error').length
 }
 
 const OPEN_OBJECT_SCHEMA = { type: 'object', additionalProperties: true } as const
@@ -215,8 +305,37 @@ function renderSummaryOutput(
   return [{ type: 'text', text: lines.join('\n') }, ...jsonBlocks]
 }
 
-export function createElecanvsTools(config: ElecanvsPluginConfig): DshToolDescriptor[] {
-  const { rootDir } = config
+export interface CreateElecanvsToolsOptions {
+  /**
+   * `apply()` passes the host's workingDirectory service so each execution
+   * resolves its own session root. Direct callers (tests/scripts) may omit it
+   * and continue to use `config.rootDir`.
+   */
+  workingDirectory?: DshWorkingDirectoryLike
+  requireSession?: boolean
+}
+
+export function createElecanvsTools(
+  config: ElecanvsPluginConfig,
+  options: CreateElecanvsToolsOptions = {},
+): DshToolDescriptor[] {
+  const rootScope = new ToolRootScope(config.rootDir)
+  const gateways = new Map<string, WriteGateway>()
+  const gatewayFor = (rootDir: string): WriteGateway => {
+    let gateway = gateways.get(rootDir)
+    if (gateway === undefined) {
+      gateway = new WriteGateway({ rootDir })
+      gateways.set(rootDir, gateway)
+    }
+    return gateway
+  }
+  const rootDirFor = (exec?: DshToolExecutionContextLike): string =>
+    resolveSessionRoot({
+      context: { workingDirectory: options.workingDirectory },
+      session: exec?.agent?.session,
+      fallbackRootDir: config.rootDir,
+      requireSession: options.requireSession,
+    })
 
   const tools: DshToolSpec[] = [
     {
@@ -239,7 +358,9 @@ export function createElecanvsTools(config: ElecanvsPluginConfig): DshToolDescri
         render: renderSummaryOutput,
       },
       async execute(args) {
-        const { doc } = await loadDoc(rootDir, String(args.path))
+        const { doc } = await loadDoc(rootScope.current(), String(args.path), {
+          allowIntegrityIssues: true,
+        })
         const requestedSheetId =
           typeof args.sheetId === 'string' && args.sheetId.trim().length > 0
             ? args.sheetId.trim()
@@ -303,7 +424,9 @@ export function createElecanvsTools(config: ElecanvsPluginConfig): DshToolDescri
         ],
       },
       async execute(args) {
-        const { doc } = await loadDoc(rootDir, String(args.path))
+        const { doc } = await loadDoc(rootScope.current(), String(args.path), {
+          allowIntegrityIssues: true,
+        })
         return { text: explainDevice(doc, String(args.device)) }
       },
     },
@@ -329,7 +452,9 @@ export function createElecanvsTools(config: ElecanvsPluginConfig): DshToolDescri
         },
       },
       async execute(args) {
-        const { doc } = await loadDoc(rootDir, String(args.path))
+        const { doc } = await loadDoc(rootScope.current(), String(args.path), {
+          allowIntegrityIssues: true,
+        })
         if (args.to) {
           const path = tracePath(doc, String(args.from), String(args.to))
           if (!path) {
@@ -366,7 +491,9 @@ export function createElecanvsTools(config: ElecanvsPluginConfig): DshToolDescri
         render: renderJsonText,
       },
       async execute(args) {
-        const { doc } = await loadDoc(rootDir, String(args.path))
+        const { doc } = await loadDoc(rootScope.current(), String(args.path), {
+          allowIntegrityIssues: true,
+        })
         const issues = runErc(doc)
         return toJsonValue({
           total: issues.length,
@@ -393,10 +520,19 @@ export function createElecanvsTools(config: ElecanvsPluginConfig): DshToolDescri
           description: 'PatchOperation 数组',
         },
         write: { type: 'boolean', description: '是否写回原文件（默认 false，仅预览 diff）' },
-        expectedHash: { type: 'string', description: '可选：乐观并发校验的目标文件 SHA-256 哈希' },
+        expectedHash: {
+          type: 'string',
+          description:
+            '乐观并发校验的目标文件 SHA-256 哈希；write=true 时必填，可取 write=false 预览返回的 hash',
+        },
         expectedRevision: {
           type: 'string',
           description: '可选：乐观并发校验的文档 metadata.revision',
+        },
+        allowErcErrors: {
+          type: 'boolean',
+          description:
+            '显式允许 ERC error 落盘（默认 false；高风险，需要单独审批）。警告不会阻止写入。',
         },
       },
       output: {
@@ -405,7 +541,7 @@ export function createElecanvsTools(config: ElecanvsPluginConfig): DshToolDescri
       },
       async execute(args) {
         const filePath = String(args.path)
-        const { absPath, doc } = await loadDoc(rootDir, filePath)
+        const { doc, hash: baseHash } = await loadDoc(rootScope.current(), filePath)
         const ops = (Array.isArray(args.ops) ? args.ops : []) as PatchOperation[]
         // Atomic: a failing operation leaves the returned document untouched and the diff empty.
         const result = applyPatchAtomic(doc, ops)
@@ -423,14 +559,24 @@ export function createElecanvsTools(config: ElecanvsPluginConfig): DshToolDescri
           })
         }
         let written = false
-        let hash: string | undefined
+        let hash = baseHash
         let revision: string | undefined
+        let overwritten = false
+        let backupPath: string | undefined
+        let auditId: string | undefined
         if (args.write === true) {
-          const writeRes = await writeDocumentAtomic(absPath, result.document, {
+          const ercErrors = ercErrorCount(result.document)
+          const writeRes = await gatewayFor(rootScope.current()).writeDocument({
+            tool: 'elecanvs_apply_patch',
+            path: filePath,
+            document: result.document,
+            mode: 'mutation',
             ...(args.expectedHash !== undefined ? { expectedHash: String(args.expectedHash) } : {}),
             ...(args.expectedRevision !== undefined
               ? { expectedRevision: String(args.expectedRevision) }
               : {}),
+            ercErrors,
+            allowErcErrors: args.allowErcErrors === true,
           })
           if (!writeRes.ok) {
             return toJsonValue({
@@ -444,6 +590,7 @@ export function createElecanvsTools(config: ElecanvsPluginConfig): DshToolDescri
               ...(writeRes.currentRevision !== undefined
                 ? { currentRevision: writeRes.currentRevision }
                 : {}),
+              ...(args.expectedHash !== undefined ? { hash: baseHash } : {}),
               diff: result.diff,
               ercCount: runErc(result.document).length,
             })
@@ -451,14 +598,20 @@ export function createElecanvsTools(config: ElecanvsPluginConfig): DshToolDescri
           written = true
           hash = writeRes.hash
           revision = writeRes.revision
+          overwritten = writeRes.overwritten
+          backupPath = writeRes.backupPath
+          auditId = writeRes.auditId
         }
         return toJsonValue({
           applied: result.applied,
           errors: result.errors,
           issues: result.issues,
           written,
+          overwritten,
           ...(hash !== undefined ? { hash } : {}),
           ...(revision !== undefined ? { revision } : {}),
+          ...(backupPath !== undefined ? { backupPath } : {}),
+          ...(auditId !== undefined ? { auditId } : {}),
           diff: result.diff,
           ercCount: runErc(result.document).length,
         })
@@ -484,7 +637,9 @@ export function createElecanvsTools(config: ElecanvsPluginConfig): DshToolDescri
         render: (_args, value) => [{ type: 'text', text: String((value as { csv: string }).csv) }],
       },
       async execute(args) {
-        const { doc } = await loadDoc(rootDir, String(args.path))
+        const { doc } = await loadDoc(rootScope.current(), String(args.path), {
+          allowIntegrityIssues: true,
+        })
         return { csv: exportBomCsv(doc) }
       },
     },
@@ -508,7 +663,9 @@ export function createElecanvsTools(config: ElecanvsPluginConfig): DshToolDescri
         render: (_args, value) => [{ type: 'text', text: String((value as { csv: string }).csv) }],
       },
       async execute(args) {
-        const { doc } = await loadDoc(rootDir, String(args.path))
+        const { doc } = await loadDoc(rootScope.current(), String(args.path), {
+          allowIntegrityIssues: true,
+        })
         return { csv: exportWireListCsv(doc) }
       },
     },
@@ -534,7 +691,9 @@ export function createElecanvsTools(config: ElecanvsPluginConfig): DshToolDescri
         ],
       },
       async execute(args) {
-        const { doc } = await loadDoc(rootDir, String(args.path))
+        const { doc } = await loadDoc(rootScope.current(), String(args.path), {
+          allowIntegrityIssues: true,
+        })
         return { yaml: exportWireVizYaml(doc) }
       },
     },
@@ -558,14 +717,16 @@ export function createElecanvsTools(config: ElecanvsPluginConfig): DshToolDescri
         render: (_args, value) => [{ type: 'text', text: String((value as { dxf: string }).dxf) }],
       },
       async execute(args) {
-        const { doc } = await loadDoc(rootDir, String(args.path))
+        const { doc } = await loadDoc(rootScope.current(), String(args.path), {
+          allowIntegrityIssues: true,
+        })
         return { dxf: exportDxf(doc) }
       },
     },
     {
       name: 'elecanvs_terminal_strip',
       description:
-        '生成 10kV 二次柜端子排接线表（结构化 JSON + CSV），列出每个端子的线号与对端设备/引脚。',
+        '按逻辑端子单元聚合生成端子排接线表（结构化 JSON + CSV），包含柜内侧/柜外侧接线、备用孔与短接组。',
       parameters: {
         path: {
           type: 'string',
@@ -578,10 +739,13 @@ export function createElecanvsTools(config: ElecanvsPluginConfig): DshToolDescri
         render: (_args, value) => [{ type: 'text', text: String((value as { csv: string }).csv) }],
       },
       async execute(args) {
-        const { doc } = await loadDoc(rootDir, String(args.path))
+        const { doc } = await loadDoc(rootScope.current(), String(args.path), {
+          allowIntegrityIssues: true,
+        })
+        const schedule = buildTerminalSchedule(doc)
         return toJsonValue({
-          strips: generateTerminalStrips(doc),
-          csv: exportTerminalStripCsv(doc),
+          strips: schedule.strips,
+          csv: renderTerminalScheduleCsv(schedule),
         })
       },
     },
@@ -595,13 +759,25 @@ export function createElecanvsTools(config: ElecanvsPluginConfig): DshToolDescri
           description: '相对工作区的 WireViz YAML 文件路径',
         },
         outPath: { type: 'string', description: '可选：保存转换后的 .elecanvs.json 路径' },
+        overwrite: {
+          type: 'boolean',
+          description: 'outPath 已存在时是否允许覆盖（默认 false；需同时提供 expectedHash）',
+        },
+        expectedHash: {
+          type: 'string',
+          description: '覆盖已有 outPath 时必填：目标文件当前 SHA-256 哈希',
+        },
+        allowErcErrors: {
+          type: 'boolean',
+          description: '显式允许导入结果带 ERC error 落盘（默认 false；需要单独审批）',
+        },
       },
       output: {
         schema: OPEN_OBJECT_SCHEMA,
         render: renderJsonText,
       },
       async execute(args) {
-        const absIn = assertSafePath(rootDir, String(args.yamlPath))
+        const absIn = assertSafePath(rootScope.current(), String(args.yamlPath))
         const raw = await readTextOrThrow(absIn, String(args.yamlPath))
         let doc
         try {
@@ -618,22 +794,53 @@ export function createElecanvsTools(config: ElecanvsPluginConfig): DshToolDescri
             cause: err,
           })
         }
+        let writeInfo: Record<string, unknown> = { written: false }
         if (args.outPath) {
-          const absOut = assertSafePath(rootDir, String(args.outPath))
-          const writeRes = await writeDocumentAtomic(absOut, doc)
+          const absOut = assertSafePath(rootScope.current(), String(args.outPath))
+          if (absOut === absIn) {
+            throw new DshToolError({
+              code: 'SAME_TARGET',
+              message: 'outPath 不能与输入文件相同',
+              path: String(args.outPath),
+              suggestion: '请为导入结果指定另一个 .json 输出路径',
+            })
+          }
+          const writeRes = await gatewayFor(rootScope.current()).writeDocument({
+            tool: 'elecanvs_import_wireviz',
+            path: String(args.outPath),
+            document: doc,
+            mode: 'create',
+            overwrite: args.overwrite === true,
+            ...(args.expectedHash !== undefined ? { expectedHash: String(args.expectedHash) } : {}),
+            allowedExtensions: ['.json'],
+            ercErrors: ercErrorCount(doc),
+            allowErcErrors: args.allowErcErrors === true,
+          })
           if (!writeRes.ok) {
             throw new DshToolError({
               code: writeRes.code,
               message: writeRes.message,
               path: String(args.outPath),
+              suggestion: writeFailureSuggestion(writeRes.code),
+              ...(writeRes.currentHash !== undefined
+                ? { actual: `currentHash=${writeRes.currentHash}` }
+                : {}),
             })
+          }
+          writeInfo = {
+            written: true,
+            overwritten: writeRes.overwritten,
+            path: writeRes.path,
+            hash: writeRes.hash,
+            ...(writeRes.backupPath !== undefined ? { backupPath: writeRes.backupPath } : {}),
+            ...(writeRes.auditId !== undefined ? { auditId: writeRes.auditId } : {}),
           }
         }
         return toJsonValue({
           title: doc.title,
           deviceCount: doc.devices.length,
           wireCount: doc.wires.length,
-          written: Boolean(args.outPath),
+          ...writeInfo,
           ercCount: runErc(doc).length,
         })
       },
@@ -644,13 +851,25 @@ export function createElecanvsTools(config: ElecanvsPluginConfig): DshToolDescri
       parameters: {
         qetPath: { type: 'string', required: true, description: '相对工作区的 .qet 文件路径' },
         outPath: { type: 'string', description: '可选：保存转换后的 .elecanvs.json 路径' },
+        overwrite: {
+          type: 'boolean',
+          description: 'outPath 已存在时是否允许覆盖（默认 false；需同时提供 expectedHash）',
+        },
+        expectedHash: {
+          type: 'string',
+          description: '覆盖已有 outPath 时必填：目标文件当前 SHA-256 哈希',
+        },
+        allowErcErrors: {
+          type: 'boolean',
+          description: '显式允许导入结果带 ERC error 落盘（默认 false；需要单独审批）',
+        },
       },
       output: {
         schema: OPEN_OBJECT_SCHEMA,
         render: renderJsonText,
       },
       async execute(args) {
-        const absIn = assertSafePath(rootDir, String(args.qetPath))
+        const absIn = assertSafePath(rootScope.current(), String(args.qetPath))
         const raw = await readTextOrThrow(absIn, String(args.qetPath))
         let doc
         try {
@@ -666,22 +885,53 @@ export function createElecanvsTools(config: ElecanvsPluginConfig): DshToolDescri
             cause: err,
           })
         }
+        let writeInfo: Record<string, unknown> = { written: false }
         if (args.outPath) {
-          const absOut = assertSafePath(rootDir, String(args.outPath))
-          const writeRes = await writeDocumentAtomic(absOut, doc)
+          const absOut = assertSafePath(rootScope.current(), String(args.outPath))
+          if (absOut === absIn) {
+            throw new DshToolError({
+              code: 'SAME_TARGET',
+              message: 'outPath 不能与输入文件相同',
+              path: String(args.outPath),
+              suggestion: '请为导入结果指定另一个 .json 输出路径',
+            })
+          }
+          const writeRes = await gatewayFor(rootScope.current()).writeDocument({
+            tool: 'elecanvs_import_qet',
+            path: String(args.outPath),
+            document: doc,
+            mode: 'create',
+            overwrite: args.overwrite === true,
+            ...(args.expectedHash !== undefined ? { expectedHash: String(args.expectedHash) } : {}),
+            allowedExtensions: ['.json'],
+            ercErrors: ercErrorCount(doc),
+            allowErcErrors: args.allowErcErrors === true,
+          })
           if (!writeRes.ok) {
             throw new DshToolError({
               code: writeRes.code,
               message: writeRes.message,
               path: String(args.outPath),
+              suggestion: writeFailureSuggestion(writeRes.code),
+              ...(writeRes.currentHash !== undefined
+                ? { actual: `currentHash=${writeRes.currentHash}` }
+                : {}),
             })
+          }
+          writeInfo = {
+            written: true,
+            overwritten: writeRes.overwritten,
+            path: writeRes.path,
+            hash: writeRes.hash,
+            ...(writeRes.backupPath !== undefined ? { backupPath: writeRes.backupPath } : {}),
+            ...(writeRes.auditId !== undefined ? { auditId: writeRes.auditId } : {}),
           }
         }
         return toJsonValue({
           title: doc.title,
           deviceCount: doc.devices.length,
           wireCount: doc.wires.length,
-          written: Boolean(args.outPath),
+          ...writeInfo,
           ercCount: runErc(doc).length,
         })
       },
@@ -695,9 +945,13 @@ export function createElecanvsTools(config: ElecanvsPluginConfig): DshToolDescri
     return {
       ...tool,
       parameters: compileParameterSchema(tool.parameters),
-      async execute(args: Record<string, unknown>): Promise<unknown> {
+      async execute(
+        args: Record<string, unknown>,
+        exec?: DshToolExecutionContextLike,
+      ): Promise<unknown> {
         try {
-          return await run(args)
+          const rootDir = rootDirFor(exec)
+          return await rootScope.run(rootDir, () => run(args, exec))
         } catch (err) {
           throw normalizeToolError(err, {
             ...(pathArgOf(args) !== undefined ? { path: pathArgOf(args) } : {}),
@@ -734,7 +988,20 @@ export type {
 } from './bridge.js'
 
 export function apply(ctx: DshContextLike, config: ElecanvsPluginConfig): void {
-  for (const tool of createElecanvsTools(config)) {
+  if (typeof ctx.on === 'function') {
+    ctx.on('tools/pre-execute', createWriteApprovalListener())
+  }
+  if (ctx.systemPrompt !== undefined) {
+    ctx.systemPrompt.section({
+      name: 'elecanvs:assistant-policy',
+      order: ctx.systemPrompt.getSectionOrder('TOOLS_SDK'),
+      text: `${ELECANVS_SYSTEM_PROMPT}\n\nElecanvs 文件工具按当前 DSH 会话的 workspace cwd（exec.agent.session.header.cwd）解析相对路径；未提供 cwd 的会话会拒绝执行，不会回退到插件配置的 rootDir。`,
+      interpolate: false,
+    })
+  }
+  for (const tool of createElecanvsTools(config, {
+    requireSession: true,
+  })) {
     ctx.tools.register(tool)
   }
 }

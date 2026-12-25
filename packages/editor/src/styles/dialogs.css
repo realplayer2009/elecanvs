@@ -274,3 +274,111 @@
   color: #334155;
   text-align: right;
 }
+
+/* Unsaved changes confirmation */
+.unsaved-changes-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(15, 23, 42, 0.45);
+}
+
+.unsaved-changes-dialog {
+  width: min(520px, 100%);
+  padding: 16px 18px;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.28);
+}
+
+.unsaved-changes-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.unsaved-changes-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #b45309;
+}
+
+.unsaved-changes-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.unsaved-changes-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #64748b;
+  cursor: pointer;
+}
+
+.unsaved-changes-close:hover:not(:disabled) {
+  background: #f1f5f9;
+  color: #0f172a;
+}
+
+.unsaved-changes-description {
+  margin: 12px 0 16px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: #334155;
+  overflow-wrap: anywhere;
+}
+
+.unsaved-changes-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.unsaved-changes-actions button {
+  padding: 7px 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  background: #fff;
+  color: #0f172a;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.unsaved-changes-actions button:hover:not(:disabled) {
+  background: #f8fafc;
+}
+
+.unsaved-changes-actions button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.unsaved-changes-actions .unsaved-changes-discard {
+  border-color: #fecaca;
+  color: #b91c1c;
+}
+
+.unsaved-changes-actions .unsaved-changes-save {
+  border-color: #1d4ed8;
+  background: #1d4ed8;
+  color: #fff;
+}
+
+.unsaved-changes-actions .unsaved-changes-save:hover:not(:disabled) {
+  background: #1e40af;
+}

@@ -30,6 +30,7 @@
 | [`packages/dsh-plugin`](packages/dsh-plugin)           | 主 `dsh` 插件：**12 个 `elecanvs_*` 工具** + 右侧栏 Tab 桥接（`src/client.ts`）；中英文系统提示词与 few-shot、`planWorkflow` 编排、10 条双语评测指令；所有工具错误统一为 `[CODE] message                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | path | expected | actual | suggestion` 单行，`apply_patch`原子失败返回`issues[]` |
 | [`packages/editor`](packages/editor)                   | **React 19 + AntV X6 v3 + ELK** 交互式编辑器：符号搜索/分类·标准·领域过滤/收藏/最近使用/自定义 JSON 导入/双语说明卡；导线线段·折点·标签独立拖动与持久化；参数化端子排、动态孔位 SVG、画布端子孔 ↔ 右侧面板双向高亮、**短接设定**（多端子短接组）；**设备旋转**、**位号/名称标签独立拖动**、**元件等比例缩放/尺寸复原**（25%–400%）与**通用可配置元件**（自定义长宽、四边端口增删/命名/定位、Alt+拖动端口）；多页图纸切换/复制/拖拽排序/页属性/级联删除确认+撤销/跨图引用跳转；中英文双语界面（右上角 EN/中文 切换并持久化）；对齐/分布/方向键微调/网格/`?` 快捷键；`Ctrl+S` 下载 IR JSON、`Ctrl+F` 聚焦搜索；ELK 布局 Web Worker；**7 个新建模板**（空白 / 控制柜 / PLC-IO / 设备块 + 10 kV 馈线保护 / 变频伺服柜 / 机器人工作站）；导入导出新增 **KiCad 原理图导入**与 **KiCad 网表 (.net) 导出**，支持导出范围选择 |
 | [`packages/dsh-utils`](packages/dsh-utils)             | 共享 `dsh` 工具函数（`rootDir` 越界防护、结构化错误归一化、schema 辅助）                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| [`packages/bridge-protocol`](packages/bridge-protocol) | 零依赖浏览器/Node 同构桥接协议：postMessage 消息类型、origin/session/revision 校验与 host/editor 双向验证器，供 `dsh-plugin` 与 `editor` 共用                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | [`cordis.patch.yml`](cordis.patch.yml)                 | 挂载全部 **22 个 `dsh` 工具**（12 `elecanvs_*` + 10 `terminal_*`）的 overlay patch                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 
 ### 快速开始
@@ -38,16 +39,21 @@
 
 ```bash
 pnpm install
-pnpm run build      # 编译全部 7 个 workspace 包与前端
+pnpm run build      # 编译全部 8 个 workspace 包与前端
 pnpm run start      # 启动独立服务并自动打开浏览器（默认 5190）
 pnpm run dev        # Vite 开发服务器 → http://127.0.0.1:5178
 
-pnpm run test       # 6 个包的单元测试（220 项）
+pnpm run test       # 8 个包的单元测试（588 项）
 pnpm run test:coverage  # V8 覆盖率门禁：IR/dsh-utils ≥85%，其余 ≥70%
-env -u CI pnpm run test:e2e   # Playwright E2E（17 项；本地 shell 若设置 CI=1 需先取消）
+pnpm run arch:test  # 架构门禁自测（9 项，含 God component 行数预算）
+pnpm run arch:check # 包边界/循环依赖/浏览器 Node 泄漏检查
+pnpm run perf:gate  # 大图核心基准 + X6 首屏预算门禁
+env -u CI pnpm run test:e2e   # Playwright E2E（58 项，含交互性能预算；本地 shell 若设置 CI=1 需先取消）
 node scripts/verify-model-e2e.mjs --dry-run   # 真实 dsh 模型 E2E 预演
 node packages/editor/scripts/benchmark.mjs    # 500/1000/2000 图元性能基准
 ```
+
+工程质量现状见[代码审查报告](docs/CODE_REVIEW.md)、[优化计划](docs/OPTIMIZATION_PLAN.md)与[整改 Backlog](docs/REVIEW_BACKLOG.md)；架构边界与性能预算已接入 CI。
 
 `pnpm run start` 支持 `--port`、`--host`、`--no-open`（或 `ELECANVS_PORT` / `ELECANVS_HOST`）。
 
@@ -77,20 +83,24 @@ pnpm dsh --profile web --patch /path/to/elecanvs/cordis.patch.yml
 
 ### 文档
 
-| 文档                                          | 内容                                                                                             |
-| --------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| [使用说明书（中文）](docs/USER_GUIDE.md)      | 界面、画图、导线、多页、端子排与短接、追踪/ERC、AI 协作、导入导出、快捷键、FAQ                   |
-| [User Guide (English)](docs/USER_GUIDE.en.md) | The same guide in English                                                                        |
-| [中文教程](docs/tutorials/README.md)          | 5 篇从首张图到多页、端子排、AI 与导入导出的分步练习                                              |
-| [Tutorials](docs/tutorials/en/README.md)      | Five hands-on guides with complete Chinese counterparts                                          |
-| [符号目录](docs/symbol-catalog.md)            | 94 个符号的端口与说明                                                                            |
-| [外部符号批量导入](docs/SYMBOL_IMPORT.md)     | QElectroTech `.elmt` / SVG / symblr v1 / KiCad `.kicad_sym` → 自定义符号包（含来源与许可证溯源） |
-| [KiCad 互通指南](docs/KICAD_INTEROP.md)       | `.kicad_sch` 原理图导入与 `.net` 网表导出（API、映射表、已知边界）                               |
-| [性能基准](docs/PERFORMANCE.md)               | 500/1000/2000 图元基准方法与结果                                                                 |
-| [真实模型 E2E](docs/MODEL_E2E.md)             | `dsh` headless 模型联调记录                                                                      |
-| [会话交接](docs/SESSION_HANDOFF.md)           | 工程交接笔记                                                                                     |
-| [路线图](docs/PLAN.md)                        | 已完成阶段与后续计划                                                                             |
-| [开源底座分析](docs/open-source-analysis.md)  | 选型依据                                                                                         |
+| 文档                                            | 内容                                                                                             |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| [使用说明书（中文）](docs/USER_GUIDE.md)        | 界面、画图、导线、多页、端子排与短接、追踪/ERC、AI 协作、导入导出、快捷键、FAQ                   |
+| [User Guide (English)](docs/USER_GUIDE.en.md)   | The same guide in English                                                                        |
+| [中文教程](docs/tutorials/README.md)            | 5 篇从首张图到多页、端子排、AI 与导入导出的分步练习                                              |
+| [Tutorials](docs/tutorials/en/README.md)        | Five hands-on guides with complete Chinese counterparts                                          |
+| [符号目录](docs/symbol-catalog.md)              | 94 个符号的端口与说明                                                                            |
+| [外部符号批量导入](docs/SYMBOL_IMPORT.md)       | QElectroTech `.elmt` / SVG / symblr v1 / KiCad `.kicad_sym` → 自定义符号包（含来源与许可证溯源） |
+| [KiCad 互通指南](docs/KICAD_INTEROP.md)         | `.kicad_sch` 原理图导入与 `.net` 网表导出（API、映射表、已知边界）                               |
+| [性能基准](docs/PERFORMANCE.md)                 | 500/1000/2000 图元基准方法与结果                                                                 |
+| [真实模型 E2E](docs/MODEL_E2E.md)               | `dsh` headless 模型联调记录                                                                      |
+| [会话交接](docs/SESSION_HANDOFF.md)             | 工程交接笔记                                                                                     |
+| [路线图](docs/PLAN.md)                          | 已完成阶段与后续计划                                                                             |
+| [代码审查报告](docs/CODE_REVIEW.md)             | 整体质量、耦合与风险评价                                                                         |
+| [优化计划与工作清单](docs/OPTIMIZATION_PLAN.md) | 分阶段整改路线、验收标准与长期迭代节奏                                                           |
+| [审查整改 Backlog](docs/REVIEW_BACKLOG.md)      | 可逐项勾选的整改任务与完成定义                                                                   |
+| [Sprint 指标记录](docs/SPRINT_METRICS.md)       | 每轮单测/E2E/性能/覆盖率/Lint 基线与复采命令                                                     |
+| [开源底座分析](docs/open-source-analysis.md)    | 选型依据                                                                                         |
 
 ### 后续路线
 
@@ -127,6 +137,7 @@ Three high-frequency engineering scenarios:
 | [`packages/dsh-plugin`](packages/dsh-plugin)           | Main `dsh` plugin: **12 `elecanvs_*` tools** + right-hand tab bridge (`src/client.ts`); bilingual system prompts and few-shots, `planWorkflow` orchestration, 10 bilingual eval instructions; all tool errors normalized to one line `[CODE] message                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | path | expected | actual | suggestion`; `apply_patch`fails atomically with`issues[]` |
 | [`packages/editor`](packages/editor)                   | **React 19 + AntV X6 v3 + ELK** editor: symbol search / category·standard·domain filters / favourites / recents / custom JSON import / bilingual info card; independent wire segment·bend·label dragging with persistence; parametric terminal strips, dynamic-hole SVG, canvas-port ↔ panel two-way highlight, **Shorting** (multi-terminal groups); **device rotation**, **independent tag/name labels** and **proportional component scaling / size restore** (25%–400%); multi-sheet switch / duplicate / drag-reorder / sheet properties / cascade-delete confirm + undo / cross-sheet jump; bilingual UI (EN/中文 toggle, persisted); align / distribute / arrow-key nudge / grid / `?` shortcuts; `Ctrl+S` download IR JSON, `Ctrl+F` focus search; ELK layout Web Worker |
 | [`packages/dsh-utils`](packages/dsh-utils)             | Shared `dsh` helpers (`rootDir` guard, structured error normalization, schema helpers)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| [`packages/bridge-protocol`](packages/bridge-protocol) | Zero-dependency isomorphic postMessage protocol types, origin/session/revision guards and host/editor validators shared by `dsh-plugin` and `editor`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | [`cordis.patch.yml`](cordis.patch.yml)                 | Overlay patch mounting all **22 `dsh` tools** (12 `elecanvs_*` + 10 `terminal_*`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 
 ### Quick start
@@ -187,6 +198,9 @@ pnpm dsh --profile web --patch /path/to/elecanvs/cordis.patch.yml
 | [Model E2E](docs/MODEL_E2E.md)                       | `dsh` headless model integration notes                                                                   |
 | [Session handoff](docs/SESSION_HANDOFF.md)           | Engineering handoff notes                                                                                |
 | [Roadmap](docs/PLAN.md)                              | Completed phases and next steps                                                                          |
+| [Code review](docs/CODE_REVIEW.md)                   | Overall quality, coupling and risk assessment                                                            |
+| [Optimization plan](docs/OPTIMIZATION_PLAN.md)       | Phased remediation roadmap, acceptance criteria and iteration cadence                                    |
+| [Review backlog](docs/REVIEW_BACKLOG.md)             | Actionable remediation checklist and definition of done                                                  |
 | [Open-source analysis](docs/open-source-analysis.md) | Dependency selection rationale                                                                           |
 
 ### Roadmap

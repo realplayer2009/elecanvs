@@ -2,7 +2,13 @@ import { useEffect } from 'react'
 import type { MutableRefObject } from 'react'
 import type { Graph } from '@antv/x6'
 import {
-  applyPatch,
+  BRIDGE_EDITOR_SOURCE,
+  checkBridgeSessionAndRevision,
+  isValidOrigin,
+  validateBridgeHostMessage,
+} from '@elecanvs/bridge-protocol'
+import {
+  applyPatchAtomic,
   getDefaultSheetId,
   traceConnectedComponent,
   tracePath,
@@ -21,12 +27,12 @@ interface UseDshBridgeOptions {
   bridgeRevisionRef: MutableRefObject<number>
   pendingFocusIdRef: MutableRefObject<string | null>
   commitDoc: (next: ElecanvsDocument, recordHistory?: boolean) => void
-  setDoc: (doc: ElecanvsDocument) => void
+  replaceDoc: (doc: ElecanvsDocument) => void
+  previewPatch: (doc: ElecanvsDocument, diff: DocumentDiff) => void
+  clearPreview: () => void
   setActiveSheetId: (id: string) => void
   onDocumentLoaded?: () => void
   bumpSheetEditingReset: () => void
-  setPreviewDoc: (doc: ElecanvsDocument | null) => void
-  setPreviewDiff: (diff: DocumentDiff | null) => void
   setPatchJson: (json: string) => void
   setPatchMsg: (msg: string) => void
   setTraceFrom: (from: string) => void
@@ -45,12 +51,12 @@ export function useDshBridge({
   bridgeRevisionRef,
   pendingFocusIdRef,
   commitDoc,
-  setDoc,
+  replaceDoc,
+  previewPatch,
+  clearPreview,
   setActiveSheetId,
   onDocumentLoaded,
   bumpSheetEditingReset,
-  setPreviewDoc,
-  setPreviewDiff,
   setPatchJson,
   setPatchMsg,
   setTraceFrom,
@@ -61,35 +67,13 @@ export function useDshBridge({
 }: UseDshBridgeOptions) {
   // Listen for host messages when embedded in dsh right-sidebar tab
   useEffect(() => {
-    const isValidHttpOrigin = (value: unknown): value is string => {
-      if (typeof value !== 'string') return false
-      const trimmed = value.trim()
-      if (!trimmed || trimmed !== value || trimmed === '*' || trimmed === 'null') return false
-      try {
-        const parsed = new URL(trimmed)
-        return (
-          (parsed.protocol === 'http:' || parsed.protocol === 'https:') && parsed.origin === trimmed
-        )
-      } catch {
-        return false
-      }
-    }
-
     const queryHostOrigin = new URLSearchParams(window.location.search).get('hostOrigin')
-    const allowedHostOrigin = isValidHttpOrigin(queryHostOrigin)
+    const allowedHostOrigin = isValidOrigin(queryHostOrigin)
       ? queryHostOrigin
       : window.location.origin
 
     const onMessage = (evt: MessageEvent) => {
-      if (!isValidHttpOrigin(evt.origin) || evt.origin !== allowedHostOrigin) return
-      const data = evt.data as Record<string, unknown> | null
-      if (
-        !data ||
-        typeof data !== 'object' ||
-        Array.isArray(data) ||
-        data.source !== 'dsh-elecanvs-host'
-      )
-        return
+      if (!isValidOrigin(evt.origin) || evt.origin !== allowedHostOrigin) return
 
       const reply = (msg: Record<string, unknown>) => {
         const sourceWin = evt.source as WindowProxy | null
@@ -105,7 +89,7 @@ export function useDshBridge({
         sessionId?: string,
       ) => {
         reply({
-          source: 'dsh-elecanvs-editor',
+          source: BRIDGE_EDITOR_SOURCE,
           type: 'error',
           ...(requestId ? { requestId } : {}),
           ...(sessionId ? { sessionId } : {}),
@@ -115,49 +99,52 @@ export function useDshBridge({
         })
       }
 
-      const type = data.type
-      const sessionId =
-        typeof data.sessionId === 'string' && data.sessionId.trim() ? data.sessionId : undefined
-      const requestId =
-        typeof data.requestId === 'string' && data.requestId.trim() ? data.requestId : undefined
+      const validated = validateBridgeHostMessage(evt.data)
+      if (!validated.ok) {
+        replyError(validated.code, validated.message, validated.requestId, validated.sessionId)
+        return
+      }
+      const message = validated.message
+      const guard = checkBridgeSessionAndRevision(message, {
+        editorOrigin: window.location.origin,
+        activeSessionId: bridgeSessionRef.current,
+        currentRevision: bridgeRevisionRef.current,
+      })
+      if (!guard.ok) {
+        replyError(
+          guard.code ?? 'INVALID_SESSION',
+          guard.message ?? '桥接会话校验失败',
+          message.type === 'hello' ? undefined : message.requestId,
+          message.sessionId,
+        )
+        return
+      }
 
-      if (type === 'hello') {
-        if (!sessionId) {
-          replyError('INVALID_SESSION', 'hello 缺少有效的 sessionId')
-          return
-        }
-        if (data.allowedOrigin !== undefined && data.allowedOrigin !== window.location.origin) {
-          replyError(
-            'ORIGIN_MISMATCH',
-            `allowedOrigin (${String(data.allowedOrigin)}) 与编辑器来源 (${window.location.origin}) 不匹配`,
-            undefined,
-            sessionId,
-          )
-          return
-        }
-        bridgeSessionRef.current = sessionId
+      if (message.type === 'hello') {
+        bridgeSessionRef.current = message.sessionId
         reply({
-          source: 'dsh-elecanvs-editor',
+          source: BRIDGE_EDITOR_SOURCE,
           type: 'ready',
-          sessionId,
+          sessionId: message.sessionId,
           documentId: baseDocRef.current.id,
           revision: bridgeRevisionRef.current,
         })
         return
       }
 
-      if (!requestId) {
-        replyError('INVALID_PAYLOAD', `${String(type)} 缺少有效的 requestId`, undefined, sessionId)
-        return
-      }
+      const { requestId, sessionId } = message
 
-      if (!bridgeSessionRef.current || !sessionId || sessionId !== bridgeSessionRef.current) {
-        replyError('INVALID_SESSION', '未完成 hello 握手或 sessionId 不匹配', requestId, sessionId)
-        return
-      }
-
-      if (type === 'load_document') {
-        const res = validateDocument(data.payload)
+      if (message.type === 'load_document') {
+        if (previewDocRef.current) {
+          replyError(
+            'PREVIEW_ACTIVE',
+            localize('Diff 预览中，请先应用或取消补丁后再加载文档。'),
+            requestId,
+            sessionId,
+          )
+          return
+        }
+        const res = validateDocument(message.payload)
         if (!res.valid || !res.document) {
           replyError(
             'INVALID_PAYLOAD',
@@ -167,21 +154,17 @@ export function useDshBridge({
           )
           return
         }
-        baseDocRef.current = res.document
-        docRef.current = res.document
-        previewDocRef.current = null
         bridgeRevisionRef.current += 1
-        setDoc(res.document)
+        replaceDoc(res.document)
         onDocumentLoaded?.()
         setActiveSheetId(getDefaultSheetId(res.document))
         bumpSheetEditingReset()
         pendingFocusIdRef.current = null
-        setPreviewDoc(null)
-        setPreviewDiff(null)
+        clearPreview()
         setStatusMsg(localize('已从 dsh 加载图纸：{title}', { title: res.document.title }))
         setTimeout(() => graphRef.current?.zoomToFit({ padding: 48, maxScale: 1 }), 40)
         reply({
-          source: 'dsh-elecanvs-editor',
+          source: BRIDGE_EDITOR_SOURCE,
           type: 'result',
           requestId,
           sessionId,
@@ -195,31 +178,20 @@ export function useDshBridge({
         return
       }
 
-      if (type === 'preview_patch' || type === 'apply_patch') {
-        if (
-          data.baseRevision !== undefined &&
-          (typeof data.baseRevision !== 'number' || !Number.isFinite(data.baseRevision))
-        ) {
-          replyError('INVALID_PAYLOAD', 'baseRevision 必须是有限数字', requestId, sessionId)
-          return
-        }
-        if (data.baseRevision !== undefined && data.baseRevision !== bridgeRevisionRef.current) {
+      if (message.type === 'preview_patch' || message.type === 'apply_patch') {
+        if (previewDocRef.current) {
           replyError(
-            'REVISION_CONFLICT',
-            `版本冲突：期望 revision ${data.baseRevision}，当前 revision ${bridgeRevisionRef.current}`,
+            'PREVIEW_ACTIVE',
+            localize('Diff 预览中，请先应用或取消补丁后再继续。'),
             requestId,
             sessionId,
           )
           return
         }
-        if (!Array.isArray(data.payload)) {
-          replyError('INVALID_PAYLOAD', `${type} 的 payload 必须是数组`, requestId, sessionId)
-          return
-        }
-        const ops = data.payload as PatchOperation[]
-        let res: ReturnType<typeof applyPatch>
+        const ops = message.payload as PatchOperation[]
+        let res: ReturnType<typeof applyPatchAtomic>
         try {
-          res = applyPatch(baseDocRef.current, ops)
+          res = applyPatchAtomic(baseDocRef.current, ops)
         } catch (err) {
           replyError(
             'PATCH_ERROR',
@@ -234,9 +206,8 @@ export function useDshBridge({
           return
         }
         setPatchJson(JSON.stringify(ops, null, 2))
-        if (type === 'preview_patch') {
-          setPreviewDoc(res.document)
-          setPreviewDiff(res.diff)
+        if (message.type === 'preview_patch') {
+          previewPatch(res.document, res.diff)
           setActiveTab('ai')
           setPatchMsg(localize('dsh 推送补丁预览：{summary}', { summary: res.diff.summary }))
         } else {
@@ -245,7 +216,7 @@ export function useDshBridge({
           setPatchMsg(localize('dsh 已应用补丁：{summary}', { summary: res.diff.summary }))
         }
         reply({
-          source: 'dsh-elecanvs-editor',
+          source: BRIDGE_EDITOR_SOURCE,
           type: 'result',
           requestId,
           sessionId,
@@ -259,20 +230,8 @@ export function useDshBridge({
         return
       }
 
-      if (type === 'trace') {
-        if (!data.payload || typeof data.payload !== 'object' || Array.isArray(data.payload)) {
-          replyError('INVALID_PAYLOAD', 'trace 的 payload 必须是对象', requestId, sessionId)
-          return
-        }
-        const { from, to } = data.payload as { from?: unknown; to?: unknown }
-        if (typeof from !== 'string' || !from.trim()) {
-          replyError('INVALID_PAYLOAD', 'trace.payload.from 必须是非空字符串', requestId, sessionId)
-          return
-        }
-        if (to !== undefined && typeof to !== 'string') {
-          replyError('INVALID_PAYLOAD', 'trace.payload.to 必须是字符串', requestId, sessionId)
-          return
-        }
+      if (message.type === 'trace') {
+        const { from, to } = message.payload
         setTraceFrom(from)
         setTraceTo(to ?? '')
         const tr = to
@@ -281,7 +240,7 @@ export function useDshBridge({
         setTraceResult(tr)
         setActiveTab('trace')
         reply({
-          source: 'dsh-elecanvs-editor',
+          source: BRIDGE_EDITOR_SOURCE,
           type: 'result',
           requestId,
           sessionId,
@@ -292,15 +251,13 @@ export function useDshBridge({
             revision: bridgeRevisionRef.current,
           },
         })
-        return
       }
-
-      replyError('INVALID_PAYLOAD', `不支持的消息类型: ${String(type)}`, requestId, sessionId)
     }
     window.addEventListener('message', onMessage)
     return () => window.removeEventListener('message', onMessage)
   }, [
     baseDocRef,
+    previewDocRef,
     bridgeRevisionRef,
     bridgeSessionRef,
     bumpSheetEditingReset,
@@ -308,15 +265,14 @@ export function useDshBridge({
     docRef,
     graphRef,
     pendingFocusIdRef,
-    previewDocRef,
     setActiveSheetId,
     onDocumentLoaded,
     setActiveTab,
-    setDoc,
+    replaceDoc,
+    previewPatch,
+    clearPreview,
     setPatchJson,
     setPatchMsg,
-    setPreviewDiff,
-    setPreviewDoc,
     setStatusMsg,
     setTraceFrom,
     setTraceResult,

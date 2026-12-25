@@ -41,8 +41,8 @@ interface ShortingDraftRow {
  * 端子排短接 = 柜内侧用短接片（插片）把几个端子的内部侧连成等电位。
  * 编辑器只编辑这种「内部插片短接」；经 dsh 工具写入的柜外侧/跳线桥保持原样。
  */
-function isInternalShortingBar(g: TerminalShortingGroup): boolean {
-  return g.side === 'internal' && g.kind === 'shorting_bar'
+function isManagedInternalShortingBar(g: TerminalShortingGroup): boolean {
+  return g.side === 'internal' && g.kind === 'shorting_bar' && g.groupId.startsWith('sg:internal:')
 }
 
 function renderShortingPreview(
@@ -79,7 +79,7 @@ function renderShortingPreview(
 }
 
 function shortingDraftRows(groups: TerminalShortingGroup[]): ShortingDraftRow[] {
-  return groups.filter(isInternalShortingBar).map((g) => ({
+  return groups.filter(isManagedInternalShortingBar).map((g) => ({
     key: g.groupId,
     unitsText: g.units.join(' '),
     ...(g.label !== undefined ? { label: g.label } : {}),
@@ -258,17 +258,8 @@ export function TerminalPanel({
       onStatusMsg(msg)
       return
     }
-    // setTerminalShortings replaces every bridge of the strip, so carry through
-    // any non-internal-shorting-bar groups (external / jumper, e.g. from dsh) untouched.
-    for (const g of shortingGroups) {
-      if (isInternalShortingBar(g)) continue
-      inputs.push({
-        units: g.units,
-        side: g.side,
-        kind: g.kind,
-        ...(g.label !== undefined ? { label: g.label } : {}),
-      })
-    }
+    // The engine replaces only plugin-managed internal bars and preserves legacy,
+    // external, jumper and custom-group bridges untouched.
     const res = setTerminalShortings(doc, activeStripView.tag, inputs)
     if (!res.ok) {
       const msg = describeShortingErrors(res.errors)
@@ -290,6 +281,10 @@ export function TerminalPanel({
 
   const cancelShortingGroup = (g: TerminalShortingGroup) => {
     if (!activeStripView) return
+    if (!isManagedInternalShortingBar(g)) {
+      onStatusMsg(localize('该短接组由外部工具写入，编辑器只读；请用对应工具修改'))
+      return
+    }
     const res = removeTerminalShorting(doc, activeStripView.tag, {
       groupId: g.groupId,
       units: g.units,
@@ -699,19 +694,21 @@ export function TerminalPanel({
                           >
                             <span className="term-shorting-chip-label">{label}</span>
                             <span className="term-shorting-chip-meta">
-                              {isInternalShortingBar(g)
+                              {isManagedInternalShortingBar(g)
                                 ? lt('内部插片短接')
                                 : `${g.side === 'external' ? lt('柜外侧') : lt('柜内侧')} · ${g.kind === 'jumper' ? lt('跳线') : lt('短接片')}`}
                             </span>
-                            <button
-                              type="button"
-                              className="term-shorting-chip-remove"
-                              title={lt('取消 {label}', { label })}
-                              aria-label={lt('取消 {label}', { label })}
-                              onClick={() => cancelShortingGroup(g)}
-                            >
-                              ×
-                            </button>
+                            {isManagedInternalShortingBar(g) && (
+                              <button
+                                type="button"
+                                className="term-shorting-chip-remove"
+                                title={lt('取消 {label}', { label })}
+                                aria-label={lt('取消 {label}', { label })}
+                                onClick={() => cancelShortingGroup(g)}
+                              >
+                                ×
+                              </button>
+                            )}
                           </li>
                         )
                       })}

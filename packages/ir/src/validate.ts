@@ -1,4 +1,5 @@
 import { validateDocumentSchema } from './schema.js'
+import { detectSheetCycles } from './hierarchy.js'
 import type { ElecanvsDocument } from './types.js'
 
 export interface ValidationIssue {
@@ -203,4 +204,257 @@ export function validateDocument(input: unknown): {
     return { valid: false, issues }
   }
   return { valid: true, issues: [], document: input as unknown as ElecanvsDocument }
+}
+
+/**
+ * Check cross-entity references that are not expressible in JSON Schema.
+ * The input is treated as read-only; callers should run schema validation first
+ * when shape validation is required.
+ */
+export function validateDocumentIntegrity(input: unknown): {
+  valid: boolean
+  issues: ValidationIssue[]
+} {
+  if (!isRecord(input)) {
+    return { valid: false, issues: [{ path: '$', message: '文档必须是 JSON 对象' }] }
+  }
+
+  const issues: ValidationIssue[] = []
+  const portsByEntityId = new Map<string, Set<string>>()
+  const addEntityPorts = (entity: unknown) => {
+    if (!isRecord(entity) || typeof entity.id !== 'string' || !Array.isArray(entity.ports)) return
+    portsByEntityId.set(
+      entity.id,
+      new Set(
+        entity.ports
+          .filter((port): port is Record<string, unknown> => isRecord(port))
+          .map((port) => port.id)
+          .filter((id): id is string => typeof id === 'string'),
+      ),
+    )
+  }
+
+  if (Array.isArray(input.devices)) input.devices.forEach(addEntityPorts)
+  if (Array.isArray(input.powerBuses)) input.powerBuses.forEach(addEntityPorts)
+
+  const wireIds = new Set<string>()
+  if (Array.isArray(input.wires)) {
+    for (const wire of input.wires) {
+      if (isRecord(wire) && typeof wire.id === 'string') wireIds.add(wire.id)
+    }
+  }
+  const harnessIds = new Set<string>()
+  if (Array.isArray(input.harnesses)) {
+    for (const harness of input.harnesses) {
+      if (isRecord(harness) && typeof harness.id === 'string') harnessIds.add(harness.id)
+    }
+  }
+  const netIds = new Set<string>()
+  if (Array.isArray(input.nets)) {
+    for (const net of input.nets) {
+      if (isRecord(net) && typeof net.id === 'string') netIds.add(net.id)
+    }
+  }
+
+  const sheetEntries = (
+    Array.isArray(input.sheets) && input.sheets.length > 0 ? input.sheets : [{ id: 'S1' }]
+  )
+    .map((sheet, index) => ({ sheet, index }))
+    .filter((entry): entry is { sheet: Record<string, unknown>; index: number } =>
+      isRecord(entry.sheet),
+    )
+  const sheetIds = new Set(
+    sheetEntries.map(({ sheet }) => sheet.id).filter((id): id is string => typeof id === 'string'),
+  )
+  const sheetIndexById = new Map(
+    sheetEntries.map(({ sheet, index }) => [String(sheet.id), index] as const),
+  )
+
+  for (const { sheet, index } of sheetEntries) {
+    if (typeof sheet.parentSheetId === 'string' && !sheetIds.has(sheet.parentSheetId)) {
+      issues.push({
+        path: `sheets[${index}].parentSheetId`,
+        message: `图纸引用了不存在的父图纸: ${sheet.parentSheetId}`,
+      })
+    }
+  }
+
+  const checkSheetOwnership = (
+    item: unknown,
+    path: string,
+    label: string,
+    key: 'sheetId' | 'childSheetId' = 'sheetId',
+  ) => {
+    if (!isRecord(item)) return
+    const sheetId = item[key]
+    if (typeof sheetId === 'string' && !sheetIds.has(sheetId)) {
+      issues.push({
+        path: `${path}.${key}`,
+        message: `${label}引用了不存在的图纸: ${sheetId}`,
+      })
+    }
+  }
+
+  if (Array.isArray(input.devices)) {
+    input.devices.forEach((device, index) => {
+      checkSheetOwnership(device, `devices[${index}]`, '设备')
+      checkSheetOwnership(device, `devices[${index}]`, '设备', 'childSheetId')
+    })
+  }
+  if (Array.isArray(input.groups)) {
+    input.groups.forEach((group, index) => checkSheetOwnership(group, `groups[${index}]`, '分组框'))
+  }
+  if (Array.isArray(input.powerBuses)) {
+    input.powerBuses.forEach((bus, index) =>
+      checkSheetOwnership(bus, `powerBuses[${index}]`, '电源母线'),
+    )
+  }
+
+  const referenceEntries = Array.isArray(input.references)
+    ? input.references
+        .map((reference, index) => ({ reference, index }))
+        .filter((entry): entry is { reference: Record<string, unknown>; index: number } =>
+          isRecord(entry.reference),
+        )
+    : []
+  const linkCounts = new Map<string, number>()
+  for (const { reference, index } of referenceEntries) {
+    checkSheetOwnership(reference, `references[${index}]`, '跨图引用')
+    if (typeof reference.linkId === 'string') {
+      linkCounts.set(reference.linkId, (linkCounts.get(reference.linkId) ?? 0) + 1)
+    }
+  }
+
+  const parentBlocksByChildSheet = new Map<string, Array<{ portIds: Set<string> }>>()
+  if (Array.isArray(input.devices)) {
+    for (const device of input.devices) {
+      if (!isRecord(device) || typeof device.childSheetId !== 'string') continue
+      const blocks = parentBlocksByChildSheet.get(device.childSheetId) ?? []
+      blocks.push({
+        portIds: portsByEntityId.get(String(device.id)) ?? new Set<string>(),
+      })
+      parentBlocksByChildSheet.set(device.childSheetId, blocks)
+    }
+  }
+
+  for (const { reference, index } of referenceEntries) {
+    if (typeof reference.targetSheetId === 'string' && !sheetIds.has(reference.targetSheetId)) {
+      issues.push({
+        path: `references[${index}].targetSheetId`,
+        message: `跨图引用引用了不存在的目标图纸: ${reference.targetSheetId}`,
+      })
+    }
+    if (typeof reference.interfacePortId === 'string') {
+      const blocks = parentBlocksByChildSheet.get(String(reference.targetSheetId)) ?? []
+      if (!blocks.some((block) => block.portIds.has(reference.interfacePortId as string))) {
+        issues.push({
+          path: `references[${index}].interfacePortId`,
+          message: `跨图引用引用了不存在的父块接口端口: ${reference.interfacePortId}`,
+        })
+      }
+    }
+    if (typeof reference.linkId === 'string' && (linkCounts.get(reference.linkId) ?? 0) < 2) {
+      issues.push({
+        path: `references[${index}].linkId`,
+        message: `跨图引用的 linkId 未配对: ${reference.linkId}`,
+      })
+    }
+  }
+
+  if (
+    Array.isArray(input.devices) &&
+    input.devices.every((device) => isRecord(device)) &&
+    sheetEntries.every(({ sheet }) => typeof sheet.id === 'string')
+  ) {
+    for (const cycle of detectSheetCycles(input as unknown as ElecanvsDocument)) {
+      if (cycle.kind === 'sheet_parent_cycle') {
+        const sheetId = cycle.cycleSheetIds[0]
+        const index = sheetIndexById.get(sheetId)
+        if (index !== undefined) {
+          issues.push({ path: `sheets[${index}].parentSheetId`, message: cycle.message })
+        }
+      } else {
+        const deviceId = cycle.deviceIds?.[0]
+        const index = Array.isArray(input.devices)
+          ? input.devices.findIndex((device) => isRecord(device) && device.id === deviceId)
+          : -1
+        if (index >= 0) {
+          issues.push({ path: `devices[${index}].childSheetId`, message: cycle.message })
+        }
+      }
+    }
+  }
+
+  if (Array.isArray(input.devices)) {
+    input.devices.forEach((device, deviceIndex) => {
+      if (!isRecord(device) || !Array.isArray(device.bridges)) return
+      const portIds = portsByEntityId.get(String(device.id)) ?? new Set<string>()
+      device.bridges.forEach((bridge, bridgeIndex) => {
+        if (!isRecord(bridge)) return
+        for (const key of ['fromPortId', 'toPortId'] as const) {
+          const portId = bridge[key]
+          if (typeof portId === 'string' && !portIds.has(portId)) {
+            issues.push({
+              path: `devices[${deviceIndex}].bridges[${bridgeIndex}].${key}`,
+              message: `设备 ${String(device.id)} 的短接桥引用了不存在的端口: ${portId}`,
+            })
+          }
+        }
+      })
+    })
+  }
+
+  if (Array.isArray(input.harnesses)) {
+    input.harnesses.forEach((harness, harnessIndex) => {
+      if (!isRecord(harness) || !Array.isArray(harness.wireIds)) return
+      harness.wireIds.forEach((wireId, wireIndex) => {
+        if (typeof wireId === 'string' && !wireIds.has(wireId)) {
+          issues.push({
+            path: `harnesses[${harnessIndex}].wireIds[${wireIndex}]`,
+            message: `线束引用了不存在的导线: ${wireId}`,
+          })
+        }
+      })
+    })
+  }
+
+  if (Array.isArray(input.wires)) {
+    input.wires.forEach((wire, index) => {
+      if (!isRecord(wire)) return
+      checkSheetOwnership(wire, `wires[${index}]`, '导线')
+      for (const side of ['source', 'target'] as const) {
+        const endpoint = wire[side]
+        const endpointPath = `wires[${index}].${side}`
+        if (!isRecord(endpoint)) continue
+        if (typeof endpoint.deviceId === 'string') {
+          const portIds = portsByEntityId.get(endpoint.deviceId)
+          if (!portIds) {
+            issues.push({
+              path: `${endpointPath}.deviceId`,
+              message: `导线引用了不存在的设备或母线: ${endpoint.deviceId}`,
+            })
+          } else if (typeof endpoint.portId === 'string' && !portIds.has(endpoint.portId)) {
+            issues.push({
+              path: `${endpointPath}.portId`,
+              message: `导线引用了不存在的端口: ${endpoint.deviceId}.${endpoint.portId}`,
+            })
+          }
+        }
+      }
+      if (typeof wire.harnessId === 'string' && !harnessIds.has(wire.harnessId)) {
+        issues.push({
+          path: `wires[${index}].harnessId`,
+          message: `导线引用了不存在的线束: ${wire.harnessId}`,
+        })
+      }
+      if (typeof wire.netId === 'string' && !netIds.has(wire.netId)) {
+        issues.push({
+          path: `wires[${index}].netId`,
+          message: `导线引用了不存在的网络: ${wire.netId}`,
+        })
+      }
+    })
+  }
+
+  return { valid: issues.length === 0, issues }
 }

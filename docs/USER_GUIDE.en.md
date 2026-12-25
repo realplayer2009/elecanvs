@@ -103,12 +103,15 @@ node scripts/verify-model-e2e.mjs --dry-run   # real dsh model E2E dry run
 ### Load the plugin into DeepSeek Harness
 
 ```bash
+cd /path/to/elecanvs
+pnpm run build
+pnpm run dsh:patch
 cd /path/to/deepseek-harness
-pnpm dsh --profile headless --patch /path/to/elecanvs/cordis.patch.yml --dump-config
-pnpm dsh --profile web --patch /path/to/elecanvs/cordis.patch.yml
+pnpm dsh --profile headless --patch /path/to/elecanvs/cordis.patch.generated.yml --dump-config
+pnpm dsh --profile web --patch /path/to/elecanvs/cordis.patch.generated.yml
 ```
 
-`cordis.patch.yml` mounts all 22 tools. The plugin config requires a `rootDir`; every path argument is validated to stay inside it. Configure it in the patch file or in the DSH profile.
+`cordis.patch.yml` is an example from the author's machine and contains absolute paths. Run `pnpm run dsh:patch` after cloning, moving, or rebuilding to write the gitignored `cordis.patch.generated.yml` for your machine. The generated patch mounts all 22 tools. In a real DSH session, tool `path` arguments resolve against the **current session workspace**; `rootDir` remains a fallback for direct calls without a session context. Only DSH 0.3.0-rc.5 has been verified; see [DSH_INTEGRATION.md](DSH_INTEGRATION.md) for the compatibility matrix and unverified Web-session items.
 
 ### First look
 
@@ -528,7 +531,7 @@ The `dsh-plugin` registers 12 `elecanvs_*` tools; the `terminal-plugin` register
 | `terminal_auto_renumber` | Renumber terminals sequentially |
 | `terminal_export` | Export SVG / HTML / CSV / Markdown |
 
-Every tool takes `path` (relative to `rootDir`, a `.elecanvs.json` file) and optionally `write`, `expectedHash` / `expectedRevision` for optimistic concurrency. **Read-only tools never modify files; write operations should pass `write: true` together with a hash / revision guard.**
+Every tool takes `path` (relative to the current session workspace, or `rootDir` for direct calls; a `.elecanvs.json` file) and optionally `write`, `expectedHash` / `expectedRevision` for optimistic concurrency. **Read-only tools never modify files; write operations should pass `write: true` together with a hash / revision guard.**
 
 > Exact parameter lists live in `packages/dsh-plugin/src/index.ts` and `packages/terminal-plugin/src/dsh.ts`; the assistant's system prompt lists them too.
 
@@ -588,7 +591,7 @@ In **Import / Export**, choose a file with **Import JSON / YAML / QET**. The doc
 
 ### 12.4 Data safety
 
-- `rootDir` confines every `dsh` file path; path traversal is rejected.
+- Every `dsh` file path is confined to the session workspace (or the `rootDir` fallback for direct calls); path traversal is rejected.
 - AI patches are atomic; a failed patch leaves the file unchanged.
 - Import validates the whole document first.
 - To keep versions, commit the IR JSON to git or copy it before large AI edits.

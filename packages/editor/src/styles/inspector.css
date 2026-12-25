@@ -348,6 +348,17 @@
   flex: 1;
 }
 
+.inspector-readonly-fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+
+.inspector-readonly-fieldset:disabled {
+  opacity: 0.78;
+}
+
 .field {
   margin-bottom: 10px;
 }
@@ -868,4 +879,9 @@ button.badge.erc-filter:focus-visible {
   .inspector-body {
     padding: 10px;
   }
+}
+
+.statusbar .statusbar-preview-readonly {
+  color: #b45309;
+  font-weight: 600;
 }

@@ -72,15 +72,25 @@ export interface TerminalShortingError {
   suggestion?: string
 }
 
+export interface SetTerminalShortingsOptions {
+  /** replace targets managed internal bars; merge never removes existing bridges. */
+  mode?: 'replace' | 'merge'
+}
+
 export interface SetTerminalShortingsResult {
   ok: boolean
   /** New document when ok; the untouched input document when validation failed. */
   document: ElecanvsDocument
   /** Normalized groups after applying (empty on failure). */
   groups: TerminalShortingGroup[]
-  /** Pairwise bridges replaced / created. */
+  /** Managed internal shorting-bar bridges removed by this call (always 0 in merge mode). */
   removedBridgeCount: number
+  /** Pairwise bridges actually created by this call. */
   addedBridgeCount: number
+  /** Existing bridges left untouched by this call. */
+  preservedBridgeCount?: number
+  /** Explicit deletion boundary; absent on validation failure. */
+  deletionScope?: 'managed_internal_shorting_bars' | 'none'
   errors: TerminalShortingError[]
   message: string
 }

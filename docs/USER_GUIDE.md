@@ -591,18 +591,18 @@ elecanvs 通过 `@elecanvs/dsh-plugin` 与 `@elecanvs/terminal-plugin/dsh` 暴�
 ### 10.1 挂载
 
 ```bash
-# 1. 先构建 elecanvs
-cd /path/to/elecanvs && pnpm run build
+# 1. 先构建 elecanvs，并在当前机器生成可移植 patch
+cd /path/to/elecanvs && pnpm run build && pnpm run dsh:patch
 
 # 2. 在 deepseek-harness 仓库中用 overlay patch 启动（无需改 ~/.dsh）
 cd /path/to/deepseek-harness
-pnpm dsh --profile web --patch /path/to/elecanvs/cordis.patch.yml
+pnpm dsh --profile web --patch /path/to/elecanvs/cordis.patch.generated.yml
 
 # 只验证配置
-pnpm dsh --profile headless --patch /path/to/elecanvs/cordis.patch.yml --dump-config
+pnpm dsh --profile headless --patch /path/to/elecanvs/cordis.patch.generated.yml --dump-config
 ```
 
-> `cordis.patch.yml` 中是**绝对路径**（插件入口和 `rootDir`）。换机器或换目录时，把文件里的三处路径改成你的实际路径；`rootDir` 指向存放 `.elecanvs.json` 的目录（默认 `examples`）。
+> `cordis.patch.yml` 是作者机器上的示例，含绝对路径。换机器或换目录后运行 `pnpm run dsh:patch` 生成 `cordis.patch.generated.yml`（已 gitignore），或执行 `node scripts/generate-dsh-patch.mjs --root ./examples --out ./cordis.patch.generated.yml`。通过真实 DSH 会话调用工具时，`path` 解析为**当前会话 workspace**，`rootDir` 只作为没有会话上下文的直接调用回退值。兼容性范围与未验证项见 [DSH_INTEGRATION.md](DSH_INTEGRATION.md)。
 
 ### 10.2 工具一览
 
@@ -638,7 +638,7 @@ pnpm dsh --profile headless --patch /path/to/elecanvs/cordis.patch.yml --dump-co
 | `terminal_auto_renumber` | 自动重排端子号 |
 | `terminal_export` | 导出 SVG / HTML / CSV / Markdown |
 
-所有工具都带 `path`（相对 `rootDir` 的 `.elecanvs.json`）与可选的 `write`（是否写回原文件）、`expectedHash` / `expectedRevision`（乐观并发校验）。**读取类工具不会改文件；写操作建议显式传 `write: true` 并配合哈希/修订版校验。**
+所有工具都带 `path`（相对当前会话 workspace 的 `.elecanvs.json`；直接调用时相对 `rootDir`）与可选的 `write`（是否写回原文件）、`expectedHash` / `expectedRevision`（乐观并发校验）。**读取类工具不会改文件；写操作建议显式传 `write: true` 并配合哈希/修订版校验。**
 
 ### 10.3 推荐工作流（人在回路）
 
@@ -779,7 +779,7 @@ A：先迁移或删除占用端口的导线（`Delete` 可撤销），再改参�
 A：本地 shell 可能设置了 `CI=1`，会导致 Playwright 不用系统 Chrome。用 `env -u CI pnpm run test:e2e`。
 
 **Q：`dsh` 里看不到 elecanvs 工具？**  
-A：确认先在 elecanvs 里执行过 `pnpm run build`，并且 `cordis.patch.yml` 中的三处绝对路径（两个插件入口 + `rootDir`）都指向你机器上的真实路径；用 `--dump-config` 验证。
+A：确认先在 elecanvs 里执行过 `pnpm run build` 和 `pnpm run dsh:patch`，用生成的 `cordis.patch.generated.yml` 启动，并用 `--dump-config` 验证。生成器会把两个插件入口与 `rootDir` 回退值都解析为你机器上的真实绝对路径。真实会话内文件路径以会话 workspace 为准，不依赖该回退目录。当前只验证过 DSH 0.3.0-rc.5，详见 [DSH_INTEGRATION.md](DSH_INTEGRATION.md)。
 
 **Q：怎么切换界面语言？**  
 A：顶部工具栏右侧的 `EN` / `中文` 按钮。切换只影响界面文案，不改图纸数据；符号名称与说明始终中英双语。

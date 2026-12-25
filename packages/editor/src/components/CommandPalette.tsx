@@ -54,10 +54,6 @@ export function CommandPalette({ items, onClose }: CommandPaletteProps) {
   }, [items, query])
 
   useEffect(() => {
-    setActiveIndex(0)
-  }, [query])
-
-  useEffect(() => {
     const item = filteredItems[activeIndex]
     if (!item) return
     optionRefs.current.get(item.id)?.scrollIntoView({ block: 'nearest' })
@@ -133,7 +129,10 @@ export function CommandPalette({ items, onClose }: CommandPaletteProps) {
             }
             placeholder={t('commandPalette.placeholder')}
             value={query}
-            onChange={(event) => setQuery(event.target.value)}
+            onChange={(event) => {
+              setQuery(event.target.value)
+              setActiveIndex(0)
+            }}
           />
           <button
             type="button"

@@ -388,6 +388,7 @@ export const ELECANVS_DOCUMENT_SCHEMA = {
       properties: {
         id: { type: 'string', minLength: 1, pattern: '\\S' },
         label: { type: 'string' },
+        sheetId: { type: 'string' },
         netId: { type: 'string' },
         source: { $ref: '#/$defs/wireEndpoint' },
         target: { $ref: '#/$defs/wireEndpoint' },

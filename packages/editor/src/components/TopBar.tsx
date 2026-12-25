@@ -89,16 +89,13 @@ export function TopBar({
   onToggleTheme,
 }: TopBarProps) {
   const { t, lang } = useI18n()
-  const [draftTitle, setDraftTitle] = useState(title)
+  const [draftTitleOverride, setDraftTitleOverride] = useState<string | null>(null)
+  const draftTitle = draftTitleOverride ?? title
   const [exportOpen, setExportOpen] = useState(false)
   const [moreOpen, setMoreOpen] = useState(false)
   const headerRef = useRef<HTMLElement>(null)
   const exportTriggerRef = useRef<HTMLButtonElement>(null)
   const moreTriggerRef = useRef<HTMLButtonElement>(null)
-
-  useEffect(() => {
-    setDraftTitle(title)
-  }, [title])
 
   useEffect(() => {
     if (!exportOpen && !moreOpen) return
@@ -131,7 +128,7 @@ export function TopBar({
 
   const commitTitle = () => {
     const next = draftTitle.trim() || t('sheet.defaultName')
-    setDraftTitle(next)
+    setDraftTitleOverride(null)
     if (next !== title) onTitleChange(next)
   }
 
@@ -192,7 +189,7 @@ export function TopBar({
           aria-label={t('topbar.docTitleAria')}
           title={t('topbar.docTitleTitle')}
           value={draftTitle}
-          onChange={(event) => setDraftTitle(event.target.value)}
+          onChange={(event) => setDraftTitleOverride(event.target.value)}
           onBlur={commitTitle}
           onKeyDown={(event) => {
             if (event.key === 'Enter') {

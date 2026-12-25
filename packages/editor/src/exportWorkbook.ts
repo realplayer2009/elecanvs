@@ -1,7 +1,9 @@
-import { generateTerminalStrips, resolveWireEndpoint } from '@elecanvs/ir'
+import { resolveWireEndpoint } from '@elecanvs/ir'
 import type { ElecanvsDocument } from '@elecanvs/ir'
+import { buildTerminalSchedule } from '@elecanvs/terminal-plugin'
 import { downloadBlob, sanitizeFileName } from './exportImage.js'
 import { localize } from './i18n.js'
+import { buildTerminalScheduleSheet } from './terminalScheduleSheet.js'
 
 export interface WorkbookExportResult {
   ok: boolean
@@ -23,8 +25,10 @@ function styleHeader(sheet: import('exceljs').Worksheet): void {
 /** Build the BOM / wire list / terminal schedule workbook from the IR document. */
 export async function buildWorkbookXlsx(
   doc: ElecanvsDocument,
+  lang: 'zh' | 'en' = 'zh',
 ): Promise<import('exceljs').Workbook> {
   const { Workbook } = await import('exceljs')
+  const terminalSchedule = buildTerminalSchedule(doc)
   const workbook = new Workbook()
   workbook.creator = 'elecanvs'
   workbook.created = new Date()
@@ -41,7 +45,7 @@ export async function buildWorkbookXlsx(
     [localize('版本'), doc.metadata.revision ?? ''],
     [localize('设备数'), doc.devices.length],
     [localize('导线数'), doc.wires.length],
-    [localize('端子排数'), generateTerminalStrips(doc).length],
+    [localize('端子排数'), terminalSchedule.stripCount],
     [localize('导出时间'), new Date().toLocaleString()],
   ])
   styleHeader(info)
@@ -139,48 +143,9 @@ export async function buildWorkbookXlsx(
   styleHeader(wires)
 
   const terminals = workbook.addWorksheet(localize('端子排'))
-  terminals.columns = [
-    { header: localize('端子排'), width: 16 },
-    { header: localize('位置'), width: 20 },
-    { header: localize('端子号'), width: 14 },
-    { header: localize('侧别'), width: 12 },
-    { header: localize('线号'), width: 16 },
-    { header: localize('对端设备'), width: 20 },
-    { header: localize('对端引脚'), width: 14 },
-    { header: localize('线径'), width: 12 },
-    { header: localize('线色'), width: 12 },
-  ]
-  for (const strip of generateTerminalStrips(doc)) {
-    for (const row of strip.rows) {
-      if (row.connections.length === 0) {
-        terminals.addRow([
-          strip.tag,
-          strip.location ?? '',
-          row.portLabel,
-          row.side,
-          '',
-          localize('(备用/空)'),
-          '',
-          '',
-          '',
-        ])
-      } else {
-        for (const connection of row.connections) {
-          terminals.addRow([
-            strip.tag,
-            strip.location ?? '',
-            row.portLabel,
-            row.side,
-            connection.wireLabel,
-            connection.peerTag,
-            connection.peerPortId,
-            connection.gauge ?? '',
-            connection.color ?? '',
-          ])
-        }
-      }
-    }
-  }
+  const terminalSheet = buildTerminalScheduleSheet(terminalSchedule, lang)
+  terminals.columns = terminalSheet.columns
+  terminals.addRows(terminalSheet.rows)
   styleHeader(terminals)
 
   for (const sheet of workbook.worksheets) {
@@ -195,9 +160,10 @@ export async function buildWorkbookXlsx(
 export async function exportWorkbookXlsx(
   doc: ElecanvsDocument,
   fileBaseName: string,
+  lang: 'zh' | 'en' = 'zh',
 ): Promise<WorkbookExportResult> {
   try {
-    const workbook = await buildWorkbookXlsx(doc)
+    const workbook = await buildWorkbookXlsx(doc, lang)
     const buffer = await workbook.xlsx.writeBuffer()
     const blob = new Blob([new Uint8Array(buffer as ArrayBuffer)], {
       type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',

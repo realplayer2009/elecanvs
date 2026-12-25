@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { validateDocument } from '@elecanvs/ir'
+import { buildConnectivityGraph, validateDocument } from '@elecanvs/ir'
 import { importKicadSchematic } from './kicad.js'
 
 const RESISTOR_LIB = `
@@ -379,14 +379,62 @@ describe('importKicadSchematic', () => {
     assertValid(result.document)
   })
 
-  it('直接导线连接的两脚不重复生成导线', () => {
+  it('直接导线连接的两脚保留一条物理 wire，而不是只留下逻辑网络', () => {
     const text = schematic(
       RESISTOR_LIB,
       [resistor('R1', 0, 0), resistor('R2', 10, 0), wire([5, 0], [10, 0])].join('\n'),
     )
     const result = importKicadSchematic(text)
     expect(result.document.nets).toHaveLength(1)
-    expect(result.document.wires).toHaveLength(0)
+    expect(result.document.wires).toHaveLength(1)
+    expect(result.document.wires[0]).toMatchObject({
+      source: { deviceId: 'dev_1', portId: '2' },
+      target: { deviceId: 'dev_2', portId: '1' },
+    })
+    const graph = buildConnectivityGraph(result.document)
+    const connected = graph.components.find((component) => component.portKeys.includes('dev_1:2'))
+    expect(connected?.portKeys).toEqual(['dev_1:2', 'dev_2:1'])
+    assertValid(result.document)
+  })
+
+  it('同一位号的多 unit 合并为一个设备，并保留各 unit 端口与直接导线', () => {
+    const DUAL_OPAMP_LIB = `
+      (symbol "Test:DualOpAmp"
+        (symbol "DualOpAmp_1_1"
+          (rectangle (start -2 -2) (end 2 2))
+          (pin input line (at -3 0 0) (length 1)
+            (name "+") (number "1"))
+          (pin output line (at 3 0 180) (length 1)
+            (name "OUT") (number "2")))
+        (symbol "DualOpAmp_2_1"
+          (rectangle (start -2 -2) (end 2 2))
+          (pin input line (at -3 0 0) (length 1)
+            (name "+") (number "5"))
+          (pin output line (at 3 0 180) (length 1)
+            (name "OUT") (number "6")))
+      )`
+    const placedUnit = (x: number, unit: number) =>
+      `(symbol (lib_id "Test:DualOpAmp") (at ${x} 10 0) (unit ${unit})
+        (property "Reference" "U1") (property "Value" "DualOpAmp"))`
+    const text = schematic(
+      DUAL_OPAMP_LIB,
+      [
+        placedUnit(10, 1),
+        placedUnit(40, 2),
+        // unit 1 的输出脚（局部 +3）与 unit 2 的输入脚（局部 -3）直接相连。
+        wire([13, 10], [37, 10]),
+      ].join('\n'),
+    )
+    const result = importKicadSchematic(text)
+    expect(result.document.devices).toHaveLength(1)
+    const device = result.document.devices[0]
+    expect(device.tag).toBe('U1')
+    expect(device.ports.map((port) => port.pinNumber)).toEqual(['1', '2', '5', '6'])
+    expect(device.meta).toMatchObject({ kicadUnit: 1, kicadUnits: '1,2', kicadMergedUnits: 2 })
+    expect(result.document.wires).toHaveLength(1)
+    const graph = buildConnectivityGraph(result.document)
+    const connected = graph.components.find((component) => component.portKeys.includes('dev_1:2'))
+    expect(connected?.portKeys).toEqual(['dev_1:2', 'dev_1:5'])
     assertValid(result.document)
   })
 

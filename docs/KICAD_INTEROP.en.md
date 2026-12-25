@@ -21,11 +21,11 @@ elecanvs offers two practical bridges to KiCad: read a KiCad 6–10 `.kicad_sch`
 ### 1.2 What is supported
 
 - **KiCad 6–10** top-level `.kicad_sch` (verified against KiCad 10 demos `pic_programmer`, `ecc83-pp`, `complex_hierarchy`).
-- Embedded `lib_symbols`: `rectangle` / `polyline` / `circle` / `arc` / `bezier` / `text` primitives are used for bounding-box estimation; multi-unit symbols (`unit`), same-file `(extends …)` inheritance and `(power)` symbols are supported.
+- Embedded `lib_symbols`: `rectangle` / `polyline` / `circle` / `arc` / `bezier` / `text` primitives are used for bounding-box estimation; multi-unit symbols (`unit`), same-file `(extends …)` inheritance and `(power)` symbols are supported. Units of the same reference and library symbol are merged into one device, with ports merged by pin number and `kicadUnits` metadata preserved; the same reference with a different library symbol stays separate and emits a warning.
 - Pin electrical types map to IR `ElectricalType`. Hidden pins are skipped with a notice, while **hidden power pins still take part in connectivity** (so real KiCad 10 power nets are not lost). `#FLG` / `PWR_FLAG` are not globally shorted by name.
 - **Reference priority**: `instances → project → path → reference` (unit matched) first, then `property "Reference"`. `#PWR…` power symbols do not become devices.
 - **Transforms** follow KiCad's real semantics (rotate first, `mirror x` flips library Y, `mirror y` flips library X, then convert to Y-down canvas coordinates). Coordinates are scaled from mm to canvas px by `scale` (default 5).
-- **Connectivity**: multi-segment wires, `junction`s, T-branches, mid-segment taps, same-named labels (local/global/hierarchical) and power nets are merged with a union-find. When two pins of the same device end up shorted, a valid `Wire` is generated with a warning.
+- **Connectivity**: multi-segment wires, `junction`s, T-branches, mid-segment taps, same-named labels (local/global/hierarchical) and power nets are merged with a union-find. Direct pin-to-pin wires are all preserved; remaining pins are completed into a star topology for logical connectivity. When two pins of the same device end up shorted, a valid `Wire` is generated with a warning.
 - `validateDocument` runs before returning; invalid documents throw a descriptive error instead of being loaded.
 
 ### 1.3 Built-in symbol mapping
@@ -107,8 +107,8 @@ const text = exportKicadNetlist(doc, {
 
 | Check                                                                                                  | Command                                                                          | Result                                              |
 | ------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------- | --------------------------------------------------- |
-| Importer unit tests (21 KiCad-specific)                                                                | `pnpm --filter @elecanvs/importers test`                                         | 33/33 passed (incl. existing QET/WireViz/DXF tests) |
-| Netlist exporter unit tests (12)                                                                       | `pnpm --filter @elecanvs/ir test`                                                | 207/207 passed                                      |
+| Importer unit tests (22 KiCad-specific, 11 QET)                                                        | `pnpm --filter @elecanvs/importers test`                                         | 43/43 passed (incl. golden fixtures)                |
+| Netlist exporter unit tests (12)                                                                       | `pnpm --filter @elecanvs/ir test`                                                | 230/230 passed                                      |
 | Headless Chrome interaction checks (94 symbols / 7 templates / import / netlist download / English UI) | `cd packages/editor && node scripts/verify-kicad.mjs` (preview on 4173 required) | 23/23 passed                                        |
 | Playwright E2E                                                                                         | `env -u CI pnpm run test:e2e`                                                    | 43/43 passed                                        |
 

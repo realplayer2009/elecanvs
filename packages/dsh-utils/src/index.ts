@@ -17,8 +17,46 @@ export type { SafePathResult } from './paths.js'
 export { compileParameterSchema, createRootDirConfig } from './schema.js'
 export type { RootDirPluginConfig, StandardSchemaResult, StandardSchemaV1 } from './schema.js'
 
-export { computeDocumentHash, writeDocumentAtomic, writeTextAtomic } from './atomic.js'
+export {
+  computeDocumentHash,
+  writeDocumentAtomic,
+  writeTextAtomic,
+  writeValidatedDocumentAtomic,
+} from './atomic.js'
 export type { WriteDocumentOptions, WriteDocumentResult } from './atomic.js'
 
 export { loadDoc } from './document.js'
-export type { LoadedDocument } from './document.js'
+export type { LoadDocOptions, LoadedDocument } from './document.js'
+
+export { WriteGateway, extensionOf, hasAllowedExtension } from './gateway.js'
+export {
+  DEFAULT_MAX_DOCUMENT_BYTES,
+  DEFAULT_MAX_READ_BYTES,
+  DEFAULT_MAX_TEXT_BYTES,
+} from './limits.js'
+export type {
+  DocumentWriteRequest,
+  TextWriteRequest,
+  WriteGatewayFailure,
+  WriteGatewayMode,
+  WriteGatewayOptions,
+  WriteGatewayResult,
+  WriteGatewaySuccess,
+} from './gateway.js'
+
+export { classifyElecanvsWrite, createWriteApprovalListener } from './writeApproval.js'
+export type {
+  WriteApprovalDecision,
+  WriteApprovalRequest,
+  WriteApprovalClassifier,
+  PreToolExecutionLike,
+  PreToolDecisionLike,
+} from './writeApproval.js'
+
+export { resolveSessionRoot, ToolRootScope } from './runtime.js'
+export type {
+  DshToolExecutionContextLike,
+  DshWorkingDirectoryContextLike,
+  DshWorkingDirectoryLike,
+  ResolveSessionRootOptions,
+} from './runtime.js'

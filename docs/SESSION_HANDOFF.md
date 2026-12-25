@@ -1,10 +1,21 @@
 # Session Handoff — elecanvs
 
-> 转移时间：2026-12-23 · 最近更新：2026-12-24（Sprint 9：KiCad `.kicad_sch` 原理图导入 + version E `.net` 网表导出、3.4 三个领域模板、3.5 符号扩充到 94 个；路线图 35/35 有效任务完成，版本 0.3.0）
+> 转移时间：2026-12-23 · 最近更新：2026-12-25（全仓代码审查与 20 项整改：统一写入网关、唯一连通性内核、editor store、真实 DSH Client、架构与性能门禁）
 > 原会话 ID：`532c41b8-8397-4376-a1a5-f8bb4f9176d4`
 > 目标工作区：`/Users/han24-m5air/gitw/elecanvs`
 
 本文件用于在切换到 `elecanvs` 作为独立工作区后，快速恢复完整上下文，无需回查旧会话或 `.gemini` 目录。
+
+---
+
+## 最近更新（2026-12-25）：工程质量优化快照
+
+- 审查结论与风险矩阵：[CODE_REVIEW.md](CODE_REVIEW.md)；分阶段路线与验收：[OPTIMIZATION_PLAN.md](OPTIMIZATION_PLAN.md)；可勾选整改项：[REVIEW_BACKLOG.md](REVIEW_BACKLOG.md)。
+- 新增第 8 个 workspace 包 `@elecanvs/bridge-protocol`（零依赖 postMessage 协议）；新增 `scripts/check-architecture.mjs`、`scripts/performance-gate.mjs`，CI 接入 `arch:test`、`arch:check`、`test:coverage`、`perf:gate`。
+- 核心变化：IR `validateDocumentIntegrity` + `applyPatchAtomic` 闭环；`WriteGateway` 统一 CAS/审批/锁/备份；唯一连通性内核与端子排导出统一；KiCad/QET 导入保真；历史精确回退与跨页过滤；`editorStore`/`graphCellDiff`/preview 只读 guard/undo 状态 reconcile；草稿与版本历史预算；真实 DSH Client 入口、动态提示词、per-session workspace、写审批与 bridge 协议共享；terminal-plugin 浏览器/Node 双 tsconfig。
+- 当前验证基线（2026-12-25）：`pnpm run test` **588/588**（bridge-protocol 10、dsh-utils 44、symbols 67、ir 232、importers 43、terminal-plugin 39、dsh-plugin 84、editor 69）；`pnpm run build`、`typecheck`、`format:check`、`docs:verify`、`release:check` 通过；`arch:test` 9/9、`arch:check` 通过；`perf:gate` PASS；Playwright E2E 完整结果 **58/58**（含新增 `interaction-performance.spec.ts`：edit 71ms / undo 58ms / preview 66ms / cancel 63ms / 切页 230ms，预算 1.5s–2.5s）。
+- 已知残余：本机 swap 压力下偶发 Vitest worker / Playwright `page.goto` 超时（非业务断言）；`lint` 为 0 error + 0 warnings（R-20C 清 9 条、R-20D 迁 ref 赋值到 useEffect 32→17、R-20E 补齐 8 个 useCallback 的 setter 依赖并保留 3 处带说明的豁免）；DSH 真实 Web 会话闭环、orchestrator 运行时强制、R-19 覆盖率扩展仍在清单中。可移植 patch 与兼容矩阵已由 R-20F 补齐，见 [DSH_INTEGRATION.md](DSH_INTEGRATION.md)。以下历史章节保留 Sprint 9 当时的状态与数字。
+- R-20F：新增 `scripts/generate-dsh-patch.mjs` + `pnpm run dsh:patch`，从当前仓库路径生成 gitignored 的 `cordis.patch.generated.yml`（校验两个插件入口与 `rootDir`，转义路径）；生成 patch 经 DSH 0.3.0-rc.5 `--dump-config` 验证通过。新增 [DSH_INTEGRATION.md](DSH_INTEGRATION.md)，记录当前兼容矩阵、安全边界与未验证项（真实 Web 侧栏闭环、其他 DSH 版本、orchestrator 强制）。
 
 ---
 

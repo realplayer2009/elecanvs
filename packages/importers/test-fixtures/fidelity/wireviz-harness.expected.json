@@ -1,0 +1,46 @@
+{
+  "title": "WireViz fidelity fixture",
+  "devices": [
+    {
+      "tag": "X1",
+      "name": "Connector",
+      "spec": "2P",
+      "ports": ["1", "2"]
+    },
+    {
+      "tag": "X2",
+      "name": "Connector",
+      "spec": "2P",
+      "ports": ["1", "2"]
+    }
+  ],
+  "harnesses": [
+    {
+      "tag": "W1",
+      "cableType": "RVV",
+      "shielded": false,
+      "lengthMm": 500,
+      "wireCount": 2
+    }
+  ],
+  "wires": [
+    {
+      "label": "W1.1",
+      "source": "X1:P1",
+      "target": "X2:P1",
+      "signalType": "io_signal",
+      "gauge": "0.75mm2",
+      "color": "RD",
+      "harness": "W1"
+    },
+    {
+      "label": "W1.2",
+      "source": "X1:P2",
+      "target": "X2:P2",
+      "signalType": "io_signal",
+      "gauge": "0.75mm2",
+      "color": "BK",
+      "harness": "W1"
+    }
+  ]
+}

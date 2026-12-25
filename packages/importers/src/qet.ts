@@ -7,6 +7,11 @@ interface XmlNode {
   text: string
 }
 
+interface TerminalReference {
+  deviceId: string
+  portId: string
+}
+
 function decodeXml(value: string): string {
   const named: Record<string, string> = {
     amp: '&',
@@ -258,170 +263,270 @@ function inferQetSignalType(
   return 'generic'
 }
 
+export interface QetImportResult {
+  document: ElecanvsDocument
+  warnings: string[]
+}
+
+function uniqueId(base: string, used: Set<string>): string {
+  let candidate = base
+  let suffix = 2
+  while (used.has(candidate)) {
+    candidate = `${base}_${suffix++}`
+  }
+  used.add(candidate)
+  return candidate
+}
+
 /**
  * Clean-room lightweight QElectroTech `.qet` XML importer (works in both Node and Browser).
- * Extracts elements, terminals, and conductors from the first diagram folio.
+ * Imports every diagram folio and returns explicit warnings for skipped conductors/unsupported nodes.
  */
-export function importQetXml(xmlText: string, id = `qet_${Date.now()}`): ElecanvsDocument {
+export function importQetXmlDetailed(xmlText: string, id = `qet_${Date.now()}`): QetImportResult {
   const root = parseXml(xmlText)
   const project = children(root, 'project')[0] ?? root
   const diagrams = children(project, 'diagram')
-  const diagram = diagrams[0]
-  const ignoredFolioCount = Math.max(0, diagrams.length - 1)
-  const title =
-    (diagram && diagram.attrs.title) || project.attrs.title || '导入的 QElectroTech 图纸'
-  const folioNumber = diagram?.attrs.folio ?? '1'
-  const sheet: Sheet = {
-    id: `folio_${folioNumber}`,
-    name: title,
-    folioNumber,
-  }
-
+  const title = diagrams[0]?.attrs.title || project.attrs.title || '导入的 QElectroTech 图纸'
+  const sheets: Sheet[] = []
   const devices: Device[] = []
-  const devByUuid = new Map<string, Device>()
-  const terminalOwner = new Map<string, { deviceId: string; portId: string }>()
-
-  const elements = children(children(diagram, 'elements')[0], 'element')
-  elements.forEach((element, elementIndex) => {
-    const elemIdx = elementIndex + 1
-    const uuid = element.attrs.uuid ?? `elem_${elemIdx}`
-    const deviceId = `dev_${uuid}`
-    const typePath = element.attrs.type ?? ''
-    const x = Math.round(Number(element.attrs.x ?? 120 + elemIdx * 120))
-    const y = Math.round(Number(element.attrs.y ?? 160))
-
-    const information = descendants(element, 'elementInformation')
-    const labelNode = information.find((node) => node.attrs.name === 'label')
-    const commentNode = information.find((node) => node.attrs.name === 'comment')
-    const inputs = descendants(element, 'input')
-    const tag =
-      textContent(labelNode).trim() ||
-      inputs.find((node) => node.attrs.text)?.attrs.text ||
-      `E${elemIdx}`
-    const name =
-      textContent(commentNode).trim() ||
-      inputs.find((node) => node.attrs.text && node.attrs.text !== tag)?.attrs.text ||
-      typePath.split('/').pop()?.replace('.elmt', '') ||
-      tag
-
-    const ports: DevicePort[] = []
-    const terminalNodes = descendants(element, 'terminal')
-    terminalNodes.forEach((terminal, terminalIndex) => {
-      const tIdx = terminalIndex + 1
-      const tId = terminal.attrs.id ?? `${uuid}_t${tIdx}`
-      const tName = terminal.attrs.name ?? terminal.attrs.text ?? String(tIdx)
-      const orientation = terminal.attrs.orientation
-      const side: 'top' | 'bottom' | 'left' | 'right' =
-        orientation === '0'
-          ? 'top'
-          : orientation === '2'
-            ? 'bottom'
-            : orientation === '3'
-              ? 'left'
-              : 'right'
-      const portId = `T${tId}`
-      ports.push({
-        id: portId,
-        label: tName || String(tIdx),
-        pinNumber: tId,
-        side,
-        offset: 0.5,
-        electricalType: 'terminal',
-        optional: true,
-      })
-      terminalOwner.set(tId, { deviceId, portId })
-    })
-
-    if (ports.length === 0) {
-      ports.push(
-        {
-          id: 'T1',
-          label: '1',
-          side: 'top',
-          offset: 0.5,
-          electricalType: 'terminal',
-          optional: true,
-        },
-        {
-          id: 'T2',
-          label: '2',
-          side: 'bottom',
-          offset: 0.5,
-          electricalType: 'terminal',
-          optional: true,
-        },
-      )
-    }
-
-    for (const side of ['top', 'bottom', 'left', 'right'] as const) {
-      const sameSide = ports.filter((port) => port.side === side)
-      sameSide.forEach((port, index) => {
-        port.offset =
-          sameSide.length === 1
-            ? 0.5
-            : Number((0.2 + (index / (sameSide.length - 1)) * 0.6).toFixed(3))
-      })
-    }
-
-    const device: Device = {
-      id: deviceId,
-      tag,
-      symbolId: mapQetSymbol(typePath),
-      name,
-      category: 'QET 导入元件',
-      width: 100,
-      height: Math.max(68, ports.length * 16 + 24),
-      x: Number.isFinite(x) ? x : 100 + elemIdx * 120,
-      y: Number.isFinite(y) ? y : 160,
-      ports,
-      meta: { qetUuid: uuid },
-      sheetId: sheet.id,
-    }
-    devices.push(device)
-    devByUuid.set(uuid, device)
-  })
-  const deviceById = new Map(devices.map((device) => [device.id, device]))
-
   const wires: Wire[] = []
-  const conductors = children(children(diagram, 'conductors')[0], 'conductor')
-  conductors.forEach((conductor, conductorIndex) => {
-    const attrs = conductor.attrs
-    const wIdx = conductorIndex + 1
-    const num =
-      attrs.num?.trim() || attrs.text?.trim() || textContent(conductor).trim() || `W${wIdx}`
-    const elem1 = attrs.element1
-    const elem2 = attrs.element2
-    const t1 = attrs.terminal1
-    const t2 = attrs.terminal2
+  const warnings: string[] = []
+  const usedSheetIds = new Set<string>()
+  const usedDeviceIds = new Set<string>()
+  const terminalsByTerminalId = new Map<string, TerminalReference[]>()
+  const diagramContexts: Array<{
+    diagram: XmlNode
+    folioNumber: string
+    terminalsByElement: Map<string, Map<string, TerminalReference[]>>
+  }> = []
 
-    let src = t1 ? terminalOwner.get(t1) : undefined
-    let dst = t2 ? terminalOwner.get(t2) : undefined
+  // Preserve the historical empty-document behavior when a QET file has no diagram.
+  const diagramEntries: Array<XmlNode | undefined> = diagrams.length > 0 ? diagrams : [undefined]
 
-    if (!src && elem1 && devByUuid.has(elem1)) {
-      const device = devByUuid.get(elem1)!
-      src = { deviceId: device.id, portId: device.ports[0]?.id ?? 'T1' }
+  diagramEntries.forEach((diagram, diagramIndex) => {
+    const folioNumber = diagram?.attrs.folio ?? String(diagramIndex + 1)
+    const sheetName = diagram?.attrs.title || project.attrs.title || `Folio ${folioNumber}`
+    const sheet: Sheet = {
+      id: uniqueId(`folio_${folioNumber}`, usedSheetIds),
+      name: sheetName,
+      folioNumber,
     }
-    if (!dst && elem2 && devByUuid.has(elem2)) {
-      const device = devByUuid.get(elem2)!
-      dst = { deviceId: device.id, portId: device.ports[0]?.id ?? 'T1' }
+    sheets.push(sheet)
+    if (!diagram) return
+
+    const terminalsByElement = new Map<string, Map<string, TerminalReference[]>>()
+    const elements = children(children(diagram, 'elements')[0], 'element')
+
+    elements.forEach((element, elementIndex) => {
+      const elemIdx = elementIndex + 1
+      const uuid = element.attrs.uuid ?? `elem_${diagramIndex + 1}_${elemIdx}`
+      const deviceId = uniqueId(`dev_${uuid}`, usedDeviceIds)
+      const typePath = element.attrs.type ?? ''
+      const x = Math.round(Number(element.attrs.x ?? 120 + elemIdx * 120))
+      const y = Math.round(Number(element.attrs.y ?? 160))
+
+      const information = descendants(element, 'elementInformation')
+      const labelNode = information.find((node) => node.attrs.name === 'label')
+      const commentNode = information.find((node) => node.attrs.name === 'comment')
+      const inputs = descendants(element, 'input')
+      const tag =
+        textContent(labelNode).trim() ||
+        inputs.find((node) => node.attrs.text)?.attrs.text ||
+        `E${elemIdx}`
+      const name =
+        textContent(commentNode).trim() ||
+        inputs.find((node) => node.attrs.text && node.attrs.text !== tag)?.attrs.text ||
+        typePath.split('/').pop()?.replace('.elmt', '') ||
+        tag
+
+      const ports: DevicePort[] = []
+      const usedPortIds = new Set<string>()
+      const elementTerminals =
+        terminalsByElement.get(uuid) ?? new Map<string, TerminalReference[]>()
+      terminalsByElement.set(uuid, elementTerminals)
+      const terminalNodes = descendants(element, 'terminal')
+      terminalNodes.forEach((terminal, terminalIndex) => {
+        const tIdx = terminalIndex + 1
+        const tId = terminal.attrs.id ?? `${uuid}_t${tIdx}`
+        const tName = terminal.attrs.name ?? terminal.attrs.text ?? String(tIdx)
+        const orientation = terminal.attrs.orientation
+        const side: 'top' | 'bottom' | 'left' | 'right' =
+          orientation === '0'
+            ? 'top'
+            : orientation === '2'
+              ? 'bottom'
+              : orientation === '3'
+                ? 'left'
+                : 'right'
+        const portId = uniqueId(`T${tId}`, usedPortIds)
+        ports.push({
+          id: portId,
+          label: tName || String(tIdx),
+          pinNumber: tId,
+          side,
+          offset: 0.5,
+          electricalType: 'terminal',
+          optional: true,
+        })
+
+        const reference = { deviceId, portId }
+        const sameTerminal = elementTerminals.get(tId) ?? []
+        sameTerminal.push(reference)
+        elementTerminals.set(tId, sameTerminal)
+
+        const globalMatches = terminalsByTerminalId.get(tId) ?? []
+        globalMatches.push(reference)
+        terminalsByTerminalId.set(tId, globalMatches)
+      })
+
+      if (ports.length === 0) {
+        ports.push(
+          {
+            id: 'T1',
+            label: '1',
+            side: 'top',
+            offset: 0.5,
+            electricalType: 'terminal',
+            optional: true,
+          },
+          {
+            id: 'T2',
+            label: '2',
+            side: 'bottom',
+            offset: 0.5,
+            electricalType: 'terminal',
+            optional: true,
+          },
+        )
+      }
+
+      for (const side of ['top', 'bottom', 'left', 'right'] as const) {
+        const sameSide = ports.filter((port) => port.side === side)
+        sameSide.forEach((port, index) => {
+          port.offset =
+            sameSide.length === 1
+              ? 0.5
+              : Number((0.2 + (index / (sameSide.length - 1)) * 0.6).toFixed(3))
+        })
+      }
+
+      devices.push({
+        id: deviceId,
+        tag,
+        symbolId: mapQetSymbol(typePath),
+        name,
+        category: 'QET 导入元件',
+        width: 100,
+        height: Math.max(68, ports.length * 16 + 24),
+        x: Number.isFinite(x) ? x : 100 + elemIdx * 120,
+        y: Number.isFinite(y) ? y : 160,
+        ports,
+        meta: { qetUuid: uuid },
+        sheetId: sheet.id,
+      })
+    })
+
+    const unsupportedDiagramNodes = new Map<string, number>()
+    for (const child of diagram.children) {
+      const name = localName(child.name)
+      if (name === 'elements' || name === 'conductors') continue
+      unsupportedDiagramNodes.set(name, (unsupportedDiagramNodes.get(name) ?? 0) + 1)
     }
-    if (!src || !dst) return
+    if (unsupportedDiagramNodes.size > 0) {
+      const summary = [...unsupportedDiagramNodes]
+        .map(([name, count]) => `${name}×${count}`)
+        .join('、')
+      warnings.push(`folio ${folioNumber} 不支持的图纸节点 ${summary}，已忽略`)
+    }
 
-    const sourceSymbol = deviceById.get(src.deviceId)?.symbolId
-    const targetSymbol = deviceById.get(dst.deviceId)?.symbolId
+    const unsupportedElementNodes = new Map<string, number>()
+    for (const element of elements) {
+      for (const child of element.children) {
+        const name = localName(child.name)
+        if (name === 'elementInformation' || name === 'terminals') continue
+        unsupportedElementNodes.set(name, (unsupportedElementNodes.get(name) ?? 0) + 1)
+      }
+    }
+    if (unsupportedElementNodes.size > 0) {
+      const summary = [...unsupportedElementNodes]
+        .map(([name, count]) => `${name}×${count}`)
+        .join('、')
+      warnings.push(`folio ${folioNumber} 不支持的元件节点 ${summary}，已忽略`)
+    }
 
-    wires.push({
-      id: `qw_${wIdx}`,
-      label: num,
-      source: src,
-      target: dst,
-      signalType: inferQetSignalType(attrs, num, sourceSymbol, targetSymbol),
-      gauge: attrs.section || undefined,
-      color: attrs.color || undefined,
+    diagramContexts.push({ diagram, folioNumber, terminalsByElement })
+  })
+
+  const deviceById = new Map(devices.map((device) => [device.id, device]))
+  diagramContexts.forEach(({ diagram, folioNumber, terminalsByElement }) => {
+    const conductors = children(children(diagram, 'conductors')[0], 'conductor')
+    conductors.forEach((conductor, conductorIndex) => {
+      const attrs = conductor.attrs
+      const wIdx = conductorIndex + 1
+      const num =
+        attrs.num?.trim() || attrs.text?.trim() || textContent(conductor).trim() || `W${wIdx}`
+      const elem1 = attrs.element1?.trim() || undefined
+      const elem2 = attrs.element2?.trim() || undefined
+      const t1 = attrs.terminal1?.trim() || undefined
+      const t2 = attrs.terminal2?.trim() || undefined
+
+      const resolveTerminal = (
+        elementUuid: string | undefined,
+        terminalId: string | undefined,
+      ): { reference?: TerminalReference; reason?: string } => {
+        if (!terminalId) return { reason: '缺少 terminal id' }
+        const matches = elementUuid
+          ? terminalsByElement.get(elementUuid)?.get(terminalId)
+          : terminalsByTerminalId.get(terminalId)
+        if (!matches || matches.length === 0) {
+          return {
+            reason: elementUuid
+              ? `元素 ${elementUuid} 下不存在端子 ${terminalId}`
+              : `找不到端子 ${terminalId}`,
+          }
+        }
+        if (matches.length > 1) {
+          return {
+            reason: elementUuid
+              ? `元素 ${elementUuid} 下端子 ${terminalId} 不唯一`
+              : `端子 ${terminalId} 在多个元素中重复，无法唯一解析`,
+          }
+        }
+        return { reference: matches[0] }
+      }
+
+      const source = resolveTerminal(elem1, t1)
+      const target = resolveTerminal(elem2, t2)
+      if (!source.reference || !target.reference) {
+        const reasons: string[] = []
+        if (!source.reference) reasons.push(`端点1 ${source.reason}`)
+        if (!target.reference) reasons.push(`端点2 ${target.reason}`)
+        warnings.push(
+          `folio ${folioNumber} 的 conductor #${wIdx}（${num}）${reasons.join('；')}，已跳过`,
+        )
+        return
+      }
+
+      const src = source.reference
+      const dst = target.reference
+      const sourceSymbol = deviceById.get(src.deviceId)?.symbolId
+      const targetSymbol = deviceById.get(dst.deviceId)?.symbolId
+
+      wires.push({
+        id: `qw_${wires.length + 1}`,
+        label: num,
+        source: src,
+        target: dst,
+        signalType: inferQetSignalType(attrs, num, sourceSymbol, targetSymbol),
+        gauge: attrs.section || undefined,
+        color: attrs.color || undefined,
+      })
     })
   })
 
-  return {
+  const warningSummary =
+    warnings.length > 0 ? `；导入警告 ${warnings.length} 条：${warnings.join('；')}` : ''
+  const document: ElecanvsDocument = {
     schemaVersion: '0.1.0',
     id,
     title,
@@ -431,17 +536,19 @@ export function importQetXml(xmlText: string, id = `qet_${Date.now()}`): Elecanv
       author: 'elecanvs QET importer',
       revision: '0.1',
       updatedAt: new Date().toISOString(),
-      description:
-        `从 QElectroTech .qet XML 导入（${devices.length} 个元件，${wires.length} 根导线）` +
-        (ignoredFolioCount > 0
-          ? `；仅导入首个 folio，忽略 ${ignoredFolioCount} 个其他 folio`
-          : '') +
-        '。',
+      description: `从 QElectroTech .qet XML 导入（${devices.length} 个元件，${wires.length} 根导线，${sheets.length} 个 folio）${warningSummary}。`,
     },
-    sheets: [sheet],
+    sheets,
     devices,
     nets: [],
     wires,
     harnesses: [],
   }
+
+  return { document, warnings }
+}
+
+/** Backward-compatible document-only QET importer. */
+export function importQetXml(xmlText: string, id = `qet_${Date.now()}`): ElecanvsDocument {
+  return importQetXmlDetailed(xmlText, id).document
 }

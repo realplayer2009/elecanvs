@@ -681,6 +681,12 @@ export const SAMPLE_ROBOTICS_HARNESS: ElecanvsDocument = {
     },
     { id: 'net_canh', name: 'CAN_H', signalType: 'can_bus', voltage: 'CANopen', color: '#7c3aed' },
     { id: 'net_canl', name: 'CAN_L', signalType: 'can_bus', voltage: 'CANopen', color: '#0ea5e9' },
+    { id: 'net_m1_u', name: 'M1_U', signalType: 'ac_power' },
+    { id: 'net_m1_v', name: 'M1_V', signalType: 'ac_power' },
+    { id: 'net_m1_w', name: 'M1_W', signalType: 'ac_power' },
+    { id: 'net_m2_u', name: 'M2_U', signalType: 'ac_power' },
+    { id: 'net_m2_v', name: 'M2_V', signalType: 'ac_power' },
+    { id: 'net_m2_w', name: 'M2_W', signalType: 'ac_power' },
   ],
   devices: [
     {

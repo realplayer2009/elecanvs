@@ -15,16 +15,28 @@
  */
 
 import {
-  assertSafePath,
+  DshToolError,
   compileParameterSchema,
   createRootDirConfig,
+  createWriteApprovalListener,
   loadDoc,
-  writeDocumentAtomic,
-  writeTextAtomic,
+  normalizeToolError,
+  resolveSessionRoot,
+  ToolRootScope,
+  WriteGateway,
 } from '@elecanvs/dsh-utils'
-import type { WriteDocumentResult } from '@elecanvs/dsh-utils'
+import type {
+  DshToolExecutionContextLike,
+  DshWorkingDirectoryLike,
+  PreToolDecisionLike,
+  PreToolExecutionLike,
+  WriteGatewayFailure,
+  WriteGatewayResult,
+} from '@elecanvs/dsh-utils'
 import type { TerminalKind } from '@elecanvs/ir'
+import { runErc } from '@elecanvs/ir'
 import {
+  TERMINAL_SHORTING_DELETION_SCOPE,
   addTerminalBridge,
   appendTerminals,
   autoRenumberTerminals,
@@ -32,7 +44,6 @@ import {
   clearTerminalShortings,
   configureTerminalStrip,
   createTerminalStrip,
-  getTerminalShortingGroups,
   inspectTerminalStrip,
   listTerminalStrips,
   parseTerminalShortingText,
@@ -54,6 +65,7 @@ import {
   renderTerminalStripMarkdown,
   renderTerminalStripSvg,
 } from './render.js'
+import { buildTerminalSchedule } from './exportSchedule.js'
 
 export interface TerminalPluginConfig {
   rootDir: string
@@ -69,7 +81,7 @@ export interface DshToolDescriptor {
     schema: Record<string, unknown>
     render(args: Record<string, unknown>, value: unknown): Array<{ type: 'text'; text: string }>
   }
-  execute(args: Record<string, unknown>): Promise<unknown>
+  execute(args: Record<string, unknown>, exec?: DshToolExecutionContextLike): Promise<unknown>
 }
 
 type DshToolSpec = Omit<DshToolDescriptor, 'parameters'> & {
@@ -77,6 +89,8 @@ type DshToolSpec = Omit<DshToolDescriptor, 'parameters'> & {
 }
 
 export const name = 'dsh-elecanvs-terminal'
+// DSH 0.3.0-rc.5 resolves workspaces from exec.agent.session.header.cwd; there
+// is no `workingDirectory` service to inject.
 export const inject = ['tools']
 
 const OPEN_OBJECT_SCHEMA = { type: 'object', additionalProperties: true } as const
@@ -85,21 +99,128 @@ const renderJson = (_args: Record<string, unknown>, v: unknown) => [
   { type: 'text' as const, text: JSON.stringify(v, null, 2) },
 ]
 
+const TERMINAL_KINDS = [
+  'feed_through',
+  'test',
+  'ground',
+  'fuse',
+  'disconnect',
+  'double_level',
+] as const
+const SIMPLE_TERMINAL_KINDS = ['feed_through', 'test', 'ground'] as const
+const TERMINAL_ORIENTATIONS = ['vertical', 'horizontal'] as const
+const BRIDGE_ACTIONS = ['add', 'remove'] as const
+const BRIDGE_KINDS = ['jumper', 'shorting_bar'] as const
+const EXPORT_FORMATS = ['svg', 'html', 'markdown', 'csv'] as const
+
+function argumentError(path: string, message: string, suggestion?: string): never {
+  throw new DshToolError({
+    code: 'INVALID_ARGUMENT',
+    message,
+    ...(path ? { path } : {}),
+    ...(suggestion ? { suggestion } : {}),
+  })
+}
+
+function integerArgument(
+  value: unknown,
+  name: string,
+  min: number,
+  max: number | undefined,
+  path: string,
+): number | undefined {
+  if (value === undefined) return undefined
+  if (
+    typeof value !== 'number' ||
+    !Number.isInteger(value) ||
+    value < min ||
+    (max !== undefined && value > max)
+  ) {
+    argumentError(
+      path,
+      `参数 ${name} 必须是 ${min}${max !== undefined ? `-${max}` : ' 及以上'} 的整数，实际为 ${String(value)}`,
+    )
+  }
+  return value
+}
+
+function requiredIntegerArgument(
+  value: unknown,
+  name: string,
+  min: number,
+  max: number | undefined,
+  path: string,
+): number {
+  if (value === undefined) argumentError(path, `缺少必填整数参数 ${name}`)
+  return integerArgument(value, name, min, max, path) as number
+}
+
+function enumArgument<T extends string>(
+  value: unknown,
+  name: string,
+  allowed: readonly T[],
+  path: string,
+): T | undefined {
+  if (value === undefined) return undefined
+  if (typeof value !== 'string' || !allowed.includes(value as T)) {
+    argumentError(path, `参数 ${name} 必须是 ${allowed.join(' / ')} 之一，实际为 ${String(value)}`)
+  }
+  return value as T
+}
+
+function requiredEnumArgument<T extends string>(
+  value: unknown,
+  name: string,
+  allowed: readonly T[],
+  path: string,
+): T {
+  if (value === undefined) argumentError(path, `缺少必填参数 ${name}`)
+  return enumArgument(value, name, allowed, path) as T
+}
+
+const writeMetaByArgs = new WeakMap<
+  Record<string, unknown>,
+  { baseHash: string; writeRes?: WriteGatewayResult }
+>()
+
+function ercErrorCount(doc: Parameters<typeof runErc>[0]): number {
+  return runErc(doc).filter((issue) => issue.severity === 'error').length
+}
+
+const ALLOW_ERC_ERRORS_PARAM = {
+  type: 'boolean',
+  description: '显式允许 ERC error 落盘（默认 false；高风险，需要单独审批）。警告不会阻止写入。',
+}
+
 async function writeDocIfRequested(
+  gateway: Pick<WriteGateway, 'writeDocument'>,
   absPath: string,
+  tool: string,
+  baseHash: string,
   doc: unknown,
   args: Record<string, unknown>,
-): Promise<WriteDocumentResult | null> {
-  if (args.write !== true) return null
-  return writeDocumentAtomic(absPath, doc, {
+): Promise<WriteGatewayResult | null> {
+  if (args.write !== true) {
+    writeMetaByArgs.set(args, { baseHash })
+    return null
+  }
+  const writeRes = await gateway.writeDocument({
+    tool,
+    path: String(args.path),
+    document: doc,
+    mode: 'mutation',
     ...(args.expectedHash !== undefined ? { expectedHash: String(args.expectedHash) } : {}),
     ...(args.expectedRevision !== undefined
       ? { expectedRevision: String(args.expectedRevision) }
       : {}),
+    ercErrors: ercErrorCount(doc as Parameters<typeof runErc>[0]),
+    allowErcErrors: args.allowErcErrors === true,
   })
+  writeMetaByArgs.set(args, { baseHash, writeRes })
+  return writeRes
 }
 
-function buildWriteConflictPayload(writeRes: Extract<WriteDocumentResult, { ok: false }>) {
+function buildWriteConflictPayload(writeRes: WriteGatewayFailure) {
   return {
     ok: false,
     conflict: writeRes.code === 'HASH_CONFLICT' || writeRes.code === 'REVISION_CONFLICT',
@@ -111,6 +232,32 @@ function buildWriteConflictPayload(writeRes: Extract<WriteDocumentResult, { ok: 
       : {}),
     written: false,
   }
+}
+
+function writeFailureSuggestion(code: string): string {
+  if (code === 'EXPECTED_HASH_REQUIRED') {
+    return '写回必须提供 expectedHash：请先以 write=false 预览，从返回的 hash 取基线后重试'
+  }
+  if (code === 'ERC_BLOCKED') {
+    return 'ERC 存在错误，默认禁止落盘：请先修复；如确认要带错误落盘，显式传 allowErcErrors: true 并等待单独审批'
+  }
+  if (code === 'WRITE_LOCKED') return '目标文件正被其他写入者占用：请稍后重试'
+  if (code === 'PERMISSION_DENIED') {
+    return '没有写入权限：请检查目录或文件权限，或改用工作区内可写路径'
+  }
+  if (code === 'DISK_FULL') return '磁盘空间不足：请清理磁盘空间后重试'
+  if (code === 'FILE_TOO_LARGE') return '目标文件过大：请拆分文档或移除不必要的内嵌资源后重试'
+  if (code === 'OUTPUT_TOO_LARGE') return '生成结果超过大小上限：请拆分文档或导出内容后重试'
+  if (code === 'TARGET_ABSENT') return '目标文件不存在：请确认路径后重试'
+  if (code === 'TARGET_EXISTS' || code === 'OVERWRITE_REQUIRED') {
+    return '目标文件已存在：请显式传 overwrite: true 与 expectedHash 后重试'
+  }
+  if (code === 'SAME_TARGET') return '输出路径不能与输入文件相同：请换一个 outPath'
+  if (code === 'INVALID_EXTENSION') return '输出文件扩展名与 format 不匹配'
+  if (code === 'HASH_CONFLICT' || code === 'REVISION_CONFLICT') {
+    return '文件已被其他操作修改：请重新读取并基于最新内容生成操作，或使用返回的 currentHash 重试'
+  }
+  return '写入失败，文档未被修改：请检查磁盘空间、目录写权限与路径后重试'
 }
 
 const SHORTING_GROUPS_PARAM = {
@@ -193,8 +340,39 @@ function shortingSnapshot(
   }
 }
 
-export function createTerminalTools(config: TerminalPluginConfig): DshToolDescriptor[] {
-  const { rootDir } = config
+export interface CreateTerminalToolsOptions {
+  /** Passed by apply() so each execution uses its session workspace. */
+  workingDirectory?: DshWorkingDirectoryLike
+  requireSession?: boolean
+}
+
+export function createTerminalTools(
+  config: TerminalPluginConfig,
+  options: CreateTerminalToolsOptions = {},
+): DshToolDescriptor[] {
+  const rootScope = new ToolRootScope(config.rootDir)
+  const gateways = new Map<string, WriteGateway>()
+  const gatewayFor = (rootDir: string): WriteGateway => {
+    let gateway = gateways.get(rootDir)
+    if (gateway === undefined) {
+      gateway = new WriteGateway({ rootDir })
+      gateways.set(rootDir, gateway)
+    }
+    return gateway
+  }
+  const gateway = {
+    writeDocument: (request: Parameters<WriteGateway['writeDocument']>[0]) =>
+      gatewayFor(rootScope.current()).writeDocument(request),
+    writeText: (request: Parameters<WriteGateway['writeText']>[0]) =>
+      gatewayFor(rootScope.current()).writeText(request),
+  }
+  const rootDirFor = (exec?: DshToolExecutionContextLike): string =>
+    resolveSessionRoot({
+      context: { workingDirectory: options.workingDirectory },
+      session: exec?.agent?.session,
+      fallbackRootDir: config.rootDir,
+      requireSession: options.requireSession,
+    })
 
   const tools: DshToolSpec[] = [
     {
@@ -205,7 +383,9 @@ export function createTerminalTools(config: TerminalPluginConfig): DshToolDescri
       },
       output: { schema: OPEN_OBJECT_SCHEMA, render: renderJson },
       async execute(args) {
-        const { doc } = await loadDoc(rootDir, String(args.path))
+        const { doc } = await loadDoc(rootScope.current(), String(args.path), {
+          allowIntegrityIssues: true,
+        })
         return json({ strips: listTerminalStrips(doc) })
       },
     },
@@ -224,7 +404,9 @@ export function createTerminalTools(config: TerminalPluginConfig): DshToolDescri
         },
       },
       async execute(args) {
-        const { doc } = await loadDoc(rootDir, String(args.path))
+        const { doc } = await loadDoc(rootScope.current(), String(args.path), {
+          allowIntegrityIssues: true,
+        })
         const view = inspectTerminalStrip(doc, String(args.strip))
         if (!view) return { found: false, message: `未找到端子排 ${String(args.strip)}` }
         return json({ found: true, strip: view, markdown: renderTerminalStripMarkdown(view) })
@@ -240,7 +422,9 @@ export function createTerminalTools(config: TerminalPluginConfig): DshToolDescri
       },
       output: { schema: OPEN_OBJECT_SCHEMA, render: renderJson },
       async execute(args) {
-        const { doc } = await loadDoc(rootDir, String(args.path))
+        const { doc } = await loadDoc(rootScope.current(), String(args.path), {
+          allowIntegrityIssues: true,
+        })
         const issues = checkTerminalStrips(doc, args.strip ? String(args.strip) : undefined)
         return json({
           total: issues.length,
@@ -256,9 +440,16 @@ export function createTerminalTools(config: TerminalPluginConfig): DshToolDescri
       parameters: {
         path: { type: 'string', required: true, description: '相对工作区的 .elecanvs.json 路径' },
         tag: { type: 'string', required: true, description: '端子排位号，如 XT1 / 2D' },
-        unitCount: { type: 'integer', required: true, description: '端子位数（1-64）' },
+        unitCount: {
+          type: 'integer',
+          required: true,
+          minimum: 1,
+          maximum: 64,
+          description: '端子位数（1-64）',
+        },
         kind: {
           type: 'string',
+          enum: [...TERMINAL_KINDS],
           description: '端子类型：feed_through/test/ground/fuse/disconnect/double_level',
         },
         spec: { type: 'string', description: '型号规格，如 UK-6N-TEST' },
@@ -269,18 +460,29 @@ export function createTerminalTools(config: TerminalPluginConfig): DshToolDescri
           type: 'string',
           description: '可选：乐观并发校验的文档 metadata.revision',
         },
+        allowErcErrors: ALLOW_ERC_ERRORS_PARAM,
       },
       output: { schema: OPEN_OBJECT_SCHEMA, render: renderJson },
       async execute(args) {
-        const { absPath, doc } = await loadDoc(rootDir, String(args.path))
+        const path = String(args.path)
+        const unitCount = requiredIntegerArgument(args.unitCount, 'unitCount', 1, 64, path)
+        const kind = enumArgument(args.kind, 'kind', TERMINAL_KINDS, path) ?? 'feed_through'
+        const { absPath, doc, hash: baseHash } = await loadDoc(rootScope.current(), path)
         const res = createTerminalStrip(doc, {
           tag: String(args.tag),
-          unitCount: Number(args.unitCount),
-          kind: (args.kind ? String(args.kind) : 'feed_through') as TerminalKind,
+          unitCount,
+          kind: kind as TerminalKind,
           spec: args.spec ? String(args.spec) : undefined,
           location: args.location ? String(args.location) : undefined,
         })
-        const writeRes = await writeDocIfRequested(absPath, res.document, args)
+        const writeRes = await writeDocIfRequested(
+          gateway,
+          absPath,
+          'terminal_create',
+          baseHash,
+          res.document,
+          args,
+        )
         if (writeRes && !writeRes.ok) {
           return json(buildWriteConflictPayload(writeRes))
         }
@@ -298,18 +500,36 @@ export function createTerminalTools(config: TerminalPluginConfig): DshToolDescri
       parameters: {
         path: { type: 'string', required: true, description: '相对工作区的 .elecanvs.json 路径' },
         strip: { type: 'string', required: true, description: '端子排位号 tag 或设备 id' },
-        unitCount: { type: 'integer', description: '端子位数（1-128）' },
-        inCount: { type: 'integer', description: '每单元柜内侧/进线孔数（1-4）' },
-        outCount: { type: 'integer', description: '每单元柜外侧/出线孔数（1-4）' },
-        orientation: { type: 'string', description: '排布方向：vertical 或 horizontal' },
-        numberStart: { type: 'integer', description: '起始编号（非负整数）' },
+        unitCount: { type: 'integer', minimum: 1, maximum: 128, description: '端子位数（1-128）' },
+        inCount: {
+          type: 'integer',
+          minimum: 1,
+          maximum: 4,
+          description: '每单元柜内侧/进线孔数（1-4）',
+        },
+        outCount: {
+          type: 'integer',
+          minimum: 1,
+          maximum: 4,
+          description: '每单元柜外侧/出线孔数（1-4）',
+        },
+        orientation: {
+          type: 'string',
+          enum: [...TERMINAL_ORIENTATIONS],
+          description: '排布方向：vertical 或 horizontal',
+        },
+        numberStart: { type: 'integer', minimum: 0, description: '起始编号（非负整数）' },
         numberPrefix: { type: 'string', description: '编号前缀（如 XT）' },
-        numberStep: { type: 'integer', description: '编号步长（正整数）' },
-        kind: { type: 'string', description: '端子类型：feed_through / test / ground' },
+        numberStep: { type: 'integer', minimum: 1, description: '编号步长（正整数）' },
+        kind: {
+          type: 'string',
+          enum: [...SIMPLE_TERMINAL_KINDS],
+          description: '端子类型：feed_through / test / ground',
+        },
         shorting: {
           ...SHORTING_GROUPS_PARAM,
           description:
-            '可选：同时设定短接组（整体替换旧短接），如 [{ units: ["3","4","5"] }, { units: ["20","21","22"] }]；传 [] 清空全部短接。',
+            '可选：同时设定短接组（仅替换插件管理的内部短接片），如 [{ units: ["3","4","5"] }, { units: ["20","21","22"] }]；传 [] 清空插件管理的内部短接片，其他桥保留。',
         },
         write: { type: 'boolean', description: '是否写回原文件' },
         expectedHash: { type: 'string', description: '可选：乐观并发校验的目标文件 SHA-256 哈希' },
@@ -317,26 +537,39 @@ export function createTerminalTools(config: TerminalPluginConfig): DshToolDescri
           type: 'string',
           description: '可选：乐观并发校验的文档 metadata.revision',
         },
+        allowErcErrors: ALLOW_ERC_ERRORS_PARAM,
       },
       output: { schema: OPEN_OBJECT_SCHEMA, render: renderJson },
       async execute(args) {
-        const { absPath, doc } = await loadDoc(rootDir, String(args.path))
+        const path = String(args.path)
+        const unitCount = integerArgument(args.unitCount, 'unitCount', 1, 128, path)
+        const inCount = integerArgument(args.inCount, 'inCount', 1, 4, path)
+        const outCount = integerArgument(args.outCount, 'outCount', 1, 4, path)
+        const orientation = enumArgument(
+          args.orientation,
+          'orientation',
+          TERMINAL_ORIENTATIONS,
+          path,
+        )
+        const numberStart = integerArgument(args.numberStart, 'numberStart', 0, undefined, path)
+        const numberStep = integerArgument(args.numberStep, 'numberStep', 1, undefined, path)
+        const kind = enumArgument(args.kind, 'kind', SIMPLE_TERMINAL_KINDS, path)
+        const { absPath, doc, hash: baseHash } = await loadDoc(rootScope.current(), path)
         const patch: Partial<TerminalStripSpec> = {}
-        if (args.unitCount !== undefined) patch.unitCount = Number(args.unitCount)
-        if (args.inCount !== undefined) patch.inCount = Number(args.inCount) as 1 | 2 | 3 | 4
-        if (args.outCount !== undefined) patch.outCount = Number(args.outCount) as 1 | 2 | 3 | 4
-        if (args.orientation !== undefined)
-          patch.orientation = String(args.orientation) as TerminalOrientation
-        if (args.kind !== undefined) patch.kind = String(args.kind) as SimpleTerminalKind
+        if (unitCount !== undefined) patch.unitCount = unitCount
+        if (inCount !== undefined) patch.inCount = inCount as 1 | 2 | 3 | 4
+        if (outCount !== undefined) patch.outCount = outCount as 1 | 2 | 3 | 4
+        if (orientation !== undefined) patch.orientation = orientation as TerminalOrientation
+        if (kind !== undefined) patch.kind = kind as SimpleTerminalKind
         if (
-          args.numberStart !== undefined ||
+          numberStart !== undefined ||
           args.numberPrefix !== undefined ||
-          args.numberStep !== undefined
+          numberStep !== undefined
         ) {
           patch.numbering = {
-            ...(args.numberStart !== undefined ? { start: Number(args.numberStart) } : {}),
+            ...(numberStart !== undefined ? { start: numberStart } : {}),
             ...(args.numberPrefix !== undefined ? { prefix: String(args.numberPrefix) } : {}),
-            ...(args.numberStep !== undefined ? { step: Number(args.numberStep) } : {}),
+            ...(numberStep !== undefined ? { step: numberStep } : {}),
           } as TerminalStripSpec['numbering']
         }
 
@@ -379,7 +612,14 @@ export function createTerminalTools(config: TerminalPluginConfig): DshToolDescri
           }
           nextDoc = shortRes.document
         }
-        const writeRes = await writeDocIfRequested(absPath, nextDoc, args)
+        const writeRes = await writeDocIfRequested(
+          gateway,
+          absPath,
+          'terminal_configure',
+          baseHash,
+          nextDoc,
+          args,
+        )
         if (writeRes && !writeRes.ok) {
           return json({
             blocked: false,
@@ -401,25 +641,42 @@ export function createTerminalTools(config: TerminalPluginConfig): DshToolDescri
       parameters: {
         path: { type: 'string', required: true, description: '相对工作区的 .elecanvs.json 路径' },
         strip: { type: 'string', required: true, description: '端子排位号 tag 或设备 id' },
-        count: { type: 'integer', required: true, description: '追加端子位数' },
-        kind: { type: 'string', description: '端子类型' },
+        count: {
+          type: 'integer',
+          required: true,
+          minimum: 1,
+          maximum: 32,
+          description: '追加端子位数（1-32）',
+        },
+        kind: { type: 'string', enum: [...TERMINAL_KINDS], description: '端子类型' },
         write: { type: 'boolean', description: '是否写回原文件' },
         expectedHash: { type: 'string', description: '可选：乐观并发校验的目标文件 SHA-256 哈希' },
         expectedRevision: {
           type: 'string',
           description: '可选：乐观并发校验的文档 metadata.revision',
         },
+        allowErcErrors: ALLOW_ERC_ERRORS_PARAM,
       },
       output: { schema: OPEN_OBJECT_SCHEMA, render: renderJson },
       async execute(args) {
-        const { absPath, doc } = await loadDoc(rootDir, String(args.path))
+        const path = String(args.path)
+        const count = requiredIntegerArgument(args.count, 'count', 1, 32, path)
+        const kind = enumArgument(args.kind, 'kind', TERMINAL_KINDS, path)
+        const { absPath, doc, hash: baseHash } = await loadDoc(rootScope.current(), path)
         const next = appendTerminals(
           doc,
           String(args.strip),
-          Number(args.count),
-          (args.kind ? String(args.kind) : 'feed_through') as TerminalKind,
+          count,
+          kind as TerminalKind | undefined,
         )
-        const writeRes = await writeDocIfRequested(absPath, next, args)
+        const writeRes = await writeDocIfRequested(
+          gateway,
+          absPath,
+          'terminal_append',
+          baseHash,
+          next,
+          args,
+        )
         if (writeRes && !writeRes.ok) {
           return json(buildWriteConflictPayload(writeRes))
         }
@@ -434,10 +691,15 @@ export function createTerminalTools(config: TerminalPluginConfig): DshToolDescri
       parameters: {
         path: { type: 'string', required: true, description: '相对工作区的 .elecanvs.json 路径' },
         strip: { type: 'string', required: true, description: '端子排位号 tag 或设备 id' },
-        action: { type: 'string', required: true, description: 'add 或 remove' },
+        action: {
+          type: 'string',
+          required: true,
+          enum: [...BRIDGE_ACTIONS],
+          description: 'add 或 remove',
+        },
         fromPortId: { type: 'string', required: true, description: '起始端子引脚 id，如 1L' },
         toPortId: { type: 'string', required: true, description: '目标端子引脚 id，如 2L' },
-        kind: { type: 'string', description: 'jumper 或 shorting_bar' },
+        kind: { type: 'string', enum: [...BRIDGE_KINDS], description: 'jumper 或 shorting_bar' },
         label: { type: 'string', description: '短接说明' },
         write: { type: 'boolean', description: '是否写回原文件' },
         expectedHash: { type: 'string', description: '可选：乐观并发校验的目标文件 SHA-256 哈希' },
@@ -445,12 +707,16 @@ export function createTerminalTools(config: TerminalPluginConfig): DshToolDescri
           type: 'string',
           description: '可选：乐观并发校验的文档 metadata.revision',
         },
+        allowErcErrors: ALLOW_ERC_ERRORS_PARAM,
       },
       output: { schema: OPEN_OBJECT_SCHEMA, render: renderJson },
       async execute(args) {
-        const { absPath, doc } = await loadDoc(rootDir, String(args.path))
+        const path = String(args.path)
+        const action = requiredEnumArgument(args.action, 'action', BRIDGE_ACTIONS, path)
+        const kind = enumArgument(args.kind, 'kind', BRIDGE_KINDS, path)
+        const { absPath, doc, hash: baseHash } = await loadDoc(rootScope.current(), path)
         const next =
-          String(args.action) === 'remove'
+          action === 'remove'
             ? removeTerminalBridge(
                 doc,
                 String(args.strip),
@@ -462,10 +728,17 @@ export function createTerminalTools(config: TerminalPluginConfig): DshToolDescri
                 String(args.strip),
                 String(args.fromPortId),
                 String(args.toPortId),
-                args.kind === 'shorting_bar' ? 'shorting_bar' : 'jumper',
+                kind ?? 'jumper',
                 args.label ? String(args.label) : undefined,
               )
-        const writeRes = await writeDocIfRequested(absPath, next, args)
+        const writeRes = await writeDocIfRequested(
+          gateway,
+          absPath,
+          'terminal_bridge',
+          baseHash,
+          next,
+          args,
+        )
         if (writeRes && !writeRes.ok) {
           return json(buildWriteConflictPayload(writeRes))
         }
@@ -476,14 +749,14 @@ export function createTerminalTools(config: TerminalPluginConfig): DshToolDescri
     {
       name: 'terminal_shorting',
       description:
-        '参数化设定/取消端子排内部短接组：如 3、4、5 短接为一组（3-4-5），20、21、22 短接为一组。action=set 整体替换（groups 或 text 二选一，空数组/空文本清空）；add 追加；remove 按 groupIds 或 units 取消指定组；clear 清空全部。短接组持久化在设备的 bridges（共享 groupId），自动参与网络合并、ERC 与 SVG/CSV 渲染。',
+        '参数化设定/取消端子排短接组：如 3、4、5 短接为一组（3-4-5），20、21、22 短接为一组。action=set 仅替换插件管理的内部 shorting_bar（groups 或 text 二选一，空数组/空文本清空该范围）；add 增量追加且不删除既有桥；remove 按 groupIds 或 units 取消指定组；clear 仅清空插件管理的内部 shorting_bar。legacy/未管理、external、jumper 与其他自定义组桥始终保留。短接组持久化在设备的 bridges（共享 groupId），自动参与网络合并、ERC 与 SVG/CSV 渲染。',
       parameters: {
         path: { type: 'string', required: true, description: '相对工作区的 .elecanvs.json 路径' },
         strip: { type: 'string', required: true, description: '端子排位号 tag 或设备 id' },
         action: {
           type: 'string',
           description:
-            'set（默认，整体替换）/ add（追加）/ remove（取消指定组）/ clear（清空全部）',
+            'set（默认，仅替换插件管理的内部短接片）/ add（增量追加）/ remove（取消指定组）/ clear（仅清空插件管理的内部短接片）',
           enum: ['set', 'add', 'remove', 'clear'],
         },
         groups: SHORTING_GROUPS_PARAM,
@@ -520,10 +793,15 @@ export function createTerminalTools(config: TerminalPluginConfig): DshToolDescri
           type: 'string',
           description: '可选：乐观并发校验的文档 metadata.revision',
         },
+        allowErcErrors: ALLOW_ERC_ERRORS_PARAM,
       },
       output: { schema: OPEN_OBJECT_SCHEMA, render: renderJson },
       async execute(args) {
-        const { absPath, doc } = await loadDoc(rootDir, String(args.path))
+        const {
+          absPath,
+          doc,
+          hash: baseHash,
+        } = await loadDoc(rootScope.current(), String(args.path))
         const strip = String(args.strip)
         const action = args.action === undefined ? 'set' : String(args.action)
         const invalid = (code: string, message: string, extra?: Record<string, unknown>) =>
@@ -540,7 +818,10 @@ export function createTerminalTools(config: TerminalPluginConfig): DshToolDescri
           return invalid(
             'SHORTING_INVALID',
             `未知 action: ${action}（应为 set / add / remove / clear）`,
-            { suggestion: 'set 整体替换，add 追加，remove 取消指定组，clear 清空全部。' },
+            {
+              suggestion:
+                'set 仅替换管理的内部短接片，add 增量追加，remove 取消指定组，clear 仅清空管理的内部短接片。',
+            },
           )
         }
 
@@ -552,9 +833,24 @@ export function createTerminalTools(config: TerminalPluginConfig): DshToolDescri
             })
           }
           const next = clearTerminalShortings(doc, strip)
-          const writeRes = await writeDocIfRequested(absPath, next, args)
+          const writeRes = await writeDocIfRequested(
+            gateway,
+            absPath,
+            'terminal_shorting',
+            baseHash,
+            next,
+            args,
+          )
           if (writeRes && !writeRes.ok) return json(buildWriteConflictPayload(writeRes))
-          return json(shortingSnapshot(next, strip, args.write === true))
+          const snapshot = shortingSnapshot(next, strip, args.write === true)
+          const preservedBridgeCount = snapshot.bridgeCount
+          return json({
+            ...snapshot,
+            removedBridgeCount: viewBefore.bridgeCount - preservedBridgeCount,
+            preservedBridgeCount,
+            deletionScope: TERMINAL_SHORTING_DELETION_SCOPE,
+            message: `已清空端子排 ${viewBefore.tag} 的插件管理内部短接片（保留 ${preservedBridgeCount} 个其他桥）`,
+          })
         }
 
         if (action === 'remove') {
@@ -610,7 +906,14 @@ export function createTerminalTools(config: TerminalPluginConfig): DshToolDescri
             nextDoc = r.document
             removed += r.removedBridgeCount
           }
-          const writeRes = await writeDocIfRequested(absPath, nextDoc, args)
+          const writeRes = await writeDocIfRequested(
+            gateway,
+            absPath,
+            'terminal_shorting',
+            baseHash,
+            nextDoc,
+            args,
+          )
           if (writeRes && !writeRes.ok) return json(buildWriteConflictPayload(writeRes))
           return json({
             ...shortingSnapshot(nextDoc, strip, args.write === true),
@@ -651,25 +954,16 @@ export function createTerminalTools(config: TerminalPluginConfig): DshToolDescri
         if (parseErrors.length > 0) {
           return invalid('SHORTING_INVALID', parseErrors.join('；'), { errors: parseErrors })
         }
-        let effectiveGroups: TerminalShortingGroupInput[] = newGroups
         if (action === 'add') {
-          const existing = getTerminalShortingGroups(doc, strip)
-          if (existing.length === 0 && !inspectTerminalStrip(doc, strip)) {
+          if (!inspectTerminalStrip(doc, strip)) {
             return invalid('STRIP_NOT_FOUND', `未找到端子排: ${strip}`, {
               suggestion: '请先调用 terminal_list 查看可用端子排位号。',
             })
           }
-          effectiveGroups = [
-            ...existing.map((g) => ({
-              units: g.units,
-              kind: g.kind,
-              side: g.side,
-              ...(g.label !== undefined ? { label: g.label } : {}),
-            })),
-            ...newGroups,
-          ]
         }
-        const res = setTerminalShortings(doc, strip, effectiveGroups)
+        const res = setTerminalShortings(doc, strip, newGroups, {
+          mode: action === 'add' ? 'merge' : 'replace',
+        })
         if (!res.ok) {
           const stripMissing = res.errors.some((e) => e.groupIndex === -1)
           return invalid(stripMissing ? 'STRIP_NOT_FOUND' : 'SHORTING_INVALID', res.message, {
@@ -677,12 +971,21 @@ export function createTerminalTools(config: TerminalPluginConfig): DshToolDescri
             suggestion: res.errors.find((e) => e.suggestion)?.suggestion,
           })
         }
-        const writeRes = await writeDocIfRequested(absPath, res.document, args)
+        const writeRes = await writeDocIfRequested(
+          gateway,
+          absPath,
+          'terminal_shorting',
+          baseHash,
+          res.document,
+          args,
+        )
         if (writeRes && !writeRes.ok) return json(buildWriteConflictPayload(writeRes))
         return json({
           ...shortingSnapshot(res.document, strip, args.write === true),
           removedBridgeCount: res.removedBridgeCount,
           addedBridgeCount: res.addedBridgeCount,
+          preservedBridgeCount: res.preservedBridgeCount,
+          deletionScope: res.deletionScope,
           message: res.message,
         })
       },
@@ -699,12 +1002,24 @@ export function createTerminalTools(config: TerminalPluginConfig): DshToolDescri
           type: 'string',
           description: '可选：乐观并发校验的文档 metadata.revision',
         },
+        allowErcErrors: ALLOW_ERC_ERRORS_PARAM,
       },
       output: { schema: OPEN_OBJECT_SCHEMA, render: renderJson },
       async execute(args) {
-        const { absPath, doc } = await loadDoc(rootDir, String(args.path))
+        const {
+          absPath,
+          doc,
+          hash: baseHash,
+        } = await loadDoc(rootScope.current(), String(args.path))
         const next = autoRenumberTerminals(doc, String(args.strip))
-        const writeRes = await writeDocIfRequested(absPath, next, args)
+        const writeRes = await writeDocIfRequested(
+          gateway,
+          absPath,
+          'terminal_auto_renumber',
+          baseHash,
+          next,
+          args,
+        )
         if (writeRes && !writeRes.ok) {
           return json(buildWriteConflictPayload(writeRes))
         }
@@ -720,55 +1035,179 @@ export function createTerminalTools(config: TerminalPluginConfig): DshToolDescri
       parameters: {
         path: { type: 'string', required: true, description: '相对工作区的 .elecanvs.json 路径' },
         strip: { type: 'string', required: true, description: '端子排位号 tag 或设备 id' },
-        format: { type: 'string', required: true, description: 'svg | html | markdown | csv' },
+        format: {
+          type: 'string',
+          required: true,
+          enum: [...EXPORT_FORMATS],
+          description: 'svg | html | markdown | csv',
+        },
         outPath: { type: 'string', description: '可选：写入相对工作区的输出文件' },
+        overwrite: {
+          type: 'boolean',
+          description: 'outPath 已存在时是否允许覆盖（默认 false；需同时提供 expectedHash）',
+        },
+        expectedHash: {
+          type: 'string',
+          description: '覆盖已有 outPath 时必填：目标文件当前 SHA-256 哈希',
+        },
       },
       output: {
         schema: {
           type: 'object',
-          additionalProperties: false,
+          additionalProperties: true,
           properties: {
             format: { type: 'string' },
             content: { type: 'string' },
             written: { type: 'boolean' },
+            overwritten: { type: 'boolean' },
+            path: { type: 'string' },
+            hash: { type: 'string' },
+            backupPath: { type: 'string' },
+            auditId: { type: 'string' },
           },
           required: ['format', 'content', 'written'],
         },
         render: (_args, v) => [{ type: 'text', text: String((v as { content: string }).content) }],
       },
       async execute(args) {
-        const { doc } = await loadDoc(rootDir, String(args.path))
+        const path = String(args.path)
+        const rawFormat = args.format
+        if (
+          typeof rawFormat !== 'string' ||
+          !EXPORT_FORMATS.includes(rawFormat.toLowerCase() as (typeof EXPORT_FORMATS)[number])
+        ) {
+          argumentError(
+            path,
+            `未知导出格式: ${String(rawFormat)}（应为 svg / html / csv / markdown）`,
+            '请将 format 设为 svg、html、csv 或 markdown 之一',
+          )
+        }
+        const format = rawFormat.toLowerCase()
+        const { absPath: absIn, doc } = await loadDoc(rootScope.current(), path, {
+          allowIntegrityIssues: true,
+        })
         const view = inspectTerminalStrip(doc, String(args.strip))
         if (!view) throw new Error(`未找到端子排 ${String(args.strip)}`)
-        const format = String(args.format).toLowerCase()
+        const scheduleStrip =
+          format === 'csv'
+            ? buildTerminalSchedule(doc).strips.find((strip) => strip.deviceId === view.deviceId)!
+            : view
         const content =
           format === 'svg'
             ? renderTerminalStripSvg(view)
             : format === 'html'
               ? renderTerminalStripHtml(view)
               : format === 'csv'
-                ? renderTerminalStripCsv(view)
+                ? renderTerminalStripCsv(scheduleStrip)
                 : renderTerminalStripMarkdown(view)
+        let writeInfo: Record<string, unknown> = {}
         if (args.outPath) {
-          const absOut = assertSafePath(rootDir, String(args.outPath))
-          await writeTextAtomic(absOut, content)
+          const allowedExtensions =
+            format === 'svg'
+              ? ['.svg']
+              : format === 'html'
+                ? ['.html', '.htm']
+                : format === 'csv'
+                  ? ['.csv']
+                  : ['.md']
+          const writeRes = await gateway.writeText({
+            tool: 'terminal_export',
+            path: String(args.outPath),
+            content,
+            mode: 'create',
+            overwrite: args.overwrite === true,
+            ...(args.expectedHash !== undefined ? { expectedHash: String(args.expectedHash) } : {}),
+            allowedExtensions,
+            forbidSameAs: [absIn],
+          })
+          if (!writeRes.ok) {
+            throw new DshToolError({
+              code: writeRes.code,
+              message: writeRes.message,
+              path: String(args.outPath),
+              suggestion: writeFailureSuggestion(writeRes.code),
+              ...(writeRes.currentHash !== undefined
+                ? { actual: `currentHash=${writeRes.currentHash}` }
+                : {}),
+            })
+          }
+          writeInfo = {
+            overwritten: writeRes.overwritten,
+            path: writeRes.path,
+            hash: writeRes.hash,
+            ...(writeRes.backupPath !== undefined ? { backupPath: writeRes.backupPath } : {}),
+            ...(writeRes.auditId !== undefined ? { auditId: writeRes.auditId } : {}),
+          }
         }
-        return { format, content, written: Boolean(args.outPath) }
+        return { format, content, written: Boolean(args.outPath), ...writeInfo }
       },
     },
   ]
 
-  return tools.map((tool) => ({
-    ...tool,
-    parameters: compileParameterSchema(tool.parameters),
-  }))
+  return tools.map((tool) => {
+    const run = tool.execute
+    return {
+      ...tool,
+      parameters: compileParameterSchema(tool.parameters),
+      async execute(
+        args: Record<string, unknown>,
+        exec?: DshToolExecutionContextLike,
+      ): Promise<unknown> {
+        try {
+          const rootDir = rootDirFor(exec)
+          return await rootScope.run(rootDir, async () => {
+            const result = await run(args, exec)
+            const meta = writeMetaByArgs.get(args)
+            if (!meta || !result || typeof result !== 'object' || Array.isArray(result)) {
+              return result
+            }
+            const payload = result as Record<string, unknown>
+            if (payload.ok === false || payload.code !== undefined) return result
+            if (meta.writeRes) {
+              if (!meta.writeRes.ok) return result
+              return {
+                ...payload,
+                written: true,
+                overwritten: meta.writeRes.overwritten,
+                hash: meta.writeRes.hash,
+                ...(meta.writeRes.backupPath !== undefined
+                  ? { backupPath: meta.writeRes.backupPath }
+                  : {}),
+                ...(meta.writeRes.auditId !== undefined ? { auditId: meta.writeRes.auditId } : {}),
+              }
+            }
+            return { ...payload, hash: meta.baseHash }
+          })
+        } catch (err) {
+          throw normalizeToolError(err, {
+            ...(typeof args.path === 'string' ? { path: args.path } : {}),
+            suggestion: `工具 ${tool.name} 执行失败：请检查参数与工作区状态后重试`,
+          })
+        }
+      },
+    }
+  })
 }
 
 export function apply(
-  ctx: { tools: { register(tool: DshToolDescriptor): unknown } },
+  ctx: {
+    tools: { register(tool: DshToolDescriptor): unknown }
+    on?(
+      event: string,
+      listener: (
+        exec: PreToolExecutionLike,
+        next: () => Promise<PreToolDecisionLike>,
+      ) => Promise<PreToolDecisionLike>,
+    ): unknown
+  },
   config: TerminalPluginConfig,
 ): void {
-  for (const tool of createTerminalTools(config)) {
+  if (typeof ctx.on === 'function') {
+    ctx.on('tools/pre-execute', createWriteApprovalListener())
+  }
+  for (const tool of createTerminalTools(config, {
+    requireSession: true,
+  })) {
     ctx.tools.register(tool)
   }
 }

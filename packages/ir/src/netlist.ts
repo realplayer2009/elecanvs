@@ -1,6 +1,5 @@
 import type { ElecanvsDocument, ElectricalType, SignalType, Wire } from './types.js'
-import { resolveSubdiagramPortBindings } from './hierarchy.js'
-import { getDefaultSheetId, resolveItemSheetId } from './sheets.js'
+import { buildConnectivityGraph, type ConnectivityGraph } from './connectivity.js'
 
 export interface NetlistPortRef {
   entityKind: 'device' | 'power_bus'
@@ -29,12 +28,24 @@ export interface NetlistDocument {
   nets: NetlistNet[]
   danglingPorts: NetlistPortRef[]
   portToNetId: Record<string, string>
+  /** Canonical equipotential net for every valid wire. */
+  wireToNetId: Record<string, string>
+  /** Diagnostics for declared `Wire.netId` hints that disagree with connectivity. */
+  netIdConflicts: NetIdConflict[]
   summary: {
     netCount: number
     crossSheetNetCount: number
     danglingPortCount: number
     busNetCount: number
   }
+}
+
+export interface NetIdConflict {
+  kind: 'component-multiple-declared-ids' | 'declared-id-spans-components'
+  message: string
+  componentIds: string[]
+  netIds: string[]
+  wireIds: string[]
 }
 
 const BUS_DEVICE_SYMBOLS = new Set(['power_bus', 'dc_bus_pos', 'dc_bus_neg'])
@@ -97,44 +108,6 @@ function pickPreferredNetId(wires: Wire[], definedNetIds: Set<string>): string |
   return candidates[0]
 }
 
-class UnionFind {
-  private readonly parent = new Map<string, string>()
-
-  add(key: string): void {
-    if (!this.parent.has(key)) {
-      this.parent.set(key, key)
-    }
-  }
-
-  find(key: string): string {
-    let curr = key
-    while (this.parent.get(curr) !== curr) {
-      const next = this.parent.get(curr)
-      if (next === undefined) break
-      curr = next
-    }
-    let node = key
-    while (this.parent.get(node) !== curr) {
-      const next = this.parent.get(node)
-      if (next === undefined) break
-      this.parent.set(node, curr)
-      node = next
-    }
-    return curr
-  }
-
-  union(a: string, b: string): void {
-    const rootA = this.find(a)
-    const rootB = this.find(b)
-    if (rootA === rootB) return
-    if (rootA.localeCompare(rootB) <= 0) {
-      this.parent.set(rootB, rootA)
-    } else {
-      this.parent.set(rootA, rootB)
-    }
-  }
-}
-
 function resolveNetVoltage(
   doc: ElecanvsDocument,
   netVoltage: string | undefined,
@@ -162,87 +135,24 @@ function resolveNetVoltage(
  * Build a deterministic, equipotential Netlist semantic model from an `ElecanvsDocument`.
  * Merges ports connected by wires AND same-device terminal `bridges` (jumpers / shorting bars).
  */
-export function buildNetlist(doc: ElecanvsDocument): NetlistDocument {
-  const defaultSheetId = getDefaultSheetId(doc)
-  const portMap = new Map<string, NetlistPortRef>()
+export function buildNetlist(
+  doc: ElecanvsDocument,
+  graph: ConnectivityGraph = buildConnectivityGraph(doc),
+): NetlistDocument {
   const busDeviceIds = new Set<string>()
-  const uf = new UnionFind()
-
   for (const device of doc.devices) {
     if (BUS_DEVICE_SYMBOLS.has(device.symbolId)) {
       busDeviceIds.add(device.id)
     }
-    const sheetId = resolveItemSheetId(device.sheetId, defaultSheetId)
-    for (const port of device.ports) {
-      const key = portKey(device.id, port.id)
-      portMap.set(key, {
-        entityKind: 'device',
-        entityId: device.id,
-        tag: device.tag,
-        portId: port.id,
-        electricalType: port.electricalType,
-        sheetId,
-      })
-      uf.add(key)
-    }
-  }
-
-  for (const bus of doc.powerBuses ?? []) {
-    const sheetId = resolveItemSheetId(bus.sheetId, defaultSheetId)
-    for (const port of bus.ports ?? []) {
-      const key = portKey(bus.id, port.id)
-      portMap.set(key, {
-        entityKind: 'power_bus',
-        entityId: bus.id,
-        tag: bus.tag,
-        portId: port.id,
-        electricalType: port.electricalType,
-        sheetId,
-      })
-      uf.add(key)
-    }
-  }
-
-  // Merge equipotential endpoints connected by valid wires
-  const validWires: Wire[] = []
-  for (const wire of doc.wires) {
-    const srcKey = portKey(wire.source.deviceId, wire.source.portId)
-    const dstKey = portKey(wire.target.deviceId, wire.target.portId)
-    if (!portMap.has(srcKey) || !portMap.has(dstKey)) continue
-    validWires.push(wire)
-    uf.union(srcKey, dstKey)
-  }
-
-  // Merge equipotential ports connected by same-device terminal bridges / shorting bars
-  for (const device of doc.devices) {
-    for (const bridge of device.bridges ?? []) {
-      const fromKey = portKey(device.id, bridge.fromPortId)
-      const toKey = portKey(device.id, bridge.toPortId)
-      if (!portMap.has(fromKey) || !portMap.has(toKey)) continue
-      uf.union(fromKey, toKey)
-    }
-  }
-
-  // Merge equipotential ports linked across hierarchical subdiagram boundaries
-  const { bindings } = resolveSubdiagramPortBindings(doc)
-  for (const binding of bindings) {
-    const parentKey = portKey(binding.parentDeviceId, binding.parentPortId)
-    const ifaceKey = portKey(binding.interfaceDeviceId, binding.interfacePortId)
-    if (!portMap.has(parentKey) || !portMap.has(ifaceKey)) continue
-    uf.union(parentKey, ifaceKey)
-  }
-
-  const groupPorts = new Map<string, NetlistPortRef[]>()
-  for (const [key, ref] of portMap.entries()) {
-    const root = uf.find(key)
-    const list = groupPorts.get(root)
-    if (list) list.push(ref)
-    else groupPorts.set(root, [ref])
   }
 
   const groupWires = new Map<string, Wire[]>()
-  for (const wire of validWires) {
-    const root = uf.find(portKey(wire.source.deviceId, wire.source.portId))
+  for (const edge of graph.edges) {
+    if (!edge.valid || edge.kind !== 'wire' || !edge.wireId) continue
+    const wire = graph.wireById.get(edge.wireId)
+    if (!wire) continue
+    const root = graph.portToComponentId[edge.from]
+    if (root === undefined) continue
     const list = groupWires.get(root)
     if (list) list.push(wire)
     else groupWires.set(root, [wire])
@@ -252,17 +162,28 @@ export function buildNetlist(doc: ElecanvsDocument): NetlistDocument {
   const definedNetIds = new Set(netDefMap.keys())
   const usedNetIds = new Set<string>()
   const portToNetId: Record<string, string> = {}
+  const wireToNetId: Record<string, string> = {}
   const nets: NetlistNet[] = []
 
-  // Sort component roots deterministically by their first sorted port key
-  const sortedRoots = Array.from(groupPorts.keys()).sort((a, b) => a.localeCompare(b))
-
-  for (const root of sortedRoots) {
-    const ports = groupPorts.get(root)!.sort((a, b) => {
-      const entCmp = a.entityId.localeCompare(b.entityId)
-      if (entCmp !== 0) return entCmp
-      return a.portId.localeCompare(b.portId)
-    })
+  for (const component of graph.components) {
+    const root = component.id
+    const ports = component.portKeys
+      .map((key) => graph.ports[key])
+      .filter((port): port is NonNullable<typeof port> => Boolean(port))
+      .map((port): NetlistPortRef => ({
+        entityKind: port.entityKind,
+        entityId: port.entityId,
+        tag: port.tag,
+        portId: port.portId,
+        electricalType: port.electricalType,
+        sheetId: port.sheetId,
+      }))
+      .sort((a, b) => {
+        const entCmp = a.entityId.localeCompare(b.entityId)
+        if (entCmp !== 0) return entCmp
+        return a.portId.localeCompare(b.portId)
+      })
+    if (ports.length === 0) continue
     const wires = (groupWires.get(root) ?? []).sort((a, b) => a.id.localeCompare(b.id))
 
     const preferredId = pickPreferredNetId(wires, definedNetIds)
@@ -316,6 +237,9 @@ export function buildNetlist(doc: ElecanvsDocument): NetlistDocument {
     for (const port of ports) {
       portToNetId[portKey(port.entityId, port.portId)] = netId
     }
+    for (const wire of wires) {
+      wireToNetId[wire.id] = netId
+    }
   }
 
   nets.sort((a, b) => a.id.localeCompare(b.id))
@@ -333,6 +257,8 @@ export function buildNetlist(doc: ElecanvsDocument): NetlistDocument {
     nets,
     danglingPorts,
     portToNetId,
+    wireToNetId,
+    netIdConflicts: findNetIdConflicts(doc, graph),
     summary: {
       netCount: nets.length,
       crossSheetNetCount: nets.filter((n) => n.isCrossSheet).length,
@@ -340,4 +266,74 @@ export function buildNetlist(doc: ElecanvsDocument): NetlistDocument {
       busNetCount: nets.filter((n) => n.hasBus).length,
     },
   }
+}
+
+/**
+ * Find declared `Wire.netId` hints that disagree with the physical connectivity
+ * graph. Declared ids are display/preferred names, so these are diagnostics
+ * rather than validation errors; callers may surface them as warnings.
+ */
+export function findNetIdConflicts(
+  doc: ElecanvsDocument,
+  graph: ConnectivityGraph = buildConnectivityGraph(doc),
+): NetIdConflict[] {
+  const conflicts: NetIdConflict[] = []
+  const declaredByComponent = new Map<string, Map<string, string[]>>()
+  const componentsByDeclared = new Map<string, Map<string, string[]>>()
+
+  for (const edge of graph.edges) {
+    if (!edge.valid || edge.kind !== 'wire' || !edge.wireId) continue
+    const wire = graph.wireById.get(edge.wireId)
+    const declared = wire?.netId?.trim()
+    if (!wire || !declared) continue
+    const componentId = graph.portToComponentId[edge.from]
+    if (componentId === undefined) continue
+
+    const perComponent = declaredByComponent.get(componentId) ?? new Map<string, string[]>()
+    const wireIds = perComponent.get(declared) ?? []
+    wireIds.push(wire.id)
+    perComponent.set(declared, wireIds)
+    declaredByComponent.set(componentId, perComponent)
+
+    const perDeclared = componentsByDeclared.get(declared) ?? new Map<string, string[]>()
+    const componentWireIds = perDeclared.get(componentId) ?? []
+    componentWireIds.push(wire.id)
+    perDeclared.set(componentId, componentWireIds)
+    componentsByDeclared.set(declared, perDeclared)
+  }
+
+  for (const component of graph.components) {
+    const perComponent = declaredByComponent.get(component.id)
+    if (!perComponent || perComponent.size < 2) continue
+    const netIds = Array.from(perComponent.keys()).sort((a, b) => a.localeCompare(b))
+    const wireIds = Array.from(new Set(Array.from(perComponent.values()).flat())).sort((a, b) =>
+      a.localeCompare(b),
+    )
+    conflicts.push({
+      kind: 'component-multiple-declared-ids',
+      message: `同一等电位网络被声明为多个 netId：${netIds.join('、')}`,
+      componentIds: [component.id],
+      netIds,
+      wireIds,
+    })
+  }
+
+  for (const [declared, perDeclared] of Array.from(componentsByDeclared.entries()).sort(
+    ([a], [b]) => a.localeCompare(b),
+  )) {
+    if (perDeclared.size < 2) continue
+    const componentIds = Array.from(perDeclared.keys()).sort((a, b) => a.localeCompare(b))
+    const wireIds = Array.from(new Set(Array.from(perDeclared.values()).flat())).sort((a, b) =>
+      a.localeCompare(b),
+    )
+    conflicts.push({
+      kind: 'declared-id-spans-components',
+      message: `同一 netId「${declared}」被用于 ${componentIds.length} 个不连通的等电位网络`,
+      componentIds,
+      netIds: [declared],
+      wireIds,
+    })
+  }
+
+  return conflicts
 }

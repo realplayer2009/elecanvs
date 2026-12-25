@@ -547,6 +547,20 @@ const EN_PHRASES: Record<string, string> = {
     'Ready: click or drag symbols from the left onto the canvas; drag a blue port dot to route an orthogonal wire.',
   'Diff 预览中，请先应用或取消补丁后再调整导线。':
     'Diff preview is active — apply or discard the patch before editing wires.',
+  'Diff 预览中，请先应用或取消补丁后再编辑。':
+    'Diff preview is active — apply or discard the patch before editing.',
+  'Diff 预览中，请先应用或取消补丁后再加载文档。':
+    'Diff preview is active — apply or discard the patch before loading a document.',
+  'Diff 预览中，请先应用或取消补丁后再继续。':
+    'Diff preview is active — apply or discard the patch before continuing.',
+  '请先应用或取消当前 AI 补丁预览，再生成新的预览。':
+    'Apply or discard the current AI patch preview before generating a new preview.',
+  '已取消 AI 补丁预览。': 'AI patch preview discarded.',
+  'Diff 预览只读中': 'Diff preview is read-only',
+  '当前画布与属性面板已锁定；请先点击「确认应用」或「放弃」再继续编辑。':
+    'The canvas and properties panel are locked. Apply or discard the preview before editing.',
+  'Diff 预览只读：请先确认应用或放弃后再编辑。':
+    'Diff preview is read-only — apply or discard it before editing.',
   未命名电气图: 'Untitled electrical drawing',
   '未找到目标图纸页：{id}': 'Target sheet not found: {id}',
   '已切换到图纸页：{id} · {name}': 'Switched to sheet: {id} · {name}',
@@ -572,6 +586,11 @@ const EN_PHRASES: Record<string, string> = {
     'Added a text note; edit its content, size and colour in Properties.',
   '正在使用 ELK (elkjs) 计算正交布局...': 'Computing orthogonal layout with ELK (elkjs)...',
   'ELK 自动正交布局完成。': 'ELK automatic orthogonal layout complete.',
+  '请先应用或取消 AI 补丁预览，再执行自动布局。':
+    'Apply or discard the AI patch preview before running auto layout.',
+  '文档已变化，已丢弃过期的自动布局结果。':
+    'The document changed; the stale auto-layout result was discarded.',
+  'ELK 自动布局失败：{msg}': 'ELK auto layout failed: {msg}',
   '未找到从 {from} 到 {to} 的电气通路': 'No electrical path found from {from} to {to}',
   '补丁存在错误：\n{errors}': 'Patch errors:\n{errors}',
   '预览成功：{summary}（绿色为新增，琥珀色为修改）。':
@@ -946,6 +965,21 @@ const EN_PHRASES: Record<string, string> = {
   '已回退到版本：{label}（已作为新版本应用，可用撤销恢复）':
     'Restored version: {label} (applied as a new version; undo is available)',
   '回退前快照：{label}': 'Before restore: {label}',
+  替换前快照: 'Pre-replacement snapshot',
+  替换前自动快照: 'Automatic pre-replacement snapshot',
+  当前图纸有未保存修改: 'Unsaved changes in this drawing',
+  '即将替换为「{label}」。保存并继续会先保存当前图纸；放弃并继续会保留草稿和替换前快照。':
+    'This drawing will be replaced by “{label}”. Save and continue saves the current drawing first; discard and continue still keeps the draft and a pre-replacement snapshot.',
+  取消: 'Cancel',
+  '处理中…': 'Working…',
+  放弃并继续: 'Discard and continue',
+  保存并继续: 'Save and continue',
+  '示例：{title}': 'Sample: {title}',
+  '模板：{title}': 'Template: {title}',
+  '导入图纸：{title}': 'Import drawing: {title}',
+  '打开项目：{title}': 'Open project: {title}',
+  打开本地文件夹: 'Open local folder',
+  '替换图纸失败：{msg}': 'Failed to replace drawing: {msg}',
 }
 
 // Kept in a stable holder so plain functions (outside React) can localize too.

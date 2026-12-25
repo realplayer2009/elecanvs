@@ -83,7 +83,7 @@ function makeDoc(): ElecanvsDocument {
         label: '101',
         source: { deviceId: 'd1', portId: '1' },
         target: { deviceId: 'd2', portId: 'A1' },
-        signalType: 'ac_phase',
+        signalType: 'ac_power',
         harnessId: 'h1',
       },
     ],
@@ -274,6 +274,7 @@ describe('buildPatch', () => {
     delete from.devices[0].sheetId
     const to = structuredClone(from)
     to.sheets = to.sheets!.filter((sheet) => sheet.id !== 'S1')
+    delete to.sheets![0].parentSheetId
     to.groups![0].sheetId = 'S2'
     to.references![0].sheetId = 'S2'
     to.powerBuses![0].sheetId = 'S2'
@@ -296,6 +297,7 @@ describe('buildPatch', () => {
       { x: 60, y: 20 },
     ]
     to.wires[0].labelPosition = { distance: 0.4, offset: { x: 2, y: 3 } }
+    to.wires.push({ ...structuredClone(to.wires[0]), id: 'w-new' })
     to.harnesses[0].wireIds = ['w1', 'w-new']
     const ops = expectTransform(from, to)
     const deviceUpdate = ops.find((op) => op.op === 'update_device')

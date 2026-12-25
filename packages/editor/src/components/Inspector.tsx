@@ -174,30 +174,36 @@ export function Inspector(props: InspectorProps) {
 
       <div className="inspector-body">
         {activeTab === 'props' && (
-          <PropsPanel
-            doc={props.doc}
-            effectiveDoc={props.effectiveDoc}
-            sheets={props.sheets}
-            activeSheetId={props.activeSheetId}
-            summary={props.summary}
-            routeMode={props.routeMode}
-            selectedDevice={props.selectedDevice}
-            selectedGroup={props.selectedGroup}
-            selectedReference={props.selectedReference}
-            selectedPowerBus={props.selectedPowerBus}
-            selectedWire={props.selectedWire}
-            onCommitDoc={props.onCommitDoc}
-            onUpdateBaseDoc={props.onUpdateBaseDoc}
-            onDeleteSelected={props.onDeleteSelected}
-            onTraceFromDevice={props.onTraceFromDevice}
-            onJumpToSheet={props.onJumpToSheet}
-            onDuplicateSheet={props.onDuplicateSheet}
-            onReorderSheet={props.onReorderSheet}
-            onStatusMsg={props.onStatusMsg}
-            onSaveGenericComponent={props.onSaveGenericComponent}
-            onEnterSubdiagram={props.onEnterSubdiagram}
-            onWrapAsSubdiagram={props.onWrapAsSubdiagram}
-          />
+          <fieldset
+            className="inspector-readonly-fieldset"
+            data-testid="preview-readonly-fields"
+            disabled={Boolean(props.previewDoc)}
+          >
+            <PropsPanel
+              doc={props.doc}
+              effectiveDoc={props.effectiveDoc}
+              sheets={props.sheets}
+              activeSheetId={props.activeSheetId}
+              summary={props.summary}
+              routeMode={props.routeMode}
+              selectedDevice={props.selectedDevice}
+              selectedGroup={props.selectedGroup}
+              selectedReference={props.selectedReference}
+              selectedPowerBus={props.selectedPowerBus}
+              selectedWire={props.selectedWire}
+              onCommitDoc={props.onCommitDoc}
+              onUpdateBaseDoc={props.onUpdateBaseDoc}
+              onDeleteSelected={props.onDeleteSelected}
+              onTraceFromDevice={props.onTraceFromDevice}
+              onJumpToSheet={props.onJumpToSheet}
+              onDuplicateSheet={props.onDuplicateSheet}
+              onReorderSheet={props.onReorderSheet}
+              onStatusMsg={props.onStatusMsg}
+              onSaveGenericComponent={props.onSaveGenericComponent}
+              onEnterSubdiagram={props.onEnterSubdiagram}
+              onWrapAsSubdiagram={props.onWrapAsSubdiagram}
+            />
+          </fieldset>
         )}
 
         {activeTab === 'trace' && (
@@ -223,23 +229,29 @@ export function Inspector(props: InspectorProps) {
         )}
 
         {activeTab === 'terminal' && (
-          <TerminalPanel
-            doc={props.doc}
-            terminalStrips={props.terminalStrips}
-            activeStripTag={props.activeStripTag}
-            activeStripView={props.activeStripView}
-            activeStripDevice={props.activeStripDevice}
-            terminalIssues={props.terminalIssues}
-            highlightedTerminalUnit={props.highlightedTerminalUnit}
-            onCommitDoc={props.onCommitDoc}
-            onSelectStripTag={props.onSelectStripTag}
-            onHighlightUnit={props.onHighlightUnit}
-            onSelectNode={props.onSelectNode}
-            onFocusIssue={props.onFocusIssue}
-            onEnsureNodeVisible={props.onEnsureNodeVisible}
-            onEnsureNodeInArea={props.onEnsureNodeInArea}
-            onStatusMsg={props.onStatusMsg}
-          />
+          <fieldset
+            className="inspector-readonly-fieldset"
+            data-testid="preview-readonly-fields"
+            disabled={Boolean(props.previewDoc)}
+          >
+            <TerminalPanel
+              doc={props.doc}
+              terminalStrips={props.terminalStrips}
+              activeStripTag={props.activeStripTag}
+              activeStripView={props.activeStripView}
+              activeStripDevice={props.activeStripDevice}
+              terminalIssues={props.terminalIssues}
+              highlightedTerminalUnit={props.highlightedTerminalUnit}
+              onCommitDoc={props.onCommitDoc}
+              onSelectStripTag={props.onSelectStripTag}
+              onHighlightUnit={props.onHighlightUnit}
+              onSelectNode={props.onSelectNode}
+              onFocusIssue={props.onFocusIssue}
+              onEnsureNodeVisible={props.onEnsureNodeVisible}
+              onEnsureNodeInArea={props.onEnsureNodeInArea}
+              onStatusMsg={props.onStatusMsg}
+            />
+          </fieldset>
         )}
 
         {activeTab === 'ai' && (

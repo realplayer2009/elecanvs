@@ -196,6 +196,20 @@ export interface Wire {
   id: string
   /** Wire label / 线号 / 回路标号 (e.g. "101", "102", "A411", "CAN_H"). */
   label: string
+  /**
+   * Owner sheet for page-scoped views and exports. When absent, the wire is
+   * owned by its source endpoint's sheet (or the default sheet for legacy
+   * single-sheet documents). Cross-sheet wires stay on their owner page; page
+   * filters include the remote endpoint as a boundary node so the wire remains
+   * valid and connectivity is not silently lost.
+   */
+  sheetId?: string
+  /**
+   * Declared logical net identifier (for naming/diagnostics), not an
+   * equipotential proof. Physical connectivity is derived from wires,
+   * terminal bridges and hierarchy bindings by `buildConnectivityGraph`.
+   * Conflicting declarations are reported by `netlist.netIdConflicts`.
+   */
   netId?: string
   source: WireEndpoint
   target: WireEndpoint
@@ -291,32 +305,6 @@ export interface ElecanvsDocument {
   nets: Net[]
   wires: Wire[]
   harnesses: Harness[]
-}
-
-export interface TerminalRow {
-  terminalDeviceId: string
-  terminalTag: string
-  terminalLocation?: string
-  portId: string
-  portLabel: string
-  side: PortSide
-  connections: Array<{
-    wireId: string
-    wireLabel: string
-    peerTag: string
-    peerPortId: string
-    gauge?: string
-    color?: string
-  }>
-}
-
-export interface TerminalStrip {
-  deviceId: string
-  tag: string
-  name: string
-  spec?: string
-  location?: string
-  rows: TerminalRow[]
 }
 
 export type ErcSeverity = 'error' | 'warning' | 'info'

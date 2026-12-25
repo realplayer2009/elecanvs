@@ -1,5 +1,6 @@
 import { sha256Hex } from './sha256.js'
 import { validateDocumentSchema } from './schema.js'
+import { validateDocumentIntegrity } from './validate.js'
 import type { ElecanvsDocument } from './types.js'
 
 export const PROJECT_FORMAT = 'elecanvs-project'
@@ -159,6 +160,13 @@ export function createProjectPackage(input: {
   if (!validation.valid) {
     const first = validation.issues[0]
     throw new Error(`非法 ElecanvsDocument: ${first?.path ?? '$'} ${first?.message ?? '校验失败'}`)
+  }
+  const integrity = validateDocumentIntegrity(input.document)
+  if (!integrity.valid) {
+    const first = integrity.issues[0]
+    throw new Error(
+      `非法 ElecanvsDocument（完整性）: ${first?.path ?? '$'} ${first?.message ?? '校验失败'}`,
+    )
   }
 
   const resourceInputs: ProjectResourceInput[] = []
@@ -373,17 +381,28 @@ export function parseProjectPackage(
         path: first?.path ? `document.${first.path}` : 'document',
         suggestion: '修复文档或先进行 IR 版本迁移',
       })
-    } else if (manifestValid) {
-      const expectedHash = sha256Hex(canonicalJson(parsed.document))
-      if (manifestValue.documentHash !== expectedHash) {
+    } else {
+      const integrityValidation = validateDocumentIntegrity(parsed.document)
+      if (!integrityValidation.valid) {
+        const first = integrityValidation.issues[0]
         issues.push({
-          code: 'PROJECT_HASH_MISMATCH',
-          message: 'documentHash 与文档内容不匹配',
-          path: 'manifest.documentHash',
-          expected: expectedHash,
-          actual: manifestValue.documentHash,
-          suggestion: '重新生成项目包，不要手工修改哈希字段',
+          code: 'PROJECT_DOCUMENT_INVALID',
+          message: `ElecanvsDocument 完整性校验失败: ${first?.message ?? '未知错误'}`,
+          path: first?.path ? `document.${first.path}` : 'document',
+          suggestion: '修复文档引用后重新生成项目包',
         })
+      } else if (manifestValid) {
+        const expectedHash = sha256Hex(canonicalJson(parsed.document))
+        if (manifestValue.documentHash !== expectedHash) {
+          issues.push({
+            code: 'PROJECT_HASH_MISMATCH',
+            message: 'documentHash 与文档内容不匹配',
+            path: 'manifest.documentHash',
+            expected: expectedHash,
+            actual: manifestValue.documentHash,
+            suggestion: '重新生成项目包，不要手工修改哈希字段',
+          })
+        }
       }
     }
 

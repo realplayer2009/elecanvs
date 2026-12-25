@@ -23,7 +23,7 @@
 
 - **ELK 移入 Web Worker**：`packages/editor/src/elkWorker.ts` 在独立 worker 中运行 `elkjs`；`elkLayout.ts` 通过 `new Worker(new URL('./elkWorker.ts', import.meta.url), { type: 'module' })` 请求-响应（带 id 关联），worker 不可用或崩溃时自动回退主线程。构建后 `elkWorker-*.js` 约 1.48 MB 独立分包，不再阻塞主线程输入/拖拽/平移。
 - **实测**：无头 Chrome 打开柜内接线图样例点击「ELK 自动正交布局」，worker `elkWorker-*.js` 被创建，约 **449 ms** 完成并写回 IR，节点位置改变、控制台零错误。
-- **按页渲染**：编辑器仅把 `effectiveDoc`（`filterDocumentBySheet(doc, activeSheetId)`）交给 X6 渲染；非活动页的图元不进入画布，页签切换只重建当前页。
+- **按页渲染**：编辑器仅把 `effectiveDoc`（`filterDocumentBySheet(doc, activeSheetId, { includeCrossSheetBoundary: false })`）交给 X6 渲染；非活动页的图元不进入画布，跨页导线保留在 owner 页的导出结果中，页签切换只重建当前页。
 - **批量/局部更新**：拖拽线段、折点、标签只更新目标 wire；对齐/微调仅移动选中节点；符号面板搜索、收藏/最近使用/自定义符号列表均用 `useMemo` 缓存。
 
 ## 结论与边界
@@ -68,3 +68,16 @@ node packages/editor/scripts/benchmark-x6.mjs --sizes 500,1000,2000 --runs 3
 - **耗时增长明显超线性**：图元数约翻倍时，500→1000 档耗时约 **3.06 倍**，1000→2000 档约 **3.52 倍**；画布 DOM 节点数则接近线性（约 1.95 / 1.97 倍）。瓶颈并非单纯 DOM 数量，也包含 X6 全量创建/布局/连线的同步开销；本次数据不足以断言具体算法复杂度。
 - **与 ELK/ERC 的关系**：2000 档 Node ERC 约 52.6 ms、ELK 布局约 312.4 ms，而浏览器整图导入渲染约 37.4 秒，说明 IR 算法不是该路径的主要瓶颈；不能把 ELK worker 优化等同于整图渲染优化。
 - 已知限制：无头系统 Chrome、单机单视图口、合成重复样例；不同 GPU/浏览器/真实项目拓扑会有差异。计时包含 React 状态更新与 ERC，并非纯 X6 内部函数耗时；`performance.memory` 是 Chromium 非标准近似值，仅用于同机趋势观察。
+
+## 性能回归门禁（`perf:gate`）
+
+```bash
+pnpm run perf:gate
+node scripts/performance-gate.mjs --core-json /tmp/core.json --x6 /tmp/benchmark-x6.json --out docs/performance-gate-report.md
+```
+
+- 每次执行会用 `packages/editor/scripts/benchmark.mjs` 新跑 500/1000/2000 档 Node 核心基准；X6 首屏数据来自 `docs/benchmark-x6.json`（超过 45 天会提醒重新采集）。
+- 预算：validate ≤150ms、summarize ≤100ms、ERC ≤250ms、ELK ≤1200ms；X6 首屏中位 500/1000/2000 ≤ 8s / 20s / 60s。阈值有意宽松，只用于发现明显退化，不作跨机器性能排名。
+- 任一项超预算、X6 报告 `success=false` 或存在失败运行，命令以退出码 1 失败，并在 `docs/performance-gate-report.md` 的「回归项」列出具体指标。
+- CI 的 `verify` job 已包含该步骤。
+- 当前覆盖：核心算法与首屏导入渲染、ELK 布局。**尚未覆盖**：普通编辑、preview、undo、切页的浏览器交互耗时；这些指标需要专用性能 runner，避免与 E2E 并行争用内存。

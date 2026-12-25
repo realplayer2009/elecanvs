@@ -13,22 +13,36 @@
     },
     "./client": {
       "types": "./dist/client.d.ts",
-      "default": "./dist/client.js"
+      "default": "./dist/client.bundle.js"
+    }
+  },
+  "dsh": {
+    "client": {
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-slots",
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-sidebar-right"
+      ],
+      "platform": "web"
     }
   },
   "dependencies": {
+    "@elecanvs/bridge-protocol": "workspace:*",
     "@elecanvs/dsh-utils": "workspace:*",
     "@elecanvs/importers": "workspace:*",
-    "@elecanvs/ir": "workspace:*"
+    "@elecanvs/ir": "workspace:*",
+    "@elecanvs/terminal-plugin": "workspace:*"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.json",
+    "build": "tsc -p tsconfig.json && node scripts/build-client.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "verify:client": "node scripts/verify-client-bundle.mjs"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
     "typescript": "^7.1.2",
+    "vite": "^8.4.5",
     "vitest": "^5.1.2"
   }
 }

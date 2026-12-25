@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { runErc, validateDocument } from '@elecanvs/ir'
-import { importQetXml } from './qet.js'
+import { importQetXml, importQetXmlDetailed } from './qet.js'
 
 describe('importQetXml', () => {
   it('parses single-quoted attributes and self-closing elements', () => {
@@ -65,6 +65,120 @@ describe('importQetXml', () => {
     expect(doc.wires[0].target).toEqual({ deviceId: 'dev_{km-1}', portId: 'TA1' })
     expect(validateDocument(doc).valid).toBe(true)
     expect(runErc(doc).filter((issue) => issue.severity === 'error')).toEqual([])
+  })
+
+  it('resolves repeated terminal ids through the conductor element uuid', () => {
+    const doc = importQetXml(
+      `<project><diagram>
+        <elements>
+          <element uuid='{first}' type='embed://contact_no.elmt'>
+            <terminals><terminal id='13' name='13'/></terminals>
+          </element>
+          <element uuid='{second}' type='embed://contact_no.elmt'>
+            <terminals><terminal id='13' name='13'/></terminals>
+          </element>
+        </elements>
+        <conductors>
+          <conductor num='101' element1='{first}' terminal1='13' element2='{second}' terminal2='13'/>
+        </conductors>
+      </diagram></project>`,
+      'qet_repeated_terminal_ids',
+    )
+
+    expect(doc.wires).toHaveLength(1)
+    expect(doc.wires[0].source).toEqual({ deviceId: 'dev_{first}', portId: 'T13' })
+    expect(doc.wires[0].target).toEqual({ deviceId: 'dev_{second}', portId: 'T13' })
+    expect(validateDocument(doc).valid).toBe(true)
+    expect(runErc(doc).filter((issue) => issue.severity === 'error')).toEqual([])
+  })
+
+  it('skips legacy conductors when a terminal id is not globally unique', () => {
+    const { document: doc, warnings } = importQetXmlDetailed(
+      `<project><diagram>
+        <elements>
+          <element uuid='{first}' type='embed://contact_no.elmt'>
+            <terminals><terminal id='13'/></terminals>
+          </element>
+          <element uuid='{second}' type='embed://contact_no.elmt'>
+            <terminals><terminal id='13'/></terminals>
+          </element>
+          <element uuid='{load}' type='embed://motor.elmt'>
+            <terminals><terminal id='U'/></terminals>
+          </element>
+        </elements>
+        <conductors>
+          <conductor num='101' terminal1='13' terminal2='U'/>
+        </conductors>
+      </diagram></project>`,
+      'qet_ambiguous_legacy_terminal',
+    )
+
+    expect(doc.wires).toHaveLength(0)
+    expect(warnings).toHaveLength(1)
+    expect(warnings[0]).toContain('端子 13 在多个元素中重复')
+    expect(doc.metadata.description).toContain('端子 13 在多个元素中重复')
+    expect(validateDocument(doc).valid).toBe(true)
+  })
+
+  it('treats legacy terminal ids repeated across folios as ambiguous', () => {
+    const { document: doc, warnings } = importQetXmlDetailed(
+      `<project>
+        <diagram title='First' folio='1'>
+          <elements>
+            <element uuid='{first}' type='embed://contact_no.elmt'>
+              <terminals><terminal id='13'/></terminals>
+            </element>
+            <element uuid='{first-load}' type='embed://motor.elmt'>
+              <terminals><terminal id='U'/></terminals>
+            </element>
+          </elements>
+          <conductors><conductor num='101' terminal1='13' terminal2='U'/></conductors>
+        </diagram>
+        <diagram title='Second' folio='2'>
+          <elements>
+            <element uuid='{second}' type='embed://contact_no.elmt'>
+              <terminals><terminal id='13'/></terminals>
+            </element>
+            <element uuid='{second-load}' type='embed://motor.elmt'>
+              <terminals><terminal id='U'/></terminals>
+            </element>
+          </elements>
+        </diagram>
+      </project>`,
+      'qet_cross_folio_legacy_ambiguity',
+    )
+
+    expect(doc.wires).toHaveLength(0)
+    expect(warnings).toHaveLength(1)
+    expect(warnings[0]).toContain('端子 13 在多个元素中重复')
+    expect(validateDocument(doc).valid).toBe(true)
+  })
+
+  it('does not fall back to an arbitrary port for an unresolved conductor endpoint', () => {
+    const { document: doc, warnings } = importQetXmlDetailed(
+      `<project><diagram>
+        <elements>
+          <element uuid='{first}' type='embed://contact_no.elmt'>
+            <terminals><terminal id='13'/><terminal id='14'/></terminals>
+          </element>
+          <element uuid='{second}' type='embed://motor.elmt'>
+            <terminals><terminal id='U'/></terminals>
+          </element>
+        </elements>
+        <conductors>
+          <conductor num='101' element1='{first}' terminal1='13' element2='{second}' terminal2='U'/>
+          <conductor num='102' element1='{first}' terminal1='missing' element2='{second}' terminal2='U'/>
+        </conductors>
+      </diagram></project>`,
+      'qet_unresolved_conductor',
+    )
+
+    expect(doc.wires).toHaveLength(1)
+    expect(doc.wires[0].label).toBe('101')
+    expect(doc.wires[0].source).toEqual({ deviceId: 'dev_{first}', portId: 'T13' })
+    expect(warnings).toHaveLength(1)
+    expect(warnings[0]).toContain('元素 {first} 下不存在端子 missing')
+    expect(validateDocument(doc).valid).toBe(true)
   })
 
   it('maps common QET symbols and falls back to generic_component', () => {
@@ -134,29 +248,99 @@ describe('importQetXml', () => {
     expect(runErc(doc).filter((issue) => issue.severity === 'error')).toEqual([])
   })
 
-  it('imports only the first diagram folio and records it as one sheet', () => {
+  it('imports every diagram folio as a unique sheet and keeps wiring sheet-local', () => {
     const doc = importQetXml(
       `<project>
         <diagram title='Control' folio='1'>
-          <elements><element uuid='{first}' type='embed://contact_no.elmt'/></elements>
+          <elements>
+            <element uuid='{first}' type='embed://contact_no.elmt'>
+              <terminals><terminal id='13'/></terminals>
+            </element>
+            <element uuid='{first-load}' type='embed://motor.elmt'>
+              <terminals><terminal id='U'/></terminals>
+            </element>
+          </elements>
+          <conductors>
+            <conductor num='101' element1='{first}' terminal1='13' element2='{first-load}' terminal2='U'/>
+          </conductors>
         </diagram>
-        <diagram title='Ignored' folio='2'>
-          <elements><element uuid='{second}' type='embed://motor.elmt'/></elements>
-          <conductors><conductor terminal1='missing' terminal2='also-missing'/></conductors>
+        <diagram title='Power' folio='2'>
+          <elements>
+            <element uuid='{second}' type='embed://contact_no.elmt'>
+              <terminals><terminal id='13'/></terminals>
+            </element>
+            <element uuid='{second-load}' type='embed://motor.elmt'>
+              <terminals><terminal id='U'/></terminals>
+            </element>
+          </elements>
+          <conductors>
+            <conductor num='201' element1='{second}' terminal1='13' element2='{second-load}' terminal2='U'/>
+          </conductors>
         </diagram>
       </project>`,
       'qet_folio',
     )
 
     expect(doc.title).toBe('Control')
-    expect(doc.sheets).toHaveLength(1)
-    expect(doc.sheets?.[0]).toMatchObject({ name: 'Control', folioNumber: '1' })
-    expect(doc.devices).toHaveLength(1)
-    expect(doc.devices[0].meta?.qetUuid).toBe('{first}')
+    expect(doc.sheets).toHaveLength(2)
+    expect(doc.sheets?.map((sheet) => [sheet.name, sheet.folioNumber])).toEqual([
+      ['Control', '1'],
+      ['Power', '2'],
+    ])
+    expect(new Set(doc.sheets?.map((sheet) => sheet.id)).size).toBe(2)
+    expect(doc.devices).toHaveLength(4)
+    expect(doc.wires).toHaveLength(2)
     expect(doc.devices[0].sheetId).toBe(doc.sheets?.[0].id)
-    expect(doc.wires).toHaveLength(0)
-    expect(doc.metadata.description).toContain('忽略 1 个其他 folio')
+    expect(doc.devices[2].sheetId).toBe(doc.sheets?.[1].id)
+    expect(doc.wires[0].source).toEqual({ deviceId: 'dev_{first}', portId: 'T13' })
+    expect(doc.wires[1].source).toEqual({ deviceId: 'dev_{second}', portId: 'T13' })
+    expect(doc.metadata.description).toContain('2 个 folio')
     expect(validateDocument(doc).valid).toBe(true)
     expect(runErc(doc).filter((issue) => issue.severity === 'error')).toEqual([])
+  })
+
+  it('keeps sheet ids unique when folio numbers repeat', () => {
+    const doc = importQetXml(
+      `<project>
+        <diagram title='First' folio='1'>
+          <elements><element uuid='{same}' type='embed://contact_no.elmt'/></elements>
+        </diagram>
+        <diagram title='Second' folio='1'>
+          <elements><element uuid='{same}' type='embed://motor.elmt'/></elements>
+        </diagram>
+      </project>`,
+      'qet_duplicate_folio_numbers',
+    )
+
+    expect(doc.sheets).toHaveLength(2)
+    expect(new Set(doc.sheets?.map((sheet) => sheet.id)).size).toBe(2)
+    expect(doc.sheets?.map((sheet) => sheet.folioNumber)).toEqual(['1', '1'])
+    expect(doc.devices).toHaveLength(2)
+    expect(new Set(doc.devices.map((device) => device.id)).size).toBe(2)
+    expect(doc.devices[0].sheetId).toBe(doc.sheets?.[0].id)
+    expect(doc.devices[1].sheetId).toBe(doc.sheets?.[1].id)
+    expect(validateDocument(doc).valid).toBe(true)
+  })
+
+  it('reports unsupported diagram and element nodes instead of silently dropping them', () => {
+    const { document: doc, warnings } = importQetXmlDetailed(
+      `<project><diagram title='Unsupported' folio='7'>
+        <elements>
+          <element uuid='{first}' type='embed://contact_no.elmt'>
+            <terminals><terminal id='13'/></terminals>
+            <text>Unsupported annotation</text>
+          </element>
+        </elements>
+        <notes>Unsupported folio note</notes>
+      </diagram></project>`,
+      'qet_unsupported_nodes',
+    )
+
+    expect(warnings).toHaveLength(2)
+    expect(warnings[0]).toContain('不支持的图纸节点 notes×1')
+    expect(warnings[1]).toContain('不支持的元件节点 text×1')
+    expect(doc.metadata.description).toContain('不支持的图纸节点 notes×1')
+    expect(doc.metadata.description).toContain('不支持的元件节点 text×1')
+    expect(validateDocument(doc).valid).toBe(true)
   })
 })

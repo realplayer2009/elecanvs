@@ -1,0 +1,23 @@
+(kicad_sch (version 20250114) (generator elecanvs_fidelity_fixture)
+  (lib_symbols
+    (symbol "Test:DualOpAmp"
+      (symbol "DualOpAmp_1_1"
+        (rectangle (start -2 -2) (end 2 2))
+        (pin input line (at -3 0 0) (length 1)
+          (name "+") (number "1"))
+        (pin output line (at 3 0 180) (length 1)
+          (name "OUT") (number "2")))
+      (symbol "DualOpAmp_2_1"
+        (rectangle (start -2 -2) (end 2 2))
+        (pin input line (at -3 0 0) (length 1)
+          (name "+") (number "5"))
+        (pin output line (at 3 0 180) (length 1)
+          (name "OUT") (number "6")))))
+  (symbol (lib_id "Test:DualOpAmp") (at 10 10 0) (unit 1)
+    (property "Reference" "U1") (property "Value" "DualOpAmp"))
+  (symbol (lib_id "Test:DualOpAmp") (at 40 10 0) (unit 2)
+    (property "Reference" "U1") (property "Value" "DualOpAmp"))
+  (wire (pts (xy 13 10) (xy 37 10)))
+  (bus (pts (xy 0 30) (xy 5 30)))
+  (title_block (title "KiCad fidelity fixture") (rev "A"))
+)

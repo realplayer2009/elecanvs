@@ -938,6 +938,10 @@ export function importKicadSchematic(
     stats.skipped += 1
   }
 
+  const deviceByReference = new Map<
+    string,
+    { device: Device; usedPortIds: Map<string, number>; units: Set<number> }
+  >()
   const placedNodes = namedChildren(root, 'symbol')
   for (let index = 0; index < placedNodes.length; index += 1) {
     const placed = parsePlacedSymbol(placedNodes[index], warnings, index + 1)
@@ -992,10 +996,18 @@ export function importKicadSchematic(
     }
 
     const mapping = chooseSymbol(placed, symbol, visiblePins, scale)
-    const deviceId = `dev_${++deviceIndex}`
-    const reference = placed.reference || `U?${deviceIndex}`
+    const reference = placed.reference || `U?${deviceIndex + 1}`
+    const aggregateKey =
+      placed.reference && !placed.reference.startsWith('U?') ? placed.reference : undefined
+    let accumulator = aggregateKey ? deviceByReference.get(aggregateKey) : undefined
+    if (accumulator && accumulator.device.meta?.kicadLibId !== placed.libId) {
+      warnings.push(
+        `位号 ${reference} 被不同符号复用（${String(accumulator.device.meta?.kicadLibId)} / ${placed.libId}），按独立设备保留`,
+      )
+      accumulator = undefined
+    }
+    const usedPortIds = accumulator?.usedPortIds ?? new Map<string, number>()
     const portLayouts = portLayout(visiblePins, box, placed.mirror)
-    const usedPortIds = new Map<string, number>()
     const ports: DevicePort[] = visiblePins.map((pin, pinIndex) => {
       const baseId = pin.number || `pin_${pinIndex + 1}`
       const count = (usedPortIds.get(baseId) ?? 0) + 1
@@ -1015,38 +1027,60 @@ export function importKicadSchematic(
       stats.skipped += 1
       pinlessSymbols += 1
     }
-    const meta: Record<string, string | number | boolean> = {
-      kicadLibId: placed.libId,
-      kicadSymbol: symbol.shortName,
-      kicadUnit: placed.unit,
+    let device: Device
+    if (accumulator) {
+      device = accumulator.device
+      device.ports.push(...ports)
+      accumulator.units.add(placed.unit)
+      const units = [...accumulator.units].sort((a, b) => a - b)
+      device.meta = {
+        ...device.meta,
+        kicadUnits: units.join(','),
+        kicadMergedUnits: units.length,
+      }
+    } else {
+      const deviceId = `dev_${++deviceIndex}`
+      const meta: Record<string, string | number | boolean> = {
+        kicadLibId: placed.libId,
+        kicadSymbol: symbol.shortName,
+        kicadUnit: placed.unit,
+        kicadUnits: String(placed.unit),
+      }
+      if (placed.footprint !== undefined) meta.kicadFootprint = placed.footprint
+      const center = {
+        x: (transformed.minX + transformed.maxX) / 2,
+        y: (transformed.minY + transformed.maxY) / 2,
+      }
+      device = {
+        id: deviceId,
+        tag: reference,
+        symbolId: mapping.symbolId,
+        name: placed.value || symbol.shortName,
+        category: 'KiCad 导入',
+        width: mapping.width,
+        height: mapping.height,
+        x: center.x,
+        y: center.y,
+        rotation: placed.angle,
+        spec: placed.value || symbol.shortName,
+        ports,
+        meta,
+        sheetId: 'S1',
+      }
+      devices.push(device)
+      if (aggregateKey) {
+        deviceByReference.set(aggregateKey, {
+          device,
+          usedPortIds,
+          units: new Set([placed.unit]),
+        })
+      }
     }
-    if (placed.footprint !== undefined) meta.kicadFootprint = placed.footprint
-    const center = {
-      x: (transformed.minX + transformed.maxX) / 2,
-      y: (transformed.minY + transformed.maxY) / 2,
-    }
-    const device: Device = {
-      id: deviceId,
-      tag: reference,
-      symbolId: mapping.symbolId,
-      name: placed.value || symbol.shortName,
-      category: 'KiCad 导入',
-      width: mapping.width,
-      height: mapping.height,
-      x: center.x,
-      y: center.y,
-      rotation: placed.angle,
-      spec: placed.value || symbol.shortName,
-      ports,
-      meta,
-      sheetId: 'S1',
-    }
-    devices.push(device)
     visiblePins.forEach((pin, pinIndex) => {
       pins.push({
         point: transformPoint(pin, placed.at, placed.angle, placed.mirror),
         definition: pin,
-        deviceId,
+        deviceId: device.id,
         portId: ports[pinIndex].id,
       })
     })
@@ -1219,22 +1253,51 @@ export function importKicadSchematic(
     const signalType = inferSignalType(name)
     nets.push({ id: netId, name, signalType })
     stats.nets += 1
-    const hub = component[0].pin
-    for (let index = 1; index < component.length; index += 1) {
-      const target = component[index].pin
-      if (directPairs.has(pairKey(hub, target))) continue
-      if (hub.deviceId === target.deviceId) {
-        warnings.push(`设备 ${hub.deviceId} 的不同引脚在同一网络 ${name} 中，已生成短接导线`)
+    const localParent = component.map((_, index) => index)
+    const localFind = (value: number): number => {
+      let root = value
+      while (localParent[root] !== root) root = localParent[root]
+      let cursor = value
+      while (localParent[cursor] !== cursor) {
+        const next = localParent[cursor]
+        localParent[cursor] = root
+        cursor = next
+      }
+      return root
+    }
+    const localUnion = (a: number, b: number) => {
+      const rootA = localFind(a)
+      const rootB = localFind(b)
+      if (rootA !== rootB) localParent[rootB] = rootA
+    }
+    const pushWire = (from: PinEndpoint, to: PinEndpoint) => {
+      if (from.deviceId === to.deviceId) {
+        warnings.push(`设备 ${from.deviceId} 的不同引脚在同一网络 ${name} 中，已生成短接导线`)
       }
       wires.push({
         id: `w_${++wireIndex}`,
         label: name,
-        source: { deviceId: hub.deviceId, portId: hub.portId },
-        target: { deviceId: target.deviceId, portId: target.portId },
+        source: { deviceId: from.deviceId, portId: from.portId },
+        target: { deviceId: to.deviceId, portId: to.portId },
         signalType,
         netId,
         routeMode: 'orth',
       })
+    }
+    // 直接脚对脚导线是物理事实，必须逐一保留；不能因为它们已经连通就丢弃。
+    for (let left = 0; left < component.length; left += 1) {
+      for (let right = left + 1; right < component.length; right += 1) {
+        if (!directPairs.has(pairKey(component[left].pin, component[right].pin))) continue
+        localUnion(left, right)
+        pushWire(component[left].pin, component[right].pin)
+      }
+    }
+    // 其余引脚用星形拓扑补齐，保证每个网络的逻辑连通性可重建。
+    const hub = component[0].pin
+    for (let index = 1; index < component.length; index += 1) {
+      if (localFind(0) === localFind(index)) continue
+      localUnion(0, index)
+      pushWire(hub, component[index].pin)
     }
   }
 

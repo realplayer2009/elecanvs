@@ -8,9 +8,17 @@ import type {
 } from './types.js'
 import { collectCellIds } from './entities.js'
 import { getDocumentSheets, removeSheet, updateSheet } from './sheets.js'
+import { validateDocumentIntegrity } from './validate.js'
+import { validateDocumentSchema } from './schema.js'
 
 export type PatchIssueCode =
-  'ID_CONFLICT' | 'NOT_FOUND' | 'MISSING_FIELD' | 'SHEET_DELETE_BLOCKED' | 'UNKNOWN_OPERATION'
+  | 'ID_CONFLICT'
+  | 'NOT_FOUND'
+  | 'MISSING_FIELD'
+  | 'SHEET_DELETE_BLOCKED'
+  | 'UNKNOWN_OPERATION'
+  | 'SCHEMA_INVALID'
+  | 'INTEGRITY_INVALID'
 
 /** Structured description of one failed Patch operation (indexes refer to the input `ops` array). */
 export interface PatchIssue {
@@ -592,6 +600,37 @@ export function applyPatchAtomic(doc: ElecanvsDocument, ops: PatchOperation[]): 
       applied: 0,
       errors: result.errors,
       issues: result.issues,
+      diff: diffDocuments(doc, doc),
+    }
+  }
+
+  const schemaValidation = validateDocumentSchema(result.document)
+  const integrityValidation = schemaValidation.valid
+    ? validateDocumentIntegrity(result.document)
+    : { valid: true, issues: [] }
+  if (!schemaValidation.valid || !integrityValidation.valid) {
+    const issues: PatchIssue[] = schemaValidation.valid
+      ? integrityValidation.issues.map((issue) => ({
+          code: 'INTEGRITY_INVALID' as const,
+          opIndex: -1,
+          op: 'document',
+          message: issue.message,
+          path: issue.path,
+          suggestion: '修复文档引用后重新应用补丁',
+        }))
+      : schemaValidation.issues.map((issue) => ({
+          code: 'SCHEMA_INVALID' as const,
+          opIndex: -1,
+          op: 'document',
+          message: issue.message,
+          path: issue.path,
+          suggestion: '修复文档结构后重新应用补丁',
+        }))
+    return {
+      document: doc,
+      applied: 0,
+      errors: issues.map((issue) => `document: ${issue.path ?? '$'} ${issue.message}`),
+      issues,
       diff: diffDocuments(doc, doc),
     }
   }

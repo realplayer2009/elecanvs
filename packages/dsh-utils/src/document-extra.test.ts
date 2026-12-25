@@ -63,23 +63,23 @@ describe('loadDoc: additional file error branches', () => {
     }
   })
 
-  it('wraps permission errors and non-Error thrown values as FILE_READ_FAILED', async () => {
+  it('maps permission errors to PERMISSION_DENIED and hides raw fs/parser details', async () => {
     const dir = await fs.mkdtemp(join(tmpdir(), 'elecanvs-document-read-error-'))
     try {
       vi.mocked(fs.readFile).mockRejectedValueOnce(
         Object.assign(new Error('permission denied'), { code: 'EACCES' }),
       )
       await expect(loadDoc(dir, 'doc.json')).rejects.toMatchObject({
-        code: 'FILE_READ_FAILED',
+        code: 'PERMISSION_DENIED',
         actual: 'EACCES',
-        message: expect.stringContaining('permission denied'),
+        message: '没有读取权限: doc.json',
       })
 
       vi.mocked(fs.readFile).mockRejectedValueOnce('unexpected read failure')
       await expect(loadDoc(dir, 'doc.json')).rejects.toMatchObject({
         code: 'FILE_READ_FAILED',
         actual: 'unknown',
-        message: expect.stringContaining('unexpected read failure'),
+        message: '读取文件失败: doc.json',
       })
     } finally {
       await fs.rm(dir, { recursive: true, force: true })

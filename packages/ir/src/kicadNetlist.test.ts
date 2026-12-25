@@ -444,17 +444,17 @@ describe('exportKicadNetlist', () => {
       wires: [makeWire('w1', terminal, '1L', a, '1'), makeWire('w2', terminal, '2R', b, '1')],
     })
     const expected = buildNetlist(doc)
-    expect(expected.nets).toHaveLength(3)
-    expect(expected.nets.find((net) => net.ports.length === 4)?.ports).toHaveLength(4)
+    expect(expected.nets).toHaveLength(1)
+    expect(expected.nets[0].ports).toHaveLength(6)
 
     const { nets } = parseExport(doc)
-    expect(nets).toHaveLength(3)
-    const mergedNet = nets.find((net) => children(net, 'node').length === 4)!
+    expect(nets).toHaveLength(1)
+    const mergedNet = nets[0]
     expect(
       children(mergedNet, 'node').map(
         (node) => `${childText(node, 'ref')}:${childText(node, 'pin')}`,
       ),
-    ).toEqual(['A1:1', 'B1:1', 'X1:1L', 'X1:2R'])
+    ).toEqual(['A1:1', 'B1:1', 'X1:1L', 'X1:1R', 'X1:2L', 'X1:2R'])
   })
 
   it('exports connected power buses as components so node refs remain resolvable', () => {

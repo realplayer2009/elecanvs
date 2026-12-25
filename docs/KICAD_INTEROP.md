@@ -21,11 +21,11 @@ elecanvs 与 KiCad 之间提供两条实用通道：把 KiCad 6–10 的 `.kicad
 ### 1.2 支持范围
 
 - **KiCad 6–10** 顶层 `.kicad_sch`（实际用 KiCad 10 demo `pic_programmer`、`ecc83-pp`、`complex_hierarchy` 验证）。
-- 嵌入的 `lib_symbols`：`rectangle` / `polyline` / `circle` / `arc` / `bezier` / `text` 等图形只用于包围盒估算；支持多单元（`unit`）、同文件 `(extends …)` 继承、`(power)` 电源符号。
+- 嵌入的 `lib_symbols`：`rectangle` / `polyline` / `circle` / `arc` / `bezier` / `text` 等图形只用于包围盒估算；支持多单元（`unit`）、同文件 `(extends …)` 继承、`(power)` 电源符号。同一位号、同一库符号的多个 unit 会合并为一个设备，端口按 pin number 合并并保留 `kicadUnits` 元数据；同位号但不同库符号会保留为独立设备并告警。
 - **引脚电气类型**映射到 IR `ElectricalType`；隐藏引脚默认跳过并告警；隐藏电源引脚仍参与电气连通（避免真实 KiCad 10 电源网络丢失）。`#FLG` / `PWR_FLAG` 不按同名电源规则全局短接。
 - **位号优先级**：`instances → project → path → reference`（unit 匹配）优先，其次 `property "Reference"`；`#PWR…` 电源符号不生成设备。
 - **变换**：镜像语义按 KiCad 实际变换（先旋转，再 `mirror x` 翻转库坐标 Y、`mirror y` 翻转库坐标 X，最后转为画布 Y-down）；坐标按 `scale`（默认 5）从 mm 转为画布像素。
-- **连通性**：多段导线、`junction`、T 型分支、中部落点、同名 `label`（local/global/hierarchical）与电源网络用并查集合并；同一设备不同引脚被短接时生成合法 `Wire` 并告警。
+- **连通性**：多段导线、`junction`、T 型分支、中部落点、同名 `label`（local/global/hierarchical）与电源网络用并查集合并；直接脚对脚导线逐根保留，其余引脚用星形拓扑补齐逻辑连通；同一设备不同引脚被短接时生成合法 `Wire` 并告警。
 - 导入结束前调用 `validateDocument`，不通过会抛出中文错误，不会载入非法文档。
 
 ### 1.3 内置符号映射
@@ -107,8 +107,8 @@ const text = exportKicadNetlist(doc, {
 
 | 检查                                                                  | 命令                                                                        | 结果                                      |
 | --------------------------------------------------------------------- | --------------------------------------------------------------------------- | ----------------------------------------- |
-| 导入器单元测试（21 项 KiCad 专项）                                    | `pnpm --filter @elecanvs/importers test`                                    | 33/33 通过（含原有 QET/WireViz/DXF 测试） |
-| 网表导出单元测试（12 项）                                             | `pnpm --filter @elecanvs/ir test`                                           | 207/207 通过                              |
+| 导入器单元测试（22 项 KiCad 专项、11 项 QET）                         | `pnpm --filter @elecanvs/importers test`                                    | 43/43 通过（含 golden fixtures）         |
+| 网表导出单元测试（12 项）                                             | `pnpm --filter @elecanvs/ir test`                                           | 230/230 通过                              |
 | 无头 Chrome 交互核验（94 符号 / 7 模板 / 导入 / 网表下载 / 英文界面） | `cd packages/editor && node scripts/verify-kicad.mjs`（需 preview 在 4173） | 23/23 通过                                |
 | Playwright E2E                                                        | `env -u CI pnpm run test:e2e`                                               | 43/43 通过                                |
 

@@ -1,0 +1,60 @@
+{
+  "title": "Control",
+  "sheets": [
+    {
+      "id": "folio_1",
+      "name": "Control",
+      "folioNumber": "1"
+    },
+    {
+      "id": "folio_2",
+      "name": "Power",
+      "folioNumber": "2"
+    }
+  ],
+  "devices": [
+    {
+      "id": "dev_{k1}",
+      "tag": "K1",
+      "sheet": "Control",
+      "ports": [
+        { "id": "T13", "pinNumber": "13" },
+        { "id": "T14", "pinNumber": "14" }
+      ]
+    },
+    {
+      "id": "dev_{m1}",
+      "tag": "M1",
+      "sheet": "Control",
+      "ports": [{ "id": "TU", "pinNumber": "U" }]
+    },
+    {
+      "id": "dev_{k2}",
+      "tag": "K2",
+      "sheet": "Power",
+      "ports": [{ "id": "T13", "pinNumber": "13" }]
+    },
+    {
+      "id": "dev_{m2}",
+      "tag": "M2",
+      "sheet": "Power",
+      "ports": [{ "id": "TU", "pinNumber": "U" }]
+    }
+  ],
+  "wires": [
+    {
+      "label": "101",
+      "source": "dev_{k1}:T14",
+      "target": "dev_{m1}:TU"
+    },
+    {
+      "label": "201",
+      "source": "dev_{k2}:T13",
+      "target": "dev_{m2}:TU"
+    }
+  ],
+  "warnings": [
+    "folio 1 不支持的图纸节点 notes×1，已忽略",
+    "folio 1 的 conductor #2（102）端点1 元素 {k1} 下不存在端子 missing，已跳过"
+  ]
+}

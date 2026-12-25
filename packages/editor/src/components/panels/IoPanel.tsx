@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import {
   exportDxf,
   importKicadSchematic,
@@ -8,7 +8,6 @@ import {
 import {
   exportBomCsv,
   exportKicadNetlist,
-  exportTerminalStripCsv,
   exportWireListCsv,
   exportWireVizYaml,
   filterDocumentBySheet,
@@ -17,6 +16,7 @@ import {
   validateDocument,
 } from '@elecanvs/ir'
 import type { ElecanvsDocument, ElecanvsProjectPackage } from '@elecanvs/ir'
+import { buildTerminalScheduleCsv } from '../../terminalScheduleSheet.js'
 import { Download, FileSpreadsheet, FolderOpen, HardDrive, Package, Save } from 'lucide-react'
 import { downloadText } from '../../constants.js'
 import type { IoFormat } from '../../constants.js'
@@ -74,12 +74,6 @@ export function IoPanel({
     selectedSheetId === 'all' || sheets.some((sheet) => sheet.id === selectedSheetId)
   const resolvedSheetId = sheetExists ? selectedSheetId : 'all'
 
-  useEffect(() => {
-    if (!sheetExists) {
-      setSelectedSheetId('all')
-    }
-  }, [sheetExists])
-
   const exportDoc = useMemo(
     () =>
       resolvedSheetId === 'all'
@@ -95,12 +89,14 @@ export function IoPanel({
   const exportContent = useMemo(() => {
     if (ioFormat === 'wirelist') return exportWireListCsv(exportDoc)
     if (ioFormat === 'bom') return exportBomCsv(exportDoc)
-    if (ioFormat === 'terminal') return exportTerminalStripCsv(exportDoc)
+    if (ioFormat === 'terminal') {
+      return buildTerminalScheduleCsv(exportDoc, lang)
+    }
     if (ioFormat === 'wireviz') return exportWireVizYaml(exportDoc)
     if (ioFormat === 'dxf') return exportDxf(exportDoc)
     if (ioFormat === 'kicad-net') return exportKicadNetlist(exportDoc)
     return JSON.stringify(exportDoc, null, 2)
-  }, [exportDoc, ioFormat])
+  }, [exportDoc, ioFormat, lang])
 
   return (
     <div>
@@ -341,6 +337,7 @@ export function IoPanel({
             const result = await exportWorkbookXlsx(
               exportDoc,
               `${doc.title || doc.id}${fileSuffix}`,
+              lang,
             )
             onStatusMsg(result.message)
           }}

@@ -13,7 +13,7 @@ import {
   SAMPLE_CABINET_WIRING,
   addChildSheet,
   addSheet,
-  applyPatch,
+  applyPatchAtomic,
   createProjectPackage,
   createVersionSnapshot,
   duplicateSheet,
@@ -36,12 +36,13 @@ import {
   traceConnectedComponent,
   tracePath,
   updateSheet,
+  validateDocument,
+  validateDocumentIntegrity,
   wrapDevicesAsSubdiagram,
 } from '@elecanvs/ir'
 import type {
   CrossSheetReference,
   Device,
-  DocumentDiff,
   ElecanvsDocument,
   ElecanvsProjectPackage,
   GroupBox,
@@ -104,10 +105,18 @@ import {
   renderDocumentToGraph,
 } from './x6Adapter.js'
 import { runElkAutoLayout } from './elkLayout.js'
+import { captureLayoutToken, isLayoutTokenCurrent, runGuardedLayout } from './layoutGuard.js'
+import { reconcileEditorTransientUiState } from './editorStateReconcile.js'
 import { isDeviceLocked } from './deviceLock.js'
 import type { TemplateKey } from './templates.js'
 import { DEFAULT_PATCH_PRESETS, SAMPLE_DOCS, downloadText } from './constants.js'
-import type { DocumentSourceKey, HighlightedTerminalUnit, RouteMode, TabKey } from './constants.js'
+import type {
+  DocumentSourceKey,
+  HighlightedTerminalUnit,
+  RouteMode,
+  SampleKey,
+  TabKey,
+} from './constants.js'
 import {
   exportGraphPdf,
   exportGraphPng,
@@ -116,11 +125,15 @@ import {
   sanitizeFileName,
 } from './exportImage.js'
 import {
+  assertLocalProjectSaveAllowed,
+  createLocalProjectBinding,
   isLocalFolderAccessSupported,
+  LocalProjectBindingError,
   pickLocalProjectDirectory,
   readLocalProjectDirectory,
   writeLocalProjectDirectory,
 } from './localProject.js'
+import type { LocalProjectBinding } from './localProject.js'
 import packageJson from '../package.json'
 import { HistoryDrawer } from './components/HistoryDrawer.js'
 import { listSnapshots, putSnapshot } from './historyStore.js'
@@ -130,6 +143,7 @@ import { SheetTabs } from './components/SheetTabs.js'
 import { SheetTree } from './components/SheetTree.js'
 import { SheetBreadcrumb } from './components/SheetBreadcrumb.js'
 import { NewCanvasDialog } from './components/NewCanvasDialog.js'
+import { UnsavedChangesDialog } from './components/UnsavedChangesDialog.js'
 import { CanvasContextMenu } from './components/CanvasContextMenu.js'
 import type { ContextMenuState } from './components/CanvasContextMenu.js'
 import {
@@ -138,8 +152,9 @@ import {
   pasteClipboardIntoDocument,
 } from './clipboardOps.js'
 import type { ClipboardPayload } from './clipboardOps.js'
-import { clearDraft, isMeaningfulDraft, loadDraft, saveDraft } from './draftStore.js'
+import { clearDraft, isMeaningfulDraft, listDrafts, saveDraft } from './draftStore.js'
 import type { SavedDraft } from './draftStore.js'
+import { loadCustomSymbolsFromDB, saveCustomSymbolsToDB } from './customSymbolStore.js'
 import { TopBar } from './components/TopBar.js'
 import { Inspector } from './components/Inspector.js'
 import { useElecanvsGraph } from './hooks/useElecanvsGraph.js'
@@ -153,6 +168,7 @@ import { ShortcutsDialog } from './components/ShortcutsDialog.js'
 import { createSymbolFromGenericComponent } from './genericComponent.js'
 import { CommandPalette, type CommandPaletteItem } from './components/CommandPalette.js'
 import { useTheme } from './theme.js'
+import { useEditorDocumentStore } from './editorStore.js'
 import './Shell.css'
 
 const CUSTOM_SYMBOLS_KEY = 'elecanvs.customSymbols'
@@ -192,6 +208,11 @@ interface SidebarResizeHandleProps {
   max: number
   label: string
   onChange: (value: number) => void
+}
+
+interface PendingReplacement {
+  label: string
+  run: () => void | Promise<void>
 }
 
 function SidebarResizeHandle({ side, value, min, max, label, onChange }: SidebarResizeHandleProps) {
@@ -266,24 +287,48 @@ function loadCustomSymbols(): SymbolDefinition[] {
   }
 }
 
-function persistCustomSymbols() {
+async function persistCustomSymbols(
+  symbols: SymbolDefinition[] = getCustomSymbols(),
+): Promise<boolean> {
+  // Mirror synchronously so reloads and legacy readers never depend on IndexedDB timing.
   try {
-    window.localStorage.setItem(CUSTOM_SYMBOLS_KEY, JSON.stringify(getCustomSymbols()))
+    window.localStorage.setItem(CUSTOM_SYMBOLS_KEY, JSON.stringify(symbols))
   } catch {
-    // ignore persistence failures
+    // IndexedDB remains the source of truth; failure is reported by the return value.
   }
+  let savedToIndexedDb: boolean
+  try {
+    savedToIndexedDb = await saveCustomSymbolsToDB(symbols)
+  } catch {
+    savedToIndexedDb = false
+  }
+  return savedToIndexedDb
 }
 
 function EditorApp() {
   const { t, lang, toggleLang } = useI18n()
   const { theme, toggleTheme } = useTheme()
+  const {
+    doc,
+    past,
+    future,
+    previewDoc,
+    previewDiff,
+    docRef,
+    baseDocRef,
+    previewDocRef,
+    hasUserEditedRef,
+    commit: commitDocument,
+    replace: replaceDocument,
+    preview: previewDocument,
+    clearPreview: clearDocumentPreview,
+    undo: undoDocument,
+    redo: redoDocument,
+  } = useEditorDocumentStore(SAMPLE_CABINET_WIRING)
   const containerRef = useRef<HTMLDivElement | null>(null)
   const minimapRef = useRef<HTMLDivElement | null>(null)
   const graphRef = useRef<Graph | null>(null)
   const isSyncingRef = useRef(false)
-  const docRef = useRef<ElecanvsDocument>(structuredClone(SAMPLE_CABINET_WIRING))
-  const baseDocRef = useRef<ElecanvsDocument>(structuredClone(SAMPLE_CABINET_WIRING))
-  const previewDocRef = useRef<ElecanvsDocument | null>(null)
   const bridgeSessionRef = useRef<string | null>(null)
   const bridgeRevisionRef = useRef<number>(0)
   const selectedIdRef = useRef<string | null>(null)
@@ -307,22 +352,19 @@ function EditorApp() {
   const copySelectionRef = useRef<(() => void) | null>(null)
   const pasteSelectionRef = useRef<(() => void) | null>(null)
   const duplicateSelectionRef = useRef<(() => void) | null>(null)
-  const hasUserEditedRef = useRef(false)
+  const savedDocSnapshotRef = useRef<string | null>(JSON.stringify(SAMPLE_CABINET_WIRING))
   const undoRef = useRef<(() => void) | null>(null)
   const redoRef = useRef<(() => void) | null>(null)
   const saveProjectRef = useRef<(() => void) | null>(null)
   const projectFileInputRef = useRef<HTMLInputElement>(null)
-  const localProjectDirRef = useRef<FileSystemDirectoryHandle | null>(null)
+  const localProjectBindingRef = useRef<LocalProjectBinding | null>(null)
   const projectIdentityRef = useRef<{ id?: string; createdAt?: string }>({})
 
   const [sampleKey, setSampleKey] = useState<DocumentSourceKey>('cabinet')
-  const [doc, setDoc] = useState<ElecanvsDocument>(() => structuredClone(SAMPLE_CABINET_WIRING))
   const [activeSheetId, setActiveSheetId] = useState<string>(() =>
     getDefaultSheetId(SAMPLE_CABINET_WIRING),
   )
   const [sheetEditingResetKey, setSheetEditingResetKey] = useState(0)
-  const [past, setPast] = useState<ElecanvsDocument[]>([])
-  const [future, setFuture] = useState<ElecanvsDocument[]>([])
 
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [activeTab, setActiveTab] = useState<TabKey>('erc')
@@ -335,9 +377,23 @@ function EditorApp() {
   const [shortcutsOpen, setShortcutsOpen] = useState(false)
   const [selectedNodeIds, setSelectedNodeIds] = useState<string[]>([])
   const [customSymbols, setCustomSymbols] = useState<SymbolDefinition[]>(() => loadCustomSymbols())
+  const persistSymbols = () => {
+    void persistCustomSymbols().then((ok) => {
+      if (!ok) setPersistenceWarning(true)
+    })
+  }
   const [localProjectDirName, setLocalProjectDirName] = useState('')
+  const [localProjectDirDocumentId, setLocalProjectDirDocumentId] = useState('')
   const [localProjectBusy, setLocalProjectBusy] = useState(false)
+  const clearLocalProjectBinding = () => {
+    localProjectBindingRef.current = null
+    setLocalProjectDirName('')
+    setLocalProjectDirDocumentId('')
+  }
   const [localFolderSupported] = useState(() => isLocalFolderAccessSupported())
+  const [layoutBusy, setLayoutBusy] = useState(false)
+  const layoutBusyRef = useRef(false)
+  const documentEpochRef = useRef(0)
   const [leftTab, setLeftTab] = useState<'symbols' | 'sheets'>('symbols')
   const [leftWidth, setLeftWidth] = useState(() =>
     readShellNumber(SHELL_LEFT_WIDTH_KEY, 216, 200, 320),
@@ -360,6 +416,9 @@ function EditorApp() {
   const [contextMenu, setContextMenu] = useState<ContextMenuState>(null)
   const [hasClipboard, setHasClipboard] = useState(false)
   const [pendingDraft, setPendingDraft] = useState<SavedDraft | null>(null)
+  const [persistenceWarning, setPersistenceWarning] = useState(false)
+  const [pendingReplacement, setPendingReplacement] = useState<PendingReplacement | null>(null)
+  const [replacementBusy, setReplacementBusy] = useState(false)
   const [historyOpen, setHistoryOpen] = useState(false)
   const [historyRefreshToken, setHistoryRefreshToken] = useState(0)
 
@@ -372,8 +431,6 @@ function EditorApp() {
   const [patchJson, setPatchJson] = useState(() =>
     JSON.stringify(DEFAULT_PATCH_PRESETS[0].ops, null, 2),
   )
-  const [previewDiff, setPreviewDiff] = useState<DocumentDiff | null>(null)
-  const [previewDoc, setPreviewDoc] = useState<ElecanvsDocument | null>(null)
   const [patchMsg, setPatchMsg] = useState('')
 
   const [statusMsg, setStatusMsg] = useState<string | null>(null)
@@ -389,31 +446,37 @@ function EditorApp() {
     }
   }, [leftWidth, rightWidth, leftCollapsed, rightCollapsed])
 
-  const showLeftSidebar = useCallback((tab: 'symbols' | 'sheets') => {
-    setLeftTab(tab)
-    setLeftCollapsed(false)
-    setFocusMode(false)
-    focusSnapshotRef.current = null
-  }, [])
+  const showLeftSidebar = useCallback(
+    (tab: 'symbols' | 'sheets') => {
+      setLeftTab(tab)
+      setLeftCollapsed(false)
+      setFocusMode(false)
+      focusSnapshotRef.current = null
+    },
+    [setLeftTab, setLeftCollapsed, setFocusMode],
+  )
 
   const toggleLeftSidebar = useCallback(() => {
     setLeftCollapsed((value) => !value)
     setFocusMode(false)
     focusSnapshotRef.current = null
-  }, [])
+  }, [setLeftCollapsed, setFocusMode])
 
   const toggleRightSidebar = useCallback(() => {
     setRightCollapsed((value) => !value)
     setFocusMode(false)
     focusSnapshotRef.current = null
-  }, [])
+  }, [setRightCollapsed, setFocusMode])
 
-  const openRightSidebar = useCallback((tab?: TabKey) => {
-    if (tab) setActiveTab(tab)
-    setRightCollapsed(false)
-    setFocusMode(false)
-    focusSnapshotRef.current = null
-  }, [])
+  const openRightSidebar = useCallback(
+    (tab?: TabKey) => {
+      if (tab) setActiveTab(tab)
+      setRightCollapsed(false)
+      setFocusMode(false)
+      focusSnapshotRef.current = null
+    },
+    [setRightCollapsed, setFocusMode],
+  )
 
   const toggleTreeSidebar = useCallback(() => {
     if (focusMode || leftCollapsed) {
@@ -422,7 +485,7 @@ function EditorApp() {
     }
     if (leftTab === 'sheets') setLeftCollapsed(true)
     else setLeftTab('sheets')
-  }, [focusMode, leftCollapsed, leftTab, showLeftSidebar])
+  }, [focusMode, leftCollapsed, leftTab, showLeftSidebar, setLeftCollapsed, setLeftTab])
 
   const toggleFocusMode = useCallback(() => {
     if (focusMode) {
@@ -438,16 +501,15 @@ function EditorApp() {
       setRightCollapsed(true)
     }
     setFocusMode((value) => !value)
-  }, [focusMode, leftCollapsed, rightCollapsed])
+  }, [focusMode, leftCollapsed, rightCollapsed, setLeftCollapsed, setRightCollapsed, setFocusMode])
 
   const effectiveDoc = previewDoc ?? doc
-  snapGridRef.current = showGrid
-  showGridRef.current = showGrid
-  selectedNodeIdsRef.current = selectedNodeIds
-  docRef.current = effectiveDoc
-  baseDocRef.current = doc
-  previewDocRef.current = previewDoc
-  selectedIdRef.current = selectedId
+  useEffect(() => {
+    snapGridRef.current = showGrid
+    showGridRef.current = showGrid
+    selectedNodeIdsRef.current = selectedNodeIds
+    selectedIdRef.current = selectedId
+  }, [showGrid, selectedNodeIds, selectedId])
 
   const sheets = useMemo(() => getDocumentSheets(effectiveDoc), [effectiveDoc])
   const resolvedActiveSheetId = sheets.some((s) => s.id === activeSheetId)
@@ -455,7 +517,10 @@ function EditorApp() {
     : sheets[0].id
   const activeSheet = sheets.find((s) => s.id === resolvedActiveSheetId) ?? sheets[0]
   const sheetDoc = useMemo(
-    () => filterDocumentBySheet(effectiveDoc, resolvedActiveSheetId),
+    () =>
+      filterDocumentBySheet(effectiveDoc, resolvedActiveSheetId, {
+        includeCrossSheetBoundary: false,
+      }),
     [effectiveDoc, resolvedActiveSheetId],
   )
   const incomingRefs = useMemo(
@@ -467,7 +532,15 @@ function EditorApp() {
     !sheetDoc.groups?.length &&
     !sheetDoc.references?.length &&
     !sheetDoc.powerBuses?.length
-  activeSheetIdRef.current = resolvedActiveSheetId
+  useEffect(() => {
+    activeSheetIdRef.current = resolvedActiveSheetId
+  }, [resolvedActiveSheetId])
+
+  // Monotonic epoch for async commands such as ELK layout. It advances after
+  // every document, preview or sheet change, including preview open + reject.
+  useEffect(() => {
+    documentEpochRef.current += 1
+  }, [doc, previewDoc, activeSheetId])
 
   const prevSheetIdRef = useRef<string>(resolvedActiveSheetId)
 
@@ -527,27 +600,39 @@ function EditorApp() {
     setSheetEditingResetKey((k) => k + 1)
   }, [])
 
-  const commitDoc = useCallback((next: ElecanvsDocument, recordHistory = true) => {
-    const previous = baseDocRef.current
-    setPreviewDoc(null)
-    setPreviewDiff(null)
-    if (recordHistory) {
-      hasUserEditedRef.current = true
-      setPast((p) => [...p.slice(-29), structuredClone(previous)])
-      setFuture([])
-    }
-    baseDocRef.current = next
-    docRef.current = next
-    previewDocRef.current = null
-    bridgeRevisionRef.current += 1
-    setDoc(next)
-  }, [])
+  const blockPreviewMutation = useCallback(() => {
+    if (!previewDocRef.current) return false
+    setStatusMsg(localize('Diff 预览中，请先应用或取消补丁后再编辑。'))
+    return true
+  }, [previewDocRef])
+
+  const clearPreviewUiState = useCallback(() => {
+    pendingFocusIdRef.current = null
+    setContextMenu(null)
+    setSelectedId(null)
+    setSelectedNodeIds([])
+    setTraceFrom('')
+    setTraceTo('')
+    setTraceResult(null)
+    setHighlightedTerminalUnit(null)
+  }, [setContextMenu])
+
+  const commitDoc = useCallback(
+    (next: ElecanvsDocument, recordHistory = true): boolean => {
+      if (blockPreviewMutation()) return false
+      commitDocument(next, recordHistory)
+      bridgeRevisionRef.current += 1
+      return true
+    },
+    [blockPreviewMutation, commitDocument],
+  )
 
   const updateBaseDoc = useCallback(
     (updater: (current: ElecanvsDocument) => ElecanvsDocument) => {
+      if (blockPreviewMutation()) return
       commitDoc(updater(baseDocRef.current))
     },
-    [commitDoc],
+    [baseDocRef, blockPreviewMutation, commitDoc],
   )
 
   const commitWirePatchFromCanvas = useCallback(
@@ -570,7 +655,7 @@ function EditorApp() {
       })
       if (message) setStatusMsg(message)
     },
-    [commitDoc],
+    [baseDocRef, commitDoc, previewDocRef],
   )
 
   useElecanvsGraph({
@@ -580,12 +665,12 @@ function EditorApp() {
     isSyncingRef,
     docRef,
     baseDocRef,
+    previewDocRef,
     selectedIdRef,
     jumpToSheetRef,
     isDraggingEdgeToolRef,
     dirtyLabelEdgesRef,
     attachEdgeToolsRef,
-    previewDoc,
     snapGridRef,
     commitDoc,
     commitWirePatchFromCanvas,
@@ -690,12 +775,12 @@ function EditorApp() {
     bridgeRevisionRef,
     pendingFocusIdRef,
     commitDoc,
-    setDoc,
+    replaceDoc: replaceDocument,
     setActiveSheetId,
     onDocumentLoaded: handleBridgeDocumentLoaded,
     bumpSheetEditingReset,
-    setPreviewDoc,
-    setPreviewDiff,
+    previewPatch: previewDocument,
+    clearPreview: clearDocumentPreview,
     setPatchJson,
     setPatchMsg,
     setTraceFrom,
@@ -870,10 +955,11 @@ function EditorApp() {
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [t, lang, shortcutsOpen, commandPaletteOpen, toggleFocusMode])
+  }, [baseDocRef, t, lang, shortcutsOpen, commandPaletteOpen, toggleFocusMode])
 
   // Validate highlighted terminal unit when doc or active strip changes
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- 仅在端口列表实际变化时返回新值，未变化返回 prev 不触发渲染
     setHighlightedTerminalUnit((prev) => {
       if (!prev) return null
       const view =
@@ -956,9 +1042,11 @@ function EditorApp() {
       )
       return true
     },
-    [],
+    [docRef],
   )
-  jumpToSheetRef.current = jumpToSheet
+  useEffect(() => {
+    jumpToSheetRef.current = jumpToSheet
+  }, [jumpToSheet])
 
   const handleSelectSheet = (sheet: Sheet) => {
     pendingFocusIdRef.current = null
@@ -969,6 +1057,7 @@ function EditorApp() {
   }
 
   const handleAddSheet = () => {
+    if (blockPreviewMutation()) return
     const res = addSheet(doc)
     commitDoc(res.document)
     pendingFocusIdRef.current = null
@@ -982,11 +1071,13 @@ function EditorApp() {
   }
 
   const handleRenameSheet = (sheetId: string, nextName: string) => {
+    if (blockPreviewMutation()) return
     commitDoc(updateSheet(doc, sheetId, { name: nextName }))
     setStatusMsg(localize('已重命名图纸页 {id} 为：{name}', { id: sheetId, name: nextName }))
   }
 
   const handleRemoveSheet = (sheetId: string) => {
+    if (blockPreviewMutation()) return
     const prevSheets = getDocumentSheets(doc)
     const idx = prevSheets.findIndex((s) => s.id === sheetId)
     const res = removeSheetCascade(doc, sheetId)
@@ -1013,6 +1104,7 @@ function EditorApp() {
   }
 
   const handleDuplicateSheet = (sheetId: string) => {
+    if (blockPreviewMutation()) return
     const res = duplicateSheet(baseDocRef.current, sheetId)
     if (!res.ok || !res.sheet) {
       setStatusMsg(res.message)
@@ -1029,6 +1121,7 @@ function EditorApp() {
   }
 
   const handleReorderSheet = (sheetId: string, toIndex: number) => {
+    if (blockPreviewMutation()) return
     const res = reorderSheet(baseDocRef.current, sheetId, toIndex)
     if (!res.ok) {
       setStatusMsg(res.message)
@@ -1051,7 +1144,7 @@ function EditorApp() {
         errors.push(res.issues.map((i) => `${i.path}: ${i.message}`).join('; ') || 'invalid symbol')
     }
     if (added.length > 0) {
-      persistCustomSymbols()
+      persistSymbols()
       setCustomSymbols(getCustomSymbols())
     }
     if (added.length === 1 && errors.length === 0) {
@@ -1071,7 +1164,7 @@ function EditorApp() {
       return
     }
     if (!unregisterCustomSymbol(id)) return
-    persistCustomSymbols()
+    persistSymbols()
     setCustomSymbols(getCustomSymbols())
     setStatusMsg(localize('已移除自定义符号：{id}', { id }))
   }
@@ -1089,7 +1182,7 @@ function EditorApp() {
       setStatusMsg(t('generic.saveToLibraryFailed', { reason }))
       return
     }
-    persistCustomSymbols()
+    persistSymbols()
     setCustomSymbols(getCustomSymbols())
     setStatusMsg(t('generic.savedToLibrary', { name: result.symbol.name }))
   }
@@ -1101,6 +1194,7 @@ function EditorApp() {
   }
 
   const handleRenameDocument = (nextTitle: string) => {
+    if (blockPreviewMutation()) return
     const trimmed = nextTitle.trim()
     if (!trimmed || trimmed === baseDocRef.current.title) return
     commitDoc({
@@ -1114,38 +1208,142 @@ function EditorApp() {
     setStatusMsg(localize('已将图纸重命名为：{title}', { title: trimmed }))
   }
 
-  const switchSample = (key: DocumentSourceKey) => {
-    if (key === 'custom') return
+  const isDocumentDirty = () => {
+    const baseline = savedDocSnapshotRef.current
+    return baseline === null || baseline !== JSON.stringify(baseDocRef.current)
+  }
+
+  const requestReplacement = (label: string, run: () => void | Promise<void>) => {
+    if (blockPreviewMutation()) return
+    if (!isDocumentDirty()) {
+      void run()
+      return
+    }
+    setPendingReplacement({ label, run })
+  }
+
+  const flushBeforeReplacement = async () => {
+    const current = structuredClone(baseDocRef.current)
+    try {
+      const ok = await saveDraft({ doc: current, sampleKey, customSymbols })
+      if (!ok) setPersistenceWarning(true)
+    } catch {
+      setPersistenceWarning(true)
+    }
+    try {
+      const snapshot = createVersionSnapshot(current, {
+        reason: 'before-replace',
+        label: localize('替换前自动快照'),
+      })
+      const removed = await putSnapshot(snapshot)
+      if (removed !== null) setHistoryRefreshToken((value) => value + 1)
+    } catch {
+      // IndexedDB may be unavailable; the user still chose to continue explicitly.
+    }
+  }
+
+  const handleReplacementSaveAndContinue = async () => {
+    if (!pendingReplacement || replacementBusy) return
+    setReplacementBusy(true)
+    try {
+      const saved = localProjectBindingRef.current
+        ? await handleSaveLocalFolder()
+        : handleSaveProject()
+      if (!saved) return
+      await flushBeforeReplacement()
+      const action = pendingReplacement
+      setPendingReplacement(null)
+      await action.run()
+    } catch (err) {
+      setStatusMsg(localize('替换图纸失败：{msg}', { msg: (err as Error).message }))
+    } finally {
+      setReplacementBusy(false)
+    }
+  }
+
+  const handleReplacementDiscardAndContinue = async () => {
+    if (!pendingReplacement || replacementBusy) return
+    const action = pendingReplacement
+    setReplacementBusy(true)
+    try {
+      await flushBeforeReplacement()
+      setPendingReplacement(null)
+      await action.run()
+    } catch (err) {
+      setStatusMsg(localize('替换图纸失败：{msg}', { msg: (err as Error).message }))
+    } finally {
+      setReplacementBusy(false)
+    }
+  }
+
+  const applySample = (key: SampleKey) => {
+    if (blockPreviewMutation()) return
     const next = structuredClone(SAMPLE_DOCS[key])
+    clearLocalProjectBinding()
     setSampleKey(key)
-    setDoc(next)
+    replaceDocument(next)
     setActiveSheetId(getDefaultSheetId(next))
     bumpSheetEditingReset()
     pendingFocusIdRef.current = null
-    setPast([])
-    setFuture([])
     setSelectedId(null)
     setHighlightedTerminalUnit(null)
     setTraceResult(null)
-    setPreviewDoc(null)
-    setPreviewDiff(null)
     setPatchMsg('')
     setTraceFrom(next.devices[0]?.tag ?? '')
     setTraceTo('')
+    savedDocSnapshotRef.current = JSON.stringify(next)
     const preset = DEFAULT_PATCH_PRESETS.find((p) => p.domain === key)
     if (preset) setPatchJson(JSON.stringify(preset.ops, null, 2))
     setStatusMsg(localize('已加载示例：{title}', { title: next.title }))
     setTimeout(() => graphRef.current?.zoomToFit({ padding: 48, maxScale: 1 }), 40)
   }
 
+  const switchSample = (key: DocumentSourceKey) => {
+    if (key === 'custom') return
+    const next = SAMPLE_DOCS[key]
+    requestReplacement(localize('示例：{title}', { title: next.title }), () => applySample(key))
+  }
+
   // Load saved IndexedDB draft once on startup (prompt user, never clobber sample)
   useEffect(() => {
     let active = true
-    loadDraft().then((draft) => {
-      if (active && draft && isMeaningfulDraft(draft.doc)) {
-        setPendingDraft(draft)
-      }
+    listDrafts().then((drafts) => {
+      const draft = drafts.find((item) => isMeaningfulDraft(item.doc))
+      if (active && draft) setPendingDraft(draft)
     })
+    return () => {
+      active = false
+    }
+  }, [])
+
+  // Custom symbols now live in IndexedDB; migrate the pre-R-14 localStorage copy once.
+  useEffect(() => {
+    let active = true
+    void loadCustomSymbolsFromDB()
+      .then((stored) => {
+        if (!active) return
+        if (stored === null) {
+          const legacy = getCustomSymbols()
+          if (legacy.length > 0) {
+            void saveCustomSymbolsToDB(legacy).then((ok) => {
+              if (!ok && active) setPersistenceWarning(true)
+            })
+          }
+          return
+        }
+        for (const symbol of getCustomSymbols()) unregisterCustomSymbol(symbol.id)
+        for (const item of stored) {
+          try {
+            registerCustomSymbol(item)
+          } catch {
+            // Skip malformed entries; the rest of the symbol library still loads.
+          }
+        }
+        setCustomSymbols(getCustomSymbols())
+      })
+      .catch(() => {
+        if (active) setPersistenceWarning(true)
+      })
     return () => {
       active = false
     }
@@ -1155,10 +1353,29 @@ function EditorApp() {
   useEffect(() => {
     if (!hasUserEditedRef.current) return
     const timer = window.setTimeout(() => {
-      void saveDraft({ doc, sampleKey, customSymbols })
+      void saveDraft({ doc, sampleKey, customSymbols }).then((ok) => setPersistenceWarning(!ok))
     }, 1200)
     return () => window.clearTimeout(timer)
-  }, [doc, sampleKey, customSymbols])
+  }, [doc, hasUserEditedRef, sampleKey, customSymbols])
+
+  // Best-effort final flush when the tab is hidden or unloaded (covers closing inside the 1.2 s debounce).
+  useEffect(() => {
+    const flush = () => {
+      if (!hasUserEditedRef.current) return
+      void saveDraft({ doc: baseDocRef.current, sampleKey, customSymbols }).then((ok) => {
+        if (!ok) setPersistenceWarning(true)
+      })
+    }
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'hidden') flush()
+    }
+    window.addEventListener('pagehide', flush)
+    document.addEventListener('visibilitychange', onVisibilityChange)
+    return () => {
+      window.removeEventListener('pagehide', flush)
+      document.removeEventListener('visibilitychange', onVisibilityChange)
+    }
+  }, [baseDocRef, hasUserEditedRef, sampleKey, customSymbols])
 
   // Idle auto snapshot (6.2): after ~20 s without edits, store a version snapshot (max 30 per doc)
   useEffect(() => {
@@ -1175,9 +1392,10 @@ function EditorApp() {
       })()
     }, 20000)
     return () => window.clearTimeout(timer)
-  }, [doc])
+  }, [baseDocRef, doc, hasUserEditedRef])
 
   const handleRestoreDraft = () => {
+    if (blockPreviewMutation()) return
     if (!pendingDraft) return
     const restored = structuredClone(pendingDraft.doc)
     setPendingDraft(null)
@@ -1189,53 +1407,40 @@ function EditorApp() {
           // Skip malformed symbols from older drafts.
         }
       }
-      persistCustomSymbols()
+      persistSymbols()
       setCustomSymbols(getCustomSymbols())
     }
     setSampleKey(pendingDraft.sampleKey || 'custom')
-    baseDocRef.current = restored
-    docRef.current = restored
-    previewDocRef.current = null
+    replaceDocument(restored, { hasUserEdited: true })
     bridgeRevisionRef.current += 1
-    setDoc(restored)
     setActiveSheetId(getDefaultSheetId(restored))
     bumpSheetEditingReset()
-    setPast([])
-    setFuture([])
     setSelectedId(null)
     setSelectedNodeIds([])
     setHighlightedTerminalUnit(null)
     setTraceResult(null)
-    setPreviewDoc(null)
-    setPreviewDiff(null)
-    hasUserEditedRef.current = true
+    savedDocSnapshotRef.current = null
     setStatusMsg(localize('已恢复上次未保存草稿：{title}', { title: restored.title }))
     setTimeout(() => graphRef.current?.zoomToFit({ padding: 48, maxScale: 1 }), 40)
   }
 
   const handleDismissDraft = () => {
+    const draft = pendingDraft
     setPendingDraft(null)
-    void clearDraft()
+    if (draft) void clearDraft(draft.doc.id)
   }
 
-  const handleCreateFromTemplate = (
-    nextDoc: ElecanvsDocument,
-    _templateKey: TemplateKey | null,
-  ) => {
+  const applyTemplate = (nextDoc: ElecanvsDocument, _templateKey: TemplateKey | null) => {
+    if (blockPreviewMutation()) return
     setTemplatesOpen(false)
     setPendingDraft(null)
+    clearLocalProjectBinding()
     setSampleKey('custom')
-    baseDocRef.current = nextDoc
-    docRef.current = nextDoc
-    previewDocRef.current = null
+    replaceDocument(nextDoc, { hasUserEdited: true })
     bridgeRevisionRef.current += 1
-    hasUserEditedRef.current = true
-    setDoc(nextDoc)
     setActiveSheetId(getDefaultSheetId(nextDoc))
     bumpSheetEditingReset()
     pendingFocusIdRef.current = null
-    setPast([])
-    setFuture([])
     setSelectedId(null)
     setSelectedNodeIds([])
     setShortcutsOpen(false)
@@ -1243,14 +1448,21 @@ function EditorApp() {
     setTraceResult(null)
     setTraceFrom(nextDoc.devices[0]?.tag ?? '')
     setTraceTo('')
-    setPreviewDoc(null)
-    setPreviewDiff(null)
     setPatchMsg('')
+    savedDocSnapshotRef.current = JSON.stringify(nextDoc)
     setStatusMsg(localize('已从模板创建：{title}', { title: nextDoc.title }))
     setTimeout(() => graphRef.current?.zoomToFit({ padding: 48, maxScale: 1 }), 40)
   }
 
+  const handleCreateFromTemplate = (nextDoc: ElecanvsDocument, templateKey: TemplateKey | null) => {
+    setTemplatesOpen(false)
+    requestReplacement(localize('模板：{title}', { title: nextDoc.title }), () =>
+      applyTemplate(nextDoc, templateKey),
+    )
+  }
+
   const handleAddChildSheet = (parentSheetId: string | null) => {
+    if (blockPreviewMutation()) return
     const res = addChildSheet(baseDocRef.current, parentSheetId, {
       sheetKind: parentSheetId ? 'subdiagram' : 'overview',
     })
@@ -1268,6 +1480,7 @@ function EditorApp() {
   }
 
   const handleSetSheetParent = (sheetId: string, parentSheetId: string | null) => {
+    if (blockPreviewMutation()) return
     const res = setSheetParent(baseDocRef.current, sheetId, parentSheetId)
     if (!res.ok) {
       setStatusMsg(res.message)
@@ -1278,6 +1491,7 @@ function EditorApp() {
   }
 
   const handleDeleteSheetHierarchical = (sheetId: string, mode: 'subtree' | 'promote') => {
+    if (blockPreviewMutation()) return
     const res =
       mode === 'subtree'
         ? removeSheetSubtree(baseDocRef.current, sheetId)
@@ -1306,6 +1520,7 @@ function EditorApp() {
   }
 
   const handleWrapAsSubdiagram = (deviceId?: string) => {
+    if (blockPreviewMutation()) return
     const ids =
       selectedNodeIdsRef.current.length > 0
         ? selectedNodeIdsRef.current
@@ -1346,9 +1561,10 @@ function EditorApp() {
         ? `Copied ${payload.devices.length} device(s) and ${payload.wires.length} wire(s).`
         : `已复制 ${payload.devices.length} 个设备、${payload.wires.length} 条内部导线。`,
     )
-  }, [lang])
+  }, [baseDocRef, lang, setHasClipboard])
 
   const handlePasteSelection = useCallback(() => {
+    if (blockPreviewMutation()) return
     const payload = clipboardRef.current
     if (!payload) return
     const res = pasteClipboardIntoDocument(baseDocRef.current, payload, {
@@ -1363,9 +1579,10 @@ function EditorApp() {
         ? `Pasted ${res.pastedDeviceIds.length} device(s).`
         : `已粘贴 ${res.pastedDeviceIds.length} 个设备。`,
     )
-  }, [commitDoc, lang])
+  }, [baseDocRef, blockPreviewMutation, commitDoc, lang])
 
   const handleDuplicateSelection = useCallback(() => {
+    if (blockPreviewMutation()) return
     const ids =
       selectedNodeIdsRef.current.length > 0
         ? selectedNodeIdsRef.current
@@ -1384,14 +1601,16 @@ function EditorApp() {
         ? `Duplicated ${res.pastedDeviceIds.length} device(s).`
         : `已再制 ${res.pastedDeviceIds.length} 个设备。`,
     )
-  }, [commitDoc, lang])
+  }, [baseDocRef, blockPreviewMutation, commitDoc, lang])
 
-  copySelectionRef.current = handleCopySelection
-  pasteSelectionRef.current = handlePasteSelection
-  duplicateSelectionRef.current = handleDuplicateSelection
-  onContextMenuRef.current = (state) => {
-    setContextMenu(state)
-  }
+  useEffect(() => {
+    copySelectionRef.current = handleCopySelection
+    pasteSelectionRef.current = handlePasteSelection
+    duplicateSelectionRef.current = handleDuplicateSelection
+    onContextMenuRef.current = (state) => {
+      setContextMenu(state)
+    }
+  }, [handleCopySelection, handlePasteSelection, handleDuplicateSelection])
 
   const handleExportBookletPdf = async () => {
     setStatusMsg(lang === 'en' ? 'Generating PDF booklet...' : '正在生成整本矢量 PDF...')
@@ -1418,7 +1637,9 @@ function EditorApp() {
       const result = await exportBookletPdf(
         currentDoc,
         async (sheetId) => {
-          const single = filterDocumentBySheet(currentDoc, sheetId)
+          const single = filterDocumentBySheet(currentDoc, sheetId, {
+            includeCrossSheetBoundary: false,
+          })
           if (
             single.devices.length === 0 &&
             !single.groups?.length &&
@@ -1451,37 +1672,64 @@ function EditorApp() {
     }
   }
 
+  const reconcileUiAfterHistory = (nextDoc: ElecanvsDocument) => {
+    const nextUi = reconcileEditorTransientUiState(nextDoc, {
+      activeSheetId: resolvedActiveSheetId,
+      selectedId,
+      selectedNodeIds,
+      traceFrom,
+      traceTo,
+      traceResult,
+      highlightedTerminalUnit,
+    })
+    const sheetChanged = nextUi.activeSheetId !== resolvedActiveSheetId
+    const selectionInvalidated =
+      sheetChanged ||
+      nextUi.selectedId !== selectedId ||
+      nextUi.selectedNodeIds.length !== selectedNodeIds.length ||
+      nextUi.selectedNodeIds.some((id, index) => id !== selectedNodeIds[index])
+
+    if (sheetChanged) setActiveSheetId(nextUi.activeSheetId)
+    activeSheetIdRef.current = nextUi.activeSheetId
+    pendingFocusIdRef.current = null
+    setContextMenu(null)
+    setTraceFrom(nextUi.traceFrom)
+    setTraceTo(nextUi.traceTo)
+    setTraceResult(null)
+    setHighlightedTerminalUnit(null)
+    bumpSheetEditingReset()
+
+    if (selectionInvalidated) {
+      setSelectedId(null)
+      setSelectedNodeIds([])
+      selectedIdRef.current = null
+      selectedNodeIdsRef.current = []
+      graphRef.current?.cleanSelection()
+    }
+  }
+
   const handleUndo = () => {
-    if (past.length === 0) return
-    const prev = past[past.length - 1]
-    setFuture((f) => [structuredClone(baseDocRef.current), ...f])
-    setPreviewDoc(null)
-    setPreviewDiff(null)
-    baseDocRef.current = prev
-    docRef.current = prev
-    previewDocRef.current = null
+    if (blockPreviewMutation()) return
+    const next = undoDocument()
+    if (!next) return
+    reconcileUiAfterHistory(next.doc)
     bridgeRevisionRef.current += 1
-    setDoc(prev)
-    setPast((p) => p.slice(0, -1))
   }
 
   const handleRedo = () => {
-    if (future.length === 0) return
-    const next = future[0]
-    setPast((p) => [...p, structuredClone(baseDocRef.current)])
-    setPreviewDoc(null)
-    setPreviewDiff(null)
-    baseDocRef.current = next
-    docRef.current = next
-    previewDocRef.current = null
+    if (blockPreviewMutation()) return
+    const next = redoDocument()
+    if (!next) return
+    reconcileUiAfterHistory(next.doc)
     bridgeRevisionRef.current += 1
-    setDoc(next)
-    setFuture((f) => f.slice(1))
   }
-  undoRef.current = handleUndo
-  redoRef.current = handleRedo
+  useEffect(() => {
+    undoRef.current = handleUndo
+    redoRef.current = handleRedo
+  })
 
   const handleAddSymbol = (symbolId: string, x?: number, y?: number) => {
+    if (blockPreviewMutation()) return
     const sym = resolveSymbol(symbolId)
     const px = x !== undefined ? Math.round(x / 10) * 10 : 220 + (sheetDoc.devices.length % 5) * 24
     const py = y !== undefined ? Math.round(y / 10) * 10 : 180 + (sheetDoc.devices.length % 5) * 24
@@ -1558,6 +1806,7 @@ function EditorApp() {
   }
 
   const handleAddText = () => {
+    if (blockPreviewMutation()) return
     const textCount =
       doc.devices.filter((device) => device.symbolId === 'text_annotation').length + 1
     const device: Device = {
@@ -1584,11 +1833,54 @@ function EditorApp() {
   }
 
   const handleAutoLayout = async () => {
-    setStatusMsg(localize('正在使用 ELK (elkjs) 计算正交布局...'))
-    const laidOut = await runElkAutoLayout(effectiveDoc)
-    commitDoc(laidOut)
-    setTimeout(() => graphRef.current?.zoomToFit({ padding: 48, maxScale: 1 }), 50)
-    setStatusMsg(localize('ELK 自动正交布局完成。'))
+    if (layoutBusyRef.current) return
+    if (previewDocRef.current) {
+      setStatusMsg(localize('请先应用或取消 AI 补丁预览，再执行自动布局。'))
+      return
+    }
+    layoutBusyRef.current = true
+    setLayoutBusy(true)
+    const sourceDoc = baseDocRef.current
+    const sourcePreview = previewDocRef.current
+    const sourceSheetId = activeSheetIdRef.current
+    const sourceEpoch = documentEpochRef.current
+    try {
+      setStatusMsg(localize('正在使用 ELK (elkjs) 计算正交布局...'))
+      const token = captureLayoutToken({
+        baseDoc: sourceDoc,
+        previewDoc: sourcePreview,
+        activeSheetId: sourceSheetId,
+        epoch: sourceEpoch,
+      })
+      await runGuardedLayout({
+        token,
+        isCurrent: (candidate) =>
+          isLayoutTokenCurrent(candidate, {
+            baseDoc: baseDocRef.current,
+            previewDoc: previewDocRef.current,
+            activeSheetId: activeSheetIdRef.current,
+            epoch: documentEpochRef.current,
+          }),
+        layout: runElkAutoLayout,
+        apply: (laidOut) => {
+          commitDoc(laidOut)
+          setTimeout(() => graphRef.current?.zoomToFit({ padding: 48, maxScale: 1 }), 50)
+          setStatusMsg(localize('ELK 自动正交布局完成。'))
+        },
+        onStale: () => {
+          setStatusMsg(localize('文档已变化，已丢弃过期的自动布局结果。'))
+        },
+      })
+    } catch (error) {
+      setStatusMsg(
+        localize('ELK 自动布局失败：{msg}', {
+          msg: error instanceof Error ? error.message : String(error),
+        }),
+      )
+    } finally {
+      layoutBusyRef.current = false
+      setLayoutBusy(false)
+    }
   }
 
   const handleExportSvg = async () => {
@@ -1614,6 +1906,7 @@ function EditorApp() {
   }
 
   const handleDeleteSelected = () => {
+    if (blockPreviewMutation()) return
     if (!selectedId) return
     commitDoc({
       ...doc,
@@ -1649,15 +1942,19 @@ function EditorApp() {
   }
 
   const handlePreviewPatch = () => {
+    if (previewDocRef.current) {
+      setPatchMsg(localize('请先应用或取消当前 AI 补丁预览，再生成新的预览。'))
+      setStatusMsg(localize('Diff 预览中，请先应用或取消补丁后再编辑。'))
+      return
+    }
     try {
       const ops = JSON.parse(patchJson) as PatchOperation[]
-      const res = applyPatch(doc, ops)
+      const res = applyPatchAtomic(doc, ops)
       if (res.errors.length > 0) {
         setPatchMsg(localize('补丁存在错误：\n{errors}', { errors: res.errors.join('\n') }))
         return
       }
-      setPreviewDoc(res.document)
-      setPreviewDiff(res.diff)
+      previewDocument(res.document, res.diff)
       setPatchMsg(
         localize('预览成功：{summary}（绿色为新增，琥珀色为修改）。', {
           summary: res.diff.summary,
@@ -1671,21 +1968,53 @@ function EditorApp() {
   }
 
   const handleApplyPreview = () => {
-    if (!previewDoc) return
-    commitDoc(previewDoc)
+    const preview = previewDocRef.current
+    if (!preview) return
+    commitDocument(preview, true)
+    bridgeRevisionRef.current += 1
+    clearDocumentPreview()
+    clearPreviewUiState()
     setPatchMsg(localize('已应用 AI 补丁并写入当前图纸历史记录。'))
     setStatusMsg(localize('已应用 AI 补丁，ERC 规则已自动重新校核。'))
   }
 
   const handleRejectPreview = () => {
-    setPreviewDoc(null)
-    setPreviewDiff(null)
+    if (!previewDocRef.current) return
+    clearDocumentPreview()
+    clearPreviewUiState()
     setPatchMsg(localize('已放弃 Diff 预览，恢复原图纸。'))
+    setStatusMsg(localize('已取消 AI 补丁预览。'))
   }
 
-  const handleImportDocument = (imported: ElecanvsDocument) => {
+  const validateImportedDocument = (imported: ElecanvsDocument): boolean => {
+    const validation = validateDocument(imported)
+    if (!validation.valid) {
+      setStatusMsg(
+        localize('导入失败：{msg}', {
+          msg: validation.issues.map((issue) => `${issue.path} ${issue.message}`).join('; '),
+        }),
+      )
+      return false
+    }
+    const integrity = validateDocumentIntegrity(imported)
+    if (!integrity.valid) {
+      setStatusMsg(
+        localize('导入失败：{msg}', {
+          msg: integrity.issues.map((issue) => `${issue.path} ${issue.message}`).join('; '),
+        }),
+      )
+      return false
+    }
+    return true
+  }
+
+  const applyImportDocument = (imported: ElecanvsDocument): boolean => {
+    if (blockPreviewMutation()) return false
+    if (!validateImportedDocument(imported)) return false
+    clearLocalProjectBinding()
     setSampleKey('custom')
     commitDoc(imported)
+    savedDocSnapshotRef.current = JSON.stringify(imported)
     setActiveSheetId(getDefaultSheetId(imported))
     bumpSheetEditingReset()
     pendingFocusIdRef.current = null
@@ -1701,6 +2030,14 @@ function EditorApp() {
     const initial = createVersionSnapshot(imported, { reason: 'import' })
     void putSnapshot(initial).then((removed) => {
       if (removed !== null) setHistoryRefreshToken((value) => value + 1)
+    })
+    return true
+  }
+
+  const handleImportDocument = (imported: ElecanvsDocument) => {
+    if (!validateImportedDocument(imported)) return
+    requestReplacement(localize('导入图纸：{title}', { title: imported.title }), () => {
+      applyImportDocument(imported)
     })
   }
 
@@ -1723,20 +2060,37 @@ function EditorApp() {
     return pkg
   }
 
-  const handleSaveProject = () => {
+  const handleDownloadCurrentIr = () => {
+    const current = baseDocRef.current
+    const safeTitle = (current.title || current.id || 'elecanvs').replace(/[\\/:*?"<>|]+/g, '_')
+    const filename = `${safeTitle}.elecanvs.json`
+    downloadText(filename, JSON.stringify(current, null, 2), 'application/json')
+    setStatusMsg(localize('已下载当前图纸：{file}', { file: filename }))
+  }
+
+  const handleSaveProject = (): boolean => {
     try {
+      const savedSnapshot = JSON.stringify(baseDocRef.current)
       const pkg = createCurrentProjectPackage()
       const text = serializeProjectPackage(pkg)
       const filename = `${sanitizeFileName(pkg.manifest.name || pkg.document.id)}.elecanvs`
       downloadText(filename, text, 'application/json')
+      savedDocSnapshotRef.current = savedSnapshot
       setStatusMsg(localize('已保存项目：{name}', { name: filename }))
+      return true
     } catch (err) {
       setStatusMsg(localize('保存项目失败：{msg}', { msg: (err as Error).message }))
+      return false
     }
   }
-  saveProjectRef.current = handleSaveProject
+  useEffect(() => {
+    saveProjectRef.current = handleSaveProject
+  })
 
-  const handleImportProject = (project: ElecanvsProjectPackage) => {
+  const applyImportProject = (project: ElecanvsProjectPackage): boolean => {
+    if (blockPreviewMutation()) return false
+    if (!validateImportedDocument(project.document)) return false
+    clearLocalProjectBinding()
     projectIdentityRef.current = {
       id: project.manifest.id,
       createdAt: project.manifest.createdAt,
@@ -1751,10 +2105,10 @@ function EditorApp() {
       }
     }
     if (added > 0) {
-      persistCustomSymbols()
+      persistSymbols()
       setCustomSymbols(getCustomSymbols())
     }
-    handleImportDocument(project.document)
+    if (!applyImportDocument(project.document)) return false
     setStatusMsg(
       localize('已打开项目：{title}（{devices} 设备 / {wires} 导线，自定义符号 {n} 个）', {
         title: project.document.title,
@@ -1763,9 +2117,16 @@ function EditorApp() {
         n: added,
       }),
     )
+    return true
   }
 
-  const handleOpenLocalFolder = async () => {
+  const handleImportProject = (project: ElecanvsProjectPackage) => {
+    requestReplacement(localize('打开项目：{title}', { title: project.document.title }), () => {
+      applyImportProject(project)
+    })
+  }
+
+  const openLocalFolderNow = async () => {
     if (!localFolderSupported) {
       setStatusMsg(localize('当前浏览器不支持本地文件夹访问，请使用 Chrome / Edge 或桌面版。'))
       return
@@ -1775,8 +2136,9 @@ function EditorApp() {
       const directory = await pickLocalProjectDirectory('read')
       if (!directory) return
       const source = await readLocalProjectDirectory(directory)
+      let applied = false
       if (source.project) {
-        handleImportProject(source.project)
+        applied = applyImportProject(source.project)
       } else {
         projectIdentityRef.current = {}
         let added = 0
@@ -1789,13 +2151,15 @@ function EditorApp() {
           }
         }
         if (added > 0) {
-          persistCustomSymbols()
+          persistSymbols()
           setCustomSymbols(getCustomSymbols())
         }
-        handleImportDocument(source.document)
+        applied = applyImportDocument(source.document)
       }
-      localProjectDirRef.current = directory
+      if (!applied) return
+      localProjectBindingRef.current = createLocalProjectBinding(directory, source)
       setLocalProjectDirName(directory.name)
+      setLocalProjectDirDocumentId(source.document.id)
       setStatusMsg(
         localize('已打开本地文件夹：{name}（{file}）', {
           name: directory.name,
@@ -1809,30 +2173,64 @@ function EditorApp() {
     }
   }
 
-  const handleSaveLocalFolder = async () => {
+  const handleOpenLocalFolder = () => {
+    if (!localFolderSupported) {
+      setStatusMsg(localize('当前浏览器不支持本地文件夹访问，请使用 Chrome / Edge 或桌面版。'))
+      return
+    }
+    requestReplacement(localize('打开本地文件夹'), () => openLocalFolderNow())
+  }
+
+  const handleSaveLocalFolder = async (): Promise<boolean> => {
     if (!localFolderSupported) {
       setStatusMsg(localize('当前浏览器不支持本地文件夹写入，请使用 Chrome / Edge 或桌面版。'))
-      return
+      return false
     }
     setLocalProjectBusy(true)
     try {
-      let directory = localProjectDirRef.current
-      if (!directory) {
-        directory = await pickLocalProjectDirectory('readwrite')
-        if (!directory) return
-        localProjectDirRef.current = directory
+      let binding = localProjectBindingRef.current
+      if (!binding) {
+        const directory = await pickLocalProjectDirectory('readwrite')
+        if (!directory) return false
+        binding = {
+          directory,
+          documentId: baseDocRef.current.id,
+          ...(projectIdentityRef.current.id ? { projectId: projectIdentityRef.current.id } : {}),
+        }
+        localProjectBindingRef.current = binding
         setLocalProjectDirName(directory.name)
+        setLocalProjectDirDocumentId(baseDocRef.current.id)
       }
+      const savedSnapshot = JSON.stringify(baseDocRef.current)
       const pkg = createCurrentProjectPackage()
-      const files = await writeLocalProjectDirectory(directory, pkg)
+      assertLocalProjectSaveAllowed(binding, {
+        documentId: pkg.document.id,
+        projectId: pkg.manifest.id,
+      })
+      const files = await writeLocalProjectDirectory(binding.directory, pkg)
+      localProjectBindingRef.current = {
+        ...binding,
+        documentId: pkg.document.id,
+        projectId: pkg.manifest.id,
+      }
+      setLocalProjectDirDocumentId(pkg.document.id)
+      savedDocSnapshotRef.current = savedSnapshot
       setStatusMsg(
         localize('已保存到本地文件夹：{name}（{files}）', {
-          name: directory.name,
+          name: binding.directory.name,
           files: files.join(', '),
         }),
       )
+      return true
     } catch (err) {
+      if (err instanceof LocalProjectBindingError) {
+        // A rejected binding must not be reused for a second blind write.
+        localProjectBindingRef.current = null
+        setLocalProjectDirName('')
+        setLocalProjectDirDocumentId('')
+      }
       setStatusMsg(localize('保存到本地文件夹失败：{msg}', { msg: (err as Error).message }))
+      return false
     } finally {
       setLocalProjectBusy(false)
     }
@@ -1888,8 +2286,6 @@ function EditorApp() {
     setSelectedNodeIds([])
     setHighlightedTerminalUnit(null)
     setTraceResult(null)
-    setPreviewDoc(null)
-    setPreviewDiff(null)
     pendingFocusIdRef.current = null
     const nextSheets = getDocumentSheets(result.document)
     if (!nextSheets.some((sheet) => sheet.id === activeSheetIdRef.current)) {
@@ -1992,6 +2388,7 @@ function EditorApp() {
   }
 
   function applyNodePositions(positions: RectLike[], message: string) {
+    if (blockPreviewMutation()) return
     const currentDoc = baseDocRef.current
     const byId = new Map(positions.map((p) => [p.id, p]))
     const lockedDeviceIds = new Set(
@@ -2048,8 +2445,10 @@ function EditorApp() {
       t('statusbar.aligned', { n: rects.length, mode: t(`align.${mode}` as MessageKey) }),
     )
   }
-  handleAlignRef.current = handleAlign
-  nudgeSelectedRef.current = nudgeSelected
+  useEffect(() => {
+    handleAlignRef.current = handleAlign
+    nudgeSelectedRef.current = nudgeSelected
+  })
 
   const handleDistribute = (axis: DistributeAxis) => {
     const rects = getSelectedRects()
@@ -2363,7 +2762,7 @@ function EditorApp() {
         onUndo={handleUndo}
         onRedo={handleRedo}
         onLayout={handleAutoLayout}
-        layoutBusy={false}
+        layoutBusy={layoutBusy}
         onNewCanvas={() => setTemplatesOpen(true)}
         onOpenTemplates={() => setTemplatesOpen(true)}
         onOpenImportExport={() => openRightSidebar('io')}
@@ -2539,14 +2938,29 @@ function EditorApp() {
                 <div className="pill info" role="status">
                   <span>
                     {lang === 'en'
-                      ? `Unsaved draft found (${pendingDraft.doc.title})`
-                      : `发现上次未保存草稿：${pendingDraft.doc.title}`}
+                      ? `Unsaved draft found: ${pendingDraft.doc.title} (${new Date(pendingDraft.savedAt).toLocaleString('en-US')})`
+                      : `发现上次未保存草稿：${pendingDraft.doc.title}（${new Date(pendingDraft.savedAt).toLocaleString('zh-CN')}）`}
                   </span>
                   <button type="button" onClick={handleRestoreDraft}>
                     {lang === 'en' ? 'Restore' : '恢复草稿'}
                   </button>
                   <button type="button" onClick={handleDismissDraft}>
                     {lang === 'en' ? 'Dismiss' : '忽略'}
+                  </button>
+                </div>
+              )}
+              {persistenceWarning && (
+                <div className="pill warning" role="alert">
+                  <span>
+                    {lang === 'en'
+                      ? 'Auto-save failed (browser storage unavailable or full). Download the IR backup now.'
+                      : '自动保存失败（浏览器存储不可用或空间不足），请立即下载 IR 备份。'}
+                  </span>
+                  <button type="button" onClick={handleDownloadCurrentIr}>
+                    {lang === 'en' ? 'Download IR' : '下载 IR'}
+                  </button>
+                  <button type="button" onClick={() => setPersistenceWarning(false)}>
+                    {lang === 'en' ? 'Dismiss' : '知道了'}
                   </button>
                 </div>
               )}
@@ -2759,7 +3173,7 @@ function EditorApp() {
             onSaveProject={handleSaveProject}
             onOpenLocalFolder={() => void handleOpenLocalFolder()}
             onSaveLocalFolder={() => void handleSaveLocalFolder()}
-            localProjectDirName={localProjectDirName}
+            localProjectDirName={localProjectDirDocumentId === doc.id ? localProjectDirName : ''}
             localProjectBusy={localProjectBusy}
             localFolderSupported={localFolderSupported}
           />
@@ -2767,6 +3181,11 @@ function EditorApp() {
       </div>
 
       <footer className="statusbar">
+        {previewDoc && (
+          <span className="statusbar-preview-readonly" data-testid="preview-readonly-status">
+            {localize('Diff 预览只读：请先确认应用或放弃后再编辑。')}
+          </span>
+        )}
         <span>{statusMsg ?? t('statusbar.ready')}</span>
         <span>{showGrid ? t('statusbar.gridOn') : t('statusbar.gridOff')}</span>
         <span>
@@ -2794,6 +3213,17 @@ function EditorApp() {
           defaultSheetId={getDefaultSheetId(effectiveDoc)}
           onClose={() => setTemplatesOpen(false)}
           onCreate={handleCreateFromTemplate}
+        />
+      )}
+      {pendingReplacement && (
+        <UnsavedChangesDialog
+          label={pendingReplacement.label}
+          busy={replacementBusy}
+          onCancel={() => {
+            if (!replacementBusy) setPendingReplacement(null)
+          }}
+          onSaveAndContinue={() => void handleReplacementSaveAndContinue()}
+          onDiscardAndContinue={() => void handleReplacementDiscardAndContinue()}
         />
       )}
       {commandPaletteOpen && (

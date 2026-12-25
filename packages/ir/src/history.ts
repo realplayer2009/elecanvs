@@ -1,11 +1,13 @@
 import { buildPatch } from './patchBuilder.js'
-import { applyPatchAtomic, diffDocuments } from './patch.js'
+import { diffDocuments } from './patch.js'
 import type { PatchIssue } from './patch.js'
 import { getDocumentSheets } from './sheets.js'
+import { validateDocumentIntegrity } from './validate.js'
+import { validateDocumentSchema } from './schema.js'
 import type { DocumentDiff, ElecanvsDocument, PatchOperation } from './types.js'
 
 export type VersionSnapshotReason =
-  'manual' | 'auto' | 'restore' | 'import' | 'initial' | 'template'
+  'manual' | 'auto' | 'restore' | 'import' | 'initial' | 'template' | 'before-replace'
 
 export interface VersionSnapshotStats {
   devices: number
@@ -79,34 +81,48 @@ export function restoreVersionSnapshot(
   diff: DocumentDiff
 } {
   const ops = buildPatch(currentDoc, snapshot.doc)
-  if (ops.length === 0) {
-    return {
-      ok: true,
-      document: structuredClone(currentDoc),
-      ops,
-      applied: 0,
-      issues: [],
-      diff: diffDocuments(currentDoc, snapshot.doc),
-    }
-  }
-  const result = applyPatchAtomic(currentDoc, ops)
-  if (result.issues.length > 0) {
+  const schemaValidation = validateDocumentSchema(snapshot.doc)
+  const integrityValidation = schemaValidation.valid
+    ? validateDocumentIntegrity(snapshot.doc)
+    : { valid: true, issues: [] }
+  if (!schemaValidation.valid || !integrityValidation.valid) {
+    const issues: PatchIssue[] = schemaValidation.valid
+      ? integrityValidation.issues.map((issue) => ({
+          code: 'INTEGRITY_INVALID' as const,
+          opIndex: -1,
+          op: 'document',
+          message: issue.message,
+          path: issue.path,
+          suggestion: '修复快照文档引用后重试',
+        }))
+      : schemaValidation.issues.map((issue) => ({
+          code: 'SCHEMA_INVALID' as const,
+          opIndex: -1,
+          op: 'document',
+          message: issue.message,
+          path: issue.path,
+          suggestion: '修复快照文档结构后重试',
+        }))
     return {
       ok: false,
       document: structuredClone(currentDoc),
       ops,
       applied: 0,
-      issues: result.issues,
+      issues,
       diff: diffDocuments(currentDoc, currentDoc),
     }
   }
+  // A snapshot is the source of truth. Do not replay a lossy patch when the
+  // snapshot differs only in fields that buildPatch cannot represent (nets,
+  // array order, absent-vs-empty optional arrays).
+  const changed = JSON.stringify(currentDoc) !== JSON.stringify(snapshot.doc)
   return {
     ok: true,
-    document: result.document,
+    document: structuredClone(snapshot.doc),
     ops,
-    applied: result.applied,
-    issues: result.issues,
-    diff: result.diff,
+    applied: ops.length > 0 ? ops.length : changed ? 1 : 0,
+    issues: [],
+    diff: diffDocuments(currentDoc, snapshot.doc),
   }
 }
 

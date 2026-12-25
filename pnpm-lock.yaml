@@ -27,8 +27,23 @@ importers:
         specifier: ^8.77.0
         version: 8.77.0(eslint@10.17.0(supports-color@7.2.0))(supports-color@7.2.0)(typescript@5.9.3)
 
+  packages/bridge-protocol:
+    devDependencies:
+      '@types/node':
+        specifier: ^26.6.12
+        version: 26.6.12
+      typescript:
+        specifier: ^7.1.2
+        version: 7.1.2
+      vitest:
+        specifier: ^5.1.2
+        version: 5.1.2(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(vite@8.4.5(@types/node@26.6.12)(yaml@2.9.1))
+
   packages/dsh-plugin:
     dependencies:
+      '@elecanvs/bridge-protocol':
+        specifier: workspace:*
+        version: link:../bridge-protocol
       '@elecanvs/dsh-utils':
         specifier: workspace:*
         version: link:../dsh-utils
@@ -38,6 +53,9 @@ importers:
       '@elecanvs/ir':
         specifier: workspace:*
         version: link:../ir
+      '@elecanvs/terminal-plugin':
+        specifier: workspace:*
+        version: link:../terminal-plugin
     devDependencies:
       '@types/node':
         specifier: ^26.6.12
@@ -45,6 +63,9 @@ importers:
       typescript:
         specifier: ^7.1.2
         version: 7.1.2
+      vite:
+        specifier: ^8.4.5
+        version: 8.4.5(@types/node@26.6.12)(yaml@2.9.1)
       vitest:
         specifier: ^5.1.2
         version: 5.1.2(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(vite@8.4.5(@types/node@26.6.12)(yaml@2.9.1))
@@ -70,6 +91,9 @@ importers:
       '@antv/x6':
         specifier: ^3.1.8
         version: 3.1.8
+      '@elecanvs/bridge-protocol':
+        specifier: workspace:*
+        version: link:../bridge-protocol
       '@elecanvs/importers':
         specifier: workspace:*
         version: link:../importers
@@ -119,6 +143,9 @@ importers:
       '@vitejs/plugin-react':
         specifier: ^6.3.1
         version: 6.3.1(vite@8.4.5(@types/node@26.6.12)(yaml@2.9.1))
+      fake-indexeddb:
+        specifier: ^6.2.9
+        version: 6.2.9
       typescript:
         specifier: ^7.1.2
         version: 7.1.2
@@ -1094,6 +1121,10 @@ packages:
   expect-type@1.4.0:
     resolution: {integrity: sha512-KfYbmpRm0VbLjEvVa9yGwCi9GI34xvi7A/HXYWQO65CSD2u3MczUJSuwXKFIxlGsgBQizV9q5J9NHj4VG0n+pA==}
     engines: {node: '>=12.0.0'}
+
+  fake-indexeddb@6.2.9:
+    resolution: {integrity: sha512-riYRHgdGy2MzV5yqahreP5RmPUFNSQqQvJo1NfJri+p3OjBE9x1wF4xx1Ibvr47AZEjHOsBUVSLl5ihaGkmEWg==}
+    engines: {node: '>=18'}
 
   fast-csv@4.3.6:
     resolution: {integrity: sha512-2RNSpuwwsJGP0frGsOmTb9oUF+VkFSM4SyLTDgwf2ciHWTarN0lQTC+F2f/t5J9QjW+c65VFIAAu85GsvMIusw==}
@@ -3157,6 +3188,8 @@ snapshots:
       uuid: 8.3.2
 
   expect-type@1.4.0: {}
+
+  fake-indexeddb@6.2.9: {}
 
   fast-csv@4.3.6:
     dependencies:

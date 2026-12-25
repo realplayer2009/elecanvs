@@ -1,0 +1,163 @@
+{
+  "schemaVersion": "0.1.0",
+  "id": "terminal-schedule-golden",
+  "title": "端子排导出 golden",
+  "domain": "power-secondary",
+  "standard": "GB/T 4728",
+  "metadata": {
+    "project": "terminal-export-unification",
+    "revision": "A"
+  },
+  "sheets": [
+    {
+      "id": "sheet-1",
+      "name": "控制回路",
+      "folioNumber": "E01"
+    }
+  ],
+  "devices": [
+    {
+      "id": "x1",
+      "tag": "X1",
+      "symbolId": "terminal_block",
+      "name": "控制端子排",
+      "category": "terminal",
+      "width": 128,
+      "height": 220,
+      "x": 300,
+      "y": 100,
+      "location": "柜内左侧",
+      "spec": "UK-6N",
+      "sheetId": "sheet-1",
+      "ports": [
+        { "id": "1L", "label": "1L", "side": "left", "offset": 0.18, "electricalType": "terminal", "pinNumber": "1", "terminalKind": "feed_through", "terminalSide": "internal" },
+        { "id": "1R", "label": "1R", "side": "right", "offset": 0.18, "electricalType": "terminal", "pinNumber": "1", "terminalKind": "feed_through", "terminalSide": "external" },
+        { "id": "2L", "label": "2L", "side": "left", "offset": 0.32, "electricalType": "terminal", "pinNumber": "2", "terminalKind": "feed_through", "terminalSide": "internal" },
+        { "id": "2R", "label": "2R", "side": "right", "offset": 0.32, "electricalType": "terminal", "pinNumber": "2", "terminalKind": "feed_through", "terminalSide": "external" },
+        { "id": "3L", "label": "3L", "side": "left", "offset": 0.46, "electricalType": "terminal", "pinNumber": "3", "terminalKind": "feed_through", "terminalSide": "internal" },
+        { "id": "3R", "label": "3R", "side": "right", "offset": 0.46, "electricalType": "terminal", "pinNumber": "3", "terminalKind": "feed_through", "terminalSide": "external" },
+        { "id": "4L", "label": "4L", "side": "left", "offset": 0.6, "electricalType": "terminal", "pinNumber": "4", "terminalKind": "feed_through", "terminalSide": "internal" },
+        { "id": "4R", "label": "4R", "side": "right", "offset": 0.6, "electricalType": "terminal", "pinNumber": "4", "terminalKind": "feed_through", "terminalSide": "external" },
+        { "id": "5L", "label": "5L", "side": "left", "offset": 0.74, "electricalType": "terminal", "pinNumber": "5", "terminalKind": "feed_through", "terminalSide": "internal" },
+        { "id": "5R", "label": "5R", "side": "right", "offset": 0.74, "electricalType": "terminal", "pinNumber": "5", "terminalKind": "feed_through", "terminalSide": "external" },
+        { "id": "6L", "label": "6L", "side": "left", "offset": 0.88, "electricalType": "terminal", "pinNumber": "6", "terminalKind": "feed_through", "terminalSide": "internal" },
+        { "id": "6R", "label": "6R", "side": "right", "offset": 0.88, "electricalType": "terminal", "pinNumber": "6", "terminalKind": "feed_through", "terminalSide": "external" }
+      ],
+      "bridges": [
+        { "fromPortId": "3R", "toPortId": "4R", "kind": "shorting_bar", "groupId": "sg-24v", "label": "24V+" },
+        { "fromPortId": "5L", "toPortId": "6L", "kind": "jumper", "label": "SPARE_LINK" }
+      ]
+    },
+    {
+      "id": "x2",
+      "tag": "X2",
+      "symbolId": "terminal_strip",
+      "name": "接地端子排",
+      "category": "terminal",
+      "width": 96,
+      "height": 70,
+      "x": 300,
+      "y": 380,
+      "location": "柜内底部",
+      "spec": "USLKG-6N",
+      "sheetId": "sheet-1",
+      "ports": [
+        { "id": "1L", "label": "1L", "side": "left", "offset": 0.5, "electricalType": "ground", "pinNumber": "1", "terminalKind": "ground", "terminalSide": "internal" },
+        { "id": "1R", "label": "1R", "side": "right", "offset": 0.5, "electricalType": "ground", "pinNumber": "1", "terminalKind": "ground", "terminalSide": "external" }
+      ]
+    },
+    {
+      "id": "plc1",
+      "tag": "PLC1",
+      "symbolId": "plc",
+      "name": "控制器",
+      "category": "controller",
+      "width": 120,
+      "height": 180,
+      "x": 80,
+      "y": 100,
+      "sheetId": "sheet-1",
+      "ports": [
+        { "id": "Q0", "label": "Q0", "side": "right", "offset": 0.2, "electricalType": "signal_io" },
+        { "id": "Q1", "label": "Q1", "side": "right", "offset": 0.5, "electricalType": "signal_io" },
+        { "id": "Q2", "label": "Q2", "side": "right", "offset": 0.8, "electricalType": "signal_io" }
+      ]
+    },
+    {
+      "id": "field1",
+      "tag": "FIELD1",
+      "symbolId": "generic_component",
+      "name": "现场设备1",
+      "category": "load",
+      "width": 100,
+      "height": 80,
+      "x": 520,
+      "y": 100,
+      "sheetId": "sheet-1",
+      "ports": [
+        { "id": "1", "label": "1", "side": "left", "offset": 0.5, "electricalType": "signal_io" }
+      ]
+    },
+    {
+      "id": "field2",
+      "tag": "FIELD2",
+      "symbolId": "generic_component",
+      "name": "现场设备2",
+      "category": "load",
+      "width": 100,
+      "height": 80,
+      "x": 520,
+      "y": 220,
+      "sheetId": "sheet-1",
+      "ports": [
+        { "id": "1", "label": "1", "side": "left", "offset": 0.5, "electricalType": "signal_io" }
+      ]
+    },
+    {
+      "id": "pe1",
+      "tag": "PE1",
+      "symbolId": "ground",
+      "name": "保护接地",
+      "category": "ground",
+      "width": 60,
+      "height": 60,
+      "x": 80,
+      "y": 380,
+      "sheetId": "sheet-1",
+      "ports": [
+        { "id": "1", "label": "1", "side": "right", "offset": 0.5, "electricalType": "ground" }
+      ]
+    },
+    {
+      "id": "cabinet-pe",
+      "tag": "CABINET_PE",
+      "symbolId": "ground",
+      "name": "柜体接地",
+      "category": "ground",
+      "width": 60,
+      "height": 60,
+      "x": 520,
+      "y": 380,
+      "sheetId": "sheet-1",
+      "ports": [
+        { "id": "1", "label": "1", "side": "left", "offset": 0.5, "electricalType": "ground" }
+      ]
+    }
+  ],
+  "nets": [
+    { "id": "n101", "name": "101", "signalType": "io_signal" },
+    { "id": "n102", "name": "102", "signalType": "io_signal" },
+    { "id": "n103", "name": "103", "signalType": "io_signal" },
+    { "id": "npe", "name": "PE", "signalType": "ground" }
+  ],
+  "wires": [
+    { "id": "w1", "label": "101", "netId": "n101", "source": { "deviceId": "plc1", "portId": "Q0" }, "target": { "deviceId": "x1", "portId": "1L" }, "signalType": "io_signal", "gauge": "0.75mm²", "color": "BU" },
+    { "id": "w2", "label": "101", "netId": "n101", "source": { "deviceId": "x1", "portId": "1R" }, "target": { "deviceId": "field1", "portId": "1" }, "signalType": "io_signal", "gauge": "0.75mm²", "color": "BU" },
+    { "id": "w3", "label": "102", "netId": "n102", "source": { "deviceId": "plc1", "portId": "Q1" }, "target": { "deviceId": "x1", "portId": "3L" }, "signalType": "io_signal", "gauge": "0.75mm²", "color": "BN" },
+    { "id": "w4", "label": "102", "netId": "n102", "source": { "deviceId": "x1", "portId": "3R" }, "target": { "deviceId": "field2", "portId": "1" }, "signalType": "io_signal", "gauge": "0.75mm²", "color": "BN" },
+    { "id": "w5", "label": "103", "netId": "n103", "source": { "deviceId": "plc1", "portId": "Q2" }, "target": { "deviceId": "x1", "portId": "4L" }, "signalType": "io_signal", "gauge": "0.75mm²", "color": "WH" },
+    { "id": "w6", "label": "PE", "netId": "npe", "source": { "deviceId": "pe1", "portId": "1" }, "target": { "deviceId": "x2", "portId": "1L" }, "signalType": "ground", "gauge": "2.5mm²", "color": "GNYE" },
+    { "id": "w7", "label": "PE", "netId": "npe", "source": { "deviceId": "x2", "portId": "1R" }, "target": { "deviceId": "cabinet-pe", "portId": "1" }, "signalType": "ground", "gauge": "2.5mm²", "color": "GNYE" }
+  ],
+  "harnesses": []
+}

@@ -17,6 +17,7 @@ import type {
   TerminalShortingError,
   TerminalShortingGroup,
   TerminalShortingGroupInput,
+  SetTerminalShortingsOptions,
   TerminalShortingSide,
   TerminalStripSpec,
   TerminalStripSummary,
@@ -65,6 +66,17 @@ function inferKind(dev: Device, port: DevicePort): TerminalKind {
 
 function isSimpleTerminalKind(v: unknown): v is SimpleTerminalKind {
   return v === 'feed_through' || v === 'test' || v === 'ground'
+}
+
+function isTerminalKind(v: unknown): v is TerminalKind {
+  return (
+    v === 'feed_through' ||
+    v === 'test' ||
+    v === 'ground' ||
+    v === 'fuse' ||
+    v === 'disconnect' ||
+    v === 'double_level'
+  )
 }
 
 function isTerminalOrientation(v: unknown): v is TerminalOrientation {
@@ -696,24 +708,6 @@ export function checkTerminalStrips(
   return issues
 }
 
-function layoutTerminalPorts(ports: DevicePort[]): { ports: DevicePort[]; height: number } {
-  const internals = ports.filter((p) => inferSide(p) === 'internal')
-  const externals = ports.filter((p) => inferSide(p) === 'external')
-  const maxRows = Math.max(internals.length, externals.length, 1)
-  const height = Math.max(88, 36 + maxRows * 26)
-
-  const spread = (list: DevicePort[], side: 'left' | 'right') => {
-    list.forEach((p, idx) => {
-      p.side = side
-      p.offset =
-        list.length === 1 ? 0.5 : Number((0.18 + (idx / (list.length - 1)) * 0.64).toFixed(3))
-    })
-  }
-  spread(internals, 'left')
-  spread(externals, 'right')
-  return { ports, height }
-}
-
 export interface CreateTerminalStripOptions {
   tag: string
   name?: string
@@ -773,53 +767,134 @@ export function appendTerminals(
   doc: ElecanvsDocument,
   stripIdOrTag: string,
   count: number,
-  kind: TerminalKind = 'feed_through',
+  kind?: TerminalKind,
 ): ElecanvsDocument {
+  if (!Number.isInteger(count) || count < 1 || count > 32) {
+    throw new Error('追加端子位数 count 必须是 1-32 的整数')
+  }
+  if (kind !== undefined && !isTerminalKind(kind)) {
+    throw new Error(`未知端子类型: ${String(kind)}`)
+  }
+
   const next = structuredClone(doc)
   const dev = next.devices.find(
     (d) => isTerminalDevice(d) && (d.id === stripIdOrTag || d.tag === stripIdOrTag),
   )
   if (!dev) throw new Error(`未找到端子排: ${stripIdOrTag}`)
 
-  const currentMax = dev.ports.reduce((max, p, idx) => {
-    const n = Number(inferUnitNumber(p, idx + 1))
-    return Number.isFinite(n) ? Math.max(max, n) : max
-  }, 0)
+  const spec = getTerminalStripSpec(dev)
+  const addKind = kind ?? spec.kind
+  const existingGroups = groupPortsByUnit(dev.ports)
+  const existingNumbers = new Set(existingGroups.map((g) => g.number))
+  const usedIds = new Set(dev.ports.map((p) => p.id))
+  const prefix = spec.numbering.prefix
+  const step = spec.numbering.step
 
-  const addN = Math.max(1, Math.min(32, Math.floor(count)))
-  for (let i = 1; i <= addN; i++) {
-    const num = currentMax + i
-    dev.ports.push(
-      {
-        id: `${num}L`,
-        label: `${num}L`,
+  const numericNumbers = existingGroups
+    .map((g) => g.number)
+    .filter((n) => n.startsWith(prefix) && /^\d+$/.test(n.slice(prefix.length)))
+    .map((n) => Number(n.slice(prefix.length)))
+  let nextNumber =
+    numericNumbers.length > 0
+      ? Math.max(...numericNumbers) + step
+      : spec.numbering.start + existingGroups.length * step
+
+  const uniquePortId = (base: string): string => {
+    if (!usedIds.has(base)) {
+      usedIds.add(base)
+      return base
+    }
+    let suffix = 2
+    while (usedIds.has(`${base}_${suffix}`)) suffix += 1
+    const id = `${base}_${suffix}`
+    usedIds.add(id)
+    return id
+  }
+
+  const newPorts: DevicePort[] = []
+  for (let i = 0; i < count; i++) {
+    while (existingNumbers.has(`${prefix}${nextNumber}`)) nextNumber += step
+    const num = `${prefix}${nextNumber}`
+    nextNumber += step
+    existingNumbers.add(num)
+
+    for (let k = 0; k < spec.inCount; k++) {
+      const base = spec.inCount === 1 ? `${num}L` : `${num}L${k + 1}`
+      newPorts.push({
+        id: uniquePortId(base),
+        label: base,
         side: 'left',
         offset: 0.5,
         electricalType: 'terminal',
-        pinNumber: String(num),
-        terminalKind: kind,
+        pinNumber: num,
+        terminalKind: addKind,
         terminalSide: 'internal',
         optional: true,
-      },
-      {
-        id: `${num}R`,
-        label: `${num}R`,
+      })
+    }
+    for (let k = 0; k < spec.outCount; k++) {
+      const base = spec.outCount === 1 ? `${num}R` : `${num}R${k + 1}`
+      newPorts.push({
+        id: uniquePortId(base),
+        label: base,
         side: 'right',
         offset: 0.5,
         electricalType: 'terminal',
-        pinNumber: String(num),
-        terminalKind: kind,
+        pinNumber: num,
+        terminalKind: addKind,
         terminalSide: 'external',
         optional: true,
-      },
-    )
+      })
+    }
   }
 
-  const laidOut = layoutTerminalPorts(dev.ports)
-  dev.ports = laidOut.ports
-  dev.height = laidOut.height
-  if (dev.meta && 'term_unitCount' in dev.meta) {
-    dev.meta.term_unitCount = groupPortsByUnit(dev.ports).length
+  const totalUnits = existingGroups.length + count
+  const layout = computeTerminalStripLayout({
+    ...spec,
+    unitCount: totalUnits,
+    kind: spec.kind,
+  })
+  const layoutGroups = groupPortsByUnit(layout.ports)
+  const placeGroup = (ports: DevicePort[], layoutGroup: GroupedUnitPorts | undefined) => {
+    if (!layoutGroup) return
+    const place = (list: DevicePort[], anchors: DevicePort[]) => {
+      list.forEach((port, idx) => {
+        const anchor = anchors[idx]
+        if (!anchor) return
+        port.side = anchor.side
+        port.offset = anchor.offset
+      })
+    }
+    place(
+      ports.filter((p) => inferSide(p) === 'internal'),
+      layoutGroup.internals,
+    )
+    place(
+      ports.filter((p) => inferSide(p) === 'external'),
+      layoutGroup.externals,
+    )
+  }
+  existingGroups.forEach((group, idx) =>
+    placeGroup([...group.internals, ...group.externals], layoutGroups[idx]),
+  )
+  const newGroups = groupPortsByUnit(newPorts)
+  newGroups.forEach((group, idx) =>
+    placeGroup([...group.internals, ...group.externals], layoutGroups[existingGroups.length + idx]),
+  )
+
+  dev.ports = [...dev.ports, ...newPorts]
+  dev.width = layout.width
+  dev.height = layout.height
+  dev.meta = {
+    ...(dev.meta ?? {}),
+    term_unitCount: totalUnits,
+    term_inCount: spec.inCount,
+    term_outCount: spec.outCount,
+    term_orientation: spec.orientation,
+    term_numStart: spec.numbering.start,
+    term_numPrefix: spec.numbering.prefix,
+    term_numStep: spec.numbering.step,
+    term_kind: spec.kind,
   }
   return next
 }
@@ -1046,17 +1121,21 @@ const SIDE_LABEL: Record<TerminalShortingSide, string> = {
 }
 
 /**
- * Declaratively set (replace) all shortings of a terminal strip.
+ * Declaratively set shortings of a terminal strip.
  *
  * Each group lists terminal unit numbers (e.g. `[3, 4, 5]`) that should be
  * equipotential on one side; the engine generates the n-1 consecutive pairwise
- * bridges sharing a deterministic `groupId`. Passing `[]` clears every bridge.
+ * bridges sharing a deterministic `groupId`. The default `replace` mode removes only
+ * plugin-managed internal shorting bars; `merge` mode never removes existing bridges.
+ * Legacy/ungrouped, external, jumper and custom-group bridges are always preserved.
+ * Passing `[]` in replace mode clears only managed internal shorting bars.
  * The document is returned untouched when any group is invalid.
  */
 export function setTerminalShortings(
   doc: ElecanvsDocument,
   stripIdOrTag: string,
   groups: TerminalShortingGroupInput[],
+  options: SetTerminalShortingsOptions = {},
 ): SetTerminalShortingsResult {
   const fail = (errors: TerminalShortingError[], message: string): SetTerminalShortingsResult => ({
     ok: false,
@@ -1243,21 +1322,48 @@ export function setTerminalShortings(
 
   const next = structuredClone(doc)
   const nextDev = next.devices.find((d) => d.id === dev.id)!
-  const removedBridgeCount = nextDev.bridges?.length ?? 0
-  nextDev.bridges = bridges
+  const before = nextDev.bridges ?? []
+  const merge = options.mode === 'merge'
+  const preserved = merge
+    ? before
+    : before.filter((bridge) => !isManagedInternalShortingBar(bridge))
+  const removedBridgeCount = before.length - preserved.length
+  const nextBridges = [...preserved]
+  let addedBridgeCount = 0
+  for (const bridge of bridges) {
+    if (
+      nextBridges.some(
+        (existing) => existing.groupId === bridge.groupId && isSameBridgePair(existing, bridge),
+      )
+    ) {
+      continue
+    }
+    nextBridges.push(bridge)
+    addedBridgeCount += 1
+  }
+  nextDev.bridges = nextBridges
   return {
     ok: true,
     document: next,
     groups: normalized,
     removedBridgeCount,
-    addedBridgeCount: bridges.length,
+    addedBridgeCount,
+    preservedBridgeCount: preserved.length,
+    deletionScope: merge ? 'none' : TERMINAL_SHORTING_DELETION_SCOPE,
     errors: [],
-    message:
-      normalized.length === 0
-        ? `已清空端子排 ${dev.tag} 的全部短接`
+    message: merge
+      ? `已追加端子排 ${dev.tag} 短接设定：${normalized.length} 组短接（${normalized
+          .map((g) => `${g.units.join('-')}${g.side === 'external' ? '·柜外侧' : ''}`)
+          .join(
+            '，',
+          )}），新增 ${addedBridgeCount} 个短接桥；未删除任何既有桥（保留 ${preserved.length} 个）`
+      : normalized.length === 0
+        ? `已清空端子排 ${dev.tag} 的插件管理内部短接片（移除 ${removedBridgeCount} 个桥；保留 ${preserved.length} 个其他桥）`
         : `已更新端子排 ${dev.tag} 短接设定：${normalized.length} 组短接（${normalized
             .map((g) => `${g.units.join('-')}${g.side === 'external' ? '·柜外侧' : ''}`)
-            .join('，')}），共 ${bridges.length} 个短接桥`,
+            .join(
+              '，',
+            )}），共 ${addedBridgeCount} 个短接桥；仅替换插件管理的内部短接片，保留 ${preserved.length} 个其他桥`,
   }
 }
 
@@ -1334,7 +1440,30 @@ export function removeTerminalShorting(
   }
 }
 
-/** Cancel every shorting bridge of a terminal strip. Throws when the strip is unknown. */
+/** Deletion scope shared by `setTerminalShortings` and `clearTerminalShortings`. */
+export const TERMINAL_SHORTING_DELETION_SCOPE = 'managed_internal_shorting_bars' as const
+
+const MANAGED_INTERNAL_SHORTING_GROUP_PREFIX = 'sg:internal:'
+
+function isManagedInternalShortingBar(bridge: TerminalBridge): boolean {
+  return (
+    bridge.kind === 'shorting_bar' &&
+    bridge.groupId?.startsWith(MANAGED_INTERNAL_SHORTING_GROUP_PREFIX) === true
+  )
+}
+
+function isSameBridgePair(a: TerminalBridge, b: TerminalBridge): boolean {
+  return (
+    (a.fromPortId === b.fromPortId && a.toPortId === b.toPortId) ||
+    (a.fromPortId === b.toPortId && a.toPortId === b.fromPortId)
+  )
+}
+
+/**
+ * Cancel only plugin-managed internal shorting bars (`sg:internal:*`).
+ * Legacy/ungrouped bridges, external groups, jumpers and custom group ids are preserved.
+ * Throws when the strip is unknown.
+ */
 export function clearTerminalShortings(
   doc: ElecanvsDocument,
   stripIdOrTag: string,
@@ -1344,7 +1473,7 @@ export function clearTerminalShortings(
     (d) => isTerminalDevice(d) && (d.id === stripIdOrTag || d.tag === stripIdOrTag),
   )
   if (!dev) throw new Error(`未找到端子排: ${stripIdOrTag}`)
-  dev.bridges = []
+  dev.bridges = (dev.bridges ?? []).filter((bridge) => !isManagedInternalShortingBar(bridge))
   return next
 }
 
@@ -1358,21 +1487,26 @@ export function autoRenumberTerminals(
   )
   if (!dev) throw new Error(`未找到端子排: ${stripIdOrTag}`)
 
-  const numMap = new Map<string, string>()
-  let seq = 1
-  for (let i = 0; i < dev.ports.length; i++) {
-    const p = dev.ports[i]
-    const oldNum = inferUnitNumber(p, i + 1)
-    let assigned = numMap.get(oldNum)
-    if (!assigned) {
-      assigned = String(seq++)
-      numMap.set(oldNum, assigned)
+  const spec = getTerminalStripSpec(dev)
+  const groups = groupPortsByUnit(dev.ports)
+  groups.forEach((group, index) => {
+    const assigned = `${spec.numbering.prefix}${spec.numbering.start + index * spec.numbering.step}`
+    for (const port of [...group.internals, ...group.externals]) {
+      port.pinNumber = assigned
+      // Keep custom labels (e.g. "备用" / "PE") and all port ids stable.
+      // Only auto-generated labels such as 1L / 1R2 follow the new logical number.
+      if (port.label.startsWith(group.number)) {
+        const suffix = port.label.slice(group.number.length)
+        if (/^[LR]\d*$/.test(suffix)) port.label = `${assigned}${suffix}`
+      }
     }
-    p.pinNumber = assigned
-    if (p.label !== '备用') {
-      const sideSuffix = inferSide(p) === 'internal' ? 'L' : 'R'
-      p.label = `${assigned}${sideSuffix}`
-    }
+  })
+  dev.meta = {
+    ...(dev.meta ?? {}),
+    term_unitCount: groups.length,
+    term_numStart: spec.numbering.start,
+    term_numPrefix: spec.numbering.prefix,
+    term_numStep: spec.numbering.step,
   }
   return next
 }

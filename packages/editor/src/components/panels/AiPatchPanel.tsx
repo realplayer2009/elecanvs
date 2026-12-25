@@ -36,11 +36,19 @@ export function AiPatchPanel({
         <code>elecanvs_apply_patch</code>
         {lt(' 会生成如下 JSON 操作。先点击「预览 Diff」在画布上高亮审阅，再决定是否应用。')}
       </div>
+      {previewDoc && (
+        <div className="hint-box hint-box-spaced" data-testid="preview-readonly-notice">
+          <strong>{lt('Diff 预览只读中')}</strong>
+          <br />
+          {lt('当前画布与属性面板已锁定；请先点击「确认应用」或「放弃」再继续编辑。')}
+        </div>
+      )}
       <div className="btn-row btn-row-compact">
         {DEFAULT_PATCH_PRESETS.map((p) => (
           <button
             key={p.label}
             className="btn"
+            disabled={Boolean(previewDoc)}
             onClick={() => {
               onChangePatchJson(JSON.stringify(p.ops, null, 2))
               onChangePatchMsg('')
@@ -52,10 +60,15 @@ export function AiPatchPanel({
       </div>
       <div className="field">
         <label>PatchOperation[] JSON</label>
-        <textarea rows={9} value={patchJson} onChange={(e) => onChangePatchJson(e.target.value)} />
+        <textarea
+          rows={9}
+          value={patchJson}
+          disabled={Boolean(previewDoc)}
+          onChange={(e) => onChangePatchJson(e.target.value)}
+        />
       </div>
       <div className="btn-row btn-row-spaced">
-        <button className="btn primary" onClick={onPreviewPatch}>
+        <button className="btn primary" onClick={onPreviewPatch} disabled={Boolean(previewDoc)}>
           <Sparkles size={13} /> {lt('预览 Diff')}
         </button>
         {previewDoc && (

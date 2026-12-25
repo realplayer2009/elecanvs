@@ -72,11 +72,7 @@ async function postFromHost(page: Page, message: Record<string, unknown>): Promi
   }, message)
 }
 
-async function waitForReply(
-  page: Page,
-  predicateSrc: string,
-  arg: unknown,
-): Promise<BridgeReply> {
+async function waitForReply(page: Page, predicateSrc: string, arg: unknown): Promise<BridgeReply> {
   await page.waitForFunction(
     ({ src, value }) => {
       const fn = new Function('reply', 'value', `return (${src})(reply, value)`) as (
@@ -102,7 +98,9 @@ async function waitForReply(
 }
 
 test.describe('dsh postMessage bridge handshake & security contract', () => {
-  test('enforces handshake, revision conflict check, patch preview, and trace receipts', async ({ page }) => {
+  test('enforces handshake, revision conflict check, patch preview, and trace receipts', async ({
+    page,
+  }) => {
     const consoleErrors: string[] = []
     const pageErrors: string[] = []
     page.on('console', (msg) => {
@@ -177,9 +175,7 @@ test.describe('dsh postMessage bridge handshake & security contract', () => {
 
     const loadData = loadReply.data as { revision?: number } | undefined
     const currentRevision =
-      typeof loadData?.revision === 'number'
-        ? loadData.revision
-        : (readyReply.revision as number)
+      typeof loadData?.revision === 'number' ? loadData.revision : (readyReply.revision as number)
 
     // 4. preview_patch with stale baseRevision -> error (REVISION_CONFLICT)
     await postFromHost(page, {
@@ -235,5 +231,124 @@ test.describe('dsh postMessage bridge handshake & security contract', () => {
 
     expect(consoleErrors, `console errors: ${consoleErrors.join('\n')}`).toEqual([])
     expect(pageErrors, `page errors: ${pageErrors.join('\n')}`).toEqual([])
+  })
+
+  test('rejects bridge mutations during a preview and unlocks after an explicit discard', async ({
+    page,
+  }) => {
+    await page.goto('/')
+    await expect(page.locator('.canvas-host .x6-node').first()).toBeVisible()
+    await installReplyRecorder(page)
+
+    const origin = await page.evaluate(() => window.location.origin)
+    const sessionId = 'sess-e2e-preview-lock'
+
+    await postFromHost(page, {
+      type: 'hello',
+      sessionId,
+      documentId: SAMPLE_10KV_SECONDARY.id,
+      revision: 0,
+      allowedOrigin: origin,
+    })
+    await waitForReply(
+      page,
+      '(reply, sid) => reply.type === "ready" && reply.sessionId === sid',
+      sessionId,
+    )
+
+    await postFromHost(page, {
+      type: 'load_document',
+      requestId: 'req-preview-lock-load',
+      sessionId,
+      payload: SAMPLE_10KV_SECONDARY,
+    })
+    const loadReply = await waitForReply(
+      page,
+      '(reply, id) => reply.requestId === id',
+      'req-preview-lock-load',
+    )
+    expect(loadReply.type).toBe('result')
+    expect(loadReply.ok).toBe(true)
+
+    await postFromHost(page, {
+      type: 'preview_patch',
+      requestId: 'req-preview-lock-open',
+      sessionId,
+      payload: CT_S2_GROUNDING_OPS,
+    })
+    const previewReply = await waitForReply(
+      page,
+      '(reply, id) => reply.requestId === id',
+      'req-preview-lock-open',
+    )
+    expect(previewReply.type).toBe('result')
+    expect(previewReply.ok).toBe(true)
+    await expect(page.locator('.pill.diff')).toBeVisible()
+    await expect(page.getByTestId('preview-readonly-notice')).toBeVisible()
+
+    await postFromHost(page, {
+      type: 'apply_patch',
+      requestId: 'req-preview-lock-apply',
+      sessionId,
+      payload: CT_S2_GROUNDING_OPS,
+    })
+    const blockedApply = await waitForReply(
+      page,
+      '(reply, id) => reply.requestId === id',
+      'req-preview-lock-apply',
+    )
+    expect(blockedApply.type).toBe('error')
+    expect(blockedApply.ok).toBe(false)
+    expect(blockedApply.code).toBe('PREVIEW_ACTIVE')
+    await expect(page.locator('.pill.diff')).toBeVisible()
+
+    await postFromHost(page, {
+      type: 'preview_patch',
+      requestId: 'req-preview-lock-preview-again',
+      sessionId,
+      payload: CT_S2_GROUNDING_OPS,
+    })
+    const blockedPreview = await waitForReply(
+      page,
+      '(reply, id) => reply.requestId === id',
+      'req-preview-lock-preview-again',
+    )
+    expect(blockedPreview.type).toBe('error')
+    expect(blockedPreview.code).toBe('PREVIEW_ACTIVE')
+
+    await postFromHost(page, {
+      type: 'load_document',
+      requestId: 'req-preview-lock-load-blocked',
+      sessionId,
+      payload: SAMPLE_10KV_SECONDARY,
+    })
+    const blockedLoad = await waitForReply(
+      page,
+      '(reply, id) => reply.requestId === id',
+      'req-preview-lock-load-blocked',
+    )
+    expect(blockedLoad.type).toBe('error')
+    expect(blockedLoad.code).toBe('PREVIEW_ACTIVE')
+
+    await page.getByRole('button', { name: '放弃' }).click()
+    await expect(page.locator('.pill.diff')).toBeHidden()
+    await expect(page.getByTestId('preview-readonly-notice')).toBeHidden()
+    await expect(page.locator('.x6-node[data-cell-id="dev_pe_ct"]:visible')).toHaveCount(0)
+
+    // Once the preview is explicitly discarded, the bridge can mutate again.
+    await postFromHost(page, {
+      type: 'apply_patch',
+      requestId: 'req-preview-lock-apply-after-discard',
+      sessionId,
+      payload: CT_S2_GROUNDING_OPS,
+    })
+    const allowedApply = await waitForReply(
+      page,
+      '(reply, id) => reply.requestId === id',
+      'req-preview-lock-apply-after-discard',
+    )
+    expect(allowedApply.type).toBe('result')
+    expect(allowedApply.ok).toBe(true)
+    await expect(page.locator('.x6-node[data-cell-id="dev_pe_ct"]:visible')).toBeVisible()
   })
 })

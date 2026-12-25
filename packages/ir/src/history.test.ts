@@ -115,7 +115,7 @@ describe('version restore and diff', () => {
     expect(result.ok).toBe(false)
     expect(result.applied).toBe(0)
     expect(result.ops.length).toBeGreaterThan(0)
-    expect(result.issues[0]).toMatchObject({ code: 'MISSING_FIELD', op: 'update_document' })
+    expect(result.issues[0]).toMatchObject({ code: 'SCHEMA_INVALID', op: 'document' })
     expect(result.document).toEqual(before)
     expect(result.document).not.toBe(current)
     expect(result.document.devices).not.toBe(current.devices)
@@ -132,6 +132,45 @@ describe('version restore and diff', () => {
     expect(result.ops).toEqual([])
     expect(result.document).toEqual(current)
     expect(result.document).not.toBe(current)
+  })
+
+  it('restores snapshots exactly when nets or array order differ', () => {
+    const original = makeDoc()
+    const snapshot = createVersionSnapshot(original)
+    const current = structuredClone(original)
+    current.nets = [...current.nets].reverse()
+    current.wires = [...current.wires].reverse()
+    current.devices = [...current.devices].reverse()
+    const before = structuredClone(current)
+
+    const result = restoreVersionSnapshot(current, snapshot)
+    expect(result.ok).toBe(true)
+    expect(result.issues).toEqual([])
+    expect(result.document).toEqual(snapshot.doc)
+    expect(result.document).not.toBe(snapshot.doc)
+    expect(result.document).not.toBe(current)
+    expect(result.document.nets.map((net) => net.id)).toEqual(
+      snapshot.doc.nets.map((net) => net.id),
+    )
+    expect(result.document.wires.map((wire) => wire.id)).toEqual(
+      snapshot.doc.wires.map((wire) => wire.id),
+    )
+    expect(result.applied).toBeGreaterThan(0)
+    expect(result.diff.summary).toContain('设备: +0 / ~0 / -0')
+    expect(current).toEqual(before)
+  })
+
+  it('restores optional-field absence and emptiness exactly', () => {
+    const original = makeDoc()
+    delete original.groups
+    const snapshot = createVersionSnapshot(original)
+    const current = structuredClone(original)
+    current.groups = []
+    const result = restoreVersionSnapshot(current, snapshot)
+    expect(result.ok).toBe(true)
+    expect(result.document).toEqual(snapshot.doc)
+    expect(result.document.groups).toBeUndefined()
+    expect(result.applied).toBeGreaterThan(0)
   })
 
   it('summarizes unchanged and entity-level version diffs in Chinese', () => {

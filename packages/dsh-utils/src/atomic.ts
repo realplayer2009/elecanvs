@@ -6,6 +6,7 @@ import { createHash, randomBytes } from 'node:crypto'
 import { mkdir, open, readFile, rename, rm } from 'node:fs/promises'
 import type { FileHandle } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
+import { validateDocumentIntegrity, validateDocumentSchema } from '@elecanvs/ir'
 import { DshToolError } from './errors.js'
 
 export interface WriteDocumentOptions {
@@ -17,10 +18,12 @@ export type WriteDocumentResult =
   | { ok: true; path: string; hash: string; revision?: string }
   | {
       ok: false
-      code: 'REVISION_CONFLICT' | 'HASH_CONFLICT' | 'WRITE_FAILED'
+      code: 'REVISION_CONFLICT' | 'HASH_CONFLICT' | 'WRITE_FAILED' | 'DOCUMENT_INVALID'
       message: string
       currentRevision?: string
       currentHash?: string
+      /** Low-level errno for callers that map fs failures to structured tool errors. */
+      errno?: string
     }
 
 export function computeDocumentHash(content: string): string {
@@ -103,6 +106,7 @@ export async function writeDocumentAtomic(
           ok: false,
           code: 'WRITE_FAILED',
           message: `读取目标文件失败: ${err instanceof Error ? err.message : String(err)}`,
+          ...(getErrCode(err) !== undefined ? { errno: getErrCode(err) } : {}),
         }
       }
     }
@@ -163,8 +167,40 @@ export async function writeDocumentAtomic(
       ok: false,
       code: 'WRITE_FAILED',
       message: `原子写入失败: ${err instanceof Error ? err.message : String(err)}`,
+      ...(getErrCode(err) !== undefined ? { errno: getErrCode(err) } : {}),
     }
   }
+}
+
+/**
+ * Validate a document against both the IR schema and cross-entity integrity before
+ * delegating to the generic atomic writer. Every domain document write must use this
+ * entry instead of writing an unchecked object.
+ */
+export async function writeValidatedDocumentAtomic(
+  filePath: string,
+  document: unknown,
+  options?: WriteDocumentOptions,
+): Promise<WriteDocumentResult> {
+  const schema = validateDocumentSchema(document)
+  if (!schema.valid) {
+    const first = schema.issues[0]
+    return {
+      ok: false,
+      code: 'DOCUMENT_INVALID',
+      message: `文档结构校验失败: ${first?.path ?? '$'} ${first?.message ?? '结构不合法'}`,
+    }
+  }
+  const integrity = validateDocumentIntegrity(document)
+  if (!integrity.valid) {
+    const first = integrity.issues[0]
+    return {
+      ok: false,
+      code: 'DOCUMENT_INVALID',
+      message: `文档引用完整性校验失败: ${first?.path ?? '$'} ${first?.message ?? '引用不完整'}`,
+    }
+  }
+  return writeDocumentAtomic(filePath, document, options)
 }
 
 /**

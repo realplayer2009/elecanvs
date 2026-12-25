@@ -1,0 +1,43 @@
+<project title="QET fidelity fixture">
+  <diagram title="Control" folio="1">
+    <elements>
+      <element uuid="{k1}" type="embed://contact_no.elmt" x="100" y="100">
+        <elementInformation name="label">K1</elementInformation>
+        <terminals>
+          <terminal id="13" name="13" orientation="0"/>
+          <terminal id="14" name="14" orientation="2"/>
+        </terminals>
+      </element>
+      <element uuid="{m1}" type="embed://motor.elmt" x="300" y="100">
+        <elementInformation name="label">M1</elementInformation>
+        <terminals>
+          <terminal id="U" name="U" orientation="2"/>
+        </terminals>
+      </element>
+    </elements>
+    <conductors>
+      <conductor num="101" element1="{k1}" terminal1="14" element2="{m1}" terminal2="U"/>
+      <conductor num="102" element1="{k1}" terminal1="missing" element2="{m1}" terminal2="U"/>
+    </conductors>
+    <notes>unsupported folio note</notes>
+  </diagram>
+  <diagram title="Power" folio="2">
+    <elements>
+      <element uuid="{k2}" type="embed://contact_no.elmt" x="100" y="100">
+        <elementInformation name="label">K2</elementInformation>
+        <terminals>
+          <terminal id="13" name="13" orientation="0"/>
+        </terminals>
+      </element>
+      <element uuid="{m2}" type="embed://motor.elmt" x="300" y="100">
+        <elementInformation name="label">M2</elementInformation>
+        <terminals>
+          <terminal id="U" name="U" orientation="2"/>
+        </terminals>
+      </element>
+    </elements>
+    <conductors>
+      <conductor num="201" element1="{k2}" terminal1="13" element2="{m2}" terminal2="U"/>
+    </conductors>
+  </diagram>
+</project>

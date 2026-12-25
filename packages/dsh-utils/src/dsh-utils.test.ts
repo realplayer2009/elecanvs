@@ -14,6 +14,7 @@ import {
   resolveSafePath,
   writeDocumentAtomic,
   writeTextAtomic,
+  writeValidatedDocumentAtomic,
 } from './index.js'
 
 describe('@elecanvs/dsh-utils', () => {
@@ -149,6 +150,9 @@ describe('@elecanvs/dsh-utils', () => {
       await writeFile(join(dir, 'ok.elecanvs.json'), raw, 'utf8')
       await writeFile(join(dir, 'bad-json.elecanvs.json'), '{not-json', 'utf8')
       await writeFile(join(dir, 'bad-ir.elecanvs.json'), JSON.stringify({ hello: 'world' }), 'utf8')
+      const dangling = structuredClone(SAMPLE_10KV_SECONDARY)
+      dangling.wires[0].target.deviceId = 'dev_missing_loader_integrity'
+      await writeFile(join(dir, 'dangling.elecanvs.json'), JSON.stringify(dangling), 'utf8')
 
       const loaded = await loadDoc(dir, 'ok.elecanvs.json')
       expect(loaded.doc.id).toBe(SAMPLE_10KV_SECONDARY.id)
@@ -164,6 +168,42 @@ describe('@elecanvs/dsh-utils', () => {
         name: 'DshToolError',
         code: 'DOCUMENT_INVALID',
       })
+      await expect(loadDoc(dir, 'dangling.elecanvs.json')).rejects.toMatchObject({
+        name: 'DshToolError',
+        code: 'DOCUMENT_INVALID',
+        message: expect.stringContaining('wires[0].target.deviceId'),
+      })
+      const diagnostic = await loadDoc(dir, 'dangling.elecanvs.json', {
+        allowIntegrityIssues: true,
+      })
+      expect(diagnostic.doc.wires[0].target.deviceId).toBe('dev_missing_loader_integrity')
+    } finally {
+      await rm(dir, { recursive: true, force: true })
+    }
+  })
+
+  it('rejects schema- or integrity-invalid documents before writing', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'elecanvs-utils-validated-write-'))
+    try {
+      const target = join(dir, 'doc.elecanvs.json')
+      const schemaInvalid = structuredClone(SAMPLE_10KV_SECONDARY)
+      schemaInvalid.title = ''
+      const schemaResult = await writeValidatedDocumentAtomic(target, schemaInvalid)
+      expect(schemaResult).toMatchObject({ ok: false, code: 'DOCUMENT_INVALID' })
+      expect(schemaResult.ok ? '' : schemaResult.message).toContain('title')
+
+      const dangling = structuredClone(SAMPLE_10KV_SECONDARY)
+      dangling.wires[0].target.deviceId = 'dev_missing_writer_integrity'
+      const integrityResult = await writeValidatedDocumentAtomic(target, dangling)
+      expect(integrityResult).toMatchObject({ ok: false, code: 'DOCUMENT_INVALID' })
+      expect(integrityResult.ok ? '' : integrityResult.message).toContain(
+        'wires[0].target.deviceId',
+      )
+      await expect(readFile(target, 'utf8')).rejects.toMatchObject({ code: 'ENOENT' })
+
+      const valid = await writeValidatedDocumentAtomic(target, SAMPLE_10KV_SECONDARY)
+      expect(valid.ok).toBe(true)
+      expect(JSON.parse(await readFile(target, 'utf8'))).toEqual(SAMPLE_10KV_SECONDARY)
     } finally {
       await rm(dir, { recursive: true, force: true })
     }

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Plus, Save, Trash2 } from 'lucide-react'
 import type { Device, DevicePort, ElectricalType, PortSide } from '@elecanvs/ir'
 import { isDeviceLocked } from '../../deviceLock.js'
@@ -67,20 +67,17 @@ function PortPositionInput({
   onCommit: (offset: number) => void
 }) {
   const value = String(getPortPercent(port.offset))
-  const [draft, setDraft] = useState(value)
-
-  useEffect(() => {
-    setDraft(value)
-  }, [value])
+  const [draft, setDraft] = useState<string | null>(null)
+  const display = draft ?? value
 
   const commit = () => {
-    const parsed = Number(draft)
-    if (draft.trim() === '' || !Number.isFinite(parsed)) {
-      setDraft(value)
+    const parsed = Number(display)
+    if (display.trim() === '' || !Number.isFinite(parsed)) {
+      setDraft(null)
       return
     }
     const percent = Math.min(100, Math.max(0, Math.round(parsed * 10) / 10))
-    setDraft(String(percent))
+    setDraft(null)
     if (percent / 100 !== port.offset) onCommit(percent / 100)
   }
 
@@ -90,12 +87,12 @@ function PortPositionInput({
       min={0}
       max={100}
       step={1}
-      value={draft}
+      value={display}
       onChange={(event) => setDraft(event.target.value)}
       onBlur={commit}
       onKeyDown={(event) => {
         if (event.key === 'Enter') commit()
-        if (event.key === 'Escape') setDraft(value)
+        if (event.key === 'Escape') setDraft(null)
       }}
     />
   )
@@ -109,34 +106,25 @@ export function GenericComponentPanel({
 }: GenericComponentPanelProps) {
   const { lt, lang, t } = useI18n()
   const [newPortSide, setNewPortSide] = useState<PortSide>('left')
-  const [widthDraft, setWidthDraft] = useState(String(device.width))
-  const [heightDraft, setHeightDraft] = useState(String(device.height))
+  const [widthDraft, setWidthDraft] = useState<string | null>(null)
+  const [heightDraft, setHeightDraft] = useState<string | null>(null)
   const deviceLocked = isDeviceLocked(device)
   const minPortSpacing = getGenericMinPortSpacing(device)
-  const [spacingDraft, setSpacingDraft] = useState(String(minPortSpacing))
-
-  useEffect(() => {
-    setWidthDraft(String(device.width))
-  }, [device.width])
-
-  useEffect(() => {
-    setHeightDraft(String(device.height))
-  }, [device.height])
-
-  useEffect(() => {
-    setSpacingDraft(String(minPortSpacing))
-  }, [minPortSpacing])
+  const [spacingDraft, setSpacingDraft] = useState<string | null>(null)
+  const widthValue = widthDraft ?? String(device.width)
+  const heightValue = heightDraft ?? String(device.height)
+  const spacingValue = spacingDraft ?? String(minPortSpacing)
 
   const commitSize = (axis: 'width' | 'height', raw: string) => {
     if (deviceLocked) {
-      setWidthDraft(String(device.width))
-      setHeightDraft(String(device.height))
+      setWidthDraft(null)
+      setHeightDraft(null)
       return
     }
     const parsed = Number(raw)
     if (raw.trim() === '' || !Number.isFinite(parsed)) {
-      setWidthDraft(String(device.width))
-      setHeightDraft(String(device.height))
+      setWidthDraft(null)
+      setHeightDraft(null)
       return
     }
     const next = resizeGenericComponent(
@@ -144,15 +132,15 @@ export function GenericComponentPanel({
       axis === 'width' ? parsed : device.width,
       axis === 'height' ? parsed : device.height,
     )
-    setWidthDraft(String(next.width))
-    setHeightDraft(String(next.height))
+    setWidthDraft(null)
+    setHeightDraft(null)
     if (next.width !== device.width || next.height !== device.height) onChange(next)
   }
 
   const commitSpacing = (raw: string) => {
     const parsed = Number(raw)
     if (raw.trim() === '' || !Number.isFinite(parsed)) {
-      setSpacingDraft(String(minPortSpacing))
+      setSpacingDraft(null)
       return
     }
     const next = Math.round(
@@ -161,10 +149,9 @@ export function GenericComponentPanel({
         Math.max(GENERIC_COMPONENT_MIN_PORT_SPACING, parsed),
       ),
     )
-    setSpacingDraft(String(next))
+    setSpacingDraft(null)
     if (next === minPortSpacing) return
     if (!canSetGenericMinPortSpacing(device, next)) {
-      setSpacingDraft(String(minPortSpacing))
       onStatusMsg(t('generic.spacingCapacityError'))
       return
     }
@@ -274,7 +261,7 @@ export function GenericComponentPanel({
             min={GENERIC_COMPONENT_MIN_SIZE}
             max={GENERIC_COMPONENT_MAX_SIZE}
             step={1}
-            value={widthDraft}
+            value={widthValue}
             disabled={deviceLocked}
             onChange={(event) => setWidthDraft(event.target.value)}
             onBlur={(event) => commitSize('width', event.currentTarget.value)}
@@ -290,7 +277,7 @@ export function GenericComponentPanel({
             min={GENERIC_COMPONENT_MIN_SIZE}
             max={GENERIC_COMPONENT_MAX_SIZE}
             step={1}
-            value={heightDraft}
+            value={heightValue}
             disabled={deviceLocked}
             onChange={(event) => setHeightDraft(event.target.value)}
             onBlur={(event) => commitSize('height', event.currentTarget.value)}
@@ -308,7 +295,7 @@ export function GenericComponentPanel({
           min={GENERIC_COMPONENT_MIN_PORT_SPACING}
           max={GENERIC_COMPONENT_MAX_PORT_SPACING}
           step={1}
-          value={spacingDraft}
+          value={spacingValue}
           onChange={(event) => setSpacingDraft(event.target.value)}
           onBlur={(event) => commitSpacing(event.currentTarget.value)}
           onKeyDown={(event) => {

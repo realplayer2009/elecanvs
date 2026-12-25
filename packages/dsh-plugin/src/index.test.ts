@@ -94,10 +94,27 @@ describe('@elecanvs/dsh-plugin', () => {
       }
       const revRaw = JSON.stringify(docWithRev, null, 2)
       await writeFile(join(dir, 'rev.elecanvs.json'), revRaw, 'utf8')
+      const preview = (await tools.get('elecanvs_apply_patch')!.execute({
+        path: 'rev.elecanvs.json',
+        ops: [{ op: 'rename_wire_label', id: 'w1', label: '101-OK' }],
+        write: false,
+      })) as { hash: string }
+      expect(preview.hash).toMatch(/^[a-f0-9]{64}$/)
+
+      const missingHash = (await tools.get('elecanvs_apply_patch')!.execute({
+        path: 'rev.elecanvs.json',
+        ops: [{ op: 'rename_wire_label', id: 'w1', label: '101-NO-HASH' }],
+        write: true,
+      })) as { written: boolean; code: string }
+      expect(missingHash.written).toBe(false)
+      expect(missingHash.code).toBe('EXPECTED_HASH_REQUIRED')
+      expect(await readFile(join(dir, 'rev.elecanvs.json'), 'utf8')).toBe(revRaw)
+
       const conflictRes = (await tools.get('elecanvs_apply_patch')!.execute({
         path: 'rev.elecanvs.json',
         ops: [{ op: 'rename_wire_label', id: 'w1', label: '101-CONFLICT' }],
         write: true,
+        expectedHash: preview.hash,
         expectedRevision: 'v999',
       })) as { written: boolean; code: string; currentRevision: string }
       expect(conflictRes.written).toBe(false)
@@ -119,6 +136,7 @@ describe('@elecanvs/dsh-plugin', () => {
         path: 'rev.elecanvs.json',
         ops: [{ op: 'rename_wire_label', id: 'w1', label: '101-OK' }],
         write: true,
+        expectedHash: preview.hash,
         expectedRevision: 'v1',
       })) as { written: boolean; applied: number }
       expect(okWrite.written).toBe(true)

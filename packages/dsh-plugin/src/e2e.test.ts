@@ -24,41 +24,48 @@ describe('elecanvs E2E AI agent workflow', () => {
       }
       expect(ercBefore.issues.some((i) => i.code === 'WARN_CT_UNGROUNDED')).toBe(true)
 
-      // 2. Agent applies structured patch with write=true
+      // 2. Agent previews, binds the returned hash, then applies structured patch with write=true
+      const ops = [
+        {
+          op: 'add_device',
+          device: {
+            id: 'dev_pe_ct',
+            tag: 'PE1',
+            symbolId: 'ground_symbol',
+            name: 'CT 二次保护接地',
+            category: '端子与接地',
+            width: 64,
+            height: 54,
+            x: 1050,
+            y: 250,
+            spec: 'PE',
+            ports: [{ id: 'G', label: 'PE', side: 'top', offset: 0.5, electricalType: 'ground' }],
+          },
+        },
+        {
+          op: 'add_wire',
+          wire: {
+            id: 'w_ct_pe',
+            label: 'N411-PE',
+            netId: 'net_n411',
+            source: { deviceId: 'dev_x1', portId: '2R' },
+            target: { deviceId: 'dev_pe_ct', portId: 'G' },
+            signalType: 'ground',
+            gauge: '2.5mm²',
+            color: 'GNYE',
+          },
+        },
+      ]
+      const preview = (await tools.get('elecanvs_apply_patch')!.execute({
+        path: '10kv.elecanvs.json',
+        write: false,
+        ops,
+      })) as { hash: string }
       const patchRes = (await tools.get('elecanvs_apply_patch')!.execute({
         path: '10kv.elecanvs.json',
         write: true,
-        ops: [
-          {
-            op: 'add_device',
-            device: {
-              id: 'dev_pe_ct',
-              tag: 'PE1',
-              symbolId: 'ground_symbol',
-              name: 'CT 二次保护接地',
-              category: '端子与接地',
-              width: 64,
-              height: 54,
-              x: 1050,
-              y: 250,
-              spec: 'PE',
-              ports: [{ id: 'G', label: 'PE', side: 'top', offset: 0.5, electricalType: 'ground' }],
-            },
-          },
-          {
-            op: 'add_wire',
-            wire: {
-              id: 'w_ct_pe',
-              label: 'N411-PE',
-              netId: 'net_n411',
-              source: { deviceId: 'dev_x1', portId: '2R' },
-              target: { deviceId: 'dev_pe_ct', portId: 'G' },
-              signalType: 'ground',
-              gauge: '2.5mm²',
-              color: 'GNYE',
-            },
-          },
-        ],
+        expectedHash: preview.hash,
+        ops,
       })) as { written: boolean; applied: number }
       expect(patchRes.written).toBe(true)
       expect(patchRes.applied).toBe(2)
@@ -113,55 +120,63 @@ describe('elecanvs E2E AI agent workflow', () => {
       }
       expect(before.issues.some((i) => i.code === 'WARN_CAN_NO_TERMINATION')).toBe(true)
 
-      await tools.get('elecanvs_apply_patch')!.execute({
+      const ops = [
+        {
+          op: 'add_device',
+          device: {
+            id: 'rb_rt1',
+            tag: 'RT1',
+            symbolId: 'can_terminator',
+            name: 'CAN 120Ω 终端电阻',
+            category: '机器人控制与驱动',
+            width: 92,
+            height: 64,
+            x: 920,
+            y: 225,
+            spec: '120Ω',
+            ports: [
+              { id: 'H', label: 'H', side: 'left', offset: 0.35, electricalType: 'can_h' },
+              { id: 'L', label: 'L', side: 'left', offset: 0.65, electricalType: 'can_l' },
+            ],
+          },
+        },
+        {
+          op: 'add_wire',
+          wire: {
+            id: 'rw_term_h',
+            label: 'CANH-T',
+            netId: 'net_canh',
+            source: { deviceId: 'rb_drv2', portId: 'CAN_H' },
+            target: { deviceId: 'rb_rt1', portId: 'H' },
+            signalType: 'can_bus',
+            gauge: '0.5mm²',
+          },
+        },
+        {
+          op: 'add_wire',
+          wire: {
+            id: 'rw_term_l',
+            label: 'CANL-T',
+            netId: 'net_canl',
+            source: { deviceId: 'rb_drv2', portId: 'CAN_L' },
+            target: { deviceId: 'rb_rt1', portId: 'L' },
+            signalType: 'can_bus',
+            gauge: '0.5mm²',
+          },
+        },
+      ]
+      const preview = (await tools.get('elecanvs_apply_patch')!.execute({
+        path: 'robot.elecanvs.json',
+        write: false,
+        ops,
+      })) as { hash: string }
+      const writeRes = (await tools.get('elecanvs_apply_patch')!.execute({
         path: 'robot.elecanvs.json',
         write: true,
-        ops: [
-          {
-            op: 'add_device',
-            device: {
-              id: 'rb_rt1',
-              tag: 'RT1',
-              symbolId: 'can_terminator',
-              name: 'CAN 120Ω 终端电阻',
-              category: '机器人控制与驱动',
-              width: 92,
-              height: 64,
-              x: 920,
-              y: 225,
-              spec: '120Ω',
-              ports: [
-                { id: 'H', label: 'H', side: 'left', offset: 0.35, electricalType: 'can_h' },
-                { id: 'L', label: 'L', side: 'left', offset: 0.65, electricalType: 'can_l' },
-              ],
-            },
-          },
-          {
-            op: 'add_wire',
-            wire: {
-              id: 'rw_term_h',
-              label: 'CANH-T',
-              netId: 'net_canh',
-              source: { deviceId: 'rb_drv2', portId: 'CAN_H' },
-              target: { deviceId: 'rb_rt1', portId: 'H' },
-              signalType: 'can_bus',
-              gauge: '0.5mm²',
-            },
-          },
-          {
-            op: 'add_wire',
-            wire: {
-              id: 'rw_term_l',
-              label: 'CANL-T',
-              netId: 'net_canl',
-              source: { deviceId: 'rb_drv2', portId: 'CAN_L' },
-              target: { deviceId: 'rb_rt1', portId: 'L' },
-              signalType: 'can_bus',
-              gauge: '0.5mm²',
-            },
-          },
-        ],
-      })
+        expectedHash: preview.hash,
+        ops,
+      })) as { written: boolean }
+      expect(writeRes.written).toBe(true)
 
       const after = (await tools.get('elecanvs_erc')!.execute({ path: 'robot.elecanvs.json' })) as {
         issues: Array<{ code: string }>

@@ -20,9 +20,7 @@ const projectDevices =
   '.canvas-host .x6-node[data-cell-id^="dev_test_sensor_project_"]:not([data-cell-id*="__label_"])'
 
 test.describe('Sprint 7: project package (6.1) and version history (6.2)', () => {
-  test('saves a .elecanvs project package and reopens it with custom symbols', async ({
-    page,
-  }) => {
+  test('saves a .elecanvs project package and reopens it with custom symbols', async ({ page }) => {
     const errors: string[] = []
     page.on('pageerror', (err) => errors.push(err.message))
     await page.goto('/')
@@ -141,9 +139,27 @@ test.describe('Sprint 7: project package (6.1) and version history (6.2)', () =>
     await page.locator('[data-symbol-id="test_sensor_project"] .symbol-card').click()
     await expect(page.locator(projectDevices)).toHaveCount(1)
 
-    // Wait for the 1.2 s debounced IndexedDB draft write, then drop localStorage symbols.
+    // Wait for the 1.2 s debounced IndexedDB draft write, then drop the global
+    // custom-symbol registry (both its localStorage mirror and IndexedDB record)
+    // so only the draft itself carries the symbol back.
     await page.waitForTimeout(1700)
-    await page.evaluate(() => window.localStorage.removeItem('elecanvs.customSymbols'))
+    await page.evaluate(async () => {
+      window.localStorage.removeItem('elecanvs.customSymbols')
+      await new Promise<void>((resolve, reject) => {
+        const open = indexedDB.open('elecanvs-symbols', 1)
+        open.onerror = () => reject(open.error)
+        open.onsuccess = () => {
+          const db = open.result
+          const tx = db.transaction('customSymbols', 'readwrite')
+          tx.objectStore('customSymbols').delete('custom')
+          tx.oncomplete = () => {
+            db.close()
+            resolve()
+          }
+          tx.onerror = () => reject(tx.error)
+        }
+      })
+    })
     await page.reload()
     await expect(page.locator('.canvas-host .x6-node')).not.toHaveCount(0)
     await expect(page.locator('[data-symbol-id="test_sensor_project"] .symbol-card')).toHaveCount(0)

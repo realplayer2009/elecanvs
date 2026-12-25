@@ -43,6 +43,14 @@ describe('local project folder files', () => {
     expect(() => parseLocalDocumentText('{}', 'document.json')).toThrow(/document\.json/)
   })
 
+  it('rejects a structurally valid local document with dangling references', () => {
+    const document = structuredClone(SAMPLE_CABINET_WIRING)
+    document.wires[0].target.deviceId = 'dev_missing_local_integrity'
+    expect(() => parseLocalDocumentText(JSON.stringify(document), 'document.json')).toThrow(
+      /document\.json.*wires\[0\]\.target\.deviceId/,
+    )
+  })
+
   it('is unavailable in a non-browser runtime', () => {
     expect(isLocalFolderAccessSupported()).toBe(false)
   })

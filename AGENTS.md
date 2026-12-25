@@ -12,6 +12,7 @@
 ## 包结构
 
 - `packages/ir`：电气图 IR 类型、校验、回路追踪、ERC、Patch/Diff、BOM/接线表/端子排/WireViz YAML 导出、10kV & 机器人示例；**Sprint 9** 新增领域模板包（`domainTemplates.ts`：`10kv-feeder` 10 kV 馈线保护、`vfd-cabinet` 变频伺服柜、`robot-cell` 机器人工作站）与 **KiCad version E 网表导出**（`kicadNetlist.ts` `exportKicadNetlist`，复用 `buildNetlist`，固定 `options.date` 输出可复现）；**Sprint 7** 新增 `.elecanvs` 项目包（`project.ts`、`sha256.ts`：manifest + document + resources、SHA-256 完整性校验、自定义符号资源）与版本快照/差异/回退（`history.ts`、`patchBuilder.ts`）。
+- `packages/bridge-protocol`：零依赖、浏览器/Node 同构的 postMessage 桥接协议（消息类型、origin/session/revision 校验、编辑器与 host 双向验证器），由 `dsh-plugin` 与 `editor` 共用。
 - `packages/symbols`：**94 个** IEC 60617 / GB/T 4728 及机器人 SVG 符号库（68 基础含 8 个端子接线单色符号与通用可配置元件 + 26 个扩展：电力一次设备、过程仪表与控制、电子元件、机器人安全与人机；含 Port 锚点元数据）；每个符号带中英文名称、双语说明（`descriptionZh`/`descriptionEn`）、用途、关键词与别名（`symbolDocs.ts`），提供加权中英文搜索 `searchSymbols` 与自定义符号校验 `customSymbols`；**外部符号批量导入**（`./bulk-import`：`importSymbolFile(s)`、`importQetElement`、`importSvgSymbol`、`importSymblrPack`、`importKicadSymbolLib`、`buildSymbolPack` → `elecanvs-symbol-pack` v1 + 逐符号 provenance；CLI `pnpm run symbols:import`，示例包 `examples/symbol-packs/`，见 `docs/SYMBOL_IMPORT.md`）。
 - `packages/importers`：WireViz YAML 导入、QElectroTech `.qet` XML 导入、**KiCad 6–10 `.kicad_sch` 原理图导入**（`importKicadSchematic`：内嵌 `lib_symbols`、多单元、同文件 `extends`、隐藏电源引脚参与连通、并查集合并导线/标签/电源网络、内置符号映射与通用矩形回退；仅顶层图，不递归子图）、AutoCAD DXF R12 ASCII 导出。
 - `packages/terminal-plugin`：独立端子排插件（`.` 同构引擎 + 参数化孔位/DIN 导轨 SVG/HTML/CSV/MD 渲染；`./dsh` 提供 **10 个** `terminal_*` 工具，含第 2 轮 `terminal_configure` 与参数化短接组 `terminal_shorting`：`shortingGroups` 持久化在设备 `bridges`（共享 `groupId`），支持如 `3-4-5`、`20-21-22` 的成组设定/追加/取消/清空，自动参与网络合并、ERC 与 SVG/CSV 渲染）。
@@ -24,14 +25,19 @@
 
 ```bash
 pnpm install        # 安装依赖
-pnpm run build      # 构建全部 7 个 workspace 包（含 Vite 前端）
-pnpm run test       # 运行 6 个包单元测试（418/418）
+pnpm run build      # 构建全部 8 个 workspace 包（含 Vite 前端）
+pnpm run test       # 运行 8 个包单元测试（588/588）
 pnpm run test:coverage  # V8 覆盖率门禁（IR/dsh-utils ≥85%，其余 ≥70%）
+pnpm run arch:test  # 架构门禁自测（9 项，含 God component 行数预算）
+pnpm run arch:check # 包边界、循环依赖、浏览器入口 Node 泄漏检查
+pnpm run perf:gate  # 核心基准与 X6 首屏预算门禁
 node scripts/verify-model-e2e.mjs  # 真实 dsh headless 模型只读 E2E（--dry-run 仅预演，见 docs/MODEL_E2E.md）
 node scripts/verify-model-e2e-write.mjs --mode write   # 真实模型写路径 E2E（apply_patch 预览→写入→复核）
 pnpm run docs:verify   # 教程/文档链接、命令、示例与工具名校验
+pnpm run dsh:patch     # 按当前仓库路径生成 cordis.patch.generated.yml（换机器/换目录后先 build 再运行）
+pnpm run dsh:patch:test # 可移植 patch 生成器测试（CI 执行）
 pnpm run release:check   # 版本一致性、CHANGELOG、依赖范围、必备文档、dist 产物预检
-env -u CI pnpm run test:e2e   # Playwright E2E（43 项，含项目包/版本历史/草稿含自定义符号/KiCad 导入与网表/7 模板/94 符号；本地 shell 设置了 CI=1 需取消以使用系统 Chrome）
+env -u CI pnpm run test:e2e   # Playwright E2E（58 项，含项目包/版本历史/草稿含自定义符号/KiCad 导入与网表/7 模板/94 符号/交互性能预算；本地 shell 设置了 CI=1 需取消以使用系统 Chrome）
 node packages/editor/scripts/benchmark.mjs  # Node 侧算法基准（500/1000/2000 图元）
 node packages/editor/scripts/benchmark-x6.mjs  # X6 整图 DOM 渲染基准（无头 Chrome）
 node packages/editor/scripts/verify-phase2-ui.mjs  # 无头 Chrome 53 项交互核验（需 preview 在 4173 运行）

@@ -1,4 +1,5 @@
 import { mkdtemp, readdir, readFile, rm, symlink, writeFile } from 'node:fs/promises'
+import { createHash } from 'node:crypto'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
@@ -29,6 +30,12 @@ import {
   setTerminalShortings,
 } from './index.js'
 import { Config, createTerminalTools } from './dsh.js'
+
+async function fileHash(path: string): Promise<string> {
+  return createHash('sha256')
+    .update(await readFile(path, 'utf8'))
+    .digest('hex')
+}
 
 describe('@elecanvs/terminal-plugin', () => {
   it('lists and inspects 10kV terminal strip 1D', () => {
@@ -185,6 +192,7 @@ describe('@elecanvs/terminal-plugin', () => {
   it('executes dsh terminal tools with path guard', async () => {
     const dir = await mkdtemp(join(tmpdir(), 'elecanvs-term-'))
     try {
+      const file = join(dir, '10kv.elecanvs.json')
       await writeFile(
         join(dir, '10kv.elecanvs.json'),
         JSON.stringify(SAMPLE_10KV_SECONDARY),
@@ -214,6 +222,7 @@ describe('@elecanvs/terminal-plugin', () => {
         strip: '1D',
         unitCount: 1,
         write: true,
+        expectedHash: await fileHash(file),
       })) as {
         ok: boolean
         blocked: boolean
@@ -240,6 +249,7 @@ describe('@elecanvs/terminal-plugin', () => {
         numberStep: 2,
         kind: 'test',
         write: true,
+        expectedHash: await fileHash(file),
       })) as {
         ok: boolean
         written: boolean
@@ -290,6 +300,7 @@ describe('@elecanvs/terminal-plugin', () => {
         strip: '1D',
         unitCount: 6,
         write: true,
+        expectedHash: await fileHash(file),
         expectedHash: 'mismatch-hash',
       })) as { ok: boolean; conflict: boolean; code: string; written: boolean; blocked: boolean }
       expect(conflictRes).toMatchObject({
@@ -640,7 +651,7 @@ describe('@elecanvs/terminal-plugin', () => {
     expect(csv).toContain('20-21-22')
   })
 
-  it('internal shorting bar 1-2 joins internal ports 1L and 2L into one net (like a wire)', () => {
+  it('internal shorting bar 1-2 joins terminal units 1 and 2 into one net (like a wire)', () => {
     const created = createTerminalStrip(SAMPLE_10KV_SECONDARY, { tag: 'X25', unitCount: 6 })
     const res = setTerminalShortings(created.document, 'X25', [{ units: ['1', '2'] }])
     expect(res.ok).toBe(true)
@@ -651,13 +662,16 @@ describe('@elecanvs/terminal-plugin', () => {
     ])
     const before = buildNetlist(created.document)
     const after = buildNetlist(res.document)
+    // Each terminal unit is one conductive piece: its internal and external
+    // sides are equipotential, while separate units start disconnected.
+    expect(before.portToNetId[`${dev.id}:1L`]).toBe(before.portToNetId[`${dev.id}:1R`])
+    expect(before.portToNetId[`${dev.id}:2L`]).toBe(before.portToNetId[`${dev.id}:2R`])
     expect(before.portToNetId[`${dev.id}:1L`]).not.toBe(before.portToNetId[`${dev.id}:2L`])
     const net1 = after.portToNetId[`${dev.id}:1L`]
     expect(net1).toBe(after.portToNetId[`${dev.id}:2L`])
-    // The external side (R) stays separate: the short is internal only.
-    expect(net1).not.toBe(after.portToNetId[`${dev.id}:1R`])
-    expect(net1).not.toBe(after.portToNetId[`${dev.id}:2R`])
-    expect(after.portToNetId[`${dev.id}:1R`]).not.toBe(after.portToNetId[`${dev.id}:2R`])
+    // Joining the internal sides also joins both units' external sides.
+    expect(net1).toBe(after.portToNetId[`${dev.id}:1R`])
+    expect(net1).toBe(after.portToNetId[`${dev.id}:2R`])
     const merged = after.nets.find((n) => n.id === net1)!
     expect(merged.ports.map((p) => p.portId)).toEqual(expect.arrayContaining(['1L', '2L']))
     expect(after.summary.netCount).toBe(before.summary.netCount - 1)
@@ -868,7 +882,15 @@ describe('@elecanvs/terminal-plugin', () => {
     expect(missing.ok).toBe(false)
     expect(missing.code).toBe('SHORTING_NOT_FOUND')
     const cleared = clearTerminalShortings(removed.document, 'X24')
-    expect(cleared.devices.find((d) => d.tag === 'X24')!.bridges).toEqual([])
+    expect(cleared.devices.find((d) => d.tag === 'X24')!.bridges).toEqual([
+      {
+        fromPortId: '7R',
+        toPortId: '8R',
+        kind: 'jumper',
+        groupId: 'sg:external:7-8',
+        label: 'N短接',
+      },
+    ])
   })
 
   it('drives parameterized shorting through dsh tools with write guard', async () => {
@@ -885,6 +907,7 @@ describe('@elecanvs/terminal-plugin', () => {
         tag: 'X22',
         unitCount: 22,
         write: true,
+        expectedHash: await fileHash(file),
       })) as { tag: string; written: boolean }
       expect(created.written).toBe(true)
 
@@ -894,6 +917,7 @@ describe('@elecanvs/terminal-plugin', () => {
         action: 'set',
         text: '3 4 5; 20-22',
         write: true,
+        expectedHash: await fileHash(file),
       })) as {
         ok: boolean
         written: boolean
@@ -917,6 +941,7 @@ describe('@elecanvs/terminal-plugin', () => {
         action: 'set',
         groups: [{ units: ['3', '4'] }, { units: ['4', '5'] }],
         write: true,
+        expectedHash: await fileHash(file),
       })) as { ok: boolean; written: boolean; code: string; errors: Array<{ code: string }> }
       expect(invalid).toMatchObject({ ok: false, written: false, code: 'SHORTING_INVALID' })
       expect(invalid.errors.map((e) => e.code)).toContain('UNIT_CONFLICT')
@@ -938,6 +963,7 @@ describe('@elecanvs/terminal-plugin', () => {
         action: 'remove',
         units: ['5', '4', '3'],
         write: true,
+        expectedHash: await fileHash(file),
       })) as { ok: boolean; shortingGroupCount: number; removedBridgeCount: number }
       expect(removed.ok).toBe(true)
       expect(removed.removedBridgeCount).toBe(2)
@@ -948,6 +974,7 @@ describe('@elecanvs/terminal-plugin', () => {
         strip: 'X22',
         action: 'clear',
         write: true,
+        expectedHash: await fileHash(file),
       })) as { ok: boolean; bridgeCount: number; shortingGroupCount: number }
       expect(cleared).toMatchObject({ ok: true, bridgeCount: 0, shortingGroupCount: 0 })
 
@@ -958,6 +985,7 @@ describe('@elecanvs/terminal-plugin', () => {
         unitCount: 6,
         shorting: [{ units: ['1', '2', '3'] }],
         write: true,
+        expectedHash: await fileHash(file),
       })) as { ok: boolean; written: boolean; shortingGroupCount?: number }
       expect(configured.ok).toBe(true)
       expect(configured.written).toBe(true)
@@ -972,6 +1000,7 @@ describe('@elecanvs/terminal-plugin', () => {
         unitCount: 8,
         shorting: [{ units: ['1', '2'] }, { units: ['2', '3'] }],
         write: true,
+        expectedHash: await fileHash(file),
       })) as { ok: boolean; written: boolean; code: string }
       expect(badCfg).toMatchObject({ ok: false, written: false, code: 'SHORTING_INVALID' })
       const afterBad = JSON.parse(await readFile(file, 'utf8'))
