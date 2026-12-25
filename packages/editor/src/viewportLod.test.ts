@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Device, ElecanvsDocument, PowerBus, Wire } from '@elecanvs/ir'
 import {
+  FULL_SCALE_THRESHOLD,
   HUGE_DIAGRAM_FULL_DETAIL_SCALE,
   HUGE_DIAGRAM_OVERVIEW_DEVICE_THRESHOLD,
   LARGE_DIAGRAM_OVERVIEW_DEVICE_THRESHOLD,
@@ -8,6 +9,7 @@ import {
   OVERVIEW_SCALE_THRESHOLD,
   filterDocumentByViewport,
   estimateFitScale,
+  fullDetailScaleThreshold,
   getDocumentBounds,
   overviewScaleThreshold,
   resolveRenderLodLevel,
@@ -134,6 +136,31 @@ describe('resolveViewportLodLevel', () => {
       wires: [],
     }
     expect(resolveViewportLodLevel(0.46, large)).toBe('full')
+  })
+
+  it('keeps the previous level inside the 45%–50% hysteresis band', () => {
+    const large = { devices: devices(LARGE_DIAGRAM_OVERVIEW_DEVICE_THRESHOLD + 1), wires: [] }
+    const midBand = (OVERVIEW_SCALE_THRESHOLD + FULL_SCALE_THRESHOLD) / 2
+    expect(resolveViewportLodLevel(midBand, large, 'overview')).toBe('overview')
+    expect(resolveViewportLodLevel(midBand, large, 'full')).toBe('full')
+    // Crossing the exit threshold returns to full detail, crossing the entry
+    // threshold switches to overview regardless of the previous level.
+    expect(resolveViewportLodLevel(FULL_SCALE_THRESHOLD, large, 'overview')).toBe('full')
+    expect(resolveViewportLodLevel(OVERVIEW_SCALE_THRESHOLD - 0.01, large, 'full')).toBe('overview')
+    expect(fullDetailScaleThreshold(LARGE_DIAGRAM_OVERVIEW_DEVICE_THRESHOLD)).toBe(
+      FULL_SCALE_THRESHOLD,
+    )
+  })
+
+  it('has no hysteresis band for huge diagrams: 100% is the only switch point', () => {
+    const huge = { devices: devices(HUGE_DIAGRAM_OVERVIEW_DEVICE_THRESHOLD + 1), wires: [] }
+    expect(resolveViewportLodLevel(HUGE_DIAGRAM_FULL_DETAIL_SCALE - 0.01, huge, 'full')).toBe(
+      'overview',
+    )
+    expect(resolveViewportLodLevel(HUGE_DIAGRAM_FULL_DETAIL_SCALE, huge, 'overview')).toBe('full')
+    expect(fullDetailScaleThreshold(HUGE_DIAGRAM_OVERVIEW_DEVICE_THRESHOLD + 1)).toBe(
+      HUGE_DIAGRAM_FULL_DETAIL_SCALE,
+    )
   })
 
   it('raises the overview threshold only above the huge-device threshold', () => {

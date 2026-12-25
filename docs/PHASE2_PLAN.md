@@ -30,8 +30,8 @@
 | 编号 | 任务                            | 优先级 | 完成标准                                                                                                | 状态   |
 | ---- | ------------------------------- | ------ | ------------------------------------------------------------------------------------------------------- | ------ |
 | P2-0 | 第二阶段计划文档                | P0     | 本文件落库，AGENTS/README 索引更新                                                                      | 完成   |
-| P2-1 | 大图首屏 LOD 预判               | P0     | 载入大图时按预估适配比例直接选 overview；2000 档 X6 首屏 renderMs 中位 ≤ 8000 ms（原约 14.5 s）         | 进行中 |
-| P2-2 | LOD 阈值滞后与切换稳定性        | P1     | 45% 进 overview、50% 回 full 的滞后带；临界缩放不抖动；dynamic-lod E2E 通过                             | 待办   |
+| P2-1 | 大图首屏 LOD 预判               | P0     | 载入大图时按预估适配比例直接选 overview；2000 档 X6 首屏 renderMs 中位 ≤ 8000 ms（原约 14.5 s）         | 完成   |
+| P2-2 | LOD 阈值滞后与切换稳定性        | P1     | 45% 进 overview、50% 回 full 的滞后带；临界缩放不抖动；dynamic-lod E2E 通过                             | 完成   |
 | P2-3 | 基准复采与门禁阈值              | P0     | 重跑 500/1000/2000 三档写入 `docs/benchmark-x6.json`；`perf:gate` 阈值同步；`PERFORMANCE.md` 更新       | 待办   |
 | P2-4 | 指标基线刷新                    | P1     | `SPRINT_METRICS.md` 当前基线表更新到 0.4.2 实测并追加一行记录                                           | 待办   |
 | P2-5 | DSH 集成可靠性                  | P1     | `cordis.patch.yml` 去本机绝对路径；orchestrator 对未知 mutation / 复合意图有运行时行为与测试；eval 扩展 | 待办   |
@@ -71,6 +71,15 @@
 - `OVERVIEW_SCALE_THRESHOLD = 0.45` 进 overview，回到 full 需要 `scale ≥ 0.5`（新增 `FULL_SCALE_THRESHOLD`）。
 - `resolveViewportLodLevel(scale, doc, previous?)` 可选传入上一次级别，落在滞后带内时保持不变。
 - 验收：单测覆盖滞后带两个方向；`dynamic-lod.spec.ts` 通过。
+
+**落地记录（2026-12-25）**
+
+- `viewportLod.ts`：新增 `FULL_SCALE_THRESHOLD = 0.5` 与 `fullDetailScaleThreshold(deviceCount)`（>400 设备仍为 100%，无滞后带）；
+  `resolveViewportLodLevel(scale, doc, previous?)` 在 `[overviewScaleThreshold, fullDetailScaleThreshold)` 带内返回 `previous`，不传时按 full 处理（兼容旧调用）。
+- `App.tsx`：`lastRenderLod` 状态记住上一 LOD，`renderLod` 以它作为 `previous` 参与判定，`useEffect` 仅在级别实际变化时回写（返回 prev 不触发渲染）；首屏 `fitPending` 预判分支不变。
+- 测试：`viewportLod.test.ts` 新增滞后带两个方向 + huge 无滞后带用例（editor vitest 207/207）；
+  `dynamic-lod.spec.ts` 放大断言改到 50%（带内保持 overview，到 50% 才回 full），缩小仍以 45% 为界。
+- 验证：`tsc --noEmit`、eslint（0 warning）、`arch:check`、`pnpm --filter @elecanvs/editor build`、`dynamic-lod.spec.ts` 1 passed。
 
 ### P2-3 基准复采与门禁阈值
 

@@ -421,15 +421,22 @@ function EditorApp() {
   const zoomPercent = Math.round(zoomScale * 100)
   // Viewport-aware LOD: large diagrams render the cheap overview while zoomed
   // far out and restore full port labels / wire pills once the user zooms in.
+  const [lastRenderLod, setLastRenderLod] = useState<'full' | 'overview'>('full')
   const renderLod = useMemo(() => {
-    const resolved = resolveViewportLodLevel(zoomScale, sheetDoc)
-    if (resolved !== 'full' || !fitPending) return resolved
-    if (canvasSize.width <= 0 || canvasSize.height <= 0) return resolved
-    const estimate = estimateFitScale(sheetDoc, canvasSize)
-    return estimate !== null && estimate < overviewScaleThreshold(sheetDoc.devices.length)
-      ? 'overview'
-      : resolved
-  }, [zoomScale, sheetDoc, fitPending, canvasSize])
+    let resolved = resolveViewportLodLevel(zoomScale, sheetDoc, lastRenderLod)
+    if (resolved === 'full' && fitPending && canvasSize.width > 0 && canvasSize.height > 0) {
+      const estimate = estimateFitScale(sheetDoc, canvasSize)
+      if (estimate !== null && estimate < overviewScaleThreshold(sheetDoc.devices.length)) {
+        resolved = 'overview'
+      }
+    }
+    return resolved
+  }, [zoomScale, sheetDoc, fitPending, canvasSize, lastRenderLod])
+  useEffect(() => {
+    // 仅在 LOD 实际变化时更新（返回 prev 时不触发渲染）；滞后带靠它记住上一级别。
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setLastRenderLod((prev) => (prev === renderLod ? prev : renderLod))
+  }, [renderLod])
   const incomingRefs = useMemo(
     () => findIncomingReferences(effectiveDoc, resolvedActiveSheetId),
     [effectiveDoc, resolvedActiveSheetId],

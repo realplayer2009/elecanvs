@@ -9,7 +9,10 @@ import { readFile } from 'node:fs/promises'
  */
 async function buildLargeDoc(): Promise<Record<string, unknown>> {
   const sample = JSON.parse(
-    await readFile(new URL('../../../examples/cabinet-wiring.elecanvs.json', import.meta.url), 'utf8'),
+    await readFile(
+      new URL('../../../examples/cabinet-wiring.elecanvs.json', import.meta.url),
+      'utf8',
+    ),
   ) as Record<string, unknown> & {
     devices: Array<Record<string, unknown>>
   }
@@ -65,7 +68,9 @@ test('large diagram switches overview → full detail with zoom and keeps the se
 
   const zoomLevel = page.locator('.zoom-level')
   // The imported 144-device grid is fitted far below the 45% overview threshold.
-  await expect.poll(async () => parseInt((await zoomLevel.textContent()) ?? '0', 10)).toBeLessThan(45)
+  await expect
+    .poll(async () => parseInt((await zoomLevel.textContent()) ?? '0', 10))
+    .toBeLessThan(45)
 
   const node = page.locator('.canvas-host .x6-node[data-cell-id="lod_d0"]')
   await expect(node).toBeVisible()
@@ -77,16 +82,17 @@ test('large diagram switches overview → full detail with zoom and keeps the se
   await node.click()
   await expect(page.getByRole('button', { name: '未锁定 · 点击锁定' })).toBeVisible()
 
-  // Zoom in until the scale crosses the 45% threshold → full detail returns.
+  // Zoom in until the scale crosses the 50% return-to-full threshold (the
+  // 45%–50% band is hysteresis: overview stays until 50%).
   for (let attempt = 0; attempt < 6; attempt += 1) {
     const percent = parseInt((await zoomLevel.textContent()) ?? '0', 10)
-    if (percent >= 45) break
+    if (percent >= 50) break
     await page.getByTitle('放大', { exact: true }).click()
-    await expect.poll(async () => parseInt((await zoomLevel.textContent()) ?? '0', 10)).toBeGreaterThan(
-      percent,
-    )
+    await expect
+      .poll(async () => parseInt((await zoomLevel.textContent()) ?? '0', 10))
+      .toBeGreaterThan(percent)
   }
-  expect(parseInt((await zoomLevel.textContent()) ?? '0', 10)).toBeGreaterThanOrEqual(45)
+  expect(parseInt((await zoomLevel.textContent()) ?? '0', 10)).toBeGreaterThanOrEqual(50)
   await expect(node.locator('.x6-port-label').first()).toBeVisible()
   // The LOD swap re-renders cells in place; the selection must survive it.
   await expect(page.getByRole('button', { name: '未锁定 · 点击锁定' })).toBeVisible()
@@ -96,9 +102,9 @@ test('large diagram switches overview → full detail with zoom and keeps the se
     const percent = parseInt((await zoomLevel.textContent()) ?? '0', 10)
     if (percent < 45) break
     await page.getByTitle('缩小', { exact: true }).click()
-    await expect.poll(async () => parseInt((await zoomLevel.textContent()) ?? '0', 10)).toBeLessThan(
-      percent,
-    )
+    await expect
+      .poll(async () => parseInt((await zoomLevel.textContent()) ?? '0', 10))
+      .toBeLessThan(percent)
   }
   await expect(page.locator('.canvas-host .x6-port-label')).toHaveCount(0)
   expect(errors).toEqual([])

@@ -13,6 +13,12 @@ export interface DocumentBounds {
 
 /** Below this zoom scale a large diagram switches to the cheap overview LOD. */
 export const OVERVIEW_SCALE_THRESHOLD = 0.45
+/**
+ * Once in overview, a large diagram only returns to full detail at or above
+ * this scale. The [OVERVIEW_SCALE_THRESHOLD, FULL_SCALE_THRESHOLD) band keeps
+ * the LOD stable while zooming around the threshold.
+ */
+export const FULL_SCALE_THRESHOLD = 0.5
 /** Diagrams with more devices than this may use the overview LOD when zoomed out. */
 export const LARGE_DIAGRAM_OVERVIEW_DEVICE_THRESHOLD = 120
 /**
@@ -41,6 +47,17 @@ export function overviewScaleThreshold(deviceCount: number): number {
   return deviceCount > HUGE_DIAGRAM_OVERVIEW_DEVICE_THRESHOLD
     ? HUGE_DIAGRAM_FULL_DETAIL_SCALE
     : OVERVIEW_SCALE_THRESHOLD
+}
+
+/**
+ * Zoom threshold at or above which a diagram returns to full detail. Large
+ * diagrams wait for 50% (hysteresis against `overviewScaleThreshold`); huge
+ * diagrams have no hysteresis band and return at 100%.
+ */
+export function fullDetailScaleThreshold(deviceCount: number): number {
+  return deviceCount > HUGE_DIAGRAM_OVERVIEW_DEVICE_THRESHOLD
+    ? HUGE_DIAGRAM_FULL_DETAIL_SCALE
+    : FULL_SCALE_THRESHOLD
 }
 
 /**
@@ -85,13 +102,22 @@ export function resolveRenderLodLevel(scale: number, deviceCount: number): Rende
  * the current zoom scale (overview while zoomed far out, full detail once the
  * user zooms in past the threshold), while wire-dense diagrams stay in
  * overview at every scale because their edge labels dominate the render cost.
+ *
+ * `previous` enables the hysteresis band: inside
+ * [overviewScaleThreshold, fullDetailScaleThreshold) the previous level is
+ * kept, so small zoom jitter around the threshold does not flip LOD back and
+ * forth. Without `previous` the band resolves to full detail.
  */
 export function resolveViewportLodLevel(
   scale: number,
   doc: { devices: readonly unknown[]; wires: readonly unknown[] },
+  previous?: RenderLodLevel,
 ): RenderLodLevel {
-  if (doc.devices.length > LARGE_DIAGRAM_OVERVIEW_DEVICE_THRESHOLD) {
-    return scale < overviewScaleThreshold(doc.devices.length) ? 'overview' : 'full'
+  const deviceCount = doc.devices.length
+  if (deviceCount > LARGE_DIAGRAM_OVERVIEW_DEVICE_THRESHOLD) {
+    if (scale < overviewScaleThreshold(deviceCount)) return 'overview'
+    if (scale >= fullDetailScaleThreshold(deviceCount)) return 'full'
+    return previous ?? 'full'
   }
   return doc.wires.length > LARGE_DIAGRAM_OVERVIEW_WIRE_THRESHOLD ? 'overview' : 'full'
 }
