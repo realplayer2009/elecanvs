@@ -7,7 +7,7 @@
 
 | 指标                                      | 当前值                                   | 采集方式                                              |
 | ----------------------------------------- | ---------------------------------------- | ----------------------------------------------------- |
-| 单元测试                                  | 800 / 800（83 文件，8 包）               | `pnpm run test`                                       |
+| 单元测试                                  | 814 / 814（83 文件，8 包）               | `pnpm run test`                                       |
 | Playwright E2E                            | 98 / 98（38 文件）                       | `env -u CI pnpm run test:e2e`                         |
 | 发布 E2E 门禁                             | 28 / 28（9 文件）                        | `pnpm run test:e2e:gate`                              |
 | 核心算法 + X6 首屏                        | PASS（X6 中位 3154 / 5253 / 4797 ms）    | `pnpm run perf:gate`                                  |
@@ -37,6 +37,7 @@
 | 2026-12-25 | 端子字号/文字注释/电源标识与外部端口标签收口 | **752/752**（79 文件，8 包）+ 14 node:test | **81/81**（`--workers=2`，1.3 m） | 未重采 | 交互墙钟 68 / 65 / 72 / 62 / 305 ms | 全绿（PASS / PASS / PASS） | 0 / 0 | 端子排字号可配置并随节距自动缩放（`stripSpec.ts` / `fontSize` 8–48px）；顶栏常驻「文字」注释按钮（字号预设 + 白底卡片）；合并 8 个单端电源标识（**102 内置符号**）；修复外部端口标签 `outside` 布局、`labelBg` 对齐、`power_bus` 标签及测试 `<image>` 点击目标 |
 | 2026-12-25 | v0.4.2 发布 | **793/793**（8 包）+ 14 node:test | **98/98**（38 文件） | 未重采 | `perf:gate` PASS | 全绿（PASS / PASS / PASS） | 0 / 0 | 0.4.2 版本：导线方向箭头与颜色、线号标签默认隐藏、动态视口 LOD、发布 E2E 门禁 `test:e2e:gate`（28 项）；tag v0.4.2 |
 | 2026-12-25 | 第二阶段 P2-1–P2-3（大图首屏 LOD + 滞后带 + 门禁阈值） | **800/800**（83 文件，8 包） | **98/98**（38 文件，未改动） | 未重采 | `perf:gate` PASS：X6 中位 **3154 / 5253 / 4797 ms**（预算 6000 / 11000 / 10000） | 全绿（PASS / PASS / PASS） | 0 / 0 | 首屏 LOD 预判 `estimateFitScale`；overview 端口标签 no-op 布局（跳过 X6 每端口 `defaultsDeep`，profile 约 7 s）；>400 设备需 scale ≥100% 才回 full；滞后带 45%→overview / 50%→full；X6 2000 档 12464 → 4797 ms |
+| 2026-12-25 | 第二阶段 P2-5（DSH 集成可靠性：可移植 patch + orchestrator 边界 + eval） | **814/814**（83 文件，8 包） | **98/98**（38 文件，未改动） | 未重采 | 未重采（沿用 X6 中位 3154 / 5253 / 4797 ms） | 全绿（PASS / PASS / PASS） | 0 / 0 | `cordis.patch.yml` 相对入口 + `!!js` rootDir（两版 DSH `--dump-config` 通过）；`planWorkflow` 未知 mutation → `unsupported`、复合意图 → `clarify`；`orchestrator.test.ts` 45→59，`eval/instructions.json` 14→18 条 |
 
 ## 复采命令
 

@@ -34,7 +34,7 @@
 | P2-2 | LOD 阈值滞后与切换稳定性        | P1     | 45% 进 overview、50% 回 full 的滞后带；临界缩放不抖动；dynamic-lod E2E 通过                             | 完成   |
 | P2-3 | 基准复采与门禁阈值              | P0     | 重跑 500/1000/2000 三档写入 `docs/benchmark-x6.json`；`perf:gate` 阈值同步；`PERFORMANCE.md` 更新       | 完成   |
 | P2-4 | 指标基线刷新                    | P1     | `SPRINT_METRICS.md` 当前基线表更新到 0.4.2 实测并追加一行记录                                           | 完成   |
-| P2-5 | DSH 集成可靠性                  | P1     | `cordis.patch.yml` 去本机绝对路径；orchestrator 对未知 mutation / 复合意图有运行时行为与测试；eval 扩展 | 待办   |
+| P2-5 | DSH 集成可靠性                  | P1     | `cordis.patch.yml` 去本机绝对路径；orchestrator 对未知 mutation / 复合意图有运行时行为与测试；eval 扩展 | 完成   |
 | P2-6 | 编辑器集成测试补齐（R-19 余项） | P1     | `useElecanvsGraph` / `x6Adapter` DOM 集成用例入 `test:e2e:gate`；覆盖率门禁保持                         | 待办   |
 | P2-7 | KiCad 层次化导入                | P2     | 递归子图、sheet pin、bus entry；多 sheet 网表导出                                                       | 待办   |
 | P2-8 | 桌面分发（macOS / Windows）     | P2     | 打包脚本 + 产物校验（此前延后）                                                                         | 待办   |
@@ -110,6 +110,12 @@
   需确认 DSH 对 `rootDir` 的解析（`exec.agent.session` → `workingDirectory.get` 已存在）。
 - orchestrator：未知 mutation → `unsupported`；复合意图 → 多步计划或追问（先有测试再改行为）。
 - eval：多步 / 多页 / 端子排自然语言指令补充到 `eval/instructions.json`。
+
+**落地记录（2026-12-25）**
+
+- `cordis.patch.yml`：插件入口改为相对 patch 文件的 `./packages/...`（DSH `anchorInsertedPluginNames` 锚定为 `file://` URL，0.3.0-rc.5 应用内置版与 0.1.5-rc.2 源码仓库均用 `--dump-config` 核对）；`rootDir` 改为 `!!js process.env.ELECANVS_ROOT || process.cwd()`（仅无会话回退，会话内始终取 `exec.agent.session.header.cwd`）。`pnpm run dsh:patch` 的绝对路径生成器保留作旧版 DSH 兜底；README / 双语教程 04 / DSH_INTEGRATION 同步。
+- `orchestrator.ts`：新增 `unsupported` 工作流——端子排未知 mutation（删除 / 改名 / 改标签 / 调整…）不再静默降级为只读或伪造 `terminal_configure`，而是 `steps: []` + 明确追问；复合意图（逗号 / 并 / 然后 / then / and 切分后出现 ≥2 个不同 workflow）返回 `clarify` 追问拆分；同一 workflow 的多段（如两组短接、BOM+接线表）仍合并为一个计划。
+- `orchestrator.test.ts` 45 → 59 条（含 unsupported 5 例、复合意图 4 例、单 workflow 合并）；`eval/instructions.json` 14 → 18 条（unsupported / 复合 / 多页 nested-control-cabinet / 端子排只读查看）。规划器仍是纯函数、建议性计划，**不是运行时硬拦截**；运行时边界仍是 host 工具校验与写审批。
 
 ### P2-6 编辑器集成测试（R-19 余项）
 

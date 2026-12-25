@@ -3,7 +3,9 @@
     "id": "eval-01-summary-zh",
     "instruction": "统计 examples/robot.elecanvs.json 里有多少设备和导线",
     "expectedWorkflow": "summarize",
-    "expectedTools": ["elecanvs_summary"],
+    "expectedTools": [
+      "elecanvs_summary"
+    ],
     "requiresConfirmation": false,
     "notes": "中文统计意图"
   },
@@ -11,7 +13,9 @@
     "id": "eval-02-summary-en",
     "instruction": "How many wires and devices are in examples/robot.elecanvs.json?",
     "expectedWorkflow": "summarize",
-    "expectedTools": ["elecanvs_summary"],
+    "expectedTools": [
+      "elecanvs_summary"
+    ],
     "requiresConfirmation": false,
     "notes": "英文数量统计"
   },
@@ -19,28 +23,41 @@
     "id": "eval-03-explain-zh",
     "instruction": "解释 examples/robot.elecanvs.json 中 DRV1 的引脚",
     "expectedWorkflow": "explain",
-    "expectedTools": ["elecanvs_summary", "elecanvs_explain_device"],
+    "expectedTools": [
+      "elecanvs_summary",
+      "elecanvs_explain_device"
+    ],
     "requiresConfirmation": false
   },
   {
     "id": "eval-04-trace-en",
     "instruction": "Trace the circuit from J1 to DRV1 in examples/robot.elecanvs.json",
     "expectedWorkflow": "trace",
-    "expectedTools": ["elecanvs_summary", "elecanvs_trace"],
+    "expectedTools": [
+      "elecanvs_summary",
+      "elecanvs_trace"
+    ],
     "requiresConfirmation": false
   },
   {
     "id": "eval-05-erc-zh",
     "instruction": "对 examples/10kv.elecanvs.json 执行 ERC 校验",
     "expectedWorkflow": "erc",
-    "expectedTools": ["elecanvs_erc"],
+    "expectedTools": [
+      "elecanvs_erc"
+    ],
     "requiresConfirmation": false
   },
   {
     "id": "eval-06-patch-zh",
     "instruction": "把 examples/robot.elecanvs.json 中导线 w1 的线号改为 101-NEW",
     "expectedWorkflow": "patch",
-    "expectedTools": ["elecanvs_summary", "elecanvs_erc", "elecanvs_apply_patch", "elecanvs_apply_patch"],
+    "expectedTools": [
+      "elecanvs_summary",
+      "elecanvs_erc",
+      "elecanvs_apply_patch",
+      "elecanvs_apply_patch"
+    ],
     "requiresConfirmation": true,
     "notes": "先 ERC，再 write=false 预览，用户确认后 write=true"
   },
@@ -48,14 +65,19 @@
     "id": "eval-07-export-en",
     "instruction": "Export a BOM CSV for examples/robot.elecanvs.json",
     "expectedWorkflow": "export",
-    "expectedTools": ["elecanvs_export_bom"],
+    "expectedTools": [
+      "elecanvs_export_bom"
+    ],
     "requiresConfirmation": false
   },
   {
     "id": "eval-08-import-zh",
     "instruction": "导入 examples/robot.yml 并保存为 examples/robot-imported.elecanvs.json",
     "expectedWorkflow": "import",
-    "expectedTools": ["elecanvs_import_wireviz", "elecanvs_erc"],
+    "expectedTools": [
+      "elecanvs_import_wireviz",
+      "elecanvs_erc"
+    ],
     "requiresConfirmation": true,
     "notes": "导入写出新文件需要确认"
   },
@@ -63,7 +85,10 @@
     "id": "eval-09-terminal-en",
     "instruction": "List terminal strips in examples/robot.elecanvs.json",
     "expectedWorkflow": "terminal",
-    "expectedTools": ["terminal_list", "terminal_check"],
+    "expectedTools": [
+      "terminal_list",
+      "terminal_check"
+    ],
     "requiresConfirmation": false
   },
   {
@@ -78,7 +103,10 @@
     "id": "eval-11-kicad-import-zh",
     "instruction": "导入 examples/demo.kicad_sch 并保存为 examples/demo-imported.elecanvs.json",
     "expectedWorkflow": "import",
-    "expectedTools": ["elecanvs_import_kicad", "elecanvs_erc"],
+    "expectedTools": [
+      "elecanvs_import_kicad",
+      "elecanvs_erc"
+    ],
     "requiresConfirmation": true,
     "notes": "KiCad 原理图导入写出新文件需要确认并紧随 ERC"
   },
@@ -86,7 +114,9 @@
     "id": "eval-12-kicad-netlist-en",
     "instruction": "Export a KiCad netlist for examples/10kv.elecanvs.json",
     "expectedWorkflow": "export",
-    "expectedTools": ["elecanvs_export_kicad_netlist"],
+    "expectedTools": [
+      "elecanvs_export_kicad_netlist"
+    ],
     "requiresConfirmation": false,
     "notes": "KiCad version E 网表导出"
   },
@@ -94,7 +124,12 @@
     "id": "eval-13-terminal-shorting-zh",
     "instruction": "把 examples/10kv.elecanvs.json 中端子排 X1 的 3 4 5 短接为一组",
     "expectedWorkflow": "terminal",
-    "expectedTools": ["terminal_list", "terminal_check", "terminal_shorting", "terminal_shorting"],
+    "expectedTools": [
+      "terminal_list",
+      "terminal_check",
+      "terminal_shorting",
+      "terminal_shorting"
+    ],
     "requiresConfirmation": true,
     "notes": "参数化短接组：先检查再预览 write=false，确认后 write=true"
   },
@@ -102,8 +137,51 @@
     "id": "eval-14-patch-en",
     "instruction": "Rename wire w1 to 201-NEW in examples/robot.elecanvs.json",
     "expectedWorkflow": "patch",
-    "expectedTools": ["elecanvs_summary", "elecanvs_erc", "elecanvs_apply_patch", "elecanvs_apply_patch"],
+    "expectedTools": [
+      "elecanvs_summary",
+      "elecanvs_erc",
+      "elecanvs_apply_patch",
+      "elecanvs_apply_patch"
+    ],
     "requiresConfirmation": true,
     "notes": "英文 Patch 修改同样遵循 read → ERC → preview → confirm write"
+  },
+  {
+    "id": "eval-15-unsupported-zh",
+    "instruction": "把 examples/robot.elecanvs.json 中端子排 X1 删除",
+    "expectedWorkflow": "unsupported",
+    "expectedTools": [],
+    "requiresConfirmation": false,
+    "notes": "未知 mutation：规划器返回 unsupported，不伪造配置步骤"
+  },
+  {
+    "id": "eval-16-composite-zh",
+    "instruction": "对 examples/10kv.elecanvs.json 执行 ERC，然后导出 BOM",
+    "expectedWorkflow": "clarify",
+    "expectedTools": [],
+    "requiresConfirmation": false,
+    "notes": "复合意图（ERC + 导出）：追问用户拆分为多条指令"
+  },
+  {
+    "id": "eval-17-multipage-zh",
+    "instruction": "统计 examples/nested-control-cabinet.elecanvs.json 第 2 页有多少设备",
+    "expectedWorkflow": "summarize",
+    "expectedTools": [
+      "elecanvs_summary"
+    ],
+    "requiresConfirmation": false,
+    "notes": "多页图纸自然语言统计"
+  },
+  {
+    "id": "eval-18-terminal-inspect-zh",
+    "instruction": "查看 examples/10kv.elecanvs.json 中端子排 X1 的柜内接线",
+    "expectedWorkflow": "terminal",
+    "expectedTools": [
+      "terminal_list",
+      "terminal_check",
+      "terminal_inspect"
+    ],
+    "requiresConfirmation": false,
+    "notes": "端子排只读查看"
   }
 ]

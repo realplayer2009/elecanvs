@@ -4,10 +4,21 @@
 
 ## 1. 可移植挂载（推荐）
 
-`cordis.patch.yml` 是作者机器上生成的示例，里面包含绝对路径。克隆、移动目录或换机器后，用生成器写出当前机器可用的 patch：
+仓库里的 `cordis.patch.yml` **不含本机绝对路径**，克隆或移动目录后直接可用：
+
+- 插件入口写成相对该文件的 `name`：`./packages/dsh-plugin/dist/index.js`、`./packages/terminal-plugin/dist/dsh.js`。DSH 的 `anchorInsertedPluginNames` 会把 `./`、`../` 或绝对路径的 `name` 转成相对 patch 文件目录的 `file://` URL（已在 0.3.0-rc.5 应用内置版与 0.1.5-rc.2 源码仓库用 `--dump-config` 核对）。
+- `rootDir` 用 `!!js process.env.ELECANVS_ROOT || process.cwd()` 表达式，避免写死路径。它只是**没有 DSH 会话**时的回退目录：DSH 会话内工具始终按 `exec.agent.session.header.cwd`（旧 host 的 `workingDirectory.get`）解析 workspace。需要固定回退目录时设置 `ELECANVS_ROOT=/abs/path`（例如 `examples`）。
 
 ```bash
 pnpm run build
+cd ../deepseek-harness
+pnpm dsh --profile headless --patch /path/to/elecanvs/cordis.patch.yml --dump-config
+pnpm dsh --profile web --patch /path/to/elecanvs/cordis.patch.yml
+```
+
+若所用 DSH 版本不支持相对入口（`anchorInsertedPluginNames` 之前的版本），用生成器写出当前机器可用的绝对路径 patch：
+
+```bash
 pnpm run dsh:patch
 # 默认生成 cordis.patch.generated.yml（已 gitignore）
 node scripts/generate-dsh-patch.mjs --root ./examples --out ./cordis.patch.generated.yml
@@ -38,10 +49,10 @@ pnpm dsh --profile web --patch /path/to/elecanvs/cordis.patch.generated.yml
 | 编辑器侧栏 + postMessage 桥接 | 已验证（构建与契约测试） | `@elecanvs/bridge-protocol` 测试、`verify:client` |
 | 真实 DSH Web 会话：侧栏入口可见 → iframe 加载 → hello/ready 握手 | 已验证 | 2026-12-25 在 macOS 内置 DSH 0.3.0-rc.5 手工用 Playwright 驱动：工作区 `elecanvs` 新建会话并发送消息后打开右栏 → 点击“电气接线图” → iframe 加载 `http://127.0.0.1:5178/?hostOrigin=http%3A%2F%2F127.0.0.1%3A59911` → 加载提示消失，编辑器文档 `cabinet-wiring-gbt4728` revision 0 返回 `ready` |
 | 真实 DSH Web 会话“AI 预览 → 批准 → 写回 / 拒绝” | 已验证 | 2026-12-25 真实模型（DeepSeek-V41-Flash）在 `elecanvs` 工作区会话：先调用 `elecanvs_summary`（1 次工具调用）；`elecanvs_apply_patch(write=false)` 返回 `hash=8b6dc048…`、`applied=1`、`written=false`；确认后 `write=true` 触发 DSH 审批卡“elecanvs_apply_patch 将写入 examples/.ai-loop-test.elecanvs.json”，点击“允许一次”后返回 `written=true`，磁盘 `dev_X1.name` 变为“24V 电源端子（AI测试）”、`metadata.revisionNumber=1`；再次发起写入并点击“拒绝”，文件 SHA-256 与名称保持不变（临时测试文件已清理） |
-| orchestrator 对复合意图/未知 mutation 的运行时强制 | **未实现** | 目前主要依赖 system prompt 与 host 写审批；不能视为硬隔离 |
+| orchestrator 规划器：未知 mutation → `unsupported`，复合意图 → 追问 | 已验证（规划器 + 单测） | `planWorkflow` 新增 `unsupported` 工作流；复合意图（如 ERC + 导出）返回 `clarify` 追问；`orchestrator.test.ts` 与 `eval/instructions.json` 18 条覆盖；**仍是建议性规划，运行时硬边界仍是 host 工具与写审批** |
 | DSH 其他版本（低于或高于 0.3.0-rc.5） | **未验证** | 仅当前安装版本通过 `--dump-config` 与测试 |
 
-兼容性声明：elecanvs 0.4.1 只对 **DSH 0.3.0-rc.5** 做过上述验证；升级 DSH 后先跑 `pnpm run dsh:patch`、`--dump-config`、`pnpm --filter @elecanvs/dsh-plugin test` 和 `pnpm --filter @elecanvs/dsh-plugin verify:client`，再重新走 Web 会话验收。
+兼容性声明：elecanvs 0.4.2 只对 **DSH 0.3.0-rc.5** 做过上述验证；升级 DSH 后先跑 `pnpm run dsh:patch`、`--dump-config`、`pnpm --filter @elecanvs/dsh-plugin test` 和 `pnpm --filter @elecanvs/dsh-plugin verify:client`，再重新走 Web 会话验收。
 
 真实 Web 启动依赖三个容易遗漏的契约（已由测试固定）：
 
@@ -53,7 +64,7 @@ pnpm dsh --profile web --patch /path/to/elecanvs/cordis.patch.generated.yml
 
 - host 工具写入经 `WriteGateway` 校验文档 schema/integrity、revision CAS 与写前审批；审批事件由真实 DSH runtime 提供时生效，未接入审批运行时则写入失败关闭（fail-closed）。
 - 编辑器 UI 的本地文件操作与 `.elecanvs` 导入有单独的校验、确认与撤销路径，但不等同于 host 审批。
-- orchestrator 的“先预览再应用”是流程约束，不是安全边界；真正的边界是 host 侧工具与网关校验。
+- orchestrator 的“先预览再应用”是流程约束，不是安全边界；真正的边界是 host 侧工具与网关校验。`planWorkflow` 是纯函数规划器，DSH 运行时不会因它返回 `unsupported`/`clarify` 而自动阻断工具调用。
 - “侧栏打开 + 握手”和真实模型驱动的“预览 → 批准 → 写回 / 拒绝”均已验证；仍只验证了当前 DSH 0.3.0-rc.5 版本。
 
 ## 4. 待办（发布前）

@@ -20,7 +20,7 @@ At the elecanvs repository root:
 pnpm run build
 ```
 
-Open `cordis.patch.yml`. Confirm that `packages/dsh-plugin/dist/index.js`, `packages/terminal-plugin/dist/dsh.js`, and both `rootDir` values use real absolute paths on your machine. The default `rootDir` is `examples`; tool file access is confined to that directory.
+Plugin entries in `cordis.patch.yml` are relative to that file (`./packages/dsh-plugin/dist/index.js`, `./packages/terminal-plugin/dist/dsh.js`); DSH anchors them beside the patch, so moving the repository needs no edits. `rootDir` is only the fallback for calls without a DSH session (defaults to the dsh launch directory; set `ELECANVS_ROOT=/abs/path`, e.g. the `examples` folder). Inside a DSH session the workspace always comes from the session. If your DSH version does not support relative entries, run `pnpm run dsh:patch` to generate `cordis.patch.generated.yml` with absolute paths.
 
 From the dsh source repository, validate the composition, replacing the path with your checkout:
 

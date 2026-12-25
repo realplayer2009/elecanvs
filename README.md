@@ -71,7 +71,7 @@ pnpm dsh --profile headless --patch /path/to/elecanvs/cordis.patch.yml --dump-co
 pnpm dsh --profile web --patch /path/to/elecanvs/cordis.patch.yml
 ```
 
-> `cordis.patch.yml` 里的插件入口与 `rootDir` 是**绝对路径**；换机器或换目录时改成你的实际路径。`rootDir` 指向存放 `.elecanvs.json` 的目录（默认 `examples`），所有工具路径都被限制在 `rootDir` 内。
+> `cordis.patch.yml` 的插件入口是**相对该文件**的路径（DSH 会把 `./` 开头的 `name` 锚定到 patch 所在目录），克隆或移动仓库后无需修改。`rootDir` 只是**无 DSH 会话**时的回退目录（默认取 dsh 启动目录，可用环境变量 `ELECANVS_ROOT=/abs/path` 覆盖，例如指向 `examples`）；在 DSH 会话里，工具路径始终以当前会话 workspace 为准。若所用 DSH 版本不支持相对入口，用 `pnpm run dsh:patch` 生成绝对路径的 `cordis.patch.generated.yml`。
 
 ### AI 助手（dsh）要点
 
@@ -173,7 +173,7 @@ pnpm dsh --profile headless --patch /path/to/elecanvs/cordis.patch.yml --dump-co
 pnpm dsh --profile web --patch /path/to/elecanvs/cordis.patch.yml
 ```
 
-> Plugin entries and `rootDir` in `cordis.patch.yml` are **absolute paths** — adjust them for your machine. `rootDir` is the folder holding `.elecanvs.json` files (defaults to `examples`); every tool path is confined to it.
+> Plugin entries in `cordis.patch.yml` are **relative to that file** (DSH anchors `./` names beside the patch), so cloning or moving the repository needs no edits. `rootDir` is only the fallback for calls **without a DSH session** (defaults to the dsh launch directory; override with `ELECANVS_ROOT=/abs/path`, e.g. the `examples` folder). Inside a DSH session the tool workspace always comes from the session. If your DSH version does not support relative entries, run `pnpm run dsh:patch` to generate `cordis.patch.generated.yml` with absolute paths.
 
 ### AI assistant (dsh) essentials
 

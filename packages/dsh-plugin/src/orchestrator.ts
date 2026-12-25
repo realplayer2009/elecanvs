@@ -1,7 +1,29 @@
 /** Pure, side-effect-free intent planning for the elecanvs assistant. */
 
 export type WorkflowId =
-  'summarize' | 'explain' | 'trace' | 'erc' | 'patch' | 'export' | 'import' | 'terminal' | 'clarify'
+  | 'summarize'
+  | 'explain'
+  | 'trace'
+  | 'erc'
+  | 'patch'
+  | 'export'
+  | 'import'
+  | 'terminal'
+  | 'clarify'
+  | 'unsupported'
+
+const WORKFLOW_LABELS: Record<WorkflowId, string> = {
+  summarize: '摘要统计',
+  explain: '元件解释',
+  trace: '回路追踪',
+  erc: 'ERC 校验',
+  patch: 'Patch 修改',
+  export: '导出',
+  import: '导入',
+  terminal: '端子排',
+  clarify: '澄清',
+  unsupported: '不支持的操作',
+}
 
 export interface WorkflowStep {
   tool: string
@@ -229,13 +251,15 @@ function importPlan(text: string): WorkflowPlan {
 
 function terminalPlan(text: string): WorkflowPlan {
   const mutation =
-    /新增|创建|添加|追加|配置|设置|短接|桥接|重编号|重新编号|删除|移除|改为|create|add|append|configure|set\b|bridge|jumper|renumber|remove|delete/i
+    /新增|创建|添加|追加|配置|设置|短接|桥接|重编号|重新编号|删除|移除|改为|改成|换成|改名|重命名|修改|更新|清空|取消|调整|create|add|append|configure|set\b|bridge|jumper|renumber|remove|delete|rename|update|modify|clear|reset|cancel/i
   const steps: WorkflowStep[] = [
     { tool: 'terminal_list', purpose: '列出端子排，确认目标 strip 的 id / 位号' },
     { tool: 'terminal_check', purpose: '执行端子排专项校核，记录基线问题' },
   ]
   let requiresConfirmation = false
+  let matched = false
   if (/短接|桥接|bridge|jumper|shorting/i.test(text)) {
+    matched = true
     steps.push({
       tool: 'terminal_shorting',
       purpose:
@@ -249,6 +273,7 @@ function terminalPlan(text: string): WorkflowPlan {
     })
     requiresConfirmation = true
   } else if (/配置|设置|configure|set\b/i.test(text)) {
+    matched = true
     steps.push({
       tool: 'terminal_configure',
       purpose: '预览位数、孔数、方向、编号或类型配置（write=false）；blockedPorts 存在时停止',
@@ -261,6 +286,7 @@ function terminalPlan(text: string): WorkflowPlan {
     })
     requiresConfirmation = true
   } else if (/追加|append/i.test(text)) {
+    matched = true
     steps.push({
       tool: 'terminal_append',
       purpose: '预览追加端子（write=false），确认后以 write=true 写入',
@@ -273,6 +299,7 @@ function terminalPlan(text: string): WorkflowPlan {
     })
     requiresConfirmation = true
   } else if (/重编号|重新编号|renumber/i.test(text)) {
+    matched = true
     steps.push({
       tool: 'terminal_auto_renumber',
       purpose: '预览顺序重编号（write=false），确认后以 write=true 写入',
@@ -285,6 +312,7 @@ function terminalPlan(text: string): WorkflowPlan {
     })
     requiresConfirmation = true
   } else if (/新增|创建|create/i.test(text)) {
+    matched = true
     steps.push({
       tool: 'terminal_create',
       purpose: '预览创建 DIN 导轨端子排（write=false）；缺少 tag / unitCount 时先追问',
@@ -297,33 +325,85 @@ function terminalPlan(text: string): WorkflowPlan {
     })
     requiresConfirmation = true
   } else if (/导出|export/i.test(text)) {
+    matched = true
     steps.push({
       tool: 'terminal_export',
       purpose: '导出指定端子排的 SVG / HTML / Markdown / CSV；outPath 缺失时先追问',
     })
   } else if (/检查|校核|check/i.test(text)) {
+    matched = true
     // The baseline check above is the requested operation.
   } else if (/查看|详情|inspect/i.test(text)) {
+    matched = true
     steps.push({
       tool: 'terminal_inspect',
       purpose: '查看指定端子排的柜内/柜外接线视图与短接片',
     })
   }
-  if (mutation.test(text) && !requiresConfirmation && !/删除|移除|remove|delete/i.test(text)) {
-    // Unknown mutations must not be silently treated as read-only.
-    requiresConfirmation = true
-    steps.push({
-      tool: 'terminal_configure',
-      purpose: '向用户澄清确切配置项后预览（write=false），确认后 write=true；不得臆造参数',
-      write: false,
-    })
-    steps.push({
-      tool: 'terminal_configure',
-      purpose: '用户确认后应用已澄清的端子排配置（write=true）',
-      write: true,
-    })
+  if (!matched && mutation.test(text)) {
+    // Unknown mutations must not be silently treated as read-only, and must not
+    // be turned into a fabricated configure preview. Report them as unsupported.
+    return {
+      id: 'unsupported',
+      steps: [],
+      requiresConfirmation: false,
+      question:
+        '当前工具不支持这项端子排变更，未规划任何步骤，也不会猜测参数。支持：配置 / 追加 / 短接或桥接 / 重编号 / 创建 / 导出；只读：列表 / 查看 / 校核。请改用受支持的操作，或把需求拆成上述操作。/ Unsupported terminal mutation: no steps were planned. Supported: configure, append, shorting/bridge, renumber, create, export; read-only: list, inspect, check.',
+    }
   }
   return { id: 'terminal', steps, requiresConfirmation }
+}
+
+// Keyword tables for classifyWorkflow; order matters (first match wins).
+const TERMINAL_HINT = /端子排|端子|短接|桥接|terminal|jumper|shorting/i
+const IMPORT_HINT = /导入|import|qet|qelectrotech/i
+const EXPORT_HINT =
+  /导出|export|BOM|bom|接线表|线缆表|wire[ -]?list|DXF|dxf|CAD|cad|CSV|csv|kicad|netlist|网表|\.net\b/i
+const PATCH_HINT =
+  /添加|新增|删除|移除|改线|改接|重命名|改名|修改|变更|设为|改为|更新|add|delete|remove|rename|rewire|modify|update|patch/i
+const TRACE_HINT = /追踪|跟踪|回路|通路|连接关系|trace|circuit|connected|path from/i
+const EXPLAIN_HINT = /解释|说明|引脚|针脚|功能|explain|pin\b|pins|pinout/i
+const ERC_HINT = /ERC|erc|校验|检查|审查|规则|validate|check|audit|lint/i
+const SUMMARY_HINT =
+  /摘要|统计|总结|汇总|多少个|多少|数量|设备|导线线|网络|summary|summarize|count|how many|statistics|overview/i
+
+/** Classify one clause (or the whole instruction) into a workflow, without path checks. */
+function classifyWorkflow(input: string): WorkflowId | null {
+  if (has(input, TERMINAL_HINT)) return 'terminal'
+  if (
+    has(input, IMPORT_HINT) ||
+    (has(input, /wireviz|kicad/i) && !has(input, /导出|export|网表|netlist/i))
+  ) {
+    return 'import'
+  }
+  if (has(input, EXPORT_HINT)) return 'export'
+  if (has(input, PATCH_HINT)) return 'patch'
+  if (has(input, TRACE_HINT)) return 'trace'
+  if (has(input, EXPLAIN_HINT)) return 'explain'
+  if (has(input, ERC_HINT)) return 'erc'
+  if (has(input, SUMMARY_HINT)) return 'summarize'
+  return null
+}
+
+const CLAUSE_SEPARATOR =
+  /[，,；;]\s*|\s*(?:然后|接着|随后|之后|最后|同时|并且|并|以及|再|\bthen\b|\band then\b|\band\b)\s*/i
+
+/**
+ * Split a multi-operation instruction into clauses and collect the distinct
+ * workflows it asks for. Returns null when the instruction has a single intent.
+ */
+function detectCompositeIntents(input: string): WorkflowId[] | null {
+  const clauses = input
+    .split(CLAUSE_SEPARATOR)
+    .map((part) => part.trim())
+    .filter(Boolean)
+  if (clauses.length < 2) return null
+  const workflows = new Set<WorkflowId>()
+  for (const clause of clauses) {
+    const workflow = classifyWorkflow(clause)
+    if (workflow !== null) workflows.add(workflow)
+  }
+  return workflows.size >= 2 ? [...workflows] : null
 }
 
 /**
@@ -342,47 +422,56 @@ export function planWorkflow(text: string, context?: WorkflowContext): WorkflowP
     }
   }
 
-  let plan: WorkflowPlan
-  if (/端子排|端子|短接|桥接|terminal|jumper|shorting/i.test(input)) {
-    plan = terminalPlan(input)
-  } else if (
-    /导入|import|qet|qelectrotech/i.test(input) ||
-    (/wireviz|kicad/i.test(input) && !/导出|export|网表|netlist/i.test(input))
-  ) {
-    plan = importPlan(input)
-  } else if (
-    /导出|export|BOM|bom|接线表|线缆表|wire[ -]?list|DXF|dxf|CAD|cad|CSV|csv|kicad|netlist|网表|\.net\b/i.test(
-      input,
-    )
-  ) {
-    plan = exportPlan(input)
-  } else if (
-    /添加|新增|删除|移除|改线|改接|重命名|改名|修改|变更|设为|改为|更新|add|delete|remove|rename|rewire|modify|update|patch/i.test(
-      input,
-    )
-  ) {
-    plan = patchPlan()
-  } else if (/追踪|跟踪|回路|通路|连接关系|trace|circuit|connected|path from/i.test(input)) {
-    plan = tracePlan()
-  } else if (/解释|说明|引脚|针脚|功能|explain|pin\b|pins|pinout/i.test(input)) {
-    plan = explainPlan()
-  } else if (/ERC|erc|校验|检查|审查|规则|validate|check|audit|lint/i.test(input)) {
-    plan = ercPlan()
-  } else if (
-    /摘要|统计|总结|汇总|多少个|多少|数量|设备|导线线|网络|summary|summarize|count|how many|statistics|overview/i.test(
-      input,
-    )
-  ) {
-    plan = summaryPlan(input)
-  } else {
+  const composite = detectCompositeIntents(input)
+  if (composite) {
     return {
       id: 'clarify',
       steps: [],
       requiresConfirmation: false,
-      question:
-        '我不确定你要执行哪类电气图操作。请说明目标文件，以及摘要、解释、追踪、ERC、Patch、导入导出或端子排任务。/ Please specify the file and whether you want a summary, explanation, trace, ERC check, patch, import/export, or terminal-strip operation.',
+      question: `检测到多个操作意图（${composite
+        .map((id) => WORKFLOW_LABELS[id])
+        .join(
+          '、',
+        )}）。请拆成多条指令逐项执行，或只保留其中一个操作后再试。/ Multiple operations detected (${composite.join(', ')}); please split them into separate requests or keep a single operation.`,
     }
   }
+
+  let plan: WorkflowPlan
+  switch (classifyWorkflow(input)) {
+    case 'terminal':
+      plan = terminalPlan(input)
+      break
+    case 'import':
+      plan = importPlan(input)
+      break
+    case 'export':
+      plan = exportPlan(input)
+      break
+    case 'patch':
+      plan = patchPlan()
+      break
+    case 'trace':
+      plan = tracePlan()
+      break
+    case 'explain':
+      plan = explainPlan()
+      break
+    case 'erc':
+      plan = ercPlan()
+      break
+    case 'summarize':
+      plan = summaryPlan(input)
+      break
+    default:
+      return {
+        id: 'clarify',
+        steps: [],
+        requiresConfirmation: false,
+        question:
+          '我不确定你要执行哪类电气图操作。请说明目标文件，以及摘要、解释、追踪、ERC、Patch、导入导出或端子排任务。/ Please specify the file and whether you want a summary, explanation, trace, ERC check, patch, import/export, or terminal-strip operation.',
+      }
+  }
+  if (plan.id === 'unsupported') return plan
   return withPath(plan, input, context)
 }
 

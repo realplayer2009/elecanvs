@@ -20,7 +20,7 @@
 pnpm run build
 ```
 
-打开 `cordis.patch.yml`，确认 `packages/dsh-plugin/dist/index.js`、`packages/terminal-plugin/dist/dsh.js` 和两个 `rootDir` 都是你机器上的真实绝对路径。默认 `rootDir` 是 `examples`；所有工具路径都被限制在该目录内。
+`cordis.patch.yml` 里的插件入口是相对该文件的路径（`./packages/dsh-plugin/dist/index.js`、`./packages/terminal-plugin/dist/dsh.js`），DSH 会锚定到 patch 所在目录，换机器或换目录无需修改。`rootDir` 只是没有 DSH 会话时的回退目录（默认 dsh 启动目录，可用 `ELECANVS_ROOT=/abs/path` 指定，如 `examples`）；DSH 会话内工具路径始终以会话 workspace 为准。若 DSH 版本不支持相对入口，用 `pnpm run dsh:patch` 生成绝对路径的 `cordis.patch.generated.yml`。
 
 在 dsh 源码仓库运行以下命令验证组合配置，把路径替换为你的实际路径：
 

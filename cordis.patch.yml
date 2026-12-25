@@ -1,15 +1,22 @@
 # Overlay patch for DeepSeek Harness (dsh).
 # Mounts @elecanvs/dsh-plugin into any dsh profile without modifying ~/.dsh defaults:
 #
-#   cd /Users/han24-m5air/gitw/deepseek-harness
-#   pnpm dsh --profile web --patch /Users/han24-m5air/gitw/elecanvs/cordis.patch.yml
+#   pnpm run build
+#   cd ../deepseek-harness
+#   pnpm dsh --profile web --patch /path/to/elecanvs/cordis.patch.yml
 #
+# Plugin entries are relative to THIS file: DSH anchors `./` names beside the
+# patch (`anchorInsertedPluginNames` in 0.3.0-rc.5 and 0.1.5-rc.2), so the same
+# file works after cloning or moving the repository.
+# rootDir is only the fallback for calls without a DSH session — inside a DSH
+# session the workspace always comes from `exec.agent.session.header.cwd`.
+# Override the fallback with ELECANVS_ROOT=/abs/path (e.g. the examples dir).
 - insert:
     - id: elecanvs
-      name: /Users/han24-m5air/gitw/elecanvs/packages/dsh-plugin/dist/index.js
+      name: ./packages/dsh-plugin/dist/index.js
       config:
-        rootDir: /Users/han24-m5air/gitw/elecanvs/examples
+        rootDir: !!js process.env.ELECANVS_ROOT || process.cwd()
     - id: elecanvs-terminal
-      name: /Users/han24-m5air/gitw/elecanvs/packages/terminal-plugin/dist/dsh.js
+      name: ./packages/terminal-plugin/dist/dsh.js
       config:
-        rootDir: /Users/han24-m5air/gitw/elecanvs/examples
+        rootDir: !!js process.env.ELECANVS_ROOT || process.cwd()

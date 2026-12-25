@@ -120,16 +120,16 @@
 - [x] 按当前 Sidebar 契约注册 `kind/title` 与 body factory，并绑定 iframe window/origin。
 - [x] host `apply()` 注入 elecanvs system prompt 与 orchestrator（system prompt 已按会话 workspace 动态注入；orchestrator 计划仍需接入运行时）。
 - [x] 用 `tools/pre-execute`/guard 对 mutation 与 `outPath` 执行确定性审批。
-- [ ] `cordis.patch.yml` 移除本机绝对路径，rootDir 绑定 Session workspace（工具运行时已按 `exec.agent.session` → `workingDirectory.get` 解析，config.rootDir 仅作直接调用回退；patch 文件本身仍含本机路径）。
+- [x] `cordis.patch.yml` 移除本机绝对路径（相对 patch 的 `./packages/...` 入口 + `!!js process.env.ELECANVS_ROOT || process.cwd()` 回退），rootDir 在会话内始终按 `exec.agent.session` → `workingDirectory.get` 解析（P2-5，2026-12-25）。
 - [x] 安装/发布预检与 npm 打包包含 client bundle（`release:check` 校验 manifest/dist，`npm pack --dry-run` 已确认包含 `dist/client.bundle.js` 与 `dist/client.d.ts`）。
 - [x] 声明并验证 DSH 兼容矩阵（已声明并验证 DSH 0.3.0-rc.5；其他版本仍待补充，见 [DSH_INTEGRATION.md](DSH_INTEGRATION.md)）。
 - [x] 真实 Web 会话验证右侧栏、iframe、hello/session、preview/apply/undo（R-21/R-22 已在 DSH 0.3.0-rc.5 Web 验证侧栏握手与真实模型预览→允许一次写回→拒绝不变）。
 - [ ] host 不可用、origin 不匹配、session 失效时客户端有明确错误。
-- [ ] 复合意图生成多步计划或追问；未知 mutation 明确 unsupported。
+- [x] 复合意图返回 `clarify` 追问拆分；未知 mutation 明确 `unsupported`（`orchestrator.ts` + 单测 + eval 18 条，P2-5，2026-12-25；规划器行为，非运行时硬拦截）。
 
 **验收**：干净 clone + profile + patch 启动后无需手工注入脚本即可出现 elecanvs 侧栏并完成一次经批准的 AI Patch 闭环；两个 Session 使用不同 project root 时互不可见/不可写。
 
-**进度（2026-12-25）**：`dsh.client` manifest、client bundle、真实 Sidebar 注册、host system prompt 与写审批已接入；`createElecanvsTools` / `createTerminalTools` 支持 `execute(args, exec)` 并通过 `workingDirectory.get(exec.agent.session)` 按会话解析 workspace，缺失 session、缺失 workingDirectory、远程 host 均 fail closed；并发两会话读写路由已有单测；`release:check` 已校验 client 产物，npm 打包确认包含 bundle/declarations。R-20F 已补齐 `pnpm run dsh:patch` 可移植 patch 生成器与 `DSH_INTEGRATION.md`（DSH 0.3.0-rc.5 兼容声明）；R-21/R-22 已完成真实 Web 侧栏握手与真实模型预览/批准/拒绝写闭环验收。剩余：`orchestrator` 运行时强制与其他 DSH 版本矩阵，故 R-07 保持进行中。
+**进度（2026-12-25）**：`dsh.client` manifest、client bundle、真实 Sidebar 注册、host system prompt 与写审批已接入；`createElecanvsTools` / `createTerminalTools` 支持 `execute(args, exec)` 并通过 `workingDirectory.get(exec.agent.session)` 按会话解析 workspace，缺失 session、缺失 workingDirectory、远程 host 均 fail closed；并发两会话读写路由已有单测；`release:check` 已校验 client 产物，npm 打包确认包含 bundle/declarations。R-20F 已补齐 `pnpm run dsh:patch` 可移植 patch 生成器与 `DSH_INTEGRATION.md`（DSH 0.3.0-rc.5 兼容声明）；R-21/R-22 已完成真实 Web 侧栏握手与真实模型预览/批准/拒绝写闭环验收。P2-5 已把 `cordis.patch.yml` 改为相对入口 + `!!js` rootDir，并补齐 orchestrator 对未知 mutation / 复合意图的规划与测试（仍为建议性计划，未接入运行时强制）。剩余：`orchestrator` 运行时强制与其他 DSH 版本矩阵，故 R-07 保持进行中。
 
 ### R-08 桥接协议共享包
 

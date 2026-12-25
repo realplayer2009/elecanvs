@@ -17,8 +17,8 @@ const evalSet = JSON.parse(
 ) as EvalInstruction[]
 
 describe('planWorkflow', () => {
-  it('ships fourteen evaluation instructions covering every workflow', () => {
-    expect(evalSet).toHaveLength(14)
+  it('ships eighteen evaluation instructions covering every workflow', () => {
+    expect(evalSet).toHaveLength(18)
     expect(new Set(evalSet.map((item) => item.expectedWorkflow))).toEqual(
       new Set<WorkflowId>([
         'summarize',
@@ -30,6 +30,7 @@ describe('planWorkflow', () => {
         'import',
         'terminal',
         'clarify',
+        'unsupported',
       ]),
     )
   })
@@ -174,5 +175,49 @@ describe('planWorkflow', () => {
     expect(
       plan.steps.filter((step) => step.tool === 'terminal_shorting').map((step) => step.write),
     ).toEqual([false, true])
+  })
+
+  it.each([
+    '把 a.elecanvs.json 中端子排 X1 删除',
+    '删除端子排 X1',
+    '把 a.elecanvs.json 的端子排 X1 重命名为 X2',
+    'rename terminal strip X1 in a.elecanvs.json',
+    '把端子排 X1 的标签改成 X2',
+  ])('returns unsupported without tools or guessed parameters: %s', (instruction) => {
+    const plan = planWorkflow(instruction)
+    expect(plan.id).toBe('unsupported')
+    expect(plan.steps).toEqual([])
+    expect(plan.requiresConfirmation).toBe(false)
+    expect(plan.question).toMatch(/不支持|Unsupported/)
+    expect(plan.missing).toBeUndefined()
+  })
+
+  it.each([
+    ['对 a.elecanvs.json 执行 ERC，然后导出 BOM', ['erc', 'export']],
+    ['统计设备数量并导出接线表 a.elecanvs.json', ['summarize', 'export']],
+    ['Run ERC then export BOM for a.elecanvs.json', ['erc', 'export']],
+    ['把 a.elecanvs.json 中 w1 重命名为 101 并解释 DRV1 的引脚', ['patch', 'explain']],
+  ])('asks the user to split composite intents: %s', (instruction, intents) => {
+    const plan = planWorkflow(instruction)
+    expect(plan.id).toBe('clarify')
+    expect(plan.steps).toEqual([])
+    expect(plan.requiresConfirmation).toBe(false)
+    expect(plan.missing).toBeUndefined()
+    for (const intent of intents) expect(plan.question).toContain(intent)
+  })
+
+  it('keeps single-workflow conjunctions on one plan', () => {
+    const grouped = planWorkflow(
+      '把 a.elecanvs.json 端子排 X1 的 3 4 5 短接成一组，20 21 22 短接成一组',
+    )
+    expect(grouped.id).toBe('terminal')
+    expect(grouped.steps.some((step) => step.tool === 'terminal_shorting')).toBe(true)
+
+    const multiExport = planWorkflow('导出 BOM 并导出接线表 a.elecanvs.json')
+    expect(multiExport.id).toBe('export')
+    expect(multiExport.steps.map((step) => step.tool)).toEqual([
+      'elecanvs_export_bom',
+      'elecanvs_export_wirelist',
+    ])
   })
 })
