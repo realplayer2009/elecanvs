@@ -13,6 +13,7 @@ import {
   SYMBOL_CATEGORY_DEFINITIONS,
   getTaxonomyCategoryLabel,
 } from './taxonomy.js'
+import { POWER_FLAG_DOCS } from './powerFlags.js'
 
 export interface SymbolDoc {
   /** English display name. */
@@ -873,6 +874,7 @@ export const SYMBOL_DOCS: Record<string, SymbolDoc> = {
       'AC 220 V 50 Hz supply inlet (L/N) and main incoming terminals of the cabinet device, feeding loads through the power switch.',
     aliases: ['电源入口', '进线', 'AC220V', 'power inlet', 'mains inlet', 'dianyuan rukou'],
   },
+  ...POWER_FLAG_DOCS,
 }
 
 /** Translate a Chinese category name; unknown categories fall back to the input. */

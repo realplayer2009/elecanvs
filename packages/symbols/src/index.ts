@@ -64,6 +64,23 @@ export {
   getCategoryLabel,
   type SymbolDoc,
 } from './symbolDocs.js'
+export {
+  POWER_FLAG_PRESETS,
+  POWER_FLAG_DOCS,
+  POWER_FLAG_TEXT_META_KEY,
+  POWER_FLAG_MAX_TEXT_LENGTH,
+  POWER_FLAG_WIDTH,
+  POWER_FLAG_HEIGHT,
+  isPowerFlagSymbolId,
+  getPowerFlagPreset,
+  resolvePowerFlagText,
+  buildPowerFlagSvgBody,
+  buildPowerFlagSvgDataUrl,
+  escapePowerFlagText,
+  type PowerFlagPreset,
+  type PowerFlagDoc,
+  type PowerFlagDevice,
+} from './powerFlags.js'
 
 /**
  * Default session/process-scoped registry backing the legacy global helpers.

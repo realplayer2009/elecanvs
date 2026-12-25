@@ -54,10 +54,10 @@ describe('Phase 3.5 expansion symbols', () => {
       )
     }
 
-    // 68 existing symbols (including generic_component) + 26 expansions.
-    expect(existing).toHaveLength(68)
+    // 76 existing symbols (including generic_component and 8 power flags) + 26 expansions.
+    expect(existing).toHaveLength(76)
     expect(existingIds.has('generic_component')).toBe(true)
-    expect(SYMBOL_LIBRARY).toHaveLength(94)
+    expect(SYMBOL_LIBRARY).toHaveLength(102)
   })
 
   it('gives every symbol unique, well-spaced ports and valid geometry', () => {

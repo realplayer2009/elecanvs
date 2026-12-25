@@ -2,6 +2,12 @@ import type { DevicePort, DiagramDomain } from '@elecanvs/ir'
 import { TERMINAL_WIRING_SYMBOLS } from './terminalWiringSymbols.js'
 import { EXPANSION_SYMBOLS } from './expansionSymbols.js'
 import { SYMBOL_DOCS } from './symbolDocs.js'
+import {
+  POWER_FLAG_HEIGHT,
+  POWER_FLAG_PRESETS,
+  POWER_FLAG_WIDTH,
+  buildPowerFlagSvgBody,
+} from './powerFlags.js'
 
 export interface SymbolDefinition {
   id: string
@@ -31,6 +37,38 @@ export interface SymbolDefinition {
   /** Extra search aliases: abbreviations, synonyms, pinyin. */
   aliases?: string[]
 }
+
+/**
+ * Single-terminal power flags (L / N / L1 / L2 / L3 / PE / +24V / 0V) built
+ * from the shared presets. The drawn text is editable per placed device via
+ * `device.meta.powerText` (see buildPowerFlagSvgDataUrl in powerFlags.ts).
+ */
+const POWER_FLAG_SYMBOLS: SymbolDefinition[] = POWER_FLAG_PRESETS.map((preset) => ({
+  id: preset.id,
+  name: preset.nameZh,
+  defaultTagPrefix: 'PW',
+  category: '电源与配电',
+  domain: 'power-secondary',
+  standard: 'GB/T 4728',
+  standardReference: 'GB/T 4728 电源标记',
+  usage: '单端点电源标记，为导线指定电位；文字可在属性面板中自定义。',
+  keywords: [...preset.keywords],
+  itemKind: 'electrical',
+  width: POWER_FLAG_WIDTH,
+  height: POWER_FLAG_HEIGHT,
+  accent: preset.color,
+  defaultSpec: preset.defaultSpec,
+  svgBody: `\n      ${buildPowerFlagSvgBody(preset.label, preset.color)}\n    `,
+  ports: [
+    {
+      id: '1',
+      label: '1',
+      side: 'bottom',
+      offset: 0.5,
+      electricalType: preset.electricalType,
+    },
+  ],
+}))
 
 const BASE_SYMBOL_LIBRARY: SymbolDefinition[] = [
   // ---- 10kV Secondary / GB/T 4728 / IEC 60617 ----
@@ -2199,6 +2237,7 @@ const BASE_SYMBOL_LIBRARY: SymbolDefinition[] = [
   },
   ...TERMINAL_WIRING_SYMBOLS,
   ...EXPANSION_SYMBOLS,
+  ...POWER_FLAG_SYMBOLS,
 ]
 
 /** Deep-freeze a built-in symbol definition: the object, its ports, alias/keyword arrays. */
