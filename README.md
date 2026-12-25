@@ -101,6 +101,8 @@ pnpm dsh --profile web --patch /path/to/elecanvs/cordis.patch.yml
 | [路线图](docs/PLAN.md)                          | 已完成阶段与后续计划                                                                             |
 | [代码审查报告](docs/CODE_REVIEW.md)             | 整体质量、耦合与风险评价                                                                         |
 | [优化计划与工作清单](docs/OPTIMIZATION_PLAN.md) | 分阶段整改路线、验收标准与长期迭代节奏                                                           |
+| [第二阶段计划](docs/PHASE2_PLAN.md)             | 0.5.x 大图 LOD、DSH 集成、KiCad 层次化、桌面分发（已完成）                                       |
+| [第三阶段计划](docs/PHASE3_PLAN.md)             | 0.5.0 收口：KiCad 多文件导入 / bus / 多 sheet 网表、macOS dmg、版本发布                           |
 | [审查整改 Backlog](docs/REVIEW_BACKLOG.md)      | 可逐项勾选的整改任务与完成定义                                                                   |
 | [Sprint 指标记录](docs/SPRINT_METRICS.md)       | 每轮单测/E2E/性能/覆盖率/Lint 基线与复采命令                                                     |
 | [开源底座分析](docs/open-source-analysis.md)    | 选型依据                                                                                         |
@@ -204,6 +206,8 @@ pnpm dsh --profile web --patch /path/to/elecanvs/cordis.patch.yml
 | [Roadmap](docs/PLAN.md)                              | Completed phases and next steps                                                                          |
 | [Code review](docs/CODE_REVIEW.md)                   | Overall quality, coupling and risk assessment                                                            |
 | [Optimization plan](docs/OPTIMIZATION_PLAN.md)       | Phased remediation roadmap, acceptance criteria and iteration cadence                                    |
+| [Phase 2 plan](docs/PHASE2_PLAN.md)                  | Large-diagram LOD, DSH integration, hierarchical KiCad, desktop bundles (done)                          |
+| [Phase 3 plan](docs/PHASE3_PLAN.md)                  | 0.5.0 wrap-up: KiCad multi-file / bus / multi-sheet netlist, macOS dmg, release                          |
 | [Review backlog](docs/REVIEW_BACKLOG.md)             | Actionable remediation checklist and definition of done                                                  |
 | [Open-source analysis](docs/open-source-analysis.md) | Dependency selection rationale                                                                           |
 
