@@ -44,6 +44,7 @@ import {
 import type { RouteMode } from '../../constants.js'
 import { isDeviceLocked } from '../../deviceLock.js'
 import { getDeviceScale, resetDeviceSize, scaleDevice } from '../../deviceScale.js'
+import { DEVICE_PARAM_FIELDS } from '../../deviceParams.js'
 import { isGenericComponent } from '../../genericComponent.js'
 import { localize, useI18n } from '../../i18n.js'
 import { WIRE_COLOR_PRESETS, isWireColorActive, swatchForeground } from '../../wireStyle.js'
@@ -616,6 +617,66 @@ export function PropsPanel({
                   }
                 />
               </div>
+              <details className="field device-params-box" open>
+                <summary className="panel-section-summary">
+                  {lt('元件参数（选型 / BOM）')}
+                </summary>
+                <div className="device-params-grid">
+                  <div className="field">
+                    <label>{lt('制造商')}</label>
+                    <input
+                      data-testid="device-manufacturer"
+                      value={selectedDevice.manufacturer ?? ''}
+                      placeholder={lt('如 正泰 / 施耐德 / 西门子')}
+                      onChange={(e) =>
+                        onCommitDoc({
+                          ...doc,
+                          devices: doc.devices.map((d) =>
+                            d.id === selectedDevice.id
+                              ? { ...d, manufacturer: e.target.value }
+                              : d,
+                          ),
+                        })
+                      }
+                    />
+                  </div>
+                  <div className="field">
+                    <label>{lt('关联位号组')}</label>
+                    <input
+                      data-testid="device-cross-ref"
+                      value={selectedDevice.crossRefGroup ?? ''}
+                      placeholder={lt('如 KM1 / KA2')}
+                      onChange={(e) =>
+                        onCommitDoc({
+                          ...doc,
+                          devices: doc.devices.map((d) =>
+                            d.id === selectedDevice.id
+                              ? { ...d, crossRefGroup: e.target.value }
+                              : d,
+                          ),
+                        })
+                      }
+                    />
+                  </div>
+                  {DEVICE_PARAM_FIELDS.map((field) => (
+                    <div
+                      key={field.key}
+                      className={`field ${field.wide ? 'is-wide' : ''}`}
+                    >
+                      <label>{lt(field.label)}</label>
+                      <input
+                        data-testid={`device-param-${field.key}`}
+                        aria-label={lt(field.label)}
+                        value={String(selectedDevice.meta?.[field.key] ?? '')}
+                        placeholder={lt(field.placeholder)}
+                        onChange={(e) =>
+                          updateSelectedDeviceMeta({ [field.key]: e.target.value })
+                        }
+                      />
+                    </div>
+                  ))}
+                </div>
+              </details>
               {(() => {
                 const currentSheetId = selectedDevice.sheetId ?? activeSheetId
                 const candidateSheets = getDocumentSheets(doc).filter(

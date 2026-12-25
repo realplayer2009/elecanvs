@@ -1,11 +1,13 @@
 import { useState } from 'react'
 import type { Device, ElecanvsDocument } from '@elecanvs/ir'
 import { Plus } from 'lucide-react'
+import { isDeviceLocked } from '../../deviceLock.js'
 import { localize, useI18n } from '../../i18n.js'
 import {
   RELAY_STRIP_DEFAULT_UNITS,
   RELAY_STRIP_MAX_NUMBER,
   RELAY_STRIP_MAX_UNITS,
+  RELAY_STRIP_MODE_KINDS,
   RELAY_STRIP_MIN_NUMBER,
   RELAY_STRIP_MIN_UNITS,
   computeRelayStripLayout,
@@ -14,7 +16,10 @@ import {
   findRelayStripSpawnPosition,
   getRelayStripSpec,
   getRelayStripWiredPortIds,
+  relayStripPortId,
   suggestRelayStripTag,
+  type RelayStripChannelKind,
+  type RelayStripContactMode,
   type RelayStripOrientation,
 } from '../../relayStrip.js'
 
@@ -23,6 +28,8 @@ interface RelayDraft {
   startNumber: string
   prefix: string
   orientation: RelayStripOrientation
+  channelModes: RelayStripContactMode[]
+  disabledPorts: string[]
 }
 
 interface RelayStripPanelProps {
@@ -51,11 +58,12 @@ export function RelayStripPanel(props: RelayStripPanelProps) {
   )
   const [errorMsg, setErrorMsg] = useState('')
   const [okMsg, setOkMsg] = useState('')
+  const deviceLocked = isDeviceLocked(activeRelayDevice)
 
   const activeSpec = activeRelayDevice ? getRelayStripSpec(activeRelayDevice) : undefined
   const draftKey =
     activeRelayDevice && activeSpec
-      ? `${activeRelayDevice.id}:${activeSpec.unitCount}:${activeSpec.startNumber}:${activeSpec.prefix}:${activeSpec.orientation}`
+      ? `${activeRelayDevice.id}:${activeSpec.unitCount}:${activeSpec.startNumber}:${activeSpec.prefix}:${activeSpec.orientation}:${activeSpec.channelModes.join(',')}:${activeSpec.disabledPorts.join(',')}`
       : ''
   const draft: RelayDraft | null =
     activeSpec && draftOverride && draftOverride.key === draftKey
@@ -66,6 +74,8 @@ export function RelayStripPanel(props: RelayStripPanelProps) {
             startNumber: String(activeSpec.startNumber),
             prefix: activeSpec.prefix,
             orientation: activeSpec.orientation,
+            channelModes: [...activeSpec.channelModes],
+            disabledPorts: [...activeSpec.disabledPorts],
           }
         : null
   const updateDraft = (next: RelayDraft) => {
@@ -77,6 +87,58 @@ export function RelayStripPanel(props: RelayStripPanelProps) {
   const wiredPortIds = activeRelayDevice
     ? getRelayStripWiredPortIds(doc, activeRelayDevice.id)
     : new Set<string>()
+  const draftModes = (index: number): RelayStripContactMode =>
+    draft?.channelModes[index] ?? 'spdt'
+  const isPortDisabled = (index: number, kind: RelayStripChannelKind) => {
+    if (!draft) return false
+    const mode = draftModes(index)
+    if (!RELAY_STRIP_MODE_KINDS[mode].includes(kind)) return true
+    return draft.disabledPorts.includes(relayStripPortId(index, kind))
+  }
+  const bulkMode: RelayStripContactMode | 'mixed' = draft
+    ? draft.channelModes.length > 0 &&
+      draft.channelModes.every((mode) => mode === draft.channelModes[0])
+      ? draft.channelModes[0]
+      : 'mixed'
+    : 'spdt'
+
+  function resizeDraftModes(next: RelayDraft, rawCount: string): RelayDraft {
+    const parsed = Number(rawCount)
+    const count = Number.isInteger(parsed)
+      ? Math.min(RELAY_STRIP_MAX_UNITS, Math.max(RELAY_STRIP_MIN_UNITS, parsed))
+      : (activeSpec?.unitCount ?? RELAY_STRIP_DEFAULT_UNITS)
+    const channelModes = Array.from(
+      { length: count },
+      (_, index) => next.channelModes[index] ?? 'spdt',
+    )
+    const disabledPorts = next.disabledPorts.filter((id) => {
+      const match = /^U(\d+)_/.exec(id)
+      return match ? Number(match[1]) <= count : false
+    })
+    return { ...next, channelModes, disabledPorts }
+  }
+
+  function togglePort(unitIndex: number, kind: RelayStripChannelKind) {
+    if (!draft || !activeSpec || deviceLocked) return
+    const portId = relayStripPortId(unitIndex, kind)
+    const mode = draftModes(unitIndex)
+    const modeAllows = RELAY_STRIP_MODE_KINDS[mode].includes(kind)
+    const explicit = draft.disabledPorts.includes(portId)
+    const disabled = !modeAllows || explicit
+    const length = Math.max(draft.channelModes.length, activeSpec.unitCount, unitIndex + 1)
+    const nextModes = Array.from(
+      { length },
+      (_, index) => draft.channelModes[index] ?? 'spdt',
+    )
+    let nextDisabled = draft.disabledPorts.filter((id) => id !== portId)
+    if (disabled) {
+      // 由“触点形式”停用的端口，点击后恢复为两路开关；显式停用的端口则直接启用。
+      if (!modeAllows) nextModes[unitIndex] = 'spdt'
+    } else {
+      nextDisabled = [...nextDisabled, portId]
+    }
+    updateDraft({ ...draft, channelModes: nextModes, disabledPorts: nextDisabled })
+  }
 
   function handleCreate() {
     const tag = suggestRelayStripTag(doc)
@@ -110,11 +172,20 @@ export function RelayStripPanel(props: RelayStripPanelProps) {
 
   function handleApply() {
     if (!activeRelayDevice || !draft) return
+    if (deviceLocked) {
+      const message = localize('元件已锁定，请先解锁后再修改继电器组参数。')
+      setOkMsg('')
+      setErrorMsg(message)
+      onStatusMsg(message)
+      return
+    }
     const res = configureRelayStrip(doc, activeRelayDevice.id, {
       unitCount: Number(draft.unitCount),
       startNumber: Number(draft.startNumber),
       prefix: draft.prefix,
       orientation: draft.orientation,
+      channelModes: draft.channelModes,
+      disabledPorts: draft.disabledPorts,
     })
     if (!res.ok) {
       setOkMsg('')
@@ -126,7 +197,7 @@ export function RelayStripPanel(props: RelayStripPanelProps) {
     setDraftOverride(null)
     setErrorMsg('')
     setOkMsg(
-      localize('已更新 {tag}：{count} 路，每组 NO / COM / NC（COM 居中）', {
+      localize('已更新 {tag}：{count} 路，触点形式与停用端口已保存', {
         tag: res.relayDevice.tag,
         count: nextSpec.unitCount,
       }),
@@ -190,6 +261,11 @@ export function RelayStripPanel(props: RelayStripPanelProps) {
 
           {activeRelayDevice && activeSpec && draft && (
             <>
+              {deviceLocked && (
+                <div className="hint-box" data-testid="relay-strip-locked-hint">
+                  {lt('元件已锁定：解锁后可修改路数、排列方向与端口设置。')}
+                </div>
+              )}
               <details className="term-config-box relay-config-box" open>
                 <summary>{lt('继电器组参数配置')}</summary>
                 <div className="term-config-grid relay-config-grid">
@@ -198,11 +274,17 @@ export function RelayStripPanel(props: RelayStripPanelProps) {
                     <input
                       type="number"
                       data-testid="relay-unit-count"
+                      disabled={deviceLocked}
                       min={RELAY_STRIP_MIN_UNITS}
                       max={RELAY_STRIP_MAX_UNITS}
                       value={draft.unitCount}
                       onChange={(e) => {
-                        updateDraft({ ...draft, unitCount: e.target.value })
+                        updateDraft(
+                          resizeDraftModes(
+                            { ...draft, unitCount: e.target.value },
+                            e.target.value,
+                          ),
+                        )
                       }}
                     />
                   </div>
@@ -211,6 +293,7 @@ export function RelayStripPanel(props: RelayStripPanelProps) {
                     <input
                       type="text"
                       data-testid="relay-prefix"
+                      disabled={deviceLocked}
                       maxLength={8}
                       value={draft.prefix}
                       onChange={(e) => {
@@ -223,6 +306,7 @@ export function RelayStripPanel(props: RelayStripPanelProps) {
                     <input
                       type="number"
                       data-testid="relay-start-number"
+                      disabled={deviceLocked}
                       min={RELAY_STRIP_MIN_NUMBER}
                       max={RELAY_STRIP_MAX_NUMBER}
                       value={draft.startNumber}
@@ -235,6 +319,7 @@ export function RelayStripPanel(props: RelayStripPanelProps) {
                     <label>{lt('排列方向')}</label>
                     <select
                       data-testid="relay-orientation"
+                      disabled={deviceLocked}
                       value={draft.orientation}
                       onChange={(e) => {
                         updateDraft({
@@ -247,12 +332,38 @@ export function RelayStripPanel(props: RelayStripPanelProps) {
                       <option value="vertical">{lt('竖向排列（一列多路）')}</option>
                     </select>
                   </div>
+                  <div className="field">
+                    <label>{lt('全部通道触点形式')}</label>
+                    <select
+                      data-testid="relay-bulk-mode"
+                      disabled={deviceLocked}
+                      value={bulkMode}
+                      onChange={(e) => {
+                        if (e.target.value === 'mixed') return
+                        const mode = e.target.value as RelayStripContactMode
+                        const length =
+                          draft.channelModes.length || activeSpec.unitCount
+                        updateDraft({
+                          ...draft,
+                          channelModes: Array.from({ length }, () => mode),
+                        })
+                      }}
+                    >
+                      {bulkMode === 'mixed' && (
+                        <option value="mixed">{lt('逐路自定义')}</option>
+                      )}
+                      <option value="spdt">{lt('两路开关（NO / COM / NC）')}</option>
+                      <option value="spst_no">{lt('一路开关 · 常开（NO / COM）')}</option>
+                      <option value="spst_nc">{lt('一路开关 · 常闭（NC / COM）')}</option>
+                    </select>
+                  </div>
                 </div>
                 <div className="btn-row">
                   <button
                     type="button"
                     className="btn primary"
                     data-testid="relay-config-apply"
+                    disabled={deviceLocked}
                     onClick={handleApply}
                   >
                     {lt('应用参数')}
@@ -282,23 +393,62 @@ export function RelayStripPanel(props: RelayStripPanelProps) {
                       data-testid={`relay-unit-${unit.tag}`}
                     >
                       <span className="relay-unit-tag">{unit.tag}</span>
-                      {unit.ports.map((port) => (
-                        <span
-                          key={port.kind}
-                          className={`relay-port-chip ${port.kind === 'COM' ? 'is-com' : ''} ${
-                            wiredPortIds.has(port.portId) ? 'is-wired' : ''
-                          }`}
-                          data-kind={port.kind}
-                        >
-                          {port.label}
-                        </span>
-                      ))}
+                      <select
+                        className="relay-unit-mode"
+                        data-testid={`relay-unit-mode-${unit.tag}`}
+                        disabled={deviceLocked}
+                        aria-label={lt('{tag} 触点形式', { tag: unit.tag })}
+                        value={draftModes(unit.index)}
+                        onChange={(e) => {
+                          if (!draft) return
+                          const mode = e.target.value as RelayStripContactMode
+                          const length = Math.max(
+                            draft.channelModes.length,
+                            activeSpec.unitCount,
+                          )
+                          const nextModes = Array.from(
+                            { length },
+                            (_, index) => draft.channelModes[index] ?? 'spdt',
+                          )
+                          nextModes[unit.index] = mode
+                          updateDraft({ ...draft, channelModes: nextModes })
+                        }}
+                      >
+                        <option value="spdt">{lt('两路开关')}</option>
+                        <option value="spst_no">{lt('一路常开')}</option>
+                        <option value="spst_nc">{lt('一路常闭')}</option>
+                      </select>
+                      {unit.ports.map((port) => {
+                        const disabled = isPortDisabled(unit.index, port.kind)
+                        return (
+                          <button
+                            type="button"
+                            key={port.kind}
+                            className={`relay-port-chip ${port.kind === 'COM' ? 'is-com' : ''} ${
+                              wiredPortIds.has(port.portId) ? 'is-wired' : ''
+                            } ${disabled ? 'is-disabled' : ''}`}
+                            data-kind={port.kind}
+                            data-disabled={disabled ? 'true' : 'false'}
+                            data-testid={`relay-port-${unit.tag}-${port.kind}`}
+                            aria-pressed={!disabled}
+                            disabled={deviceLocked}
+                            title={
+                              disabled
+                                ? lt('未使用端口（画布显示为 X），点击启用')
+                                : lt('点击停用此端口（画布显示为 X）')
+                            }
+                            onClick={() => togglePort(unit.index, port.kind)}
+                          >
+                            {port.label}
+                          </button>
+                        )
+                      })}
                     </div>
                   ))}
                 </div>
                 <div className="relay-unit-note">
                   {lt(
-                    'NO = 常开，COM = 公共端（居中），NC = 常闭；横向排列时从左到右依次为 NO / COM / NC。',
+                    'NO = 常开，COM = 公共端（居中），NC = 常闭；横向排列时从左到右依次为 NO / COM / NC。可逐路选择两路开关或一路开关，也可点击端口将其停用（未用端口在画布上显示为 X，不能接线）。',
                   )}
                 </div>
               </div>

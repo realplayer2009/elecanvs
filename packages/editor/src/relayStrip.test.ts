@@ -13,6 +13,7 @@ import {
   createRelayStrip,
   findRelayStripSpawnPosition,
   formatRelayStripSpecText,
+  getRelayStripEffectiveDisabledPorts,
   getRelayStripSpec,
   getRelayStripWiredPortIds,
   isRelayStripDevice,
@@ -42,6 +43,8 @@ describe('relayStrip', () => {
       startNumber: 1,
       prefix: 'K',
       orientation: 'horizontal',
+      channelModes: ['spdt', 'spdt', 'spdt', 'spdt'],
+      disabledPorts: [],
     })
     expect(listRelayStrips(next)).toEqual([relayDevice])
     const wired = getRelayStripWiredPortIds(next, relayDevice.id)
@@ -233,6 +236,8 @@ describe('relayStrip', () => {
       startNumber: 1,
       prefix: 'K',
       orientation: 'horizontal',
+      channelModes: ['spdt', 'spdt', 'spdt', 'spdt'],
+      disabledPorts: [],
     })
   })
 
@@ -243,6 +248,93 @@ describe('relayStrip', () => {
     expect(layout.height).toBe(RELAY_STRIP_UNIT_HEIGHT)
     expect(layout.units.map((u) => u.tag)).toEqual(['K2', 'K3', 'K4'])
     expect(layout.units[2].ports.map((p) => p.kind)).toEqual(['NO', 'COM', 'NC'])
+  })
+
+  it('supports SPDT / SPST per channel and marks disabled ports', () => {
+    const created = createRelayStrip(baseDoc(), {
+      tag: 'KA1',
+      unitCount: 4,
+      channelModes: ['spdt', 'spst_no', 'spst_nc', 'spst_no'],
+      disabledPorts: ['U1_NC', 'U3_NO', 'U3_NC', 'U4_COM'],
+    })
+    const relay = created.relayDevice
+    const spec = getRelayStripSpec(relay)
+    expect(spec.channelModes).toEqual(['spdt', 'spst_no', 'spst_nc', 'spst_no'])
+    expect(spec.disabledPorts).toEqual(['U1_NC', 'U3_NO', 'U3_NC', 'U4_COM'])
+    // Port ids stay stable: all three terminals are still present for wiring checks.
+    expect(relay.ports).toHaveLength(12)
+    expect(relay.ports.find((p) => p.id === 'U1_NC')?.disabled).toBe(true)
+    expect(relay.ports.find((p) => p.id === 'U2_NC')?.disabled).toBe(true) // SPST NO has no NC
+    expect(relay.ports.find((p) => p.id === 'U2_NO')?.disabled).toBeUndefined()
+    expect(relay.ports.find((p) => p.id === 'U3_NO')?.disabled).toBe(true) // SPST NC has no NO
+    expect(relay.ports.find((p) => p.id === 'U4_COM')?.disabled).toBe(true)
+    expect([...getRelayStripEffectiveDisabledPorts(spec)].sort()).toEqual(
+      ['U1_NC', 'U2_NC', 'U3_NO', 'U3_NC', 'U4_COM', 'U4_NC'].sort(),
+    )
+    expect(formatRelayStripSpecText(spec)).toContain('停用 6 个端口')
+
+    const svg = renderRelayStripSvg(relay)
+    expect(svg).toContain('data-unit-tag="K1" data-mode="spdt"')
+    expect(svg).toContain('data-unit-tag="K2" data-mode="spst_no"')
+    expect(svg).toContain('data-unit-tag="K3" data-mode="spst_nc"')
+    expect(svg).toContain('data-unit-tag="K4" data-mode="spst_no"')
+    // SPST NO channel draws no NC contact stub (only its dashed disabled terminal lead).
+    const unit2 = svg.slice(svg.indexOf('data-unit-tag="K2"'), svg.indexOf('data-unit-tag="K3"'))
+    expect(unit2).toContain('x1="116" y1="106"')
+    expect(unit2).not.toContain('x1="172" y1="106"')
+    const unit3 = svg.slice(svg.indexOf('data-unit-tag="K3"'), svg.indexOf('data-unit-tag="K4"'))
+    expect(unit3).toContain('x1="268" y1="106"')
+    expect(unit3).not.toContain('x1="212" y1="106"')
+
+    const reconfigured = configureRelayStrip(created.document, relay.id, {
+      channelModes: ['spdt', 'spdt', 'spdt', 'spdt'],
+      disabledPorts: ['U1_NC'],
+    })
+    expect(reconfigured.ok).toBe(true)
+    if (!reconfigured.ok) return
+    expect(getRelayStripSpec(reconfigured.relayDevice).channelModes).toEqual([
+      'spdt',
+      'spdt',
+      'spdt',
+      'spdt',
+    ])
+    expect(reconfigured.relayDevice.ports.filter((p) => p.disabled).map((p) => p.id)).toEqual([
+      'U1_NC',
+    ])
+  })
+
+  it('refuses to disable or switch off a wired terminal', () => {
+    const doc0 = baseDoc()
+    const created = createRelayStrip(doc0, { tag: 'KA1', unitCount: 2 })
+    const relay = created.relayDevice
+    const wire = {
+      id: 'w_relay_mode',
+      label: '201',
+      signalType: 'dc_control' as const,
+      source: { deviceId: relay.id, portId: 'U2_NO' },
+      target: { deviceId: doc0.devices[0].id, portId: doc0.devices[0].ports[0].id },
+      points: [],
+    }
+    const doc: ElecanvsDocument = { ...created.document, wires: [...created.document.wires, wire] }
+
+    const explicit = configureRelayStrip(doc, relay.id, { disabledPorts: ['U2_NO'] })
+    expect(explicit.ok).toBe(false)
+    if (!explicit.ok) {
+      expect(explicit.error).toContain('第 2 路（K2）的 NO 端口已接线，不能停用')
+    }
+    const modeDrop = configureRelayStrip(doc, relay.id, {
+      channelModes: ['spdt', 'spst_nc'],
+    })
+    expect(modeDrop.ok).toBe(false)
+    if (!modeDrop.ok) {
+      expect(modeDrop.error).toContain('第 2 路（K2）的 NO 端口已接线，不能停用')
+    }
+    const safe = configureRelayStrip(doc, relay.id, {
+      channelModes: ['spdt', 'spst_no'],
+      disabledPorts: ['U1_NC'],
+    })
+    expect(safe.ok).toBe(true)
+    if (safe.ok) expect(safe.document.wires).toContainEqual(wire)
   })
 })
 

@@ -207,3 +207,67 @@ test('saves a configured generic component to the left library for reuse', async
   ).toBeVisible()
   expect(errors).toEqual([])
 })
+
+test('locks generic port geometry and Alt-drag while keeping port metadata editable', async ({
+  page,
+}) => {
+  await page.goto('/')
+  await page.locator('[data-symbol-id="generic_component"] .symbol-card').click()
+
+  const graph = page.locator('.x6-graph').first()
+  const device = graph.locator(genericDeviceSelector).first()
+  await expect(device).toBeVisible()
+  const panel = page.locator('.generic-component-panel')
+  const firstPort = panel.locator('.generic-port-card').first()
+  const position = firstPort.locator('.generic-port-range-row input[type="number"]')
+  await position.fill('25')
+  await position.press('Enter')
+  await expect(position).toHaveValue('25')
+
+  await device.click()
+  await page.getByRole('button', { name: '未锁定 · 点击锁定' }).click()
+  await expect(page.getByRole('button', { name: '已锁定 · 点击解锁' })).toBeVisible()
+  await expect(page.getByTestId('generic-locked-hint')).toContainText('元件已锁定')
+
+  // Geometry controls are disabled while metadata stays editable.
+  await expect(panel.getByRole('button', { name: '添加端口' })).toBeDisabled()
+  await expect(panel.locator('.generic-port-distribute')).toBeDisabled()
+  await expect(panel.locator('.generic-port-toolbar select')).toBeDisabled()
+  await expect(panel.locator('.generic-spacing-field input')).toBeDisabled()
+  await expect(firstPort.locator('.generic-port-field-grid select')).toBeDisabled()
+  await expect(firstPort.locator('button.danger')).toBeDisabled()
+  await expect(firstPort.locator('input[type="range"]')).toBeDisabled()
+  await expect(position).toBeDisabled()
+  await expect(firstPort.getByLabel('端口名称')).toBeEnabled()
+  await expect(firstPort.getByLabel('电气类型')).toBeEnabled()
+
+  // Alt+dragging a port is rejected while the device is locked.
+  const port = device.locator('.x6-port').first()
+  const portBox = await port.boundingBox()
+  expect(portBox).not.toBeNull()
+  if (portBox) {
+    // Dispatch straight onto the port element: the sample diagram may have wire labels
+    // stacked above it, which would otherwise receive the pointer event.
+    const eventInit = {
+      altKey: true,
+      button: 0,
+      buttons: 1,
+      clientX: portBox.x + portBox.width / 2,
+      clientY: portBox.y + portBox.height / 2,
+      bubbles: true,
+      cancelable: true,
+    }
+    await port.dispatchEvent('mousedown', eventInit)
+    await port.dispatchEvent('mouseup', { ...eventInit, buttons: 0 })
+  }
+  await expect(page.locator('.statusbar')).toContainText('元件已锁定，请先解锁后再调整端口位置')
+  await expect(position).toHaveValue('25')
+
+  // Unlocking restores precise port positioning.
+  await page.getByRole('button', { name: '已锁定 · 点击解锁' }).click()
+  await expect(page.getByTestId('generic-locked-hint')).toHaveCount(0)
+  await expect(position).toBeEnabled()
+  await position.fill('40')
+  await position.press('Enter')
+  await expect(position).toHaveValue('40')
+})

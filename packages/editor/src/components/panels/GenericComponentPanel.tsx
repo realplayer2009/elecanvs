@@ -62,9 +62,11 @@ function getPortPercent(offset: number): number {
 function PortPositionInput({
   port,
   onCommit,
+  disabled = false,
 }: {
   port: DevicePort
   onCommit: (offset: number) => void
+  disabled?: boolean
 }) {
   const value = String(getPortPercent(port.offset))
   const [draft, setDraft] = useState<string | null>(null)
@@ -84,6 +86,7 @@ function PortPositionInput({
   return (
     <input
       type="number"
+      disabled={disabled}
       min={0}
       max={100}
       step={1}
@@ -138,6 +141,10 @@ export function GenericComponentPanel({
   }
 
   const commitSpacing = (raw: string) => {
+    if (deviceLocked) {
+      setSpacingDraft(null)
+      return
+    }
     const parsed = Number(raw)
     if (raw.trim() === '' || !Number.isFinite(parsed)) {
       setSpacingDraft(null)
@@ -167,6 +174,10 @@ export function GenericComponentPanel({
   const updatePort = (portId: string, changes: Partial<DevicePort>) => {
     const current = device.ports.find((port) => port.id === portId)
     if (!current) return
+    if (deviceLocked && (changes.side !== undefined || changes.offset !== undefined)) {
+      onStatusMsg(localize('元件已锁定，请先解锁后再调整端口。'))
+      return
+    }
     if (changes.side && changes.side !== current.side) {
       const targetCount = device.ports.filter(
         (port) => port.id !== portId && port.side === changes.side,
@@ -198,6 +209,10 @@ export function GenericComponentPanel({
   }
 
   const addPort = () => {
+    if (deviceLocked) {
+      onStatusMsg(localize('元件已锁定，请先解锁后再调整端口。'))
+      return
+    }
     if (!canAddGenericPort(device, newPortSide, device.ports)) {
       onStatusMsg(t('generic.portCapacityError'))
       return
@@ -228,6 +243,10 @@ export function GenericComponentPanel({
   }
 
   const removePort = (portId: string) => {
+    if (deviceLocked) {
+      onStatusMsg(localize('元件已锁定，请先解锁后再调整端口。'))
+      return
+    }
     const port = device.ports.find((item) => item.id === portId)
     onChange({ ...device, ports: device.ports.filter((item) => item.id !== portId) })
     onStatusMsg(
@@ -292,6 +311,7 @@ export function GenericComponentPanel({
         {t('generic.minPortSpacing')}
         <input
           type="number"
+          disabled={deviceLocked}
           min={GENERIC_COMPONENT_MIN_PORT_SPACING}
           max={GENERIC_COMPONENT_MAX_PORT_SPACING}
           step={1}
@@ -313,10 +333,16 @@ export function GenericComponentPanel({
       <div className="hint-box generic-component-hint">
         {lt('从端口拖出即可连线；按住 Alt 拖动端口可调整位置，也可在下方精确设置。')}
       </div>
+      {deviceLocked && (
+        <div className="hint-box generic-component-hint" data-testid="generic-locked-hint">
+          {lt('元件已锁定：解锁后可调整尺寸、端口侧别与位置。')}
+        </div>
+      )}
 
       <div className="generic-port-toolbar">
         <select
           aria-label={lt('新端口侧别')}
+          disabled={deviceLocked}
           value={newPortSide}
           onChange={(event) => setNewPortSide(event.target.value as PortSide)}
         >
@@ -330,7 +356,7 @@ export function GenericComponentPanel({
           type="button"
           className="btn primary"
           onClick={addPort}
-          disabled={!canAddGenericPort(device, newPortSide, device.ports)}
+          disabled={deviceLocked || !canAddGenericPort(device, newPortSide, device.ports)}
           title={
             canAddGenericPort(device, newPortSide, device.ports)
               ? t('generic.addPort')
@@ -355,6 +381,7 @@ export function GenericComponentPanel({
                 type="button"
                 className="btn icon-only danger"
                 title={lt('删除端口')}
+                disabled={deviceLocked}
                 onClick={() => removePort(port.id)}
               >
                 <Trash2 size={12} />
@@ -364,6 +391,7 @@ export function GenericComponentPanel({
               <label>
                 {lt('侧别')}
                 <select
+                  disabled={deviceLocked}
                   value={port.side}
                   onChange={(event) =>
                     updatePort(port.id, { side: event.target.value as PortSide })
@@ -407,6 +435,7 @@ export function GenericComponentPanel({
               <div className="generic-port-range-row">
                 <input
                   type="range"
+                  disabled={deviceLocked}
                   min={0}
                   max={100}
                   step={0.1}
@@ -417,6 +446,7 @@ export function GenericComponentPanel({
                 />
                 <PortPositionInput
                   port={port}
+                  disabled={deviceLocked}
                   onCommit={(offset) => updatePort(port.id, { offset })}
                 />
               </div>
@@ -428,8 +458,9 @@ export function GenericComponentPanel({
       <button
         type="button"
         className="btn generic-port-distribute"
-        disabled={device.ports.length === 0}
+        disabled={deviceLocked || device.ports.length === 0}
         onClick={() => {
+          if (deviceLocked) return
           onChange({ ...device, ports: distributeGenericPorts(device.ports, device) })
           onStatusMsg(localize('已按侧别均分 {tag} 的端口', { tag: device.tag }))
         }}

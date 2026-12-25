@@ -388,6 +388,34 @@
   resize: vertical;
 }
 
+/* Compact two-column editor for device selection / BOM parameters. */
+.device-params-box {
+  padding: 8px 10px 2px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: #f8fafc;
+}
+
+.device-params-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 8px;
+}
+
+.device-params-grid .field {
+  margin-bottom: 8px;
+  min-width: 0;
+}
+
+.device-params-grid .field.is-wide {
+  grid-column: 1 / -1;
+}
+
+.device-params-grid input::placeholder {
+  color: #94a3b8;
+  font-size: 11px;
+}
+
 .btn {
   display: inline-flex;
   align-items: center;
@@ -940,6 +968,10 @@ button.badge.erc-filter:focus-visible {
 
 .relay-port-chip {
   flex: 1 1 0;
+  min-width: 0;
+  padding: 0;
+  font-family: inherit;
+  cursor: pointer;
   text-align: center;
   font-size: 10px;
   line-height: 18px;
@@ -947,6 +979,18 @@ button.badge.erc-filter:focus-visible {
   border: 1px solid #cbd5e1;
   color: #475569;
   background: #f8fafc;
+}
+
+.relay-unit-mode {
+  flex: 0 0 72px;
+  min-width: 0;
+  height: 20px;
+  padding: 0 2px;
+  font-size: 10px;
+  border-radius: 4px;
+  border: 1px solid #cbd5e1;
+  color: #334155;
+  background: #ffffff;
 }
 
 .relay-port-chip.is-com {
@@ -960,6 +1004,20 @@ button.badge.erc-filter:focus-visible {
   border-color: #86efac;
   background: #f0fdf4;
   color: #166534;
+}
+
+.relay-port-chip.is-disabled {
+  border-style: dashed;
+  border-color: #cbd5e1;
+  background: #f1f5f9;
+  color: #94a3b8;
+  text-decoration: line-through;
+}
+
+.relay-port-chip.is-disabled.is-wired {
+  border-color: #fca5a5;
+  background: #fef2f2;
+  color: #b91c1c;
 }
 
 .relay-unit-note {

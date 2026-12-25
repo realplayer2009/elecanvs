@@ -221,17 +221,25 @@ export function validateDocumentIntegrity(input: unknown): {
 
   const issues: ValidationIssue[] = []
   const portsByEntityId = new Map<string, Set<string>>()
+  const disabledPortsByEntityId = new Map<string, Set<string>>()
   const addEntityPorts = (entity: unknown) => {
     if (!isRecord(entity) || typeof entity.id !== 'string' || !Array.isArray(entity.ports)) return
+    const portRecords = entity.ports.filter((port): port is Record<string, unknown> =>
+      isRecord(port),
+    )
     portsByEntityId.set(
       entity.id,
       new Set(
-        entity.ports
-          .filter((port): port is Record<string, unknown> => isRecord(port))
+        portRecords
           .map((port) => port.id)
           .filter((id): id is string => typeof id === 'string'),
       ),
     )
+    const disabled = portRecords
+      .filter((port) => port.disabled === true)
+      .map((port) => port.id)
+      .filter((id): id is string => typeof id === 'string')
+    if (disabled.length > 0) disabledPortsByEntityId.set(entity.id, new Set(disabled))
   }
 
   if (Array.isArray(input.devices)) input.devices.forEach(addEntityPorts)
@@ -389,6 +397,7 @@ export function validateDocumentIntegrity(input: unknown): {
     input.devices.forEach((device, deviceIndex) => {
       if (!isRecord(device) || !Array.isArray(device.bridges)) return
       const portIds = portsByEntityId.get(String(device.id)) ?? new Set<string>()
+      const disabledPortIds = disabledPortsByEntityId.get(String(device.id)) ?? new Set<string>()
       device.bridges.forEach((bridge, bridgeIndex) => {
         if (!isRecord(bridge)) return
         for (const key of ['fromPortId', 'toPortId'] as const) {
@@ -397,6 +406,11 @@ export function validateDocumentIntegrity(input: unknown): {
             issues.push({
               path: `devices[${deviceIndex}].bridges[${bridgeIndex}].${key}`,
               message: `设备 ${String(device.id)} 的短接桥引用了不存在的端口: ${portId}`,
+            })
+          } else if (typeof portId === 'string' && disabledPortIds.has(portId)) {
+            issues.push({
+              path: `devices[${deviceIndex}].bridges[${bridgeIndex}].${key}`,
+              message: `设备 ${String(device.id)} 的短接桥引用了已停用的端口: ${portId}`,
             })
           }
         }
@@ -437,6 +451,14 @@ export function validateDocumentIntegrity(input: unknown): {
             issues.push({
               path: `${endpointPath}.portId`,
               message: `导线引用了不存在的端口: ${endpoint.deviceId}.${endpoint.portId}`,
+            })
+          } else if (
+            typeof endpoint.portId === 'string' &&
+            disabledPortsByEntityId.get(endpoint.deviceId)?.has(endpoint.portId)
+          ) {
+            issues.push({
+              path: `${endpointPath}.portId`,
+              message: `导线引用了已停用的端口: ${endpoint.deviceId}.${endpoint.portId}`,
             })
           }
         }

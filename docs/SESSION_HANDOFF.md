@@ -10,10 +10,12 @@
 
 ## 本次会话补充（2026-12-25）：元件体验与继电器组
 
-- **元件库整改**：94 个内置符号完成 13 分类 / 6 大组规范化（`taxonomy.ts`），新增 2 个一键安装扩展包共 50 个符号（`extensionPacks.ts`，合计可安装 144 个）；指示灯等紧凑符号去掉装饰外框；元件库搜索/分组/角标与导入流程整理。
-- **元件锁定与删除保护**：锁定元件在属性面板、右键菜单与 Delete/Backspace 删除路径上均受保护。
+- **元件库整改**：102 个内置符号完成 13 分类 / 6 大组规范化（`taxonomy.ts`），新增 2 个一键安装扩展包共 50 个符号（`extensionPacks.ts`，合计可安装 152 个）；新增 8 个单端点电源符号（L / N / L1 / L2 / L3 / PE / 24V / 0V，单端口，属性面板可自定义「电源文字」并保存在 `Device.meta.powerText`）；指示灯等紧凑符号去掉装饰外框；元件库搜索/分组/角标与导入流程整理。
+- **元件锁定与删除保护**：锁定元件在属性面板、右键菜单与 Delete/Backspace 删除路径上均受保护；画布不再绘制小锁图标、不产生额外走线障碍，锁定统一在属性面板「元件锁定」切换。锁定同时冻结几何：通用元件端口侧别/位置/增删/均分/间距控件与 Alt+拖动端口、继电器组路数/排列方向/触点形式/停用端口设置均被禁用或拦截；端口名称、电气类型、位号、名称与 BOM 元数据仍可编辑。
+- **元件扩展参数**：属性面板新增 12 项「元件参数（选型 / BOM）」——制造商、关联位号组、额定电压/电流/功率、线圈电压、触点容量、极数、防护等级、工作温度、安装方式、备注（`deviceParams.ts`，前两项写 `Device.manufacturer` / `Device.crossRefGroup`，其余写 `Device.meta`）。
 - **导线与端子体验**：拖动已接线元件时按对端端口磁吸对齐（横线保持 y、竖线保持 x）；双击导线新增折点并保持平直；参数化端子排点击画布端子排后才显示参数/短接/校核。
-- **多路继电器组**：新增「继电器组」标签页与 `relay_strip` 设备（1–12 路，NO/COM/NC 端口，横向/竖向，自动落点避让，已接线通道删除保护）；新增 `relayStrip.test.ts`（11 项）、`x6Adapter.test.ts` 中“仅当前选中端子排绘制短接叠加”单测，以及 `e2e/relay-strip.spec.ts`（3 项，含草稿刷新恢复的持久化验证）。
+- **多路继电器组**：新增「继电器组」标签页与 `relay_strip` 设备（1–12 路，NO/COM/NC 端口，横向/竖向，自动落点避让，已接线通道删除保护）；每路可选 SPDT / SPST-NO / SPST-NC，未用或手动停用的端口在画布绘制为 X、不可接线（`DevicePort.disabled`），已接线端子/通道受保护；IR 文档校验同时拒绝引用停用端口的导线与短接桥；新增 `relayStrip.test.ts`、`portLabelLayout.test.ts` 中停用端口 X 单测，以及 `e2e/relay-strip.spec.ts`（7 项，含触点形式、停用端口、拒接、标签避让、锁定保护与草稿恢复持久化验证）与 `e2e/device-params.spec.ts`。
+- **验证**：8 包单测 754 项全过（editor 164、ir 236、symbols 103、terminal-plugin 51、dsh-plugin 102、importers 43、dsh-utils 44、bridge-protocol 11），8 包 `tsc --noEmit` 通过，Playwright E2E 84 项全过；`docs/symbol-catalog.md` 已重建为 102 内置符号 + 50 扩展包符号。
 - 文档：`docs/USER_GUIDE.md` 8.7 与 `docs/USER_GUIDE.en.md` 9.7；CHANGELOG Unreleased 已记录。
 
 ---
@@ -136,4 +138,3 @@ Phase 0/1/2/5/6 已交付，Sprint 7（6.1/6.2/6.4/6.5）已完成，6.3 云同�
 - **导线可点击修复**：`styles/inspector.css` 中 `.x6-edge path[stroke='transparent']` 由 `pointer-events: none` 改为 `stroke`，恢复 X6 10 px 透明命中带（此前导线本体无法选中/双击，只有标签可点）。
 - **样本数据**：`packages/ir/src/cabinetSample.ts` m1 y=305；`packages/ir/src/samples.ts` dev_yc x=168、dev_hg x=196、dev_lp1 x=360、dev_k1 x=360、dev_yt x=358。10 kV 的 w12/w13（TA1↔X1）端口间距 30 vs 36 无法同时平移对齐，保留 3 px 折弯，拖动 X1 可对齐其中一根。
 - **验证**：`editor` 单测 18 文件 **120/120**；Playwright 全量 **68/68**（新增 `e2e/port-snapping.spec.ts` 3 项：水平磁吸、竖直磁吸、双击加折点不弯）；`ir` **235/235**；`editor` `vite build` 通过。`editor` `tsc --noEmit` 中仅剩并行会话正在改的 `useDshBridge.ts` / `useProjectIO.ts` / `localProject.ts` 类型错误（bridge-protocol 新增 `local-project` 导出后需先构建），本轮文件无类型错误。
-

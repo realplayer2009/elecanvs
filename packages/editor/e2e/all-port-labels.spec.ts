@@ -1,16 +1,26 @@
 import { expect, test } from '@playwright/test'
 
-test('keeps every built-in port label readable outside its component', async ({ page }) => {
-  test.setTimeout(120_000)
+test('keeps every built-in and extension port label readable outside its component', async ({
+  page,
+}) => {
+  test.setTimeout(180_000)
   const pageErrors: string[] = []
   page.on('pageerror', (error) => pageErrors.push(error.message))
   await page.goto('/')
   await page.locator('[data-symbol-id]:has(.symbol-card)').first().waitFor()
+  for (const packId of ['general-electrical', 'industrial-control']) {
+    const install = page.locator(`[data-pack-id="${packId}"] .palette-pack-btn`)
+    if (await install.isEnabled()) {
+      await install.click()
+      await expect(install).toBeDisabled()
+    }
+  }
   const symbolIds = await page
     .locator('[data-symbol-id]:has(.symbol-card)')
     .evaluateAll((cards) =>
       cards.map((card) => card.getAttribute('data-symbol-id')).filter(Boolean),
     )
+  expect(symbolIds.length).toBeGreaterThanOrEqual(152)
   const failures: string[] = []
 
   for (const symbolId of symbolIds) {
@@ -50,6 +60,8 @@ test('keeps every built-in port label readable outside its component', async ({ 
               y: backgroundBox.y,
               width: backgroundBox.width,
               height: backgroundBox.height,
+              fill: getComputedStyle(background).fill,
+              stroke: getComputedStyle(background).stroke,
             },
           }
         })
@@ -85,6 +97,8 @@ test('keeps every built-in port label readable outside its component', async ({ 
         failures.push(
           `${symbolId}/${label.id}: background overlaps image ${JSON.stringify({ device: result.device, background: label.background })}`,
         )
+      if (label.background.fill !== 'none' || label.background.stroke !== 'none')
+        failures.push(`${symbolId}/${label.id}: label background is still visible`)
       if (!contains(label.background, label.label))
         failures.push(
           `${symbolId}/${label.id}: background too small ${JSON.stringify({ background: label.background, label: label.label })}`,

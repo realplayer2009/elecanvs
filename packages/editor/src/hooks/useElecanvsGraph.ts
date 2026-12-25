@@ -16,7 +16,7 @@ import {
 import type { HighlightedTerminalUnit, TabKey } from '../constants.js'
 import type { ContextMenuState } from '../components/CanvasContextMenu.js'
 import { clampDeviceScale, getDeviceBaseSize } from '../deviceScale.js'
-import { getDeviceLockId, getDeviceLockPositionFromBox, isDeviceLocked } from '../deviceLock.js'
+import { isDeviceLocked } from '../deviceLock.js'
 import {
   getGenericPortLocalPosition,
   getGenericPortOffsetFromGraphPoint,
@@ -33,6 +33,7 @@ import {
   type NodeGeometry,
   type PortAnchor,
 } from '../snapping.js'
+import { CANVAS_SNAP_GRID_SIZE, CANVAS_VISUAL_GRID_SIZE } from '../grid.js'
 
 /** Canvas-space anchors of every port on an X6 node, optionally at a hypothetical origin. */
 function getNodePortAnchors(node: Node, origin?: { x: number; y: number }): PortAnchor[] {
@@ -161,7 +162,7 @@ export function useElecanvsGraph({
       grid: {
         visible: true,
         type: 'dot',
-        size: 10,
+        size: CANVAS_VISUAL_GRID_SIZE,
         args: [{ color: initialCanvasTheme.gridColor, thickness: 1 }],
       },
       panning: { enabled: true, modifiers: ['space'] },
@@ -359,10 +360,6 @@ export function useElecanvsGraph({
           },
           { silent: true },
         )
-      }
-      const lockNode = graph.getCellById(getDeviceLockId(device.id))
-      if (lockNode?.isNode()) {
-        lockNode.setPosition(getDeviceLockPositionFromBox(deviceNode.getBBox()), { silent: true })
       }
     }
 
@@ -594,6 +591,10 @@ export function useElecanvsGraph({
       const device = docRef.current.devices.find((item) => item.id === nodeId)
       const targetPort = device?.ports.find((item) => item.id === portId)
       if (!device || !targetPort || !isGenericComponent(device)) return
+      if (isDeviceLocked(device)) {
+        setStatusMsg(localize('元件已锁定，请先解锁后再调整端口位置。'))
+        return
+      }
       if (docRef.current !== baseDocRef.current) {
         setStatusMsg(localize('Diff 预览期间不能拖动端口，请先应用或拒绝补丁。'))
         return
@@ -670,45 +671,6 @@ export function useElecanvsGraph({
       document.addEventListener('mouseup', onUp, true)
     }
     graph.container.addEventListener('mousedown', onGenericPortMouseDown, true)
-
-    const onDeviceLockMouseDown = (event: MouseEvent) => {
-      const target = event.target as Element | null
-      if (!target?.closest('[data-lock-toggle="true"]')) return
-      event.preventDefault()
-      event.stopImmediatePropagation()
-    }
-
-    const onDeviceLockClick = (event: MouseEvent) => {
-      const target = event.target as Element | null
-      const lockElement = target?.closest('[data-lock-toggle="true"]')
-      const deviceId = lockElement?.getAttribute('data-device-id')
-      if (!deviceId) return
-      event.preventDefault()
-      event.stopImmediatePropagation()
-      if (docRef.current !== baseDocRef.current) {
-        setStatusMsg(localize('Diff 预览期间不能切换锁定状态，请先应用或拒绝补丁。'))
-        return
-      }
-      const currentDoc = baseDocRef.current
-      const device = currentDoc.devices.find((item) => item.id === deviceId)
-      if (!device) return
-      const locked = !isDeviceLocked(device)
-      commitDoc({
-        ...currentDoc,
-        devices: currentDoc.devices.map((item) =>
-          item.id === deviceId ? { ...item, meta: { ...item.meta, locked } } : item,
-        ),
-      })
-      setSelectedId(deviceId)
-      setActiveTab('props')
-      setStatusMsg(
-        locked
-          ? localize('{tag} 已锁定，位置与尺寸保持不变', { tag: device.tag })
-          : localize('{tag} 已解锁，可以重新调整', { tag: device.tag }),
-      )
-    }
-    graph.container.addEventListener('mousedown', onDeviceLockMouseDown, true)
-    graph.container.addEventListener('click', onDeviceLockClick, true)
 
     graph.on('blank:click', () => {
       setSelectedId(null)
@@ -829,7 +791,11 @@ export function useElecanvsGraph({
         ev?.routePoints && ev.routePoints.length > 0
           ? ev.routePoints
           : sampleRenderedRoute(ev as { container?: Element | null } | null)
-      const snapped = snapVertexToRoute({ x, y }, routePoints, snapGridRef.current ? 10 : null)
+      const snapped = snapVertexToRoute(
+        { x, y },
+        routePoints,
+        snapGridRef.current ? CANVAS_SNAP_GRID_SIZE : null,
+      )
       const index = ev?.getVertexIndex
         ? ev.getVertexIndex(snapped.x, snapped.y)
         : edge.getVertices().length
@@ -941,7 +907,7 @@ export function useElecanvsGraph({
         return
       }
       const pos = node.getPosition()
-      const step = snapGridRef.current ? 10 : 1
+      const step = CANVAS_SNAP_GRID_SIZE
       let rx = Math.round(pos.x / step) * step
       let ry = Math.round(pos.y / step) * step
       let alignedPorts = false
@@ -1035,7 +1001,7 @@ export function useElecanvsGraph({
         const nextScale = clampDeviceScale(currentScale * requestedScale)
         const width = Math.max(1, Math.round(base.width * nextScale))
         const height = Math.max(1, Math.round(base.height * nextScale))
-        const step = snapGridRef.current ? 10 : 1
+        const step = CANVAS_SNAP_GRID_SIZE
         const x = Math.round(pos.x / step) * step
         const y = Math.round(pos.y / step) * step
         if (device.width === width && device.height === height && device.x === x && device.y === y)
@@ -1073,7 +1039,7 @@ export function useElecanvsGraph({
         currentDoc.powerBuses?.find((b) => b.id === node.id)
       const size = node.getSize()
       const pos = node.getPosition()
-      const step = snapGridRef.current ? 10 : 1
+      const step = CANVAS_SNAP_GRID_SIZE
       const width = Math.max(40, Math.round(size.width / step) * step)
       const height = Math.max(30, Math.round(size.height / step) * step)
       const x = Math.round(pos.x / step) * step
@@ -1168,8 +1134,6 @@ export function useElecanvsGraph({
       window.removeEventListener('elecanvs-theme-change', applyCanvasTheme)
       genericPortDragCleanup?.()
       graph.container.removeEventListener('mousedown', onGenericPortMouseDown, true)
-      graph.container.removeEventListener('mousedown', onDeviceLockMouseDown, true)
-      graph.container.removeEventListener('click', onDeviceLockClick, true)
       attachEdgeToolsRef.current = null
       const schedule = (
         graph.renderer as unknown as { schedule?: { queue?: { clearJobs(): void } } }

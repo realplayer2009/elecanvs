@@ -31,6 +31,11 @@ describe('portLabelLayout', () => {
     expect(getPortLabelBgAttrs('A1', 'right', 8.5).x).toBe(-4)
     expect(getPortLabelBgAttrs('A1', 'top', 8.5).y).toBe(-ascii.height / 2)
     expect(getPortLabelBgAttrs('A1', 'bottom', 8.5).y).toBe(-ascii.height / 2)
+    expect(getPortLabelBgAttrs('A1', 'left', 8.5)).toMatchObject({
+      fill: 'none',
+      stroke: 'none',
+      fillOpacity: 0,
+    })
   })
 
   it('shifts overlapping same-side port labels apart outside the component bounds', () => {
@@ -57,7 +62,7 @@ describe('portLabelLayout', () => {
     const items = buildDevicePortItems(dev, false, false, false) as Array<{
       id: string
       label: { position: { args: { x: number; y: number } } }
-      attrs: { text: { textAnchor: string } }
+      attrs: { text: { textAnchor: string; stroke?: string; paintOrder?: string } }
     }>
     const byId = new Map(items.map((item) => [item.id, item]))
 
@@ -69,6 +74,10 @@ describe('portLabelLayout', () => {
     expect(byId.get('R')!.attrs.text.textAnchor).toBe('start')
     expect(byId.get('T')!.attrs.text.textAnchor).toBe('middle')
     expect(byId.get('B')!.attrs.text.textAnchor).toBe('middle')
+    expect(byId.get('L')!.attrs.text).toMatchObject({
+      stroke: '#ffffff',
+      paintOrder: 'stroke',
+    })
   })
 
   it('aligns paired vertical ports horizontally when their offsets are nearly identical', () => {
@@ -109,5 +118,53 @@ describe('portLabelLayout', () => {
     )
     expect(fullItems[0].attrs?.labelBg).toBeDefined()
     expect(overviewItems[0].attrs?.labelBg).toBeUndefined()
+  })
+
+  it('draws disabled ports as an X glyph instead of a circle in full and overview modes', () => {
+    const dev = sampleDevice([
+      {
+        id: 'U1_NC',
+        label: 'NC',
+        side: 'bottom',
+        offset: 0.8,
+        electricalType: 'contact_nc',
+        disabled: true,
+      },
+      { id: 'U1_COM', label: 'COM', side: 'bottom', offset: 0.5, electricalType: 'generic' },
+    ])
+    const full = buildDevicePortItems(dev, false, false, false) as Array<{
+      id: string
+      markup?: Array<{ tagName: string; selector: string }>
+      label?: { attrs: { text: { fill?: string } } }
+      attrs?: {
+        circle?: { d?: string; magnet?: boolean; fill?: string }
+        text?: { fill?: string }
+      }
+    }>
+    const disabled = full.find((item) => item.id === 'U1_NC')!
+    const enabled = full.find((item) => item.id === 'U1_COM')!
+    expect(disabled.markup).toEqual([{ tagName: 'path', selector: 'circle' }])
+    expect(disabled.attrs?.circle).toMatchObject({
+      d: 'M -4 -4 L 4 4 M 4 -4 L -4 4',
+      fill: 'none',
+      stroke: '#94a3b8',
+      magnet: false,
+    })
+    expect(disabled.attrs?.text?.fill).toBe('#94a3b8')
+    expect(enabled.markup).toBeUndefined()
+    expect(enabled.attrs?.circle?.d).toBeUndefined()
+
+    const overview = buildDevicePortItems(dev, false, false, true) as Array<{
+      id: string
+      markup?: Array<{ tagName: string; selector: string }>
+      attrs?: { circle?: { d?: string; magnet?: boolean } }
+    }>
+    const disabledOverview = overview.find((item) => item.id === 'U1_NC')!
+    expect(disabledOverview.markup).toEqual([{ tagName: 'path', selector: 'circle' }])
+    expect(disabledOverview.attrs?.circle).toMatchObject({
+      d: 'M -4 -4 L 4 4 M 4 -4 L -4 4',
+      magnet: false,
+    })
+    expect(overview.find((item) => item.id === 'U1_COM')!.markup).toBeUndefined()
   })
 })

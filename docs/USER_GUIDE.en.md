@@ -25,7 +25,7 @@
 
 ## 1. What is elecanvs
 
-**elecanvs** is an open-source (MIT) AI-assisted electrical wiring diagram and terminal-strip plugin suite for **DeepSeek Harness (dsh)**. It includes a browser-based editor, a typed Intermediate Representation (IR), a 94-symbol built-in library with installable symbol packs, an ERC/tracing engine and 22 `dsh` tools (12 `elecanvs_*` + 10 `terminal_*`).
+**elecanvs** is an open-source (MIT) AI-assisted electrical wiring diagram and terminal-strip plugin suite for **DeepSeek Harness (dsh)**. It includes a browser-based editor, a typed Intermediate Representation (IR), a 102-symbol built-in library with installable symbol packs, an ERC/tracing engine and 22 `dsh` tools (12 `elecanvs_*` + 10 `terminal_*`).
 
 Core ideas:
 
@@ -50,7 +50,7 @@ Core ideas:
 | Document                              | Contents                                   |
 | ------------------------------------- | ------------------------------------------ |
 | [README](../README.md)                | Project overview and quick start           |
-| [Symbol catalogue](symbol-catalog.md) | All 94 symbols with ports and descriptions |
+| [Symbol catalogue](symbol-catalog.md) | All 102 built-in symbols and 50 installable pack symbols with ports and descriptions |
 | [Performance report](PERFORMANCE.md)  | Benchmark method and results               |
 | [Model E2E](MODEL_E2E.md)             | Real `dsh` headless model test             |
 | [Plan](PLAN.md)                       | Roadmap and design notes                   |
@@ -175,6 +175,7 @@ You can open a sample from the toolbar, or import it from a file.
 - Double-click or use **Properties** to edit text fields. Changes commit to the document immediately and can be undone.
 - **Delete**: select and press `Delete` / `Backspace`, or use the button in Properties. Wires connected to a deleted device are removed together with it (undo restores both).
 - **Multi-select**: drag a rubber band on empty canvas, or hold `Shift`/`⌘` and click.
+- **Single-terminal power symbols**: the built-in L, N, L1, L2, L3, PE, 24V and 0V symbols have one port and a **Power text** field in Properties for custom display text (up to 16 characters, stored in `Device.meta.powerText`).
 
 ### 5.2 Moving and snapping
 
@@ -240,21 +241,45 @@ Select a regular device and use the **Device scale** area in Properties to resiz
 
 ### 5.10 Locking devices
 
-Every device has a small lock button at its top-right corner to prevent accidental movement after layout:
+Locking protects a device from accidental movement after layout. No lock icon is drawn on the canvas, and routing is not affected by the lock:
 
-- Click **🔓** to lock the device; the button becomes **🔒**. Click again to unlock;
+- Select the device and click **未锁定 · 点击锁定** in the **Component lock** area of Properties; the button becomes **已锁定 · 点击解锁**. Click again to unlock;
 - A locked device cannot be dragged, nudged with arrow keys, moved by align/distribute, rotated or scaled. ELK auto-layout also preserves its position;
-- The **Component lock** area in Properties provides the same action and disables rotation / scaling controls while locked;
+- Rotation and scaling controls in Properties are disabled while the device is locked;
 - The state is stored in `Device.meta.locked` in the IR, so it survives save/import and supports undo / redo;
 - A locked device is also **protected from deletion**: the Properties delete button is disabled and shows "Locked", the context-menu entry reads "Delete (locked)" and is disabled, and `Delete` / `Backspace` skips locked devices (and their wires) with a status-bar notice. Unlock the device first to delete it;
-- Locking restricts position, size and deletion. Tag, name, specification and port configuration remain editable.
+- Locking restricts position, size and deletion. Tag, name, specification and BOM parameters remain editable; for generic components the port name and electrical type also stay editable. Port side, position, add/remove, distribute and spacing controls, Alt+dragging a port on the canvas, and the relay bank's channel count, orientation, contact form and disabled-port settings are disabled or rejected until the device is unlocked;
+- Document integrity validation rejects wires and shorting bridges that reference a disabled port (drawn as **X**);
+- The lock has no canvas icon and adds no routing obstacle: wires are routed around the device's actual footprint and ports only.
+
+### 5.11 Component parameters (selection / BOM)
+
+The **Component parameters (selection / BOM)** section in Properties provides 12 selection and procurement fields:
+
+| Field                | Stored as                     | Example                     |
+| -------------------- | ----------------------------- | --------------------------- |
+| Manufacturer         | `Device.manufacturer`         | Schneider / Siemens         |
+| Cross-reference group | `Device.crossRefGroup`        | `KM1`, `KA2`                |
+| Rated voltage        | `Device.meta.ratedVoltage`    | `AC 400V`                   |
+| Rated current        | `Device.meta.ratedCurrent`    | `16A`                       |
+| Rated power          | `Device.meta.ratedPower`      | `2.2kW`                     |
+| Coil voltage         | `Device.meta.coilVoltage`     | `DC 24V`                    |
+| Contact rating       | `Device.meta.contactRating`   | `AC 250V / 5A`              |
+| Poles                | `Device.meta.poles`           | `3P` / `4P`                 |
+| Protection rating    | `Device.meta.ipRating`        | `IP54`                      |
+| Operating temperature | `Device.meta.operatingTemp`  | `-20~60°C`                  |
+| Mounting             | `Device.meta.mounting`        | `DIN rail` / `Panel`        |
+| Notes                | `Device.meta.notes`           | Selection, replacement or mounting notes |
+
+- All values are stored as strings on the device; leave a field empty to omit it. Changes persist in IR JSON, `.elecanvs` project packages and the IndexedDB draft autosave.
+- Manufacturer and cross-reference group use existing IR device fields; the other ten fields live in `Device.meta`, so older documents still import and export cleanly.
 
 ---
 
 ## 6. Symbol library
 
-- **94 built-in symbols**: 68 base symbols (breakers, contactors, relays, fuses, transformers, motors, switches, lamps, grounds, terminal blocks, etc., including 8 monochrome terminal-wiring symbols and the generic configurable component) plus 26 expansion symbols.
-- **2 one-click extension packs (50 more symbols)**: General Electrical (28: RCD/OVP protectors, fuse-switches, pushbuttons with lamp, alarm devices, rectifier bridge, Zener/PNP/PMOS/IGBT/SCR/optocoupler/triac, motors, generator, battery, UPS, socket, plug …) and Industrial Control & Instrumentation (22: PLC CPU/DI/DO/AI/AO/comm, HMI, industrial switch, safety light curtain, guard locking switch, stack light, flow/level/pressure transmitters, load cell, servo motor, braking unit, EMI filter, vision camera, IO-Link master, motor protector, phase-sequence relay). Installed packs become custom symbols persisted in IndexedDB and travel with `.elecanvs` project packages — **144 symbols in total**.
+- **102 built-in symbols**: 60 base symbols (breakers, contactors, relays, fuses, transformers, motors, switches, lamps, grounds, terminal blocks, etc., including the generic configurable component) plus 8 monochrome terminal-wiring symbols, 26 expansion symbols and 8 single-terminal power symbols (L, N, L1, L2, L3, PE, 24V, 0V) with editable **Power text**.
+- **2 one-click extension packs (50 more symbols)**: General Electrical (28: RCD/OVP protectors, fuse-switches, pushbuttons with lamp, alarm devices, rectifier bridge, Zener/PNP/PMOS/IGBT/SCR/optocoupler/triac, motors, generator, battery, UPS, socket, plug …) and Industrial Control & Instrumentation (22: PLC CPU/DI/DO/AI/AO/comm, HMI, industrial switch, safety light curtain, guard locking switch, stack light, flow/level/pressure transmitters, load cell, servo motor, braking unit, EMI filter, vision camera, IO-Link master, motor protector, phase-sequence relay). Installed packs become custom symbols persisted in IndexedDB and travel with `.elecanvs` project packages — **152 symbols in total**.
 - Each symbol carries Chinese and English names, a bilingual description (`descriptionZh` / `descriptionEn`), usage notes, keywords and aliases, and port anchor metadata.
 - Symbols are organised into **13 canonical categories** folded into 4 built-in groups (**Power & distribution**, **Control & protection**, **Electronics & robotics**, **Cabinet & wiring**), plus **Custom & extensions** and **Recently used** — six collapsible groups. Legacy 10 kV, robotics sub-category and process-instrumentation names are folded automatically; custom symbols and installed packs live under Custom & extensions.
 - **Search** supports weighted Chinese/English matching. Use the category / standard / domain filters to narrow results.
@@ -484,9 +509,12 @@ Use the **Relay banks** tab on the right to create and configure multi-channel r
 
 - **Stable port IDs**: changing channel count, prefix, start number or orientation keeps port IDs of retained channels unchanged (`U1_COM`, …), so existing wires and net tracing stay connected. Tags and the name update automatically (for example `KA5`, `KA6`, …).
 - **Wired-channel protection**: if reducing the channel count would remove a channel that has wires, the change is rejected; the panel shows an error mentioning `已接线` and `第 N 路`, and the bank and wires remain untouched. Disconnect or migrate that channel first. Invalid input such as 0 channels is also rejected.
+- **Contact form per channel**: each channel can independently be **two-way (SPDT, NO / COM / NC)**, **normally open single contact (SPST-NO, NO / COM only)** or **normally closed single contact (SPST-NC, COM / NC only)**. Terminals no longer used by a single-contact channel are disabled on the canvas and in the panel.
+- **Disabled ports**: click a terminal in the panel's terminal list to disable or re-enable it (manual disabling is available for terminals kept by a two-way channel). A disabled terminal is drawn as an **X** instead of a circle on the canvas, cannot be wired and does not act as a wiring snap target.
+- **Wired-terminal protection**: a terminal that already has a wire cannot be disabled; switching a wired channel to a contact form without that terminal is rejected as well, with the channel number and terminal named in the panel error while the configuration and wires stay unchanged.
 - **Terminal status**: the panel lists NO / COM / NC for every channel; terminals with wires are highlighted in green.
 - **Canvas linkage**: clicking a relay bank on the canvas switches the inspector to the **Relay banks** tab and selects that bank; clicking another device switches back to **Properties**. Relay ports accept wires like any other device port.
-- **Persistence**: relay banks are stored in the IR document as ordinary devices and ports. Channel count, tag prefix/start number, orientation, ports and wires persist through the IndexedDB draft autosave, `.elecanvs` project packages and IR export; after a refresh, restore the draft to continue editing.
+- **Persistence**: relay banks are stored in the IR document as ordinary devices and ports. Channel count, tag prefix/start number, orientation, per-channel contact form, disabled ports, ports and wires persist through the IndexedDB draft autosave, `.elecanvs` project packages and IR export; after a refresh, restore the draft to continue editing.
 - **Scope**: relay banks are created and configured in the editor only. They are not part of the built-in IR symbol table and have no `dsh` tool; they are stored as ordinary devices and ports, so ERC, tracing, BOM and import/export treat them by their actual ports and wires.
 
 ---

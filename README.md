@@ -104,7 +104,7 @@ pnpm dsh --profile web --patch /path/to/elecanvs/cordis.patch.yml
 
 ### 后续路线
 
-Phase 0–5 全部完成；Phase 6 的 6.1 项目包与自动保存、6.2 版本历史、6.4 Release 流程、6.5 中英文教程已完成（6.3 云同步按用户决定不做）。Phase 3 收尾：外部符号批量导入（QET / SVG / symblr / KiCad `.kicad_sym`）、领域模板包（10 kV 馈线保护 / 变频伺服柜 / 机器人工作站）、符号扩充到 **94 个**；新增 2 个一键安装扩展包（50 个）与 13 分类体系（可安装合计 **144 个**）；Phase 4.2 KiCad 互通（`.kicad_sch` 导入 + `.net` 网表导出）完成。详见 [docs/PLAN.md](docs/PLAN.md)。
+Phase 0–5 全部完成；Phase 6 的 6.1 项目包与自动保存、6.2 版本历史、6.4 Release 流程、6.5 中英文教程已完成（6.3 云同步按用户决定不做）。Phase 3 收尾：外部符号批量导入（QET / SVG / symblr / KiCad `.kicad_sym`）、领域模板包（10 kV 馈线保护 / 变频伺服柜 / 机器人工作站）、符号扩充到 **102 个**（含 8 个可自定义文字的单端点电源符号）；新增 2 个一键安装扩展包（50 个）与 13 分类体系（可安装合计 **152 个**）；Phase 4.2 KiCad 互通（`.kicad_sch` 导入 + `.net` 网表导出）完成。详见 [docs/PLAN.md](docs/PLAN.md)。
 
 后续候选（未排期）：大图 X6 整图渲染性能、AI 复杂指令评测、npm 公开发布。
 

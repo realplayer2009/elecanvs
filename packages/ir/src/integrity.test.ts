@@ -52,6 +52,62 @@ describe('validateDocumentIntegrity', () => {
     )
   })
 
+  it('reports wires attached to disabled ports', () => {
+    const doc = structuredClone(SAMPLE_CABINET_WIRING)
+    const wireIndex = doc.wires.findIndex(
+      (wire) =>
+        doc.devices.some((device) => device.id === wire.source.deviceId) &&
+        doc.devices.some((device) => device.id === wire.target.deviceId),
+    )
+    expect(wireIndex).toBeGreaterThanOrEqual(0)
+    const wire = doc.wires[wireIndex]
+    const source = doc.devices.find((device) => device.id === wire.source.deviceId)!
+    const target = doc.devices.find((device) => device.id === wire.target.deviceId)!
+    source.ports.find((port) => port.id === wire.source.portId)!.disabled = true
+    target.ports.find((port) => port.id === wire.target.portId)!.disabled = true
+
+    const result = validateDocumentIntegrity(doc)
+    expect(result.valid).toBe(false)
+    expect(result.issues).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          path: `wires[${wireIndex}].source.portId`,
+          message: expect.stringContaining('已停用的端口'),
+        }),
+        expect.objectContaining({
+          path: `wires[${wireIndex}].target.portId`,
+          message: expect.stringContaining('已停用的端口'),
+        }),
+      ]),
+    )
+  })
+
+  it('reports shorting bridges attached to disabled ports', () => {
+    const doc = structuredClone(SAMPLE_CABINET_WIRING)
+    const deviceIndex = doc.devices.findIndex((device) => device.ports.length >= 2)
+    expect(deviceIndex).toBeGreaterThanOrEqual(0)
+    const device = doc.devices[deviceIndex]
+    const [fromPort, toPort] = device.ports
+    fromPort.disabled = true
+    toPort.disabled = true
+    device.bridges = [{ fromPortId: fromPort.id, toPortId: toPort.id }]
+
+    const result = validateDocumentIntegrity(doc)
+    expect(result.valid).toBe(false)
+    expect(result.issues).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          path: `devices[${deviceIndex}].bridges[0].fromPortId`,
+          message: expect.stringContaining('已停用的端口'),
+        }),
+        expect.objectContaining({
+          path: `devices[${deviceIndex}].bridges[0].toPortId`,
+          message: expect.stringContaining('已停用的端口'),
+        }),
+      ]),
+    )
+  })
+
   it('reports dangling harness wires and wire harness references', () => {
     const doc = structuredClone(SAMPLE_CABINET_WIRING)
     doc.harnesses = [{ id: 'h1', tag: 'H1', wireIds: ['missing-wire'] }]

@@ -80,6 +80,11 @@ export interface DevicePort {
   maxCurrentA?: number
   /** Optional ports do not trigger dangling-pin warnings when unconnected. */
   optional?: boolean
+  /**
+   * Disabled / unused port (e.g. an unused relay contact): rendered as an X instead of a
+   * terminal circle and cannot be connected. The port stays on the device for layout stability.
+   */
+  disabled?: boolean
   /** Terminal-strip-specific metadata (ignored for non-terminal devices). */
   terminalKind?: TerminalKind
   terminalSide?: 'internal' | 'external'

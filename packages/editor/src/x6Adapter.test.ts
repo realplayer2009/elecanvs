@@ -10,8 +10,10 @@ import type { Graph } from '@antv/x6'
 import {
   clearDeviceSvgDataUrlCache,
   deviceToX6Node,
+  getDeviceLabelOffset,
   getDeviceLabelNodes,
   getLargeDiagramEdgeOptions,
+  getManhattanExcludeNodes,
   hashStringList,
   powerBusToX6Node,
   renderDocumentToGraph,
@@ -20,7 +22,6 @@ import {
   wireToX6Edge,
 } from './x6Adapter'
 import { getDeviceLabelId } from './x6Adapter'
-import { getDeviceLockId } from './deviceLock'
 import { createRelayStrip } from './relayStrip'
 
 vi.mock('@elecanvs/symbols', async (importOriginal) => {
@@ -857,7 +858,6 @@ describe('renderDocumentToGraph incremental updates', () => {
         'd2',
         getDeviceLabelId('d1', 'tag'),
         getDeviceLabelId('d1', 'name'),
-        getDeviceLockId('d1'),
         'w1',
       ]),
     )
@@ -930,7 +930,6 @@ describe('renderDocumentToGraph incremental updates', () => {
         'd2',
         getDeviceLabelId('d2', 'tag'),
         getDeviceLabelId('d2', 'name'),
-        getDeviceLockId('d2'),
         'w1',
       ]),
     )
@@ -950,12 +949,7 @@ describe('renderDocumentToGraph incremental updates', () => {
 
     expect(fake.log.removed).toEqual([])
     expect(fake.log.added).toEqual(
-      expect.arrayContaining([
-        'd3',
-        getDeviceLabelId('d3', 'tag'),
-        getDeviceLabelId('d3', 'name'),
-        getDeviceLockId('d3'),
-      ]),
+      expect.arrayContaining(['d3', getDeviceLabelId('d3', 'tag'), getDeviceLabelId('d3', 'name')]),
     )
     expect(fake.log.added).not.toContain('d1')
     expect(fake.log.added).not.toContain('d2')
@@ -1006,6 +1000,33 @@ describe('renderDocumentToGraph incremental updates', () => {
     expect(fake.log.added).not.toContain('w1')
     expect(fake.cells.get('w1')?.propUpdates ?? 0).toBeGreaterThan(beforeGroup)
     expect(fake.cells.get('d1')?.propUpdates).toBe(0)
+  })
+
+  it('keeps locked devices free of lock nodes and lock-shaped routing obstacles', () => {
+    const locked = coilDevice('d1', { tag: 'K1', meta: { locked: true } })
+    const doc = {
+      ...incrementalDoc(),
+      devices: [locked, coilDevice('d2', { tag: 'K2', x: 0, y: 160 })],
+      wires: [],
+    }
+    const { graph, fake } = fakeGraph()
+    renderDocumentToGraph(graph, doc)
+
+    expect(fake.cells.has('lock:d1')).toBe(false)
+    expect(fake.cells.has('lock:d2')).toBe(false)
+    for (const id of fake.cells.keys()) expect(id.startsWith('lock:')).toBe(false)
+
+    const excluded = getManhattanExcludeNodes(doc)
+    expect(excluded).not.toContain('lock:d1')
+    expect(excluded).not.toContain('lock:d2')
+    expect(excluded).toEqual(
+      expect.arrayContaining([
+        getDeviceLabelId('d1', 'tag'),
+        getDeviceLabelId('d1', 'name'),
+        getDeviceLabelId('d2', 'tag'),
+        getDeviceLabelId('d2', 'name'),
+      ]),
+    )
   })
 
   it('falls back cleanly on graphs without batch or addCells APIs', () => {
@@ -1150,8 +1171,8 @@ describe('overview LOD', () => {
     const doc = manyCoilDoc(121, 2)
     renderDocumentToGraph(graph, doc)
 
-    expect(fake.cells.size).toBe(doc.devices.length * 4 + doc.wires.length)
-    expect(fake.log.added.length).toBe(doc.devices.length * 4 + doc.wires.length)
+    expect(fake.cells.size).toBe(doc.devices.length * 3 + doc.wires.length)
+    expect(fake.log.added.length).toBe(doc.devices.length * 3 + doc.wires.length)
     const deviceCell = fake.cells.get('od0')!
     const portItems = json(deviceCell.props.ports).items as JsonRecord[]
     expect(portItems.length).toBeGreaterThan(0)
@@ -1172,7 +1193,7 @@ describe('overview LOD', () => {
     const doc = manyCoilDoc(2, 301)
     renderDocumentToGraph(graph, doc)
 
-    expect(fake.cells.size).toBe(2 * 4 + 301)
+    expect(fake.cells.size).toBe(2 * 3 + 301)
     const portItems = json(fake.cells.get('od0')!.props.ports).items as JsonRecord[]
     expect(portItems.every((item) => !('attrs' in item))).toBe(true)
     const wireLabels = fake.cells.get('ow0')!.props.labels as JsonRecord[]
@@ -1184,7 +1205,7 @@ describe('overview LOD', () => {
     const doc = manyCoilDoc(121, 2)
     renderDocumentToGraph(graph, doc, { lod: 'full' })
 
-    expect(fake.cells.size).toBe(doc.devices.length * 4 + doc.wires.length)
+    expect(fake.cells.size).toBe(doc.devices.length * 3 + doc.wires.length)
     const portItems = json(fake.cells.get('od0')!.props.ports).items as JsonRecord[]
     expect(portItems.length).toBeGreaterThan(0)
     expect(portItems.every((item) => json(json(item.attrs)).labelBg !== undefined)).toBe(true)
@@ -1295,12 +1316,39 @@ describe('single-terminal power flag X6 node', () => {
     renderDocumentToGraph(graph, doc)
     expect(fake.cells.has(getDeviceLabelId('pf1', 'tag'))).toBe(false)
     expect(fake.cells.has(getDeviceLabelId('pf1', 'name'))).toBe(false)
-    expect(fake.cells.has(getDeviceLockId('pf1'))).toBe(true)
-    expect(fake.cells.size).toBe(2)
+    expect(fake.cells.has('lock:pf1')).toBe(false)
+    expect(fake.cells.size).toBe(1)
 
     const overview = json(deviceToX6Node(device, { lod: 'overview' }))
     const overviewItems = json(overview.ports).items as JsonRecord[]
     expect(overviewItems).toHaveLength(1)
     expect(overviewItems[0]).not.toHaveProperty('label')
+  })
+})
+
+describe('device label offsets clear outside port labels', () => {
+  it('pushes the name label below bottom port labels and the tag label above top port labels', () => {
+    const relay = createRelayStrip(makeDoc(), { tag: 'KA9' }).relayDevice
+    const nameOffset = getDeviceLabelOffset(relay, 'name')
+    // Bottom port labels sit PORT_LABEL_GAP (15) + ~9px below the box; the 20px
+    // name label centred at height/2 + 36 starts at height/2 + 26.
+    expect(nameOffset.dy).toBe(relay.height / 2 + 36)
+    expect(nameOffset.dy - 10).toBeGreaterThanOrEqual(relay.height / 2 + 15 + 9)
+    expect(getDeviceLabelOffset(relay, 'tag').dy).toBe(-relay.height / 2 - 14)
+
+    const topPortDevice = symbolDevice('breaker_qf')
+    const tagOffset = getDeviceLabelOffset(topPortDevice, 'tag')
+    expect(tagOffset.dy).toBe(-topPortDevice.height / 2 - 36)
+    expect(tagOffset.dy + 10).toBeLessThanOrEqual(-topPortDevice.height / 2 - 15 - 9)
+  })
+
+  it('keeps compact defaults for devices without top/bottom ports and honours manual drag offsets', () => {
+    const sideOnly: Device = symbolDevice('motor')
+    expect(getDeviceLabelOffset(sideOnly, 'tag').dy).toBe(-sideOnly.height / 2 - 14)
+    expect(getDeviceLabelOffset(sideOnly, 'name').dy).toBe(sideOnly.height / 2 + 16)
+
+    const relay = createRelayStrip(makeDoc(), { tag: 'KA8' }).relayDevice
+    const moved = { ...relay, meta: { ...relay.meta, nameLabelDy: 120 } }
+    expect(getDeviceLabelOffset(moved, 'name').dy).toBe(120)
   })
 })

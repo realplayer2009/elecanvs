@@ -211,6 +211,14 @@ test.describe('multi-channel relay banks', () => {
     await expect(rows.locator('.relay-unit-tag')).toHaveText(['KA5', 'KA6'])
     await expect(page.getByTestId('relay-orientation')).toHaveValue('vertical')
 
+    // Contact form and disabled ports are part of the persisted relay spec.
+    await page.getByTestId('relay-unit-mode-KA5').selectOption('spst_no')
+    await page.getByTestId('relay-port-KA6-COM').click()
+    await page.getByTestId('relay-config-apply').click()
+    await expect(page.getByTestId('relay-config-ok')).toContainText('触点形式与停用端口已保存')
+    await expect(page.getByTestId('relay-port-KA5-NC')).toHaveAttribute('data-disabled', 'true')
+    await expect(page.getByTestId('relay-port-KA6-COM')).toHaveAttribute('data-disabled', 'true')
+
     const graph = page.locator('.x6-graph').first()
     const edgesBefore = await graph.locator('.x6-edge').count()
     const target = page.locator('.x6-node[data-cell-id="sb1"] [port]').first()
@@ -231,9 +239,181 @@ test.describe('multi-channel relay banks', () => {
     await expect(rows).toHaveCount(2)
     await expect(rows.locator('.relay-unit-tag')).toHaveText(['KA5', 'KA6'])
     await expect(page.getByTestId('relay-orientation')).toHaveValue('vertical')
+    await expect(page.getByTestId('relay-unit-mode-KA5')).toHaveValue('spst_no')
+    await expect(page.getByTestId('relay-port-KA5-NC')).toHaveAttribute('data-disabled', 'true')
+    await expect(page.getByTestId('relay-port-KA6-COM')).toHaveAttribute('data-disabled', 'true')
+    await expect(restored.locator('path[port="U1_NC"]')).toHaveCount(1)
+    await expect(restored.locator('path[port="U2_COM"]')).toHaveCount(1)
     await expect(page.getByTestId('relay-unit-KA5').locator('.relay-port-chip.is-wired')).toHaveCount(1)
     await expect(restored.locator('[port="U1_COM"]')).toHaveCount(1)
     await expect.poll(() => graph.locator('.x6-edge').count()).toBe(edgesBefore + 1)
     expect(errors).toEqual([])
+  })
+
+  test('supports SPDT / SPST per channel and draws disabled ports as X', async ({ page }) => {
+    const errors: string[] = []
+    page.on('pageerror', (error) => errors.push(error.message))
+    await page.goto('/')
+    await openRelayTab(page)
+    const node = await createRelayBank(page)
+    const graph = page.locator('.x6-graph').first()
+    const edgesBefore = await graph.locator('.x6-edge').count()
+
+    // K2 becomes SPST-NO (no NC), K3 becomes SPST-NC (no NO), and K4's COM is disabled by hand.
+    await page.getByTestId('relay-unit-mode-K2').selectOption('spst_no')
+    await page.getByTestId('relay-unit-mode-K3').selectOption('spst_nc')
+    await expect(page.getByTestId('relay-port-K2-NC')).toHaveAttribute('data-disabled', 'true')
+    await expect(page.getByTestId('relay-port-K2-NO')).toHaveAttribute('data-disabled', 'false')
+    await expect(page.getByTestId('relay-port-K3-NO')).toHaveAttribute('data-disabled', 'true')
+    await expect(page.getByTestId('relay-port-K3-NC')).toHaveAttribute('data-disabled', 'false')
+    await page.getByTestId('relay-port-K4-COM').click()
+    await expect(page.getByTestId('relay-port-K4-COM')).toHaveAttribute('data-disabled', 'true')
+    await expect(page.getByTestId('relay-port-K4-COM')).toHaveAttribute('aria-pressed', 'false')
+    await page.getByTestId('relay-config-apply').click()
+    await expect(page.getByTestId('relay-config-ok')).toContainText('触点形式与停用端口已保存')
+
+    // The SVG reflects each channel's contact form.
+    const imageHref = await node.locator('image').first().evaluate((el) => {
+      return el.getAttribute('href') || el.getAttributeNS('http://www.w3.org/1999/xlink', 'href')
+    })
+    const decoded = decodeURIComponent(imageHref ?? '')
+    expect(decoded).toContain('data-unit-tag="K1" data-mode="spdt"')
+    expect(decoded).toContain('data-unit-tag="K2" data-mode="spst_no"')
+    expect(decoded).toContain('data-unit-tag="K3" data-mode="spst_nc"')
+    expect(decoded).toContain('data-unit-tag="K4" data-mode="spdt"')
+
+    // Disabled terminals render as a cross (path) instead of a circle.
+    const xShape = 'M -4 -4 L 4 4 M 4 -4 L -4 4'
+    for (const portId of ['U2_NC', 'U3_NO', 'U4_COM']) {
+      await expect(node.locator(`path[port="${portId}"]`)).toHaveCount(1)
+      await expect(node.locator(`path[port="${portId}"]`)).toHaveAttribute('d', xShape)
+      await expect(node.locator(`circle[port="${portId}"]`)).toHaveCount(0)
+    }
+    await expect(node.locator('circle[port="U2_NO"]')).toHaveCount(1)
+    await expect(node.locator('circle[port="U2_COM"]')).toHaveCount(1)
+    await expect(node.locator('circle[port="U3_NC"]')).toHaveCount(1)
+    await expect(node.locator('circle[port="U1_NC"]')).toHaveCount(1)
+
+    // An X terminal cannot start a wire.
+    const target = page.locator('.x6-node[data-cell-id="sb1"] [port]').first()
+    await dragPort(page, node.locator('[port="U2_NC"]'), target)
+    await page.waitForTimeout(150)
+    await expect.poll(() => graph.locator('.x6-edge').count()).toBe(edgesBefore)
+
+    // An X terminal cannot receive a wire either.
+    await dragPort(page, node.locator('[port="U1_NO"]'), node.locator('[port="U2_NC"]'))
+    await page.waitForTimeout(150)
+    await expect.poll(() => graph.locator('.x6-edge').count()).toBe(edgesBefore)
+
+    // Re-enabling via the mode selector restores the circle and allows wiring again.
+    await page.getByTestId('relay-unit-mode-K2').selectOption('spdt')
+    await expect(page.getByTestId('relay-port-K2-NC')).toHaveAttribute('data-disabled', 'false')
+    await page.getByTestId('relay-config-apply').click()
+    await expect(node.locator('circle[port="U2_NC"]')).toHaveCount(1)
+    await expect(node.locator('path[port="U2_NC"]')).toHaveCount(0)
+    expect(errors).toEqual([])
+  })
+
+  test('blocks disabling a wired terminal and keeps the wiring intact', async ({ page }) => {
+    const errors: string[] = []
+    page.on('pageerror', (error) => errors.push(error.message))
+    await page.goto('/')
+    await openRelayTab(page)
+    const node = await createRelayBank(page)
+    const graph = page.locator('.x6-graph').first()
+    const edgesBefore = await graph.locator('.x6-edge').count()
+    const target = page.locator('.x6-node[data-cell-id="sb1"] [port]').first()
+    await dragPort(page, node.locator('[port="U1_NO"]'), target)
+    await expect.poll(() => graph.locator('.x6-edge').count()).toBe(edgesBefore + 1)
+
+    await node.click({ position: { x: 30, y: 30 } })
+    await expect(page.getByTestId('relay-strip-select')).toHaveValue('KA1')
+    await expect(page.getByTestId('relay-port-K1-NO')).toHaveClass(/is-wired/)
+    await page.getByTestId('relay-port-K1-NO').click()
+    await expect(page.getByTestId('relay-port-K1-NO')).toHaveAttribute('data-disabled', 'true')
+    await page.getByTestId('relay-config-apply').click()
+    await expect(page.getByTestId('relay-config-error')).toContainText('第 1 路（K1）的 NO 端口已接线')
+    await expect(page.getByTestId('relay-config-error')).toContainText('不能停用')
+    // Switching the wired channel to SPST-NC would also drop its wired NO terminal.
+    await page.getByTestId('relay-port-K1-NO').click() // re-enable locally
+    await page.getByTestId('relay-unit-mode-K1').selectOption('spst_nc')
+    await page.getByTestId('relay-config-apply').click()
+    await expect(page.getByTestId('relay-config-error')).toContainText('第 1 路（K1）的 NO 端口已接线')
+    await expect(node.locator('circle[port="U1_NO"]')).toHaveCount(1)
+    await expect.poll(() => graph.locator('.x6-edge').count()).toBe(edgesBefore + 1)
+    expect(errors).toEqual([])
+  })
+
+  test('keeps the name label below the bottom port labels', async ({ page }) => {
+    await page.goto('/')
+    await openRelayTab(page)
+    const node = await createRelayBank(page)
+    await expect(node).toBeVisible()
+    const metrics = await page.evaluate(() => {
+      const relayNode = document.querySelector(
+        '.x6-node[data-cell-id^="dev_relay_"]:not([data-cell-id*="__label_"])',
+      )
+      const nameLabel = [
+        ...document.querySelectorAll(
+          '.x6-node[data-cell-id^="dev_relay_"][data-cell-id$="__label_name"]',
+        ),
+      ].find((el) => el.getBoundingClientRect().height > 0)
+      if (!relayNode || !nameLabel) return null
+      const portLabels = [...relayNode.querySelectorAll('.x6-port-label')].map((el) =>
+        el.getBoundingClientRect(),
+      )
+      return {
+        nameTop: nameLabel.getBoundingClientRect().top,
+        portBottom: Math.max(...portLabels.map((box) => box.bottom)),
+      }
+    })
+    expect(metrics).not.toBeNull()
+    expect(metrics!.nameTop).toBeGreaterThanOrEqual(metrics!.portBottom + 1)
+  })
+
+  test('freezes relay bank geometry and port settings while the device is locked', async ({
+    page,
+  }) => {
+    await page.goto('/')
+    await openRelayTab(page)
+    const node = await createRelayBank(page)
+    const before = await node.boundingBox()
+    expect(before).not.toBeNull()
+
+    await page.locator('.tab-btn', { hasText: '属性' }).click()
+    await page.getByRole('button', { name: '未锁定 · 点击锁定' }).click()
+    await expect(page.getByRole('button', { name: '已锁定 · 点击解锁' })).toBeVisible()
+
+    await page.locator('.tab-btn', { hasText: '继电器组' }).click()
+    await expect(page.getByTestId('relay-strip-locked-hint')).toContainText('元件已锁定')
+    for (const id of [
+      'relay-unit-count',
+      'relay-prefix',
+      'relay-start-number',
+      'relay-orientation',
+      'relay-bulk-mode',
+      'relay-unit-mode-K1',
+      'relay-port-K1-NO',
+      'relay-config-apply',
+    ]) {
+      await expect(page.getByTestId(id)).toBeDisabled()
+    }
+    const locked = await node.boundingBox()
+    expect(locked).not.toBeNull()
+    if (before && locked) {
+      expect(locked.x).toBeCloseTo(before.x, 0)
+      expect(locked.width).toBeCloseTo(before.width, 0)
+    }
+
+    await page.locator('.tab-btn', { hasText: '属性' }).click()
+    await page.getByRole('button', { name: '已锁定 · 点击解锁' }).click()
+    await page.locator('.tab-btn', { hasText: '继电器组' }).click()
+    await expect(page.getByTestId('relay-strip-locked-hint')).toHaveCount(0)
+    await expect(page.getByTestId('relay-unit-count')).toBeEnabled()
+    await applyConfig(page, { units: '2' })
+    await expect(page.locator('.relay-unit-row')).toHaveCount(2)
+    const after = await node.boundingBox()
+    expect(after).not.toBeNull()
+    if (before && after) expect(after.width).toBeLessThan(before.width)
   })
 })

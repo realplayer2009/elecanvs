@@ -6,9 +6,9 @@ test('locks a component against accidental movement and unlocks it again', async
   await page.goto('/')
   const graph = page.locator('.x6-graph').first()
   const device = graph.locator('[data-cell-id="km1"]').first()
-  const lockToggle = graph.locator('[data-cell-id="lock:km1"] [data-lock-toggle="true"]').first()
   await expect(device).toBeVisible()
-  await expect(lockToggle).toBeVisible()
+  // The lock state is intentionally invisible on the canvas: no lock badge node is rendered.
+  await expect(graph.locator('[data-cell-id^="lock:"]')).toHaveCount(0)
 
   const geometry = async () => {
     const box = await device.boundingBox()
@@ -17,9 +17,11 @@ test('locks a component against accidental movement and unlocks it again', async
   }
 
   const original = await geometry()
-  await lockToggle.dispatchEvent('click')
+  await device.click()
+  await page.getByRole('button', { name: '未锁定 · 点击锁定' }).click()
   await expect(page.getByRole('button', { name: '已锁定 · 点击解锁' })).toBeVisible()
-  await expect(graph.locator('[data-cell-id="lock:km1"]')).toContainText('🔒')
+  await expect(graph.locator('[data-cell-id^="lock:"]')).toHaveCount(0)
+  await expect(graph.locator('[data-lock-toggle]')).toHaveCount(0)
   await page.waitForTimeout(100)
   await expect(page.getByTitle('等比例放大')).toBeDisabled()
 
@@ -34,7 +36,7 @@ test('locks a component against accidental movement and unlocks it again', async
   await expect.poll(async () => (await geometry()).x).toBeCloseTo(locked.x, 0)
   await expect.poll(async () => (await geometry()).y).toBeCloseTo(locked.y, 0)
 
-  await lockToggle.dispatchEvent('click')
+  await page.getByRole('button', { name: '已锁定 · 点击解锁' }).click()
   await expect(page.getByRole('button', { name: '未锁定 · 点击锁定' })).toBeVisible()
   const unlocked = await geometry()
   await page.mouse.move(unlocked.x + unlocked.width / 2, unlocked.y + unlocked.height / 2)
@@ -51,12 +53,12 @@ test('refuses to delete a locked device until it is unlocked', async ({ page }) 
   await page.goto('/')
   const graph = page.locator('.x6-graph').first()
   const device = graph.locator('[data-cell-id="km1"]').first()
-  const lockToggle = graph.locator('[data-cell-id="lock:km1"] [data-lock-toggle="true"]').first()
   await expect(device).toBeVisible()
 
   await device.click()
-  await lockToggle.dispatchEvent('click')
+  await page.getByRole('button', { name: '未锁定 · 点击锁定' }).click()
   await expect(page.getByRole('button', { name: '已锁定 · 点击解锁' })).toBeVisible()
+  await expect(graph.locator('[data-cell-id^="lock:"]')).toHaveCount(0)
 
   // Properties-panel delete button is disabled while locked.
   const lockedButton = page.getByRole('button', { name: '已锁定', exact: true })
@@ -77,7 +79,7 @@ test('refuses to delete a locked device until it is unlocked', async ({ page }) 
   await expect(page.locator('.statusbar')).toContainText('已跳过 1 个锁定元件')
 
   // Unlocking restores deletion.
-  await lockToggle.dispatchEvent('click')
+  await page.getByRole('button', { name: '已锁定 · 点击解锁' }).click()
   await expect(page.getByRole('button', { name: '未锁定 · 点击锁定' })).toBeVisible()
   await device.click()
   await page.getByRole('button', { name: '删除设备' }).click()

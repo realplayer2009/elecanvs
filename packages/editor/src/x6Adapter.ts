@@ -20,7 +20,7 @@ import {
 } from '@elecanvs/symbols'
 import { buildTerminalStripSvgDataUrl, getTerminalStripSpec } from '@elecanvs/terminal-plugin'
 import { buildGenericComponentSvgDataUrl, isGenericComponent } from './genericComponent.js'
-import { deviceLockToX6Node, getDeviceLockId, isDeviceLocked } from './deviceLock.js'
+import { isDeviceLocked } from './deviceLock.js'
 import { buildRelayStripSvgDataUrl, isRelayStripDevice } from './relayStrip.js'
 import { localize } from './i18n.js'
 import { getWireColor, getWireLineAttrs } from './wireStyle.js'
@@ -199,7 +199,16 @@ export function getDeviceLabelOffset(
   device: Device,
   kind: DeviceLabelKind,
 ): { dx: number; dy: number } {
-  const fallbackDy = kind === 'tag' ? -device.height / 2 - 14 : device.height / 2 + 16
+  // Port labels are drawn outside the device box (PORT_LABEL_GAP + text height),
+  // so the default tag / name label must clear them on the top / bottom sides.
+  // Without this the name label of relay strips and generic components with
+  // bottom ports was printed straight on top of the port labels.
+  const hasTopPorts = device.ports.some((port) => port.side === 'top')
+  const hasBottomPorts = device.ports.some((port) => port.side === 'bottom')
+  const fallbackDy =
+    kind === 'tag'
+      ? -device.height / 2 - (hasTopPorts ? PORT_LABEL_GAP + 21 : 14)
+      : device.height / 2 + (hasBottomPorts ? PORT_LABEL_GAP + 21 : 16)
   const dx = Number(device.meta?.[`${kind}LabelDx`] ?? 0)
   const dy = Number(device.meta?.[`${kind}LabelDy`] ?? fallbackDy)
   return {
@@ -490,7 +499,6 @@ export function getManhattanExcludeNodes(doc: ElecanvsDocument): string[] {
   for (const g of doc.groups ?? []) ids.add(g.id)
   for (const d of doc.devices) {
     if (d.symbolId === 'group_box') ids.add(d.id)
-    ids.add(getDeviceLockId(d.id))
     if (shouldRenderDeviceLabels(d)) {
       ids.add(getDeviceLabelId(d.id, 'tag'))
       ids.add(getDeviceLabelId(d.id, 'name'))
@@ -639,7 +647,6 @@ export function renderDocumentToGraph(
     movable: !isDeviceLocked(device),
   }))
   const labels = doc.devices.flatMap(getDeviceLabelNodes)
-  const locks = doc.devices.map(deviceLockToX6Node)
   const edgeOptions = getLargeDiagramEdgeOptions(doc.wires.length)
   // Large diagrams switch to the `orth` router, which ignores `excludeNodes`;
   // skip building the per-device exclude list entirely there.
@@ -654,7 +661,6 @@ export function renderDocumentToGraph(
     ...buses,
     ...references,
     ...nodes,
-    ...locks,
     ...edges,
   ].map((cell) => cell as GraphCellJson)
   const nextSignatures = new Map<string, string>()

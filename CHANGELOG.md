@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **Invisible device lock**: the canvas lock icon is removed entirely (no lock node, no lock-shaped routing obstacle). Locking still prevents moving, nudging, aligning, rotating, scaling and deleting a device, and is toggled from the **Component lock** area in Properties; the locked state persists in `Device.meta.locked`.
+- **Relay banks: per-channel contact form and disabled ports**: each channel can be SPDT (NO/COM/NC), SPST-NO or SPST-NC; unused or manually disabled terminals render as an **X** instead of a circle, cannot be wired and are rejected if already wired. Settings persist in the IR and across draft restore.
+- **Device labels clear outside port labels**: default tag / name label offsets now account for top and bottom port labels, so the name label of relay strips (and components with bottom ports) no longer prints on top of the port labels; manually dragged label offsets are preserved.
+- **Complete lock protection for geometry**: while a device is locked, generic-component port side/position controls, add/remove/distribute/spacing buttons and Alt+dragging a port are disabled or rejected, and the relay-bank channel count, orientation, contact form and disabled-port controls are frozen (port names, electrical types, tag, name and BOM fields stay editable). IR document validation now also rejects wires and shorting bridges that reference a disabled (X) port.
+
+### Added
+
+- **Extended component parameters (2026-12-25)**: the Properties panel now exposes 12 selection / BOM fields — manufacturer, cross-reference group, rated voltage, rated current, rated power, coil voltage, contact rating, poles, protection rating, operating temperature, mounting and notes. Manufacturer and cross-reference use existing IR device fields; the other ten are stored in `Device.meta` and persist in IR JSON, `.elecanvs` packages and the IndexedDB draft.
+- **Relay banks: contact forms and disabled ports (2026-12-25)**: per-channel SPDT / SPST-NO / SPST-NC selection, click-to-disable terminals, X-shaped canvas glyph for disabled ports, wired-terminal protection and full persistence. Unit tests cover layout, SVG, port labels and validation; Playwright E2E covers modes, X rendering, refused wiring and draft restore (84 E2E total).
+
 ## [0.4.0] - 2026-12-25
 
 ### Fixed

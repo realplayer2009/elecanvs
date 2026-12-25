@@ -32,10 +32,10 @@ export function getPortLabelBgAttrs(
     width,
     height,
     rx: 2,
-    fill: '#ffffff',
-    fillOpacity: 0.96,
-    stroke: '#cbd5e1',
-    strokeWidth: 0.5,
+    fill: 'none',
+    fillOpacity: 0,
+    stroke: 'none',
+    strokeWidth: 0,
     pointerEvents: 'none',
   }
 }
@@ -173,6 +173,16 @@ export function buildDevicePortItems(
   hidePortLabels = false,
 ): Record<string, unknown>[] {
   const fontSize = isHorizontalStrip ? 7.5 : 8.5
+  const disabledMarkup = [{ tagName: 'path', selector: 'circle' }]
+  const disabledCircleAttrs = {
+    d: 'M -4 -4 L 4 4 M 4 -4 L -4 4',
+    fill: 'none',
+    stroke: '#94a3b8',
+    strokeWidth: 1.5,
+    strokeLinecap: 'round',
+    magnet: false,
+    pointerEvents: 'none',
+  }
   const baseLayouts = device.ports.map((p) => {
     const offset = isGeneric ? clampGenericOffset(p.offset) : getAlignedPortOffset(device, p)
     const x =
@@ -189,17 +199,37 @@ export function buildDevicePortItems(
     return { port: p, id: p.id, side: p.side, displayLabel, x, y }
   })
   if (overview) {
-    return baseLayouts.map(({ id, side, x, y }) => ({ id, group: side, args: { x, y } }))
+    return baseLayouts.map(({ port: p, id, side, x, y }) =>
+      p.disabled
+        ? {
+            id,
+            group: side,
+            args: { x, y },
+            markup: disabledMarkup,
+            attrs: { circle: { ...disabledCircleAttrs, title: `${p.id} (未使用端口)` } },
+          }
+        : { id, group: side, args: { x, y } },
+    )
   }
   if (hidePortLabels) {
     // Compact glyphs such as power flags draw their own label inside the SVG;
     // an extra boxed port label would cover the stem.
-    return baseLayouts.map(({ port: p, id, side, x, y }) => ({
-      id,
-      group: side,
-      args: { x, y },
-      attrs: { circle: { title: `${p.id} (${p.electricalType})` } },
-    }))
+    return baseLayouts.map(({ port: p, id, side, x, y }) =>
+      p.disabled
+        ? {
+            id,
+            group: side,
+            args: { x, y },
+            markup: disabledMarkup,
+            attrs: { circle: { ...disabledCircleAttrs, title: `${p.id} (未使用端口)` } },
+          }
+        : {
+            id,
+            group: side,
+            args: { x, y },
+            attrs: { circle: { title: `${p.id} (${p.electricalType})` } },
+          },
+    )
   }
   const portLayouts = baseLayouts.map((layout) => {
     const labelSize = getPortLabelSize(layout.displayLabel, fontSize)
@@ -214,10 +244,23 @@ export function buildDevicePortItems(
     const shift = labelShifts.get(p.id) ?? { x: 0, y: 0 }
     const horizontal = p.side === 'top' || p.side === 'bottom'
 
+    const circleAttrs = p.disabled
+      ? { ...disabledCircleAttrs, title: `${p.id} (未使用端口)` }
+      : {
+          title: `${p.id} (${p.electricalType})`,
+          stroke: p.optional
+            ? '#94a3b8'
+            : p.electricalType === 'power_pos'
+              ? '#dc2626'
+              : p.electricalType === 'power_neg'
+                ? '#2563eb'
+                : '#0f172a',
+        }
     return {
       id: p.id,
       group: p.side,
       args: { x, y },
+      ...(p.disabled ? { markup: disabledMarkup } : {}),
       label: {
         position: {
           name: 'outside',
@@ -238,20 +281,16 @@ export function buildDevicePortItems(
         text: {
           text: displayLabel,
           y: 0,
+          stroke: '#ffffff',
+          strokeWidth: 2.5,
+          strokeLinejoin: 'round',
+          paintOrder: 'stroke',
           textAnchor: horizontal ? 'middle' : p.side === 'left' ? 'end' : 'start',
           dominantBaseline: 'middle',
+          ...(p.disabled ? { fill: '#94a3b8' } : {}),
         },
         labelBg: getPortLabelBgAttrs(displayLabel, p.side, fontSize),
-        circle: {
-          title: `${p.id} (${p.electricalType})`,
-          stroke: p.optional
-            ? '#94a3b8'
-            : p.electricalType === 'power_pos'
-              ? '#dc2626'
-              : p.electricalType === 'power_neg'
-                ? '#2563eb'
-                : '#0f172a',
-        },
+        circle: circleAttrs,
       },
     }
   })

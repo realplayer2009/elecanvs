@@ -247,6 +247,7 @@ export const ELECANVS_DOCUMENT_SCHEMA = {
         voltage: { type: 'string' },
         maxCurrentA: { type: 'number' },
         optional: { type: 'boolean' },
+        disabled: { type: 'boolean' },
         terminalKind: { $ref: '#/$defs/terminalKind' },
         terminalSide: { type: 'string', enum: ['internal', 'external'] },
       },
