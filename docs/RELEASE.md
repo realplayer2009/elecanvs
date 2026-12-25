@@ -4,7 +4,7 @@
 
 ## 发布策略
 
-- 当前版本：**0.4.0**；根 `package.json` 与全部 `packages/*/package.json` 必须保持一致。
+- 当前版本：**0.4.1**；根 `package.json` 与全部 `packages/*/package.json` 必须保持一致。
 - 遵循 [SemVer 2.0.0](https://semver.org/)：不兼容变更升 `major`，向后兼容的新功能升 `minor`，向后兼容的修复升 `patch`。
 - `0.x` 阶段仍按 SemVer 记录变更，但公共 API 尚在快速演进，升级前应阅读 `CHANGELOG.md`。
 - 当前脚本只接受稳定版 `x.y.z`，不接受 `v` 前缀、预发布后缀或构建元数据；Release tag 使用 `vX.Y.Z`。
@@ -16,10 +16,10 @@
 
 ```bash
 # 预览：不写任何文件
-node scripts/version.mjs 0.4.0 --dry-run
+node scripts/version.mjs 0.4.1 --dry-run
 
 # 指定稳定版本；同步根包和所有 packages/*/package.json
-node scripts/version.mjs 0.4.0
+node scripts/version.mjs 0.4.1
 
 # 基于根包版本自动升级
 node scripts/version.mjs patch
@@ -27,10 +27,10 @@ node scripts/version.mjs minor
 node scripts/version.mjs major
 
 # 只改版本号，不自动整理 CHANGELOG
-node scripts/version.mjs 0.4.0 --no-changelog
+node scripts/version.mjs 0.4.1 --no-changelog
 
 # 等价的 pnpm 入口
-pnpm run version:bump 0.4.0 --dry-run
+pnpm run version:bump 0.4.1 --dry-run
 ```
 
 脚本保留 package manifest 的现有排版，仅替换顶层 `version` 字段。若发现子包版本与根包不一致，会先警告，再统一到目标版本。
@@ -78,7 +78,7 @@ pnpm run test
 以下命令**会修改远端**，只能在维护者确认版本、CHANGELOG、预检和测试结果后执行：
 
 ```bash
-VERSION=0.4.0
+VERSION=0.4.1
 TAG="v${VERSION}"
 
 # 确认 tag 指向已审查且已推送的提交

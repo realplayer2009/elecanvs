@@ -1,6 +1,6 @@
 {
   "name": "@elecanvs/importers",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "Zero-GPL importers/exporters for elecanvs: WireViz YAML importer, QElectroTech .qet XML importer, and AutoCAD DXF R12 ASCII exporter",
   "license": "MIT",
   "type": "module",

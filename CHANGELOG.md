@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-25
+
 ### Fixed
 
 - **Invisible device lock**: the canvas lock icon is removed entirely (no lock node, no lock-shaped routing obstacle). Locking still prevents moving, nudging, aligning, rotating, scaling and deleting a device, and is toggled from the **Component lock** area in Properties; the locked state persists in `Device.meta.locked`.

@@ -41,7 +41,7 @@ pnpm dsh --profile web --patch /path/to/elecanvs/cordis.patch.generated.yml
 | orchestrator 对复合意图/未知 mutation 的运行时强制 | **未实现** | 目前主要依赖 system prompt 与 host 写审批；不能视为硬隔离 |
 | DSH 其他版本（低于或高于 0.3.0-rc.5） | **未验证** | 仅当前安装版本通过 `--dump-config` 与测试 |
 
-兼容性声明：elecanvs 0.4.0 只对 **DSH 0.3.0-rc.5** 做过上述验证；升级 DSH 后先跑 `pnpm run dsh:patch`、`--dump-config`、`pnpm --filter @elecanvs/dsh-plugin test` 和 `pnpm --filter @elecanvs/dsh-plugin verify:client`，再重新走 Web 会话验收。
+兼容性声明：elecanvs 0.4.1 只对 **DSH 0.3.0-rc.5** 做过上述验证；升级 DSH 后先跑 `pnpm run dsh:patch`、`--dump-config`、`pnpm --filter @elecanvs/dsh-plugin test` 和 `pnpm --filter @elecanvs/dsh-plugin verify:client`，再重新走 Web 会话验收。
 
 真实 Web 启动依赖三个容易遗漏的契约（已由测试固定）：
 
