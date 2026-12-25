@@ -4,12 +4,12 @@
 
 ## 总览
 
-- **内置符号**：**94**（`packages/symbols/src/builtinSymbols.ts` 60 个 + `terminalWiringSymbols.ts` 端子接线图单色符号 8 个 + `expansionSymbols.ts` 扩展符号 26 个）
-- **扩展符号包**：**2** 个包、**50** 个可一键安装符号（安装后作为自定义符号保存，不计入内置 94 个）
-- **可安装符号总数**：**144**
+- **内置符号**：**102**（`packages/symbols/src/builtinSymbols.ts` 60 个 + `terminalWiringSymbols.ts` 端子接线图单色符号 8 个 + `expansionSymbols.ts` 扩展符号 26 个 + `powerFlags.ts` 单端点电源符号 8 个）
+- **扩展符号包**：**2** 个包、**50** 个可一键安装符号（安装后作为自定义符号保存，不计入内置 102 个）
+- **可安装符号总数**：**152**
 - **分类**：13 个规范分类（`taxonomy.ts`），归并为 4 个内置大类 + 自定义与扩展 + 最近使用；旧 10kV / 机器人分类名自动归并到规范分类
-- **标准分布（内置）**：`GB/T 4728` 52 / `IEC 60617` 31 / `CUSTOM` 11
-- **领域分布（内置）**：`power-secondary` 65 / `hybrid` 5 / `robotics-harness` 24
+- **标准分布（内置）**：`GB/T 4728` 60 / `IEC 60617` 31 / `CUSTOM` 11
+- **领域分布（内置）**：`power-secondary` 73 / `hybrid` 5 / `robotics-harness` 24
 - **版权与来源说明**：见 [packages/symbols/PROVENANCE.md](../packages/symbols/PROVENANCE.md)
 - **Schema**：见 [packages/symbols/schema/symbol-definition.schema.json](../packages/symbols/schema/symbol-definition.schema.json)
 
@@ -17,7 +17,7 @@
 
 | 大类 | 规范分类 | 内置数量 |
 | --- | --- | ---: |
-| 电源与配电 | 电源与配电 | 6 |
+| 电源与配电 | 电源与配电 | 14 |
 | 电源与配电 | 电力一次设备 | 10 |
 | 电源与配电 | 动力设备 | 5 |
 | 控制与保护 | 开关与保护 | 7 |
@@ -30,11 +30,11 @@
 | 柜体与接线 | 端子与接地 | 2 |
 | 柜体与接线 | 柜内通用图元 | 5 |
 | 柜体与接线 | 端子接线图 | 8 |
-| | **合计** | **94** |
+| | **合计** | **102** |
 
 ## 内置符号明细
 
-### 电源与配电 (6)
+### 电源与配电 (14)
 
 | ID | 名称 | 位号前缀 | 标准 | 领域 | 端口数 | 默认规格 |
 | --- | --- | --- | --- | --- | ---: | --- |
@@ -44,6 +44,14 @@
 | `power_bus` | 交流电源母线/干线 | `WB` | GB/T 4728 | `power-secondary` | 6 | AC220/380V |
 | `power_supply` | AC/DC 开关电源 (PS) | `PS` | GB/T 4728 | `power-secondary` | 5 | AC220V/DC24V 10A |
 | `surge_protector` | 浪涌保护器 (SPD) | `SPD` | GB/T 4728 | `power-secondary` | 5 | AC380V 3P+N |
+| `power_flag_l` | 单端电源 L（火线） | `PW` | GB/T 4728 | `power-secondary` | 1 | AC220V |
+| `power_flag_n` | 单端电源 N（零线） | `PW` | GB/T 4728 | `power-secondary` | 1 | AC220V |
+| `power_flag_l1` | 单端电源 L1（第一相） | `PW` | GB/T 4728 | `power-secondary` | 1 | AC380V |
+| `power_flag_l2` | 单端电源 L2（第二相） | `PW` | GB/T 4728 | `power-secondary` | 1 | AC380V |
+| `power_flag_l3` | 单端电源 L3（第三相） | `PW` | GB/T 4728 | `power-secondary` | 1 | AC380V |
+| `power_flag_pe` | 单端保护接地 PE | `PW` | GB/T 4728 | `power-secondary` | 1 | PE |
+| `power_flag_24v` | 单端电源 +24V | `PW` | GB/T 4728 | `power-secondary` | 1 | DC24V |
+| `power_flag_0v` | 单端电源 0V | `PW` | GB/T 4728 | `power-secondary` | 1 | DC24V |
 
 ### 电力一次设备 (10)
 
