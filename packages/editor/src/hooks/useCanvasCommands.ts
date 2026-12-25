@@ -15,6 +15,7 @@ import type { TabKey } from '../constants.js'
 import { isDeviceLocked } from '../deviceLock.js'
 import { alignRects, distributeRects } from '../canvasOps.js'
 import type { AlignMode, DistributeAxis, RectLike } from '../canvasOps.js'
+import { CANVAS_SNAP_GRID_SIZE } from '../grid.js'
 import {
   copySelectionToClipboard,
   duplicateSelectionInDocument,
@@ -310,7 +311,7 @@ export function useCanvasCommands({
   }
 
   function applyNodePositions(positions: RectLike[], message: string) {
-    if (blockPreviewMutation()) return
+    if (blockPreviewMutation()) return false
     const currentDoc = baseDocRef.current
     const byId = new Map(positions.map((p) => [p.id, p]))
     const lockedDeviceIds = new Set(
@@ -330,14 +331,15 @@ export function useCanvasCommands({
       references: currentDoc.references?.map(move),
       powerBuses: currentDoc.powerBuses?.map(move),
     }
-    if (!changed) return
-    commitDoc(next)
-    setStatusMsg(message)
+    if (!changed) return false
+    const committed = commitDoc(next)
+    if (committed) setStatusMsg(message)
+    return committed
   }
 
   function nudgeSelected(dx: number, dy: number) {
     const graph = graphRef.current
-    if (!graph) return
+    if (!graph) return false
     const positions: RectLike[] = []
     const lockedDeviceIds = new Set(
       baseDocRef.current.devices.filter(isDeviceLocked).map((device) => device.id),
@@ -351,8 +353,8 @@ export function useCanvasCommands({
         positions.push({ id, x: p.x + dx, y: p.y + dy, width: s.width, height: s.height })
       }
     }
-    if (positions.length === 0) return
-    applyNodePositions(positions, t('statusbar.nudged'))
+    if (positions.length === 0) return false
+    return applyNodePositions(positions, t('statusbar.nudged'))
   }
 
   const handleAlign = (mode: AlignMode) => {
@@ -361,7 +363,7 @@ export function useCanvasCommands({
       setStatusMsg(t('statusbar.needMulti'))
       return
     }
-    const after = alignRects(rects, mode, showGridRef.current ? 10 : 0)
+    const after = alignRects(rects, mode, showGridRef.current ? CANVAS_SNAP_GRID_SIZE : 0)
     applyNodePositions(
       after,
       t('statusbar.aligned', { n: rects.length, mode: t(`align.${mode}` as MessageKey) }),
@@ -374,7 +376,7 @@ export function useCanvasCommands({
       setStatusMsg(t('statusbar.needMulti'))
       return
     }
-    const after = distributeRects(rects, axis, showGridRef.current ? 10 : 0)
+    const after = distributeRects(rects, axis, showGridRef.current ? CANVAS_SNAP_GRID_SIZE : 0)
     applyNodePositions(
       after,
       t('statusbar.distributed', {

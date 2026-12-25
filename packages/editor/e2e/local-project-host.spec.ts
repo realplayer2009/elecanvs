@@ -150,7 +150,9 @@ test('cross-origin host opens and saves a local project without sending director
   await page.goto(`${hostOrigin}/__host_test__`)
   const editor = page.frameLocator('#editor')
   await expect(editor.locator('.canvas-host .x6-node').first()).toBeVisible()
-  expect(await page.evaluate(() => window.__hostFiles?.['project.elecanvs'])).toBe(JSON.stringify(pkg))
+  expect(await page.evaluate(() => window.__hostFiles?.['project.elecanvs'])).toBe(
+    JSON.stringify(pkg),
+  )
 
   await editor.locator('.tab-btn', { hasText: '导入导出' }).click()
   await editor.locator('[data-testid="open-local-folder-btn"]').click()
@@ -158,15 +160,24 @@ test('cross-origin host opens and saves a local project without sending director
     () => window.__hostLog?.some((entry) => entry.operation === 'open') ?? false,
   )
   await expect(editor.locator('.statusbar')).toContainText('已打开本地文件夹：')
-  expect(await page.evaluate(() => window.__hostLog?.find((entry) => entry.operation === 'open')?.pickerCalls)).toBe(1)
+  expect(
+    await page.evaluate(
+      () => window.__hostLog?.find((entry) => entry.operation === 'open')?.pickerCalls,
+    ),
+  ).toBe(1)
 
-  await editor.locator('[data-testid="save-local-folder-btn"]').click()
+  const nodeCount = await editor.locator('.canvas-host .x6-node').count()
+  await editor.locator('[data-testid="topbar-refresh-drawing-btn"]').click()
+  await expect(editor.locator('.statusbar')).toContainText('图纸已刷新')
+  expect(await editor.locator('.canvas-host .x6-node').count()).toBe(nodeCount)
+
+  await editor.locator('[data-testid="topbar-quick-save-btn"]').click()
   await expect(editor.locator('.statusbar')).toContainText('已保存到本地文件夹：')
   await page.waitForFunction(
     () => window.__hostLog?.some((entry) => entry.operation === 'save') ?? false,
   )
-  const saveEntry = await page.evaluate(
-    () => window.__hostLog?.find((entry) => entry.operation === 'save'),
+  const saveEntry = await page.evaluate(() =>
+    window.__hostLog?.find((entry) => entry.operation === 'save'),
   )
   expect(saveEntry?.pickerCalls).toBe(1)
   expect(await page.evaluate(() => window.__hostFiles?.['document.json'])).toContain(

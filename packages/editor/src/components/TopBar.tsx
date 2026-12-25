@@ -16,7 +16,9 @@ import {
   Moon,
   MoreHorizontal,
   Package,
+  RefreshCw,
   Redo2,
+  Save,
   Search,
   Sun,
   Type,
@@ -48,6 +50,9 @@ interface TopBarProps {
   historyOpen: boolean
   onToggleHistory: () => void
   onSaveProject: () => void
+  onQuickSave: () => void
+  saveBusy: boolean
+  onRefreshDrawing: () => void
   onToggleLanguage: () => void
   onOpenShortcuts: () => void
   onNewCanvas: () => void
@@ -80,6 +85,9 @@ export function TopBar({
   historyOpen,
   onToggleHistory,
   onSaveProject,
+  onQuickSave,
+  saveBusy,
+  onRefreshDrawing,
   onToggleLanguage,
   onOpenShortcuts,
   onNewCanvas,
@@ -92,6 +100,17 @@ export function TopBar({
   onToggleTheme,
 }: TopBarProps) {
   const { t, lang } = useI18n()
+  const saveLabel = lang === 'en' ? 'Save' : '保存'
+  const savingLabel = lang === 'en' ? 'Saving…' : '保存中…'
+  const quickSaveTitle =
+    lang === 'en'
+      ? 'Save the current drawing to a local folder; export a project package when unavailable'
+      : '保存当前图纸到本地文件夹；不支持时导出项目包'
+  const refreshLabel = lang === 'en' ? 'Refresh drawing' : '刷新图纸'
+  const refreshTitle =
+    lang === 'en'
+      ? 'Re-render the canvas from the current drawing data and fit the view'
+      : '按当前图纸数据重新渲染画布并适配视图'
   const [draftTitleOverride, setDraftTitleOverride] = useState<string | null>(null)
   const draftTitle = draftTitleOverride ?? title
   const [exportOpen, setExportOpen] = useState(false)
@@ -349,6 +368,29 @@ export function TopBar({
           aria-label={t('topbar.historyTitle')}
         >
           <History size={15} aria-hidden="true" />
+        </button>
+        <button
+          type="button"
+          className="tb-btn primary topbar-quick-save-btn"
+          data-testid="topbar-quick-save-btn"
+          onClick={onQuickSave}
+          disabled={saveBusy}
+          title={saveBusy ? savingLabel : quickSaveTitle}
+          aria-label={saveBusy ? savingLabel : quickSaveTitle}
+        >
+          <Save size={15} aria-hidden="true" />
+          <span>{saveBusy ? savingLabel : saveLabel}</span>
+        </button>
+        <button
+          type="button"
+          className="tb-btn topbar-refresh-drawing-btn"
+          data-testid="topbar-refresh-drawing-btn"
+          onClick={onRefreshDrawing}
+          title={refreshTitle}
+          aria-label={refreshTitle}
+        >
+          <RefreshCw size={15} aria-hidden="true" />
+          <span>{refreshLabel}</span>
         </button>
         <button
           type="button"

@@ -16,6 +16,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Top-bar quick save & refresh drawing (2026-12-25)**: a primary 保存 button saves straight to the open local project folder (falling back to exporting a `.elecanvs` package), and a 刷新图纸 button re-renders the canvas from the current drawing data, clears transient selection state and fits the view.
+- **1 px fine grid & exact arrow-key nudging (2026-12-25)**: the snap grid is now 1 px (`CANVAS_SNAP_GRID_SIZE`, shared by dragging, alignment, distribution and ELK layout); arrow keys move selected nodes exactly 1 px per press while keeping the selection, and shortcut copy moved to `i18nShortcuts.ts` to keep the i18n module under its line budget.
 - **Extended component parameters (2026-12-25)**: the Properties panel now exposes 12 selection / BOM fields — manufacturer, cross-reference group, rated voltage, rated current, rated power, coil voltage, contact rating, poles, protection rating, operating temperature, mounting and notes. Manufacturer and cross-reference use existing IR device fields; the other ten are stored in `Device.meta` and persist in IR JSON, `.elecanvs` packages and the IndexedDB draft.
 - **Relay banks: contact forms and disabled ports (2026-12-25)**: per-channel SPDT / SPST-NO / SPST-NC selection, click-to-disable terminals, X-shaped canvas glyph for disabled ports, wired-terminal protection and full persistence. Unit tests cover layout, SVG, port labels and validation; Playwright E2E covers modes, X rendering, refused wiring and draft restore (84 E2E total).
 

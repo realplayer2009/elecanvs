@@ -5,6 +5,7 @@ import {
   type PowerBus,
 } from '@elecanvs/ir'
 import { isDeviceLocked } from './deviceLock.js'
+import { CANVAS_SNAP_GRID_SIZE } from './grid.js'
 
 type ElkModule = typeof import('elkjs/lib/elk.bundled.js')
 type ElkInstance = InstanceType<ElkModule['default']>
@@ -156,8 +157,8 @@ export async function runElkAutoLayout(doc: ElecanvsDocument): Promise<ElecanvsD
   const posMap = new Map<string, { x: number; y: number }>()
   for (const child of children) {
     posMap.set(child.id, {
-      x: Math.round(((child.x ?? 0) + 60) / 10) * 10,
-      y: Math.round(((child.y ?? 0) + 40) / 10) * 10,
+      x: Math.round(((child.x ?? 0) + 60) / CANVAS_SNAP_GRID_SIZE) * CANVAS_SNAP_GRID_SIZE,
+      y: Math.round(((child.y ?? 0) + 40) / CANVAS_SNAP_GRID_SIZE) * CANVAS_SNAP_GRID_SIZE,
     })
   }
 
@@ -181,10 +182,10 @@ export async function runElkAutoLayout(doc: ElecanvsDocument): Promise<ElecanvsD
     const minY = Math.min(...members.map((d) => d.y))
     const maxX = Math.max(...members.map((d) => d.x + d.width))
     const maxY = Math.max(...members.map((d) => d.y + d.height))
-    const x = Math.floor((minX - padSide) / 10) * 10
-    const y = Math.floor((minY - padTop) / 10) * 10
-    const right = Math.ceil((maxX + padSide) / 10) * 10
-    const bottom = Math.ceil((maxY + padBottom) / 10) * 10
+    const x = Math.floor((minX - padSide) / CANVAS_SNAP_GRID_SIZE) * CANVAS_SNAP_GRID_SIZE
+    const y = Math.floor((minY - padTop) / CANVAS_SNAP_GRID_SIZE) * CANVAS_SNAP_GRID_SIZE
+    const right = Math.ceil((maxX + padSide) / CANVAS_SNAP_GRID_SIZE) * CANVAS_SNAP_GRID_SIZE
+    const bottom = Math.ceil((maxY + padBottom) / CANVAS_SNAP_GRID_SIZE) * CANVAS_SNAP_GRID_SIZE
     return {
       ...g,
       x,

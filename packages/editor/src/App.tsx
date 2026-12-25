@@ -256,6 +256,7 @@ function EditorApp() {
   const showGridRef = useRef(true)
   const handleAlignRef = useRef<((mode: AlignMode) => void) | null>(null)
   const nudgeSelectedRef = useRef<((dx: number, dy: number) => void) | null>(null)
+  const preserveSelectionOnSyncRef = useRef(false)
   const onContextMenuRef = useRef<((state: ContextMenuState) => void) | null>(null)
   const clipboardRef = useRef<ClipboardPayload | null>(null)
   const copySelectionRef = useRef<(() => void) | null>(null)
@@ -283,6 +284,7 @@ function EditorApp() {
   const [shortcutsOpen, setShortcutsOpen] = useState(false)
   const [selectedNodeIds, setSelectedNodeIds] = useState<string[]>([])
   const [layoutBusy, setLayoutBusy] = useState(false)
+  const [canvasRefreshToken, setCanvasRefreshToken] = useState(0)
   const layoutBusyRef = useRef(false)
   const documentEpochRef = useRef(0)
   const [leftTab, setLeftTab] = useState<'symbols' | 'sheets'>('symbols')
@@ -650,6 +652,24 @@ function EditorApp() {
     requestHostLocalProject,
   })
 
+  const handleQuickSave = () => {
+    if (localFolderSupported) {
+      void handleSaveLocalFolder()
+      return
+    }
+    handleSaveProject()
+  }
+
+  const handleRefreshDrawing = useCallback(() => {
+    graphRef.current?.cleanSelection()
+    setSelectedId(null)
+    setSelectedNodeIds([])
+    setContextMenu(null)
+    setHighlightedTerminalUnit(null)
+    setCanvasRefreshToken((value) => value + 1)
+    setStatusMsg(localize('图纸已刷新'))
+  }, [])
+
   useElecanvsGraph({
     containerRef,
     minimapRef,
@@ -687,14 +707,25 @@ function EditorApp() {
       })),
     }
     try {
+      const preserveSelection = preserveSelectionOnSyncRef.current
+      preserveSelectionOnSyncRef.current = false
       renderDocumentToGraph(graph, docWithMode, {
         resolveSymbol: (id) => symbolRegistryRef.current.resolve(id),
         focusedTerminalStripId: activeStripView?.deviceId ?? null,
+        preserveSelection,
       })
     } finally {
       isSyncingRef.current = false
     }
-  }, [sheetDoc, routeMode, symbolRegistryRef, activeStripView?.deviceId])
+  }, [sheetDoc, routeMode, symbolRegistryRef, activeStripView?.deviceId, canvasRefreshToken])
+
+  useEffect(() => {
+    if (canvasRefreshToken === 0) return
+    const frame = requestAnimationFrame(() => {
+      graphRef.current?.zoomToFit({ padding: 48, maxScale: 1 })
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [canvasRefreshToken])
 
   // Keep segments + vertices tools attached to the currently selected wire (including after re-sync).
   useEffect(() => {
@@ -896,8 +927,7 @@ function EditorApp() {
         e.preventDefault()
         const dx = e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0
         const dy = e.key === 'ArrowUp' ? -1 : e.key === 'ArrowDown' ? 1 : 0
-        const step = showGridRef.current ? 10 : 1
-        nudgeSelectedRef.current?.(dx * step, dy * step)
+        nudgeSelectedRef.current?.(dx, dy)
       } else if (!mod && !e.altKey && e.key === '?') {
         e.preventDefault()
         setShortcutsOpen((v) => !v)
@@ -1472,7 +1502,9 @@ function EditorApp() {
 
   useEffect(() => {
     handleAlignRef.current = handleAlign
-    nudgeSelectedRef.current = nudgeSelected
+    nudgeSelectedRef.current = (dx, dy) => {
+      if (nudgeSelected(dx, dy)) preserveSelectionOnSyncRef.current = true
+    }
   })
 
   const selectedDevice: Device | undefined = effectiveDoc.devices.find((d) => d.id === selectedId)
@@ -1789,6 +1821,9 @@ function EditorApp() {
         historyOpen={historyOpen}
         onToggleHistory={() => setHistoryOpen((open) => !open)}
         onSaveProject={handleSaveProject}
+        onQuickSave={handleQuickSave}
+        saveBusy={localProjectBusy}
+        onRefreshDrawing={handleRefreshDrawing}
         onToggleLanguage={toggleLang}
         onOpenShortcuts={() => setShortcutsOpen(true)}
       />

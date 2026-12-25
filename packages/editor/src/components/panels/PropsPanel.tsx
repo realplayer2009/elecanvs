@@ -618,9 +618,7 @@ export function PropsPanel({
                 />
               </div>
               <details className="field device-params-box" open>
-                <summary className="panel-section-summary">
-                  {lt('元件参数（选型 / BOM）')}
-                </summary>
+                <summary className="panel-section-summary">{lt('元件参数（选型 / BOM）')}</summary>
                 <div className="device-params-grid">
                   <div className="field">
                     <label>{lt('制造商')}</label>
@@ -632,9 +630,7 @@ export function PropsPanel({
                         onCommitDoc({
                           ...doc,
                           devices: doc.devices.map((d) =>
-                            d.id === selectedDevice.id
-                              ? { ...d, manufacturer: e.target.value }
-                              : d,
+                            d.id === selectedDevice.id ? { ...d, manufacturer: e.target.value } : d,
                           ),
                         })
                       }
@@ -659,19 +655,14 @@ export function PropsPanel({
                     />
                   </div>
                   {DEVICE_PARAM_FIELDS.map((field) => (
-                    <div
-                      key={field.key}
-                      className={`field ${field.wide ? 'is-wide' : ''}`}
-                    >
+                    <div key={field.key} className={`field ${field.wide ? 'is-wide' : ''}`}>
                       <label>{lt(field.label)}</label>
                       <input
                         data-testid={`device-param-${field.key}`}
                         aria-label={lt(field.label)}
                         value={String(selectedDevice.meta?.[field.key] ?? '')}
                         placeholder={lt(field.placeholder)}
-                        onChange={(e) =>
-                          updateSelectedDeviceMeta({ [field.key]: e.target.value })
-                        }
+                        onChange={(e) => updateSelectedDeviceMeta({ [field.key]: e.target.value })}
                       />
                     </div>
                   ))}

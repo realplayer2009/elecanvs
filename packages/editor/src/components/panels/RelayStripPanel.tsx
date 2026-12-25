@@ -87,8 +87,7 @@ export function RelayStripPanel(props: RelayStripPanelProps) {
   const wiredPortIds = activeRelayDevice
     ? getRelayStripWiredPortIds(doc, activeRelayDevice.id)
     : new Set<string>()
-  const draftModes = (index: number): RelayStripContactMode =>
-    draft?.channelModes[index] ?? 'spdt'
+  const draftModes = (index: number): RelayStripContactMode => draft?.channelModes[index] ?? 'spdt'
   const isPortDisabled = (index: number, kind: RelayStripChannelKind) => {
     if (!draft) return false
     const mode = draftModes(index)
@@ -126,10 +125,7 @@ export function RelayStripPanel(props: RelayStripPanelProps) {
     const explicit = draft.disabledPorts.includes(portId)
     const disabled = !modeAllows || explicit
     const length = Math.max(draft.channelModes.length, activeSpec.unitCount, unitIndex + 1)
-    const nextModes = Array.from(
-      { length },
-      (_, index) => draft.channelModes[index] ?? 'spdt',
-    )
+    const nextModes = Array.from({ length }, (_, index) => draft.channelModes[index] ?? 'spdt')
     let nextDisabled = draft.disabledPorts.filter((id) => id !== portId)
     if (disabled) {
       // 由“触点形式”停用的端口，点击后恢复为两路开关；显式停用的端口则直接启用。
@@ -280,10 +276,7 @@ export function RelayStripPanel(props: RelayStripPanelProps) {
                       value={draft.unitCount}
                       onChange={(e) => {
                         updateDraft(
-                          resizeDraftModes(
-                            { ...draft, unitCount: e.target.value },
-                            e.target.value,
-                          ),
+                          resizeDraftModes({ ...draft, unitCount: e.target.value }, e.target.value),
                         )
                       }}
                     />
@@ -341,17 +334,14 @@ export function RelayStripPanel(props: RelayStripPanelProps) {
                       onChange={(e) => {
                         if (e.target.value === 'mixed') return
                         const mode = e.target.value as RelayStripContactMode
-                        const length =
-                          draft.channelModes.length || activeSpec.unitCount
+                        const length = draft.channelModes.length || activeSpec.unitCount
                         updateDraft({
                           ...draft,
                           channelModes: Array.from({ length }, () => mode),
                         })
                       }}
                     >
-                      {bulkMode === 'mixed' && (
-                        <option value="mixed">{lt('逐路自定义')}</option>
-                      )}
+                      {bulkMode === 'mixed' && <option value="mixed">{lt('逐路自定义')}</option>}
                       <option value="spdt">{lt('两路开关（NO / COM / NC）')}</option>
                       <option value="spst_no">{lt('一路开关 · 常开（NO / COM）')}</option>
                       <option value="spst_nc">{lt('一路开关 · 常闭（NC / COM）')}</option>
@@ -402,10 +392,7 @@ export function RelayStripPanel(props: RelayStripPanelProps) {
                         onChange={(e) => {
                           if (!draft) return
                           const mode = e.target.value as RelayStripContactMode
-                          const length = Math.max(
-                            draft.channelModes.length,
-                            activeSpec.unitCount,
-                          )
+                          const length = Math.max(draft.channelModes.length, activeSpec.unitCount)
                           const nextModes = Array.from(
                             { length },
                             (_, index) => draft.channelModes[index] ?? 'spdt',

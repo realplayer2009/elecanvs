@@ -1,12 +1,14 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 import { WIRE_STYLE_EN_PHRASES } from './wireStyleI18n.js'
+import { enShortcuts, zhShortcuts } from './i18nShortcuts.js'
 
 export type Lang = 'zh' | 'en'
 
 const STORAGE_KEY = 'elecanvs.lang'
 
 const zh = {
+  ...zhShortcuts,
   // Top bar
   'topbar.newCanvas': '新建',
   'topbar.newCanvasTitle': '新建空白画布',
@@ -44,9 +46,9 @@ const zh = {
   'topbar.languageTitle': 'Switch to English',
   'topbar.shortcuts': '快捷键',
   'topbar.shortcutsTitle': '键盘快捷键 (?)',
-  'topbar.gridOn': '吸附 10px',
+  'topbar.gridOn': '吸附 1px',
   'topbar.gridOff': '自由移动',
-  'topbar.gridTitle': '切换 10px 网格吸附',
+  'topbar.gridTitle': '切换 1px 网格吸附',
   'topbar.export': '导出',
   'topbar.more': '更多',
   'topbar.moreTitle': '更多操作',
@@ -232,30 +234,6 @@ const zh = {
   'align.distributeV': '垂直等距分布',
   'align.selected': '已选 {n} 个图元',
   'align.hint': 'Shift / ⌘ 多选或框选；方向键微调',
-  // Shortcuts dialog
-  'shortcuts.title': '键盘快捷键',
-  'shortcuts.close': '关闭',
-  'shortcuts.groupEdit': '编辑',
-  'shortcuts.groupView': '视图',
-  'shortcuts.groupCanvas': '画布操作',
-  'shortcuts.undo': '撤销上一步',
-  'shortcuts.redo': '重做',
-  'shortcuts.delete': '删除选中图元（含关联导线）',
-  'shortcuts.escape': '取消选择 / 关闭对话框',
-  'shortcuts.nudge': '将选中节点移动 10px（按住 Shift 时连续移动）',
-  'shortcuts.zoomIn': '放大',
-  'shortcuts.zoomOut': '缩小',
-  'shortcuts.zoomFit': '适配画布',
-  'shortcuts.save': '保存当前图纸（下载 IR JSON）',
-  'shortcuts.saveProject': '保存项目包（.elecanvs）',
-  'shortcuts.commandPalette': '打开命令面板',
-  'shortcuts.focusMode': '切换专注模式',
-  'shortcuts.find': '聚焦符号搜索框',
-  'shortcuts.pan': '按住空格拖动画布；⌘/Ctrl + 滚轮缩放',
-  'shortcuts.multiSelect': 'Shift / ⌘ 点击多选，或在空白处拖拽框选',
-  'shortcuts.grid': '切换 10px 网格吸附',
-  'shortcuts.align': '多选后使用画布上方对齐工具（或 Alt+A 左对齐）',
-  'shortcuts.help': '打开本快捷键列表',
   // Canvas overlay & status bar
   'canvas.empty': '当前图纸页（{id} · {name}）为空，可从左侧符号库点击或拖拽图元到此页',
   'canvas.traceHighlight': '追踪高亮：{devices} 设备 / {wires} 导线',
@@ -275,7 +253,7 @@ const zh = {
   'statusbar.sheetDuplicated': '已复制图纸页 {id} 为 {newId}',
   'statusbar.sheetMoved': '已移动图纸页 {id} 的顺序',
   'statusbar.sheetOrderSaved': '已调整图纸页顺序',
-  'statusbar.gridOn': '网格吸附已开启（10px）',
+  'statusbar.gridOn': '网格吸附已开启（1px）',
   'statusbar.gridOff': '网格吸附已关闭（自由移动）',
   'statusbar.lang': '界面语言已切换为 English',
   'statusbar.langZh': '界面语言已切换为中文',
@@ -286,6 +264,7 @@ const zh = {
 export type MessageKey = keyof typeof zh
 
 const en: Record<MessageKey, string> = {
+  ...enShortcuts,
   'topbar.newCanvas': 'New',
   'topbar.newCanvasTitle': 'New blank canvas',
   'topbar.docTitleAria': 'Drawing title',
@@ -323,9 +302,9 @@ const en: Record<MessageKey, string> = {
   'topbar.languageTitle': '切换到中文界面',
   'topbar.shortcuts': 'Keys',
   'topbar.shortcutsTitle': 'Keyboard shortcuts (?)',
-  'topbar.gridOn': 'Snap 10px',
+  'topbar.gridOn': 'Snap 1px',
   'topbar.gridOff': 'Free move',
-  'topbar.gridTitle': 'Toggle 10px grid snapping',
+  'topbar.gridTitle': 'Toggle 1px grid snapping',
   'topbar.export': 'Export',
   'topbar.more': 'More',
   'topbar.moreTitle': 'More actions',
@@ -512,29 +491,6 @@ const en: Record<MessageKey, string> = {
   'align.distributeV': 'Distribute vertically',
   'align.selected': '{n} selected',
   'align.hint': 'Shift / ⌘ multi-select or rubber-band; arrow keys nudge',
-  'shortcuts.title': 'Keyboard shortcuts',
-  'shortcuts.close': 'Close',
-  'shortcuts.groupEdit': 'Editing',
-  'shortcuts.groupView': 'View',
-  'shortcuts.groupCanvas': 'Canvas',
-  'shortcuts.undo': 'Undo last change',
-  'shortcuts.redo': 'Redo',
-  'shortcuts.delete': 'Delete selection (and attached wires)',
-  'shortcuts.escape': 'Clear selection / close dialog',
-  'shortcuts.nudge': 'Move selected nodes by 10px (hold Shift to repeat)',
-  'shortcuts.zoomIn': 'Zoom in',
-  'shortcuts.zoomOut': 'Zoom out',
-  'shortcuts.zoomFit': 'Fit to canvas',
-  'shortcuts.save': 'Save current drawing (download IR JSON)',
-  'shortcuts.saveProject': 'Save project package (.elecanvs)',
-  'shortcuts.commandPalette': 'Open command palette',
-  'shortcuts.focusMode': 'Toggle focus mode',
-  'shortcuts.find': 'Focus the symbol search box',
-  'shortcuts.pan': 'Hold Space and drag to pan; ⌘/Ctrl + wheel to zoom',
-  'shortcuts.multiSelect': 'Shift / ⌘ click to multi-select, or rubber-band on blank canvas',
-  'shortcuts.grid': 'Toggle 10px grid snapping',
-  'shortcuts.align': 'Use the align toolbar above the canvas (or Alt+A to align left)',
-  'shortcuts.help': 'Open this shortcut list',
   'canvas.empty':
     'Sheet {id} · {name} is empty. Click or drag symbols from the left palette onto this sheet.',
   'canvas.traceHighlight': 'Trace highlight: {devices} devices / {wires} wires',
@@ -557,7 +513,7 @@ const en: Record<MessageKey, string> = {
   'statusbar.sheetDuplicated': 'Duplicated sheet {id} as {newId}',
   'statusbar.sheetMoved': 'Moved sheet {id}',
   'statusbar.sheetOrderSaved': 'Sheet order updated',
-  'statusbar.gridOn': 'Grid snapping on (10px)',
+  'statusbar.gridOn': 'Grid snapping on (1px)',
   'statusbar.gridOff': 'Grid snapping off (free move)',
   'statusbar.lang': 'Interface language switched to English',
   'statusbar.langZh': '界面语言已切换为中文',
@@ -1052,6 +1008,7 @@ const EN_PHRASES: Record<string, string> = {
   '打开本地文件夹失败：{msg}': 'Failed to open local folder: {msg}',
   '已保存到本地文件夹：{name}（{files}）': 'Saved to local folder: {name} ({files})',
   '保存到本地文件夹失败：{msg}': 'Failed to save to local folder: {msg}',
+  图纸已刷新: 'Drawing refreshed',
   '已打开项目：{title}（{devices} 设备 / {wires} 导线，自定义符号 {n} 个）':
     'Opened project: {title} ({devices} devices / {wires} wires, {n} custom symbols)',
   '回退到：{label}': 'Restored from: {label}',

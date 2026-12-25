@@ -9,3 +9,6 @@ test-results/
 .env
 .env.*
 cordis.patch.generated.yml
+.hermes/
+.pnpm-store/
+playwright-report/

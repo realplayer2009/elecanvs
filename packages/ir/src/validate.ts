@@ -230,9 +230,7 @@ export function validateDocumentIntegrity(input: unknown): {
     portsByEntityId.set(
       entity.id,
       new Set(
-        portRecords
-          .map((port) => port.id)
-          .filter((id): id is string => typeof id === 'string'),
+        portRecords.map((port) => port.id).filter((id): id is string => typeof id === 'string'),
       ),
     )
     const disabled = portRecords

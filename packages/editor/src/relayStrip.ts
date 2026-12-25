@@ -126,8 +126,10 @@ function normalizeDisabledPortList(list: unknown, unitCount: number): string[] {
     const bm = PORT_ID_PATTERN.exec(b)!
     const diff = Number(am[1]) - Number(bm[1])
     if (diff !== 0) return diff
-    return RELAY_STRIP_CHANNEL_KINDS.indexOf(am[2] as RelayStripChannelKind) -
+    return (
+      RELAY_STRIP_CHANNEL_KINDS.indexOf(am[2] as RelayStripChannelKind) -
       RELAY_STRIP_CHANNEL_KINDS.indexOf(bm[2] as RelayStripChannelKind)
+    )
   })
 }
 

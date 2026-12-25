@@ -911,6 +911,26 @@ describe('renderDocumentToGraph incremental updates', () => {
     expect(fake.log.cleanSelection).toBe(1)
   })
 
+  it('keeps the current selection when preserveSelection is requested', () => {
+    const { graph, fake } = fakeGraph()
+    const doc = incrementalDoc()
+    renderDocumentToGraph(graph, doc)
+    fake.resetLog()
+
+    renderDocumentToGraph(
+      graph,
+      {
+        ...doc,
+        devices: doc.devices.map((device) =>
+          device.id === 'd1' ? { ...device, x: device.x + 1 } : device,
+        ),
+      },
+      { preserveSelection: true },
+    )
+
+    expect(fake.log.cleanSelection).toBe(0)
+  })
+
   it('removes a deleted device, its labels/lock, and connected edges', () => {
     const { graph, fake } = fakeGraph()
     const doc = incrementalDoc()

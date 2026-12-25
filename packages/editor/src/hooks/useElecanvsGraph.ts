@@ -33,7 +33,7 @@ import {
   type NodeGeometry,
   type PortAnchor,
 } from '../snapping.js'
-import { CANVAS_SNAP_GRID_SIZE, CANVAS_VISUAL_GRID_SIZE } from '../grid.js'
+import { CANVAS_SNAP_GRID_SIZE } from '../grid.js'
 
 /** Canvas-space anchors of every port on an X6 node, optionally at a hypothetical origin. */
 function getNodePortAnchors(node: Node, origin?: { x: number; y: number }): PortAnchor[] {
@@ -162,7 +162,7 @@ export function useElecanvsGraph({
       grid: {
         visible: true,
         type: 'dot',
-        size: CANVAS_VISUAL_GRID_SIZE,
+        size: CANVAS_SNAP_GRID_SIZE,
         args: [{ color: initialCanvasTheme.gridColor, thickness: 1 }],
       },
       panning: { enabled: true, modifiers: ['space'] },
@@ -242,7 +242,7 @@ export function useElecanvsGraph({
     }
     window.addEventListener('elecanvs-theme-change', applyCanvasTheme)
 
-    graph.use(new Snapline({ enabled: true, sharp: true }))
+    graph.use(new Snapline({ enabled: CANVAS_SNAP_GRID_SIZE > 1, sharp: true }))
     graph.use(
       new Selection({
         enabled: true,
@@ -942,8 +942,8 @@ export function useElecanvsGraph({
           }
           const targetAnchors: PortAnchor[] =
             connectedAnchors.length > 0 ? connectedAnchors : [...anchorsByNode.values()].flat()
-          // Ports sit on arbitrary integer pixels (device size × offset), so the
-          // 10 px grid alone can never line two ports up. Leave the grid by up
+          // Ports sit on arbitrary integer pixels (device size × offset), so a
+          // coarse grid alone can never line two ports up. Leave the grid by up
           // to PORT_SNAP_THRESHOLD px when that makes a wire perfectly straight.
           const aligned = snapPortsToAlignment({ x: rx, y: ry }, movingAnchors, targetAnchors)
           rx = aligned.x

@@ -56,12 +56,11 @@ test.describe('magnetic port snapping', () => {
     await expect(page.locator('.canvas-host g.x6-node[data-cell-id="fr1"]').first()).toBeVisible()
     expect(isStraightPath(await wirePath(page, 'w15'), 'y')).toBe(true)
 
-    // +10 px in x and -4 px in y: the 10 px grid alone would leave the U port
-    // 5 px above FR1's T1 port and bend w15. Magnetic snap must restore y=305.
+    // A small off-axis drop must still align the connected ports and keep w15 straight.
     await dragNodeCenter(page, 'm1', 10, -4)
 
     await expect(page.locator('.statusbar')).toContainText('已吸附对齐端口，连线保持平直')
-    await expect(device).toHaveAttribute('transform', /translate\(910,\s*305\)/)
+    await expect(device).toHaveAttribute('transform', /translate\(\d+,\s*305\)/)
     await expect.poll(async () => isStraightPath(await wirePath(page, 'w15'), 'y')).toBe(true)
     expect(errors).toEqual([])
   })

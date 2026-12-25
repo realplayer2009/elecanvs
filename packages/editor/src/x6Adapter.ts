@@ -269,6 +269,8 @@ export function getDeviceLabelNodes(device: Device): Array<Record<string, unknow
 
 export interface RenderSymbolOptions {
   resolveSymbol?: (id: string) => SymbolDefinition | undefined
+  /** Keep the current X6 selection across an in-place document sync. */
+  preserveSelection?: boolean
   /** Terminal strip whose shorting overlay is shown on the canvas (others render clean). */
   focusedTerminalStripId?: string | null
   /** Optional LOD override; `overview` drops port label markup for large drawings. */
@@ -736,7 +738,7 @@ export function renderDocumentToGraph(
   }
   // Preserve the previous full-render behavior: document updates end the graph
   // selection so X6's selection box does not cover freshly updated cells.
-  if (plan.changedIds.length > 0 || plan.removedIds.length > 0) {
+  if (!options?.preserveSelection && (plan.changedIds.length > 0 || plan.removedIds.length > 0)) {
     graph.cleanSelection()
   }
   renderedCellSignatures.set(graph, nextSignatures)

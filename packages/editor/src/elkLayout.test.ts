@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { ElecanvsDocument } from '@elecanvs/ir'
 import { getSymbol } from '@elecanvs/symbols'
+import { CANVAS_SNAP_GRID_SIZE } from './grid.js'
 import { runElkAutoLayout } from './elkLayout'
 
 function symbolDevice(id: string, symbolId: string, overrides: Record<string, unknown> = {}) {
@@ -83,11 +84,11 @@ describe('runElkAutoLayout', () => {
       expect(Number.isInteger(device.x)).toBe(true)
       expect(Number.isInteger(device.y)).toBe(true)
     }
-    // Devices placed by ELK should be snapped to the 10px grid and not left at 0,0.
+    // Devices placed by ELK should be snapped to the configured grid and not left at 0,0.
     expect(result.devices.some((device) => device.x !== 0 || device.y !== 0)).toBe(true)
     for (const device of result.devices) {
-      expect(device.x % 10).toBe(0)
-      expect(device.y % 10).toBe(0)
+      expect(device.x % CANVAS_SNAP_GRID_SIZE).toBe(0)
+      expect(device.y % CANVAS_SNAP_GRID_SIZE).toBe(0)
     }
     // Manual routing hints are cleared by auto layout.
     for (const wire of result.wires) {
