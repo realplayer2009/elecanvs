@@ -427,6 +427,8 @@ export function parseCliArgs(argv) {
       i += 1
       return value
     }
+    // pnpm forwards a bare `--` separator into the script argv.
+    if (arg === '--') continue
     if (arg === '--help' || arg === '-h') args.help = true
     else if (arg === '--platform') args.platform = next()
     else if (arg === '--out') args.out = resolve(next())

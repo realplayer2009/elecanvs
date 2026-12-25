@@ -239,6 +239,8 @@ test('CLI argument parsing is strict and --help exits 0', () => {
   assert.equal(parseCliArgs(['--platform', 'macos']).platform, 'macos')
   assert.equal(parseCliArgs(['--platform', 'mac']).dmg, true)
   assert.equal(parseCliArgs(['--platform', 'mac', '--no-dmg']).dmg, false)
+  assert.equal(parseCliArgs(['--', '--platform', 'mac', '--no-dmg']).dmg, false)
+  assert.equal(parseCliArgs(['--', '--out', '/tmp/x']).out, '/tmp/x')
   const help = spawnSync(process.execPath, [script, '--help'], { encoding: 'utf8' })
   assert.equal(help.status, 0)
   assert.match(help.stdout, /Usage: node scripts\/package-desktop\.mjs/)
