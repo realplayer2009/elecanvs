@@ -7,15 +7,16 @@
 
 | 指标                                      | 当前值                                   | 采集方式                                              |
 | ----------------------------------------- | ---------------------------------------- | ----------------------------------------------------- |
-| 单元测试                                  | 752 / 752（79 文件，8 包）+ 14 node:test | `pnpm run test`                                       |
-| Playwright E2E                            | 81 / 81                                  | `env -u CI pnpm run test:e2e`                         |
-| 核心算法 + X6 首屏                        | PASS                                     | `pnpm run perf:gate`                                  |
+| 单元测试                                  | 800 / 800（83 文件，8 包）               | `pnpm run test`                                       |
+| Playwright E2E                            | 98 / 98（38 文件）                       | `env -u CI pnpm run test:e2e`                         |
+| 发布 E2E 门禁                             | 28 / 28（9 文件）                        | `pnpm run test:e2e:gate`                              |
+| 核心算法 + X6 首屏                        | PASS（X6 中位 3154 / 5253 / 4797 ms）    | `pnpm run perf:gate`                                  |
 | 交互墙钟（edit/undo/preview/cancel/切页） | 68 / 65 / 72 / 62 / 305 ms               | `packages/editor/e2e/interaction-performance.spec.ts` |
 | 架构检查                                  | PASS（9 项自测）                         | `pnpm run arch:test && pnpm run arch:check`           |
 | 格式 / 文档                               | PASS                                     | `pnpm run format:check && pnpm run docs:verify`       |
 | 发布预检                                  | 11 pass / 0 fail / 1 warning（脏工作区） | `pnpm run release:check`                              |
 | Lint                                      | 0 error / 0 warnings（3 处带说明的豁免） | `pnpm run lint`                                       |
-| 编辑器覆盖率                              | 见 `pnpm run test:coverage`              | V8                                                    |
+| 覆盖率（8 包门禁）                        | 编辑器 70.76 / 63.97 / 73.23 / 72.84%；最低包 dsh-plugin 74.85% | `pnpm run test:coverage`（V8，门禁 PASS）              |
 
 ## 每 Sprint 记录模板
 
@@ -34,6 +35,8 @@
 | 2026-12-25 | Round 3 收口合并 | **715/715**（75 文件，8 包） | **75/75**（`--workers=2`，1.2 m） | 未重采 | `perf:gate` **PASS** | 全绿（PASS / PASS / PASS） | 0 / 0 | 修复 4 eslint error / 3 warning 与 15 文件格式；补回 `fed4ebd` 的 `electric_lock` 执行器 SVG 与单测；更新 2 处 `unitPitch: 70` 与 `draftStore` 时序测试；清理 4 个旧本地分支引用 |
 | 2026-12-25 | Round 3 Step 4（`viewportLod` + `overview` LOD + 跨平台 `standalone-server`） | **735/735**（78 文件，8 包）+ 14 node:test | **76/76**（`--workers=2`，1.2 m） | 未重采 | Chrome 159 `perf:gate` **PASS**：1k/2k 中位 **4271 / 14586 ms**（较原始基线 **-59.8% / -61.0%**）；DOM 节点 **-35.8%**；JS 堆 500/1k/2k **30.36 / 56.60 / 77.00 MB**（**-51.4% / -52.2% / -41.1%**） | `arch:check` PASS | 0 / 0 | `x6Adapter.ts` 降至 **1075 行**；`standalone-server.mjs` 支持 macOS/Windows/Linux 打开浏览器与 `--help` |
 | 2026-12-25 | 端子字号/文字注释/电源标识与外部端口标签收口 | **752/752**（79 文件，8 包）+ 14 node:test | **81/81**（`--workers=2`，1.3 m） | 未重采 | 交互墙钟 68 / 65 / 72 / 62 / 305 ms | 全绿（PASS / PASS / PASS） | 0 / 0 | 端子排字号可配置并随节距自动缩放（`stripSpec.ts` / `fontSize` 8–48px）；顶栏常驻「文字」注释按钮（字号预设 + 白底卡片）；合并 8 个单端电源标识（**102 内置符号**）；修复外部端口标签 `outside` 布局、`labelBg` 对齐、`power_bus` 标签及测试 `<image>` 点击目标 |
+| 2026-12-25 | v0.4.2 发布 | **793/793**（8 包）+ 14 node:test | **98/98**（38 文件） | 未重采 | `perf:gate` PASS | 全绿（PASS / PASS / PASS） | 0 / 0 | 0.4.2 版本：导线方向箭头与颜色、线号标签默认隐藏、动态视口 LOD、发布 E2E 门禁 `test:e2e:gate`（28 项）；tag v0.4.2 |
+| 2026-12-25 | 第二阶段 P2-1–P2-3（大图首屏 LOD + 滞后带 + 门禁阈值） | **800/800**（83 文件，8 包） | **98/98**（38 文件，未改动） | 未重采 | `perf:gate` PASS：X6 中位 **3154 / 5253 / 4797 ms**（预算 6000 / 11000 / 10000） | 全绿（PASS / PASS / PASS） | 0 / 0 | 首屏 LOD 预判 `estimateFitScale`；overview 端口标签 no-op 布局（跳过 X6 每端口 `defaultsDeep`，profile 约 7 s）；>400 设备需 scale ≥100% 才回 full；滞后带 45%→overview / 50%→full；X6 2000 档 12464 → 4797 ms |
 
 ## 复采命令
 

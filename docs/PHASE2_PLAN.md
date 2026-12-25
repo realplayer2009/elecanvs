@@ -33,7 +33,7 @@
 | P2-1 | 大图首屏 LOD 预判               | P0     | 载入大图时按预估适配比例直接选 overview；2000 档 X6 首屏 renderMs 中位 ≤ 8000 ms（原约 14.5 s）         | 完成   |
 | P2-2 | LOD 阈值滞后与切换稳定性        | P1     | 45% 进 overview、50% 回 full 的滞后带；临界缩放不抖动；dynamic-lod E2E 通过                             | 完成   |
 | P2-3 | 基准复采与门禁阈值              | P0     | 重跑 500/1000/2000 三档写入 `docs/benchmark-x6.json`；`perf:gate` 阈值同步；`PERFORMANCE.md` 更新       | 完成   |
-| P2-4 | 指标基线刷新                    | P1     | `SPRINT_METRICS.md` 当前基线表更新到 0.4.2 实测并追加一行记录                                           | 待办   |
+| P2-4 | 指标基线刷新                    | P1     | `SPRINT_METRICS.md` 当前基线表更新到 0.4.2 实测并追加一行记录                                           | 完成   |
 | P2-5 | DSH 集成可靠性                  | P1     | `cordis.patch.yml` 去本机绝对路径；orchestrator 对未知 mutation / 复合意图有运行时行为与测试；eval 扩展 | 待办   |
 | P2-6 | 编辑器集成测试补齐（R-19 余项） | P1     | `useElecanvsGraph` / `x6Adapter` DOM 集成用例入 `test:e2e:gate`；覆盖率门禁保持                         | 待办   |
 | P2-7 | KiCad 层次化导入                | P2     | 递归子图、sheet pin、bus entry；多 sheet 网表导出                                                       | 待办   |
@@ -98,6 +98,11 @@
 
 - `docs/SPRINT_METRICS.md`「当前基线」表更新为 0.4.2 实测值（793 单测、98 E2E、gate 28、Lint 0/0、覆盖率）。
 - 追加一行 `2026-12-25 | v0.4.2 发布` 记录。
+
+**落地记录（2026-12-25）**
+
+- `docs/SPRINT_METRICS.md` 当前基线表：单测 **800/800（83 文件，8 包）**（P2-1/P2-2 新增 4 条 viewportLod 用例后实测）、E2E **98/98（38 文件）**、发布门禁 **28/28（9 文件）**、X6 中位 3154/5253/4797 ms、覆盖率编辑器 70.76% 语句 / 63.97% 分支 / 73.23% 函数 / 72.84% 行（`pnpm run test:coverage` 8 包门禁 PASS）。
+- 追加两行记录：`v0.4.2 发布`（793 单测、98 E2E）与 `第二阶段 P2-1–P2-3`（800 单测、X6 2000 档 12464 → 4797 ms）。
 
 ### P2-5 DSH 集成可靠性
 
