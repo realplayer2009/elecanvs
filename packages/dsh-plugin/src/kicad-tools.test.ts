@@ -95,6 +95,43 @@ describe('elecanvs KiCad tools', () => {
     }
   })
 
+  it('imports hierarchical KiCad sheets when sheetPaths are provided', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'elecanvs-kicad-hier-'))
+    try {
+      const fixtures = new URL('../../importers/test-fixtures/fidelity/', import.meta.url)
+      await writeFile(
+        join(dir, 'root.kicad_sch'),
+        await readFile(new URL('kicad-hierarchy-root.kicad_sch', fixtures), 'utf8'),
+        'utf8',
+      )
+      await writeFile(
+        join(dir, 'kicad-hierarchy-power.kicad_sch'),
+        await readFile(new URL('kicad-hierarchy-power.kicad_sch', fixtures), 'utf8'),
+        'utf8',
+      )
+      const tools = new Map(createElecanvsTools({ rootDir: dir }).map((t) => [t.name, t]))
+      const tool = tools.get('elecanvs_import_kicad')!
+      const preview = (await tool.execute({
+        kicadPath: 'root.kicad_sch',
+        sheetPaths: ['kicad-hierarchy-power.kicad_sch'],
+      })) as {
+        deviceCount: number
+        document: {
+          sheets: Array<{ id: string; parentSheetId?: string }>
+          devices: Array<{ meta?: Record<string, unknown> }>
+        }
+      }
+      expect(preview.document.sheets.map((sheet) => sheet.id)).toEqual(['S1', 'S2'])
+      expect(preview.document.sheets[1].parentSheetId).toBe('S1')
+      expect(preview.deviceCount).toBe(5)
+      expect(
+        preview.document.devices.filter((device) => device.meta?.sheetInterface === true),
+      ).toHaveLength(2)
+    } finally {
+      await rm(dir, { recursive: true, force: true })
+    }
+  })
+
   it('writes a new .json, refuses SAME_TARGET, and requires overwrite + expectedHash', async () => {
     const dir = await mkdtemp(join(tmpdir(), 'elecanvs-kicad-write-'))
     try {

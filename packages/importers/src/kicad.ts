@@ -4,6 +4,7 @@ import type {
   ElecanvsDocument,
   ElectricalType,
   Net,
+  Sheet,
   SignalType,
   Wire,
 } from '@elecanvs/ir'
@@ -28,6 +29,11 @@ export interface KicadSchematicImportOptions {
   id?: string
   title?: string
   scale?: number
+  /**
+   * 层次化图纸：键为 `(sheet ...)` 的 `Sheetfile` 属性值（或去掉目录的文件名），
+   * 值为对应 .kicad_sch 文本。未提供的子图纸会跳过并给出 warning。
+   */
+  sheetFiles?: Record<string, string>
 }
 
 type Point = { x: number; y: number }
@@ -78,23 +84,57 @@ interface PinEndpoint {
   definition: PinDefinition
   deviceId: string
   portId: string
+  sheetId: string
 }
 
 interface LabelPoint {
   point: Point
   name: string
   kind: 'label' | 'global_label' | 'hierarchical_label'
+  sheetId: string
 }
 
 interface PowerPoint {
   point: Point
   name: string
   mergeByName: boolean
+  sheetId: string
 }
 
 interface Segment {
   start: Point
   end: Point
+  sheetId: string
+}
+
+interface JunctionPoint extends Point {
+  sheetId: string
+}
+
+interface SheetScope {
+  id: string
+  name: string
+  root: ListNode
+  fileKey: string
+  parentSheetId?: string
+  parentBlockId?: string
+  parentBlockTag?: string
+  parentPinPorts?: Map<string, string>
+  parentPinTypes?: Map<string, ElectricalType>
+  ancestorFiles: string[]
+  instancePath?: string
+  page?: string
+}
+
+interface ParsedSheetSymbol {
+  name: string
+  file: string
+  at: Point
+  width: number
+  height: number
+  pins: Array<{ name: string; shape: string; point: Point }>
+  uuid?: string
+  page?: string
 }
 
 const EPSILON = 1e-4
@@ -534,7 +574,12 @@ function resolveLibrarySymbols(root: ListNode, warnings: string[]): Map<string, 
   return resolved
 }
 
-function readInstanceReference(node: ListNode, unit: number): string | undefined {
+function readInstanceReference(
+  node: ListNode,
+  unit: number,
+  instancePath?: string,
+): string | undefined {
+  let fallback: string | undefined
   for (const instances of namedChildren(node, 'instances')) {
     const projects = namedChildren(instances, 'project')
     for (const project of projects.length > 0 ? projects : [instances]) {
@@ -543,17 +588,27 @@ function readInstanceReference(node: ListNode, unit: number): string | undefined
         const pathUnit = Number(atom(namedChild(path, 'unit')) ?? unit)
         if (pathUnit !== unit) continue
         const reference = atom(namedChild(path, 'reference'))
-        if (reference) return reference
+        if (!reference) continue
+        const pathValue = atom(path)
+        if (
+          instancePath &&
+          pathValue &&
+          (pathValue === instancePath || pathValue.endsWith(instancePath))
+        ) {
+          return reference
+        }
+        if (fallback === undefined) fallback = reference
       }
     }
   }
-  return undefined
+  return fallback
 }
 
 function parsePlacedSymbol(
   node: ListNode,
   warnings: string[],
   index: number,
+  instancePath?: string,
 ): PlacedSymbol | undefined {
   const libIdNode = namedChild(node, 'lib_id')
   const libId = atom(libIdNode)
@@ -581,7 +636,8 @@ function parsePlacedSymbol(
     angle,
     mirror,
     unit: Number.isInteger(unit) && unit > 0 ? unit : 1,
-    reference: readInstanceReference(node, unit) ?? readProperty(node, 'Reference') ?? '',
+    reference:
+      readInstanceReference(node, unit, instancePath) ?? readProperty(node, 'Reference') ?? '',
     value: readProperty(node, 'Value') ?? '',
     footprint: readProperty(node, 'Footprint'),
   }
@@ -900,6 +956,88 @@ function addBounds(bounds: Box | undefined, box: Box): Box {
   }
 }
 
+function parseSheetSymbol(
+  node: ListNode,
+  warnings: string[],
+  index: number,
+): ParsedSheetSymbol | undefined {
+  const name = readProperty(node, 'Sheetname') ?? readProperty(node, 'Sheet name') ?? ''
+  const file = readProperty(node, 'Sheetfile') ?? readProperty(node, 'Sheet file') ?? ''
+  const atNode = namedChild(node, 'at')
+  const sizeNode = namedChild(node, 'size')
+  const at = atNode ? readAt(atNode, '层次图纸坐标') : undefined
+  const sizeArgs = sizeNode ? listArgs(sizeNode) : []
+  const width = Number(sizeArgs[0])
+  const height = Number(sizeArgs[1])
+  if (!at || !Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) {
+    warnings.push(`第 ${index} 个层次化图纸块缺少有效的 at/size，已跳过`)
+    return undefined
+  }
+  const pins: ParsedSheetSymbol['pins'] = []
+  for (const pinNode of namedChildren(node, 'pin')) {
+    const pinName = atom(pinNode) ?? ''
+    const pinAt = namedChild(pinNode, 'at')
+    if (!pinName || !pinAt) {
+      warnings.push(`层次化图纸块「${name || file || index}」存在不完整的 sheet pin，已跳过该引脚`)
+      continue
+    }
+    pins.push({
+      name: pinName,
+      shape: listArgs(pinNode)[1] ?? 'passive',
+      point: readAt(pinAt, 'sheet pin 坐标'),
+    })
+  }
+  let page: string | undefined
+  for (const instances of namedChildren(node, 'instances')) {
+    for (const project of namedChildren(instances, 'project')) {
+      for (const path of namedChildren(project, 'path')) {
+        const pageValue = atom(namedChild(path, 'page'))
+        if (pageValue) {
+          page = pageValue
+          break
+        }
+      }
+      if (page) break
+    }
+    if (page) break
+  }
+  return {
+    name,
+    file,
+    at,
+    width,
+    height,
+    pins,
+    uuid: atom(namedChild(node, 'uuid')),
+    page,
+  }
+}
+
+function findSheetSource(
+  files: Record<string, string> | undefined,
+  fileKey: string,
+): string | undefined {
+  if (!files) return undefined
+  if (Object.prototype.hasOwnProperty.call(files, fileKey)) return files[fileKey]
+  const base = fileKey.split(/[\\/]/).pop()
+  for (const [key, value] of Object.entries(files)) {
+    if (key === fileKey || key.split(/[\\/]/).pop() === base) return value
+  }
+  return undefined
+}
+
+function uniqueDeviceTag(base: string, used: Set<string>): string {
+  const cleaned = base.trim() || 'SHEET'
+  let candidate = cleaned
+  let suffix = 1
+  while (used.has(candidate)) {
+    suffix += 1
+    candidate = `${cleaned}_${suffix}`
+  }
+  used.add(candidate)
+  return candidate
+}
+
 export function importKicadSchematic(
   text: string,
   options: KicadSchematicImportOptions = {},
@@ -918,13 +1056,12 @@ export function importKicadSchematic(
     powerSymbols: 0,
     skipped: 0,
   }
-  const library = resolveLibrarySymbols(root, warnings)
   const devices: Device[] = []
   const pins: PinEndpoint[] = []
   const powerPoints: PowerPoint[] = []
   const labels: LabelPoint[] = []
   const segments: Segment[] = []
-  const junctions: Point[] = []
+  const junctions: JunctionPoint[] = []
   const unsupported: Record<string, number> = {}
   let bounds: Box | undefined
   let deviceIndex = 0
@@ -932,159 +1069,461 @@ export function importKicadSchematic(
   let pinlessPowerSymbols = 0
   let pinlessSymbols = 0
   const unknownLibraryIds = new Set<string>()
+  const usedTags = new Set<string>()
+  const sheets: Sheet[] = []
+  const queue: SheetScope[] = []
+  const importedSheetFiles = new Map<string, string>()
+  let sheetSequence = 1
+  const rootUuid = atom(namedChild(root, 'uuid'))
+  queue.push({
+    id: 'S1',
+    name: 'KiCad 图纸',
+    root,
+    fileKey: '',
+    ancestorFiles: [],
+    instancePath: rootUuid ? `/${rootUuid}` : undefined,
+  })
 
   const countUnsupported = (name: string) => {
     unsupported[name] = (unsupported[name] ?? 0) + 1
     stats.skipped += 1
   }
 
-  const deviceByReference = new Map<
-    string,
-    { device: Device; usedPortIds: Map<string, number>; units: Set<number> }
-  >()
-  const placedNodes = namedChildren(root, 'symbol')
-  for (let index = 0; index < placedNodes.length; index += 1) {
-    const placed = parsePlacedSymbol(placedNodes[index], warnings, index + 1)
-    if (!placed) {
-      stats.symbols += 1
-      stats.skipped += 1
-      continue
-    }
-    stats.symbols += 1
-    const symbol = library.get(placed.libId) ?? library.get(shortSymbolName(placed.libId))
-    if (!symbol) {
-      stats.skipped += 1
-      unknownLibraryIds.add(placed.libId)
-      continue
-    }
-    const items = selectedLibraryItems(symbol, placed.unit)
-    const isPower =
-      placed.reference.startsWith('#') || symbol.power || placed.libId.startsWith('power:')
-    const unitPins = items
-      .filter((item): item is Extract<LibraryItem, { kind: 'pin' }> => item.kind === 'pin')
-      .map((item) => item.pin)
-    // KiCad 电源符号常用隐藏引脚表示电气连接点；它们不显示，但必须参与网络合并。
-    const powerPins = isPower ? unitPins : []
-    const visiblePins = isPower ? powerPins : unitPins.filter((pin) => !pin.hidden)
-    const hiddenPinCount = isPower ? 0 : unitPins.length - visiblePins.length
-    stats.skipped += hiddenPinCount
-    hiddenPinsSkipped += hiddenPinCount
-    const box = libraryBox(items)
-    const transformed = transformedBox(box, placed)
-    bounds = addBounds(bounds, transformed)
-    for (const pin of visiblePins) {
-      bounds = addBounds(
-        bounds,
-        normalizeBox(
-          transformPoint(pin, placed.at, placed.angle, placed.mirror),
-          transformPoint(pin, placed.at, placed.angle, placed.mirror),
-        ),
-      )
-    }
-    if (isPower) {
-      stats.powerSymbols += 1
-      const name = placed.value || symbol.shortName
-      for (const pin of powerPins) {
-        const point = transformPoint(pin, placed.at, placed.angle, placed.mirror)
-        powerPoints.push({ point, name, mergeByName: !placed.reference.startsWith('#FLG') })
-      }
-      if (powerPins.length === 0) {
+  for (let queueIndex = 0; queueIndex < queue.length; queueIndex += 1) {
+    const scope = queue[queueIndex]
+    const sheetRoot = scope.root
+    const sheetId = scope.id
+    sheets.push({
+      id: sheetId,
+      name: scope.name,
+      folioNumber: scope.page ?? String(queueIndex + 1).padStart(2, '0'),
+      ...(scope.parentSheetId ? { parentSheetId: scope.parentSheetId } : {}),
+      ...(queueIndex === 0
+        ? { sheetKind: 'overview' as const }
+        : { sheetKind: 'subdiagram' as const, order: queueIndex }),
+    })
+    const library = resolveLibrarySymbols(sheetRoot, warnings)
+    const deviceByReference = new Map<
+      string,
+      { device: Device; usedPortIds: Map<string, number>; units: Set<number> }
+    >()
+    const placedNodes = namedChildren(sheetRoot, 'symbol')
+    for (let index = 0; index < placedNodes.length; index += 1) {
+      const placed = parsePlacedSymbol(placedNodes[index], warnings, index + 1, scope.instancePath)
+      if (!placed) {
+        stats.symbols += 1
         stats.skipped += 1
-        pinlessPowerSymbols += 1
+        continue
       }
-      continue
+      stats.symbols += 1
+      const symbol = library.get(placed.libId) ?? library.get(shortSymbolName(placed.libId))
+      if (!symbol) {
+        stats.skipped += 1
+        unknownLibraryIds.add(placed.libId)
+        continue
+      }
+      const items = selectedLibraryItems(symbol, placed.unit)
+      const isPower =
+        placed.reference.startsWith('#') || symbol.power || placed.libId.startsWith('power:')
+      const unitPins = items
+        .filter((item): item is Extract<LibraryItem, { kind: 'pin' }> => item.kind === 'pin')
+        .map((item) => item.pin)
+      // KiCad 电源符号常用隐藏引脚表示电气连接点；它们不显示，但必须参与网络合并。
+      const powerPins = isPower ? unitPins : []
+      const visiblePins = isPower ? powerPins : unitPins.filter((pin) => !pin.hidden)
+      const hiddenPinCount = isPower ? 0 : unitPins.length - visiblePins.length
+      stats.skipped += hiddenPinCount
+      hiddenPinsSkipped += hiddenPinCount
+      const box = libraryBox(items)
+      const transformed = transformedBox(box, placed)
+      bounds = addBounds(bounds, transformed)
+      for (const pin of visiblePins) {
+        bounds = addBounds(
+          bounds,
+          normalizeBox(
+            transformPoint(pin, placed.at, placed.angle, placed.mirror),
+            transformPoint(pin, placed.at, placed.angle, placed.mirror),
+          ),
+        )
+      }
+      if (isPower) {
+        stats.powerSymbols += 1
+        const name = placed.value || symbol.shortName
+        for (const pin of powerPins) {
+          const point = transformPoint(pin, placed.at, placed.angle, placed.mirror)
+          powerPoints.push({
+            point,
+            name,
+            mergeByName: !placed.reference.startsWith('#FLG'),
+            sheetId,
+          })
+        }
+        if (powerPins.length === 0) {
+          stats.skipped += 1
+          pinlessPowerSymbols += 1
+        }
+        continue
+      }
+
+      const mapping = chooseSymbol(placed, symbol, visiblePins, scale)
+      const reference = placed.reference || `U?${deviceIndex + 1}`
+      const aggregateKey =
+        placed.reference && !placed.reference.startsWith('U?') ? placed.reference : undefined
+      let accumulator = aggregateKey ? deviceByReference.get(aggregateKey) : undefined
+      if (accumulator && accumulator.device.meta?.kicadLibId !== placed.libId) {
+        warnings.push(
+          `位号 ${reference} 被不同符号复用（${String(accumulator.device.meta?.kicadLibId)} / ${placed.libId}），按独立设备保留`,
+        )
+        accumulator = undefined
+      }
+      const usedPortIds = accumulator?.usedPortIds ?? new Map<string, number>()
+      const portLayouts = portLayout(visiblePins, box, placed.mirror)
+      const ports: DevicePort[] = visiblePins.map((pin, pinIndex) => {
+        const baseId = pin.number || `pin_${pinIndex + 1}`
+        const count = (usedPortIds.get(baseId) ?? 0) + 1
+        usedPortIds.set(baseId, count)
+        const portId = count === 1 ? baseId : `${baseId}__${count}`
+        const layout = portLayouts[pinIndex]
+        return {
+          id: portId,
+          label: pin.name && pin.name !== '~' ? pin.name : pin.number || `Pin ${pinIndex + 1}`,
+          side: layout.side,
+          offset: layout.offset,
+          electricalType: pin.electricalType,
+          pinNumber: pin.number,
+        }
+      })
+      if (visiblePins.length === 0) {
+        stats.skipped += 1
+        pinlessSymbols += 1
+      }
+      let device: Device
+      if (accumulator) {
+        device = accumulator.device
+        device.ports.push(...ports)
+        accumulator.units.add(placed.unit)
+        const units = [...accumulator.units].sort((a, b) => a - b)
+        device.meta = {
+          ...device.meta,
+          kicadUnits: units.join(','),
+          kicadMergedUnits: units.length,
+        }
+      } else {
+        const deviceId = `dev_${++deviceIndex}`
+        const meta: Record<string, string | number | boolean> = {
+          kicadLibId: placed.libId,
+          kicadSymbol: symbol.shortName,
+          kicadUnit: placed.unit,
+          kicadUnits: String(placed.unit),
+        }
+        if (placed.footprint !== undefined) meta.kicadFootprint = placed.footprint
+        const center = {
+          x: (transformed.minX + transformed.maxX) / 2,
+          y: (transformed.minY + transformed.maxY) / 2,
+        }
+        device = {
+          id: deviceId,
+          tag: reference,
+          symbolId: mapping.symbolId,
+          name: placed.value || symbol.shortName,
+          category: 'KiCad 导入',
+          width: mapping.width,
+          height: mapping.height,
+          x: center.x,
+          y: center.y,
+          rotation: placed.angle,
+          spec: placed.value || symbol.shortName,
+          ports,
+          meta,
+          sheetId,
+        }
+        devices.push(device)
+        usedTags.add(device.tag)
+        if (aggregateKey) {
+          deviceByReference.set(aggregateKey, {
+            device,
+            usedPortIds,
+            units: new Set([placed.unit]),
+          })
+        }
+      }
+      visiblePins.forEach((pin, pinIndex) => {
+        pins.push({
+          point: transformPoint(pin, placed.at, placed.angle, placed.mirror),
+          definition: pin,
+          deviceId: device.id,
+          portId: ports[pinIndex].id,
+          sheetId,
+        })
+      })
+    }
+    for (const wire of namedChildren(sheetRoot, 'wire')) {
+      const pts = namedChild(wire, 'pts')
+      const points = pts ? namedChildren(pts, 'xy').map((point) => readAt(point, '导线坐标')) : []
+      if (points.length < 2) {
+        countUnsupported('wire')
+        warnings.push('已跳过坐标点不足的导线')
+        continue
+      }
+      stats.wires += 1
+      for (let index = 0; index < points.length - 1; index += 1) {
+        segments.push({ start: points[index], end: points[index + 1], sheetId })
+        bounds = addBounds(bounds, normalizeBox(points[index], points[index + 1]))
+      }
     }
 
-    const mapping = chooseSymbol(placed, symbol, visiblePins, scale)
-    const reference = placed.reference || `U?${deviceIndex + 1}`
-    const aggregateKey =
-      placed.reference && !placed.reference.startsWith('U?') ? placed.reference : undefined
-    let accumulator = aggregateKey ? deviceByReference.get(aggregateKey) : undefined
-    if (accumulator && accumulator.device.meta?.kicadLibId !== placed.libId) {
-      warnings.push(
-        `位号 ${reference} 被不同符号复用（${String(accumulator.device.meta?.kicadLibId)} / ${placed.libId}），按独立设备保留`,
-      )
-      accumulator = undefined
+    for (const junction of namedChildren(sheetRoot, 'junction')) {
+      const point = readAt(namedChild(junction, 'at'), 'junction 坐标')
+      junctions.push({ ...point, sheetId })
+      bounds = addBounds(bounds, normalizeBox(point, point))
     }
-    const usedPortIds = accumulator?.usedPortIds ?? new Map<string, number>()
-    const portLayouts = portLayout(visiblePins, box, placed.mirror)
-    const ports: DevicePort[] = visiblePins.map((pin, pinIndex) => {
-      const baseId = pin.number || `pin_${pinIndex + 1}`
-      const count = (usedPortIds.get(baseId) ?? 0) + 1
-      usedPortIds.set(baseId, count)
-      const portId = count === 1 ? baseId : `${baseId}__${count}`
-      const layout = portLayouts[pinIndex]
-      return {
-        id: portId,
-        label: pin.name && pin.name !== '~' ? pin.name : pin.number || `Pin ${pinIndex + 1}`,
-        side: layout.side,
-        offset: layout.offset,
-        electricalType: pin.electricalType,
-        pinNumber: pin.number,
+
+    for (const kind of ['label', 'global_label', 'hierarchical_label'] as const) {
+      for (const label of namedChildren(sheetRoot, kind)) {
+        const point = readAt(namedChild(label, 'at'), `${kind} 坐标`)
+        const name = atom(label) ?? ''
+        stats.labels += 1
+        bounds = addBounds(bounds, normalizeBox(point, point))
+        if (name) labels.push({ point, name, kind, sheetId })
       }
-    })
-    if (visiblePins.length === 0) {
-      stats.skipped += 1
-      pinlessSymbols += 1
     }
-    let device: Device
-    if (accumulator) {
-      device = accumulator.device
-      device.ports.push(...ports)
-      accumulator.units.add(placed.unit)
-      const units = [...accumulator.units].sort((a, b) => a - b)
-      device.meta = {
-        ...device.meta,
-        kicadUnits: units.join(','),
-        kicadMergedUnits: units.length,
+
+    for (const kind of ['no_connect', 'text', 'polyline', 'bus', 'bus_entry', 'arc']) {
+      const count = namedChildren(sheetRoot, kind).length
+      if (count > 0) countUnsupported(kind)
+    }
+
+    // 层次化图纸：父图纸中的 (sheet ...) 符号 → 块设备 + 子图纸入队递归导入。
+    const sheetNodes = namedChildren(sheetRoot, 'sheet')
+    for (let sheetNodeIndex = 0; sheetNodeIndex < sheetNodes.length; sheetNodeIndex += 1) {
+      const parsedSheet = parseSheetSymbol(sheetNodes[sheetNodeIndex], warnings, sheetNodeIndex + 1)
+      if (!parsedSheet) {
+        stats.skipped += 1
+        continue
       }
-    } else {
-      const deviceId = `dev_${++deviceIndex}`
-      const meta: Record<string, string | number | boolean> = {
-        kicadLibId: placed.libId,
-        kicadSymbol: symbol.shortName,
-        kicadUnit: placed.unit,
-        kicadUnits: String(placed.unit),
+      const sheetName = parsedSheet.name.trim() || `子图纸 ${sheetSequence + 1}`
+      const fileKey = parsedSheet.file.trim()
+      if (!fileKey) {
+        warnings.push(`层次化图纸块「${sheetName}」缺少 Sheetfile 属性，已跳过`)
+        stats.skipped += 1
+        continue
       }
-      if (placed.footprint !== undefined) meta.kicadFootprint = placed.footprint
-      const center = {
-        x: (transformed.minX + transformed.maxX) / 2,
-        y: (transformed.minY + transformed.maxY) / 2,
+      if (scope.ancestorFiles.includes(fileKey) || scope.fileKey === fileKey) {
+        warnings.push(
+          `层次化图纸存在循环引用「${[...scope.ancestorFiles, fileKey].join(' → ')}」，已跳过`,
+        )
+        stats.skipped += 1
+        continue
       }
-      device = {
-        id: deviceId,
-        tag: reference,
-        symbolId: mapping.symbolId,
-        name: placed.value || symbol.shortName,
-        category: 'KiCad 导入',
-        width: mapping.width,
-        height: mapping.height,
-        x: center.x,
-        y: center.y,
-        rotation: placed.angle,
-        spec: placed.value || symbol.shortName,
-        ports,
-        meta,
-        sheetId: 'S1',
+      const repeatedSheetId = importedSheetFiles.get(fileKey)
+      if (repeatedSheetId) {
+        warnings.push(
+          `子图纸文件「${fileKey}」被多次引用（已作为 ${repeatedSheetId} 导入），重复的层次化图纸块「${sheetName}」已跳过`,
+        )
+        stats.skipped += 1
+        continue
       }
-      devices.push(device)
-      if (aggregateKey) {
-        deviceByReference.set(aggregateKey, {
-          device,
-          usedPortIds,
-          units: new Set([placed.unit]),
+      const childText = findSheetSource(options.sheetFiles, fileKey)
+      if (childText === undefined) {
+        warnings.push(
+          `未提供子图纸「${fileKey}」的内容（请通过 sheetFiles 传入），层次化图纸块「${sheetName}」已跳过`,
+        )
+        stats.skipped += 1
+        continue
+      }
+      let childRoot: ListNode
+      try {
+        childRoot = parseSchematic(childText)
+      } catch (error) {
+        warnings.push(
+          `子图纸「${fileKey}」解析失败：${error instanceof Error ? error.message : String(error)}`,
+        )
+        stats.skipped += 1
+        continue
+      }
+      const childId = `S${sheetSequence + 1}`
+      sheetSequence += 1
+      importedSheetFiles.set(fileKey, childId)
+      const blockPorts: DevicePort[] = []
+      const pinPorts: Array<{ pin: ParsedSheetSymbol['pins'][number]; portId: string }> = []
+      const usedPortIds = new Set<string>()
+      for (const pin of parsedSheet.pins) {
+        let portId = pin.name
+        let suffix = 1
+        while (usedPortIds.has(portId)) {
+          suffix += 1
+          portId = `${pin.name}__${suffix}`
+        }
+        usedPortIds.add(portId)
+        const distances = [
+          { side: 'left' as const, distance: Math.abs(pin.point.x - parsedSheet.at.x) },
+          {
+            side: 'right' as const,
+            distance: Math.abs(pin.point.x - (parsedSheet.at.x + parsedSheet.width)),
+          },
+          { side: 'top' as const, distance: Math.abs(pin.point.y - parsedSheet.at.y) },
+          {
+            side: 'bottom' as const,
+            distance: Math.abs(pin.point.y - (parsedSheet.at.y + parsedSheet.height)),
+          },
+        ]
+        distances.sort((a, b) => a.distance - b.distance)
+        const side = distances[0].side
+        const rawOffset =
+          side === 'left' || side === 'right'
+            ? (pin.point.y - parsedSheet.at.y) / parsedSheet.height
+            : (pin.point.x - parsedSheet.at.x) / parsedSheet.width
+        const offset = Number(Math.min(0.98, Math.max(0.02, rawOffset)).toFixed(4))
+        blockPorts.push({
+          id: portId,
+          label: pin.name,
+          side,
+          offset,
+          electricalType: ELECTRICAL_TYPE_MAP[pin.shape] ?? 'generic',
+        })
+        pinPorts.push({ pin, portId })
+      }
+      const blockId = `dev_${++deviceIndex}`
+      const blockTag = uniqueDeviceTag(sheetName, usedTags)
+      devices.push({
+        id: blockId,
+        tag: blockTag,
+        symbolId: 'generic_component',
+        name: sheetName,
+        category: 'KiCad 层次图纸',
+        width: parsedSheet.width * scale,
+        height: parsedSheet.height * scale,
+        x: parsedSheet.at.x + parsedSheet.width / 2,
+        y: parsedSheet.at.y + parsedSheet.height / 2,
+        sheetId,
+        childSheetId: childId,
+        ports: blockPorts,
+        meta: { kicadSheetFile: fileKey },
+      })
+      for (const { pin, portId } of pinPorts) {
+        pins.push({
+          point: pin.point,
+          definition: {
+            x: pin.point.x,
+            y: pin.point.y,
+            angle: 0,
+            length: 0,
+            name: pin.name,
+            number: portId,
+            electricalType: ELECTRICAL_TYPE_MAP[pin.shape] ?? 'generic',
+            hidden: false,
+          },
+          deviceId: blockId,
+          portId,
+          sheetId,
         })
       }
-    }
-    visiblePins.forEach((pin, pinIndex) => {
-      pins.push({
-        point: transformPoint(pin, placed.at, placed.angle, placed.mirror),
-        definition: pin,
-        deviceId: device.id,
-        portId: ports[pinIndex].id,
+      const childUuid = parsedSheet.uuid
+      queue.push({
+        id: childId,
+        name: sheetName,
+        root: childRoot,
+        fileKey,
+        parentSheetId: sheetId,
+        parentBlockId: blockId,
+        parentBlockTag: blockTag,
+        parentPinPorts: new Map(pinPorts.map(({ pin, portId }) => [pin.name, portId])),
+        parentPinTypes: new Map(
+          pinPorts.map(({ pin, portId }) => [portId, ELECTRICAL_TYPE_MAP[pin.shape] ?? 'generic']),
+        ),
+        ancestorFiles: [...scope.ancestorFiles, fileKey],
+        instancePath:
+          scope.instancePath && childUuid
+            ? `${scope.instancePath}/${childUuid}`
+            : scope.instancePath,
+        page: parsedSheet.page,
       })
-    })
+      bounds = addBounds(
+        bounds,
+        normalizeBox(parsedSheet.at, {
+          x: parsedSheet.at.x + parsedSheet.width,
+          y: parsedSheet.at.y + parsedSheet.height,
+        }),
+      )
+    }
+
+    // 子图纸的 hierarchical_label 与父图纸 sheet pin 同名 → 建立跨层接口设备（meta.sheetInterface）。
+    if (scope.parentBlockId && scope.parentPinPorts) {
+      const hierarchicalLabels = labels.filter(
+        (label) => label.sheetId === sheetId && label.kind === 'hierarchical_label',
+      )
+      const labelByName = new Map<string, LabelPoint>()
+      for (const label of hierarchicalLabels) {
+        if (!labelByName.has(label.name)) labelByName.set(label.name, label)
+      }
+      for (const [pinName, portId] of scope.parentPinPorts) {
+        const label = labelByName.get(pinName)
+        if (!label) {
+          warnings.push(
+            `子图纸「${scope.name}」缺少与 sheet pin「${pinName}」同名的 hierarchical_label，该端口未连接`,
+          )
+          continue
+        }
+        const ifaceSize = 36
+        const ifaceId = `dev_${++deviceIndex}`
+        const ifaceTag = uniqueDeviceTag(
+          `IF_${scope.parentBlockTag ?? 'SHEET'}_${pinName}`,
+          usedTags,
+        )
+        const interfaceType = scope.parentPinTypes?.get(portId) ?? 'signal_io'
+        devices.push({
+          id: ifaceId,
+          tag: ifaceTag,
+          symbolId: 'terminal_block',
+          name: `${scope.parentBlockTag ?? scope.name}.${pinName}`,
+          category: 'terminal',
+          width: ifaceSize,
+          height: ifaceSize,
+          x: label.point.x + ifaceSize / 2 / scale,
+          y: label.point.y,
+          sheetId,
+          ports: [
+            {
+              id: '1',
+              label: pinName,
+              side: 'left',
+              offset: 0.5,
+              electricalType: interfaceType,
+            },
+          ],
+          meta: {
+            sheetInterface: true,
+            interfacePortId: portId,
+            parentDeviceId: scope.parentBlockId,
+          },
+        })
+        pins.push({
+          point: label.point,
+          definition: {
+            x: label.point.x,
+            y: label.point.y,
+            angle: 0,
+            length: 0,
+            name: pinName,
+            number: '1',
+            electricalType: interfaceType,
+            hidden: false,
+          },
+          deviceId: ifaceId,
+          portId: '1',
+          sheetId,
+        })
+      }
+      for (const label of hierarchicalLabels) {
+        if (!scope.parentPinPorts.has(label.name)) {
+          warnings.push(
+            `子图纸「${scope.name}」的 hierarchical_label「${label.name}」在父图纸没有同名 sheet pin，已按本页标签处理`,
+          )
+        }
+      }
+    }
   }
+
   if (hiddenPinsSkipped > 0) {
     warnings.push(`已跳过 ${hiddenPinsSkipped} 个隐藏引脚（隐藏电源/使能引脚不参与布线）`)
   }
@@ -1099,42 +1538,6 @@ export function importKicadSchematic(
       `${unknownLibraryIds.size} 个库符号未定义，相关实例已跳过：${[...unknownLibraryIds].join('、')}`,
     )
   }
-
-  for (const wire of namedChildren(root, 'wire')) {
-    const pts = namedChild(wire, 'pts')
-    const points = pts ? namedChildren(pts, 'xy').map((point) => readAt(point, '导线坐标')) : []
-    if (points.length < 2) {
-      countUnsupported('wire')
-      warnings.push('已跳过坐标点不足的导线')
-      continue
-    }
-    stats.wires += 1
-    for (let index = 0; index < points.length - 1; index += 1) {
-      segments.push({ start: points[index], end: points[index + 1] })
-      bounds = addBounds(bounds, normalizeBox(points[index], points[index + 1]))
-    }
-  }
-
-  for (const junction of namedChildren(root, 'junction')) {
-    const point = readAt(namedChild(junction, 'at'), 'junction 坐标')
-    junctions.push(point)
-    bounds = addBounds(bounds, normalizeBox(point, point))
-  }
-
-  for (const kind of ['label', 'global_label', 'hierarchical_label'] as const) {
-    for (const label of namedChildren(root, kind)) {
-      const point = readAt(namedChild(label, 'at'), `${kind} 坐标`)
-      const name = atom(label) ?? ''
-      stats.labels += 1
-      bounds = addBounds(bounds, normalizeBox(point, point))
-      if (name) labels.push({ point, name, kind })
-    }
-  }
-
-  for (const kind of ['no_connect', 'text', 'polyline', 'bus', 'bus_entry', 'arc']) {
-    const count = namedChildren(root, kind).length
-    if (count > 0) countUnsupported(kind)
-  }
   if (Object.keys(unsupported).length > 0) {
     warnings.push(
       `已忽略不支持的图纸图元：${Object.entries(unsupported)
@@ -1142,162 +1545,171 @@ export function importKicadSchematic(
         .join('、')}`,
     )
   }
-  if (placedNodes.length === 0 && segments.length === 0) {
+  if (stats.symbols === 0 && segments.length === 0) {
     warnings.push('图纸中未找到符号或导线，已生成空文档')
   } else if (segments.length > 0 && pins.length === 0) {
     warnings.push('导线未连接任何设备引脚，未生成网络')
   }
 
-  const dsu = new DisjointSet()
-  const allPoints = new Map<string, Point>()
-  const addPoint = (point: Point) => {
-    const key = pointKey(point)
-    allPoints.set(key, point)
-    dsu.add(key)
-    return key
-  }
-  segments.forEach((segment, index) => {
-    const startKey = addPoint(segment.start)
-    const endKey = addPoint(segment.end)
-    const segmentKey = `segment_${index}`
-    dsu.add(segmentKey)
-    dsu.union(segmentKey, startKey)
-    dsu.union(segmentKey, endKey)
-  })
-  const pinPointKeys = pins.map((pin) => addPoint(pin.point))
-  const powerPointKeys = powerPoints.map((power) => addPoint(power.point))
-  const labelPointKeys = labels.map((label) => addPoint(label.point))
-  junctions.forEach(addPoint)
-
-  // 落在导线中部的引脚、接 junction、标签和另一条导线端点都合并到该线段。
-  for (const [key, point] of allPoints) {
-    segments.forEach((segment, index) => {
-      if (pointOnSegment(point, segment)) dsu.union(key, `segment_${index}`)
-    })
-  }
-
-  const connectedLabels = labels
-    .map((label, index) => ({ ...label, index, key: labelPointKeys[index] }))
-    .filter((label) => segments.some((segment) => pointOnSegment(label.point, segment)))
-  const labelsByName = new Map<string, string>()
-  connectedLabels.forEach((label) => {
-    const existing = labelsByName.get(label.name)
-    if (existing === undefined) labelsByName.set(label.name, label.key)
-    else dsu.union(existing, label.key)
-  })
-  const orphanLabels = labels.length - connectedLabels.length
-  if (orphanLabels > 0) {
-    warnings.push(`${orphanLabels} 个标签未落在任何导线上，已忽略`)
-  }
-  const connectedPowerPoints = powerPoints
-    .map((power, index) => ({ power, index }))
-    .filter(({ power }) => segments.some((segment) => pointOnSegment(power.point, segment)))
-  const powersByName = new Map<string, string>()
-  connectedPowerPoints.forEach(({ power, index }) => {
-    const key = powerPointKeys[index]
-    if (!power.mergeByName) return
-    const existing = powersByName.get(power.name)
-    if (existing === undefined) powersByName.set(power.name, key)
-    else dsu.union(existing, key)
-  })
-
-  const pinsByPoint = new Map<string, PinEndpoint[]>()
-  pins.forEach((pin, index) => {
-    const key = pinPointKeys[index]
-    const list = pinsByPoint.get(key) ?? []
-    list.push(pin)
-    pinsByPoint.set(key, list)
-  })
-  const directPairs = new Set<string>()
-  segments.forEach((segment) => {
-    const startPins = pinsByPoint.get(pointKey(segment.start)) ?? []
-    const endPins = pinsByPoint.get(pointKey(segment.end)) ?? []
-    for (const start of startPins) {
-      for (const end of endPins) directPairs.add(pairKey(start, end))
-    }
-  })
-
-  const componentPins = new Map<string, Array<{ pin: PinEndpoint; key: string }>>()
-  pins.forEach((pin, index) => {
-    const key = pinPointKeys[index]
-    const rootKey = dsu.find(key)
-    const component = componentPins.get(rootKey) ?? []
-    component.push({ pin, key })
-    componentPins.set(rootKey, component)
-  })
-
   const nets: Net[] = []
   const wires: Wire[] = []
   let autoNetIndex = 0
   let wireIndex = 0
-  const componentOrder = [...componentPins.entries()].sort(([a], [b]) => a.localeCompare(b))
-  for (const [componentKey, component] of componentOrder) {
-    if (component.length < 2) continue
-    const attachedLabels = connectedLabels.filter((label) => dsu.find(label.key) === componentKey)
-    attachedLabels.sort((a, b) => labelPriority(a.kind) - labelPriority(b.kind))
-    const attachedPowers = powerPoints
-      .map((power, index) => ({ ...power, key: powerPointKeys[index] }))
-      .filter((power) => dsu.find(power.key) === componentKey)
-    attachedPowers.sort((a, b) => a.name.localeCompare(b.name))
-    let name = attachedLabels[0]?.name ?? attachedPowers[0]?.name ?? `N$${++autoNetIndex}`
-    if (!attachedLabels[0] && attachedPowers[0]) name = attachedPowers[0].name
-    const namedSources = [
-      ...attachedLabels.map((label) => label.name),
-      ...attachedPowers.map((power) => power.name),
-    ]
-    const distinctNames = [...new Set(namedSources)]
-    if (distinctNames.length > 1) {
-      warnings.push(`网络 ${name} 存在多个名称（${distinctNames.join('、')}），已按优先级选择`)
+  for (const sheet of sheets) {
+    const sheetId = sheet.id
+    const sheetPins = pins.filter((pin) => pin.sheetId === sheetId)
+    const sheetLabels = labels.filter((label) => label.sheetId === sheetId)
+    const sheetPowers = powerPoints.filter((power) => power.sheetId === sheetId)
+    const sheetSegments = segments.filter((segment) => segment.sheetId === sheetId)
+    const sheetJunctions = junctions.filter((junction) => junction.sheetId === sheetId)
+    const dsu = new DisjointSet()
+    const allPoints = new Map<string, Point>()
+    const addPoint = (point: Point) => {
+      const key = pointKey(point)
+      allPoints.set(key, point)
+      dsu.add(key)
+      return key
     }
-    const netId = `net_${nets.length + 1}`
-    const signalType = inferSignalType(name)
-    nets.push({ id: netId, name, signalType })
-    stats.nets += 1
-    const localParent = component.map((_, index) => index)
-    const localFind = (value: number): number => {
-      let root = value
-      while (localParent[root] !== root) root = localParent[root]
-      let cursor = value
-      while (localParent[cursor] !== cursor) {
-        const next = localParent[cursor]
-        localParent[cursor] = root
-        cursor = next
-      }
-      return root
-    }
-    const localUnion = (a: number, b: number) => {
-      const rootA = localFind(a)
-      const rootB = localFind(b)
-      if (rootA !== rootB) localParent[rootB] = rootA
-    }
-    const pushWire = (from: PinEndpoint, to: PinEndpoint) => {
-      if (from.deviceId === to.deviceId) {
-        warnings.push(`设备 ${from.deviceId} 的不同引脚在同一网络 ${name} 中，已生成短接导线`)
-      }
-      wires.push({
-        id: `w_${++wireIndex}`,
-        label: name,
-        source: { deviceId: from.deviceId, portId: from.portId },
-        target: { deviceId: to.deviceId, portId: to.portId },
-        signalType,
-        netId,
-        routeMode: 'orth',
+    sheetSegments.forEach((segment, index) => {
+      const startKey = addPoint(segment.start)
+      const endKey = addPoint(segment.end)
+      const segmentKey = `segment_${index}`
+      dsu.add(segmentKey)
+      dsu.union(segmentKey, startKey)
+      dsu.union(segmentKey, endKey)
+    })
+    const pinPointKeys = sheetPins.map((pin) => addPoint(pin.point))
+    const powerPointKeys = sheetPowers.map((power) => addPoint(power.point))
+    const labelPointKeys = sheetLabels.map((label) => addPoint(label.point))
+    sheetJunctions.forEach(addPoint)
+
+    // 落在导线中部的引脚、接 junction、标签和另一条导线端点都合并到该线段。
+    for (const [key, point] of allPoints) {
+      sheetSegments.forEach((segment, index) => {
+        if (pointOnSegment(point, segment)) dsu.union(key, `segment_${index}`)
       })
     }
-    // 直接脚对脚导线是物理事实，必须逐一保留；不能因为它们已经连通就丢弃。
-    for (let left = 0; left < component.length; left += 1) {
-      for (let right = left + 1; right < component.length; right += 1) {
-        if (!directPairs.has(pairKey(component[left].pin, component[right].pin))) continue
-        localUnion(left, right)
-        pushWire(component[left].pin, component[right].pin)
-      }
+
+    const connectedLabels = sheetLabels
+      .map((label, index) => ({ ...label, index, key: labelPointKeys[index] }))
+      .filter((label) => sheetSegments.some((segment) => pointOnSegment(label.point, segment)))
+    const labelsByName = new Map<string, string>()
+    connectedLabels.forEach((label) => {
+      const existing = labelsByName.get(label.name)
+      if (existing === undefined) labelsByName.set(label.name, label.key)
+      else dsu.union(existing, label.key)
+    })
+    const orphanLabels = sheetLabels.length - connectedLabels.length
+    if (orphanLabels > 0) {
+      warnings.push(`${orphanLabels} 个标签未落在任何导线上，已忽略`)
     }
-    // 其余引脚用星形拓扑补齐，保证每个网络的逻辑连通性可重建。
-    const hub = component[0].pin
-    for (let index = 1; index < component.length; index += 1) {
-      if (localFind(0) === localFind(index)) continue
-      localUnion(0, index)
-      pushWire(hub, component[index].pin)
+    const connectedPowerPoints = sheetPowers
+      .map((power, index) => ({ power, index }))
+      .filter(({ power }) => sheetSegments.some((segment) => pointOnSegment(power.point, segment)))
+    const powersByName = new Map<string, string>()
+    connectedPowerPoints.forEach(({ power, index }) => {
+      const key = powerPointKeys[index]
+      if (!power.mergeByName) return
+      const existing = powersByName.get(power.name)
+      if (existing === undefined) powersByName.set(power.name, key)
+      else dsu.union(existing, key)
+    })
+
+    const pinsByPoint = new Map<string, PinEndpoint[]>()
+    sheetPins.forEach((pin, index) => {
+      const key = pinPointKeys[index]
+      const list = pinsByPoint.get(key) ?? []
+      list.push(pin)
+      pinsByPoint.set(key, list)
+    })
+    const directPairs = new Set<string>()
+    sheetSegments.forEach((segment) => {
+      const startPins = pinsByPoint.get(pointKey(segment.start)) ?? []
+      const endPins = pinsByPoint.get(pointKey(segment.end)) ?? []
+      for (const start of startPins) {
+        for (const end of endPins) directPairs.add(pairKey(start, end))
+      }
+    })
+
+    const componentPins = new Map<string, Array<{ pin: PinEndpoint; key: string }>>()
+    sheetPins.forEach((pin, index) => {
+      const key = pinPointKeys[index]
+      const rootKey = dsu.find(key)
+      const component = componentPins.get(rootKey) ?? []
+      component.push({ pin, key })
+      componentPins.set(rootKey, component)
+    })
+
+    const componentOrder = [...componentPins.entries()].sort(([a], [b]) => a.localeCompare(b))
+    for (const [componentKey, component] of componentOrder) {
+      if (component.length < 2) continue
+      const attachedLabels = connectedLabels.filter((label) => dsu.find(label.key) === componentKey)
+      attachedLabels.sort((a, b) => labelPriority(a.kind) - labelPriority(b.kind))
+      const attachedPowers = sheetPowers
+        .map((power, index) => ({ ...power, key: powerPointKeys[index] }))
+        .filter((power) => dsu.find(power.key) === componentKey)
+      attachedPowers.sort((a, b) => a.name.localeCompare(b.name))
+      let name = attachedLabels[0]?.name ?? attachedPowers[0]?.name ?? `N$${++autoNetIndex}`
+      if (!attachedLabels[0] && attachedPowers[0]) name = attachedPowers[0].name
+      const namedSources = [
+        ...attachedLabels.map((label) => label.name),
+        ...attachedPowers.map((power) => power.name),
+      ]
+      const distinctNames = [...new Set(namedSources)]
+      if (distinctNames.length > 1) {
+        warnings.push(`网络 ${name} 存在多个名称（${distinctNames.join('、')}），已按优先级选择`)
+      }
+      const netId = `net_${nets.length + 1}`
+      const signalType = inferSignalType(name)
+      nets.push({ id: netId, name, signalType })
+      stats.nets += 1
+      const localParent = component.map((_, index) => index)
+      const localFind = (value: number): number => {
+        let root = value
+        while (localParent[root] !== root) root = localParent[root]
+        let cursor = value
+        while (localParent[cursor] !== cursor) {
+          const next = localParent[cursor]
+          localParent[cursor] = root
+          cursor = next
+        }
+        return root
+      }
+      const localUnion = (a: number, b: number) => {
+        const rootA = localFind(a)
+        const rootB = localFind(b)
+        if (rootA !== rootB) localParent[rootB] = rootA
+      }
+      const pushWire = (from: PinEndpoint, to: PinEndpoint) => {
+        if (from.deviceId === to.deviceId) {
+          warnings.push(`设备 ${from.deviceId} 的不同引脚在同一网络 ${name} 中，已生成短接导线`)
+        }
+        wires.push({
+          id: `w_${++wireIndex}`,
+          label: name,
+          source: { deviceId: from.deviceId, portId: from.portId },
+          target: { deviceId: to.deviceId, portId: to.portId },
+          signalType,
+          netId,
+          routeMode: 'orth',
+          sheetId,
+        })
+      }
+      // 直接脚对脚导线是物理事实，必须逐一保留；不能因为它们已经连通就丢弃。
+      for (let left = 0; left < component.length; left += 1) {
+        for (let right = left + 1; right < component.length; right += 1) {
+          if (!directPairs.has(pairKey(component[left].pin, component[right].pin))) continue
+          localUnion(left, right)
+          pushWire(component[left].pin, component[right].pin)
+        }
+      }
+      // 其余引脚用星形拓扑补齐，保证每个网络的逻辑连通性可重建。
+      const hub = component[0].pin
+      for (let index = 1; index < component.length; index += 1) {
+        if (localFind(0) === localFind(index)) continue
+        localUnion(0, index)
+        pushWire(hub, component[index].pin)
+      }
     }
   }
 
@@ -1327,7 +1739,7 @@ export function importKicadSchematic(
       ...(revision !== undefined ? { revision } : {}),
       updatedAt: new Date().toISOString(),
     },
-    sheets: [{ id: 'S1', name: 'KiCad 图纸', folioNumber: '01', sheetKind: 'overview' }],
+    sheets,
     devices,
     wires,
     nets,

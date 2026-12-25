@@ -1008,6 +1008,12 @@ export function createElecanvsTools(
         },
         title: { type: 'string', description: '可选：覆盖导入文档标题（默认取 KiCad 标题栏）' },
         scale: { type: 'number', description: '可选：KiCad 坐标缩放系数（默认 5）' },
+        sheetPaths: {
+          type: 'array',
+          items: { type: 'string' },
+          description:
+            '可选：层次化子图纸 .kicad_sch 的相对路径列表（最多 32 个，按 Sheetfile 属性或文件名匹配），用于递归导入 sheet 块与跨层接口',
+        },
       },
       output: {
         schema: OPEN_OBJECT_SCHEMA,
@@ -1016,11 +1022,36 @@ export function createElecanvsTools(
       async execute(args) {
         const absIn = assertSafePath(rootScope.current(), String(args.kicadPath))
         const raw = await readTextOrThrow(absIn, String(args.kicadPath))
+        const sheetFiles: Record<string, string> = {}
+        if (args.sheetPaths !== undefined) {
+          if (!Array.isArray(args.sheetPaths)) {
+            throw new DshToolError({
+              code: 'INVALID_ARGUMENT',
+              message: 'sheetPaths 必须是字符串数组',
+              path: String(args.kicadPath),
+              expected: 'string[]',
+            })
+          }
+          if (args.sheetPaths.length > 32) {
+            throw new DshToolError({
+              code: 'INVALID_ARGUMENT',
+              message: `sheetPaths 最多 32 个，实际 ${args.sheetPaths.length} 个`,
+              path: String(args.kicadPath),
+              expected: '不超过 32 个子图纸路径',
+            })
+          }
+          for (const entry of args.sheetPaths) {
+            const rel = String(entry)
+            const absSheet = assertSafePath(rootScope.current(), rel)
+            sheetFiles[rel] = await readTextOrThrow(absSheet, rel)
+          }
+        }
         let result
         try {
           result = importKicadSchematic(raw, {
             ...(args.title ? { title: String(args.title) } : {}),
             ...(args.scale !== undefined ? { scale: args.scale as number } : {}),
+            ...(Object.keys(sheetFiles).length > 0 ? { sheetFiles } : {}),
           })
         } catch (err) {
           throw new DshToolError({
@@ -1030,7 +1061,7 @@ export function createElecanvsTools(
             expected: 'KiCad 6–10 .kicad_sch S-expression 原理图文件',
             actual: 'S-expression 解析或 IR 校验失败',
             suggestion:
-              '请确认文件是 KiCad 6–10 保存的 .kicad_sch（顶层 kicad_sch）且包含 lib_symbols 与 symbol 定义；仅支持顶层图',
+              '请确认文件是 KiCad 6–10 保存的 .kicad_sch（顶层 kicad_sch）且包含 lib_symbols 与 symbol 定义；层次化子图纸需通过 sheetPaths 传入',
             cause: err,
           })
         }

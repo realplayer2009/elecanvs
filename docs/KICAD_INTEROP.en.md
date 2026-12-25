@@ -21,6 +21,7 @@ elecanvs offers two practical bridges to KiCad: read a KiCad 6–10 `.kicad_sch`
 ### 1.2 What is supported
 
 - **KiCad 6–10** top-level `.kicad_sch` (verified against KiCad 10 demos `pic_programmer`, `ecc83-pp`, `complex_hierarchy`).
+- **Hierarchical sheets** (`sheetFiles`): a `(sheet …)` symbol becomes a sub-sheet block device (`generic_component`, `meta.kicadSheetFile`) whose `pin`s become block ports; a matching `hierarchical_label` in the child becomes an interface device (`terminal_block`, `meta.sheetInterface` / `interfacePortId` / `parentDeviceId`) and is wired across levels. Each sheet builds its own nets (same-named labels are not merged across pages); recursion is supported with cycle / duplicate detection; missing `sheetFiles`, parse failures or missing labels produce notices.
 - Embedded `lib_symbols`: `rectangle` / `polyline` / `circle` / `arc` / `bezier` / `text` primitives are used for bounding-box estimation; multi-unit symbols (`unit`), same-file `(extends …)` inheritance and `(power)` symbols are supported. Units of the same reference and library symbol are merged into one device, with ports merged by pin number and `kicadUnits` metadata preserved; the same reference with a different library symbol stays separate and emits a warning.
 - Pin electrical types map to IR `ElectricalType`. Hidden pins are skipped with a notice, while **hidden power pins still take part in connectivity** (so real KiCad 10 power nets are not lost). `#FLG` / `PWR_FLAG` are not globally shorted by name.
 - **Reference priority**: `instances → project → path → reference` (unit matched) first, then `property "Reference"`. `#PWR…` power symbols do not become devices.
@@ -56,6 +57,10 @@ const result = importKicadSchematic(readFileSync('pic_programmer.kicad_sch', 'ut
   title: 'PIC programmer', // optional; falls back to title_block.title, then "KiCad 导入图纸"
   id: 'kicad-pic-programmer', // optional; default kicad_<timestamp>
   scale: 5, // optional; mm → canvas px, default 5
+  sheetFiles: {
+    // optional: hierarchical sub-sheet sources keyed by Sheetfile value (or file name)
+    'sub/power.kicad_sch': readFileSync('sub/power.kicad_sch', 'utf8'),
+  },
 })
 // result.document: ElecanvsDocument (validated)
 // result.stats: { symbols, wires, labels, nets, powerSymbols, skipped }
@@ -67,7 +72,7 @@ const result = importKicadSchematic(readFileSync('pic_programmer.kicad_sch', 'ut
 
 ### 1.5 Known limits
 
-- Only the **top-level sheet** is imported; hierarchical sub-sheets are not loaded recursively. Buses, bus entries and sheet-pin cross-sheet semantics are unsupported.
+- Hierarchical sheets need `sheetFiles` from the caller (the editor UI currently passes the top-level file only; the `dsh` tool `elecanvs_import_kicad` accepts up to 32 sub-sheet paths via `sheetPaths`). Sheet pins only bind to same-named `hierarchical_label`s; buses and bus entries are not handled, same-named local/global labels are not merged across pages, and sub-sheet blocks use simplified functional symbols.
 - `no_connect`, `text` and top-level graphics are counted and reported but not kept; `extends` is supported within the same file only.
 - Graphics are only used for sizing: imported symbols appear as built-in functional symbols or generic rectangles, not as a pixel-faithful copy of KiCad drawing primitives.
 - With multi-project `instances`, the first unit-matching path is used; the project name is not matched exactly.
@@ -105,12 +110,12 @@ const text = exportKicadNetlist(doc, {
 
 ## 3. Verification
 
-| Check                                                                                                  | Command                                                                          | Result                                              |
-| ------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------- | --------------------------------------------------- |
-| Importer unit tests (22 KiCad-specific, 11 QET)                                                        | `pnpm --filter @elecanvs/importers test`                                         | 43/43 passed (incl. golden fixtures)                |
-| Netlist exporter unit tests (12)                                                                       | `pnpm --filter @elecanvs/ir test`                                                | 230/230 passed                                      |
-| Headless Chrome interaction checks (94 symbols / 7 templates / import / netlist download / English UI) | `cd packages/editor && node scripts/verify-kicad.mjs` (preview on 4173 required) | 23/23 passed                                        |
-| Playwright E2E                                                                                         | `env -u CI pnpm run test:e2e`                                                    | 43/43 passed                                        |
+| Check                                                                                                  | Command                                                                          | Result                               |
+| ------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------- | ------------------------------------ |
+| Importer unit tests (22 KiCad-specific, 6 hierarchical, 11 QET)                                        | `pnpm --filter @elecanvs/importers test`                                         | 50/50 passed (incl. golden fixtures) |
+| Netlist exporter unit tests (12)                                                                       | `pnpm --filter @elecanvs/ir test`                                                | 239/239 passed                       |
+| Headless Chrome interaction checks (94 symbols / 7 templates / import / netlist download / English UI) | `cd packages/editor && node scripts/verify-kicad.mjs` (preview on 4173 required) | 23/23 passed                         |
+| Playwright E2E                                                                                         | `env -u CI pnpm run test:e2e`                                                    | 98/98 passed                         |
 
 **Real KiCad 10 demo smoke** (files from the official KiCad repository `demos/`, tested locally only and not committed):
 

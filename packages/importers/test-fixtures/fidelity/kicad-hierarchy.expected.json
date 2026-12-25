@@ -1,0 +1,82 @@
+{
+  "title": "KiCad 导入图纸",
+  "sheets": [
+    {
+      "id": "S1",
+      "folioNumber": "01"
+    },
+    {
+      "id": "S2",
+      "folioNumber": "2"
+    }
+  ],
+  "devices": [
+    {
+      "tag": "R1",
+      "symbolId": "resistor",
+      "ports": ["1", "2"],
+      "units": "1"
+    },
+    {
+      "tag": "电源板",
+      "symbolId": "generic_component",
+      "ports": ["VIN", "GND"]
+    },
+    {
+      "tag": "C1",
+      "symbolId": "capacitor",
+      "ports": ["1", "2"],
+      "units": "1"
+    },
+    {
+      "tag": "IF_电源板_VIN",
+      "symbolId": "terminal_block",
+      "ports": ["1"]
+    },
+    {
+      "tag": "IF_电源板_GND",
+      "symbolId": "terminal_block",
+      "ports": ["1"]
+    }
+  ],
+  "wires": [
+    {
+      "label": "N$1",
+      "source": "R1:2",
+      "target": "电源板:VIN",
+      "signalType": "generic"
+    },
+    {
+      "label": "VIN",
+      "source": "C1:1",
+      "target": "IF_电源板_VIN:1",
+      "signalType": "generic"
+    },
+    {
+      "label": "GND",
+      "source": "C1:2",
+      "target": "IF_电源板_GND:1",
+      "signalType": "ground"
+    }
+  ],
+  "nets": [
+    {
+      "name": "N$1",
+      "signalType": "generic"
+    },
+    {
+      "name": "VIN",
+      "signalType": "generic"
+    },
+    {
+      "name": "GND",
+      "signalType": "ground"
+    }
+  ],
+  "components": [
+    ["dev_1:1"],
+    ["dev_1:2", "dev_2:VIN", "dev_3:1", "dev_4:1"],
+    ["dev_2:GND", "dev_3:2", "dev_5:1"]
+  ],
+  "warnings": []
+}

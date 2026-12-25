@@ -1,0 +1,20 @@
+(kicad_sch (version 20250114) (generator elecanvs_test)
+    (lib_symbols 
+  (symbol "Device:C"
+    (polyline (pts (xy -1 -2) (xy 1 -2) (xy 1 2) (xy -1 2)))
+    (pin passive line (at 0 2 90) (length 2)
+      (name "~") (number "1"))
+    (pin passive line (at 0 -2 270) (length 2)
+      (name "~") (number "2"))
+  ))
+    
+    (uuid "child-uuid")
+    (symbol (lib_id "Device:C") (at 30 20 0) (unit 1)
+    (property "Reference" "C1")
+    (property "Value" "100n"))
+    (hierarchical_label "VIN" (shape input) (at 20 20 0) (effects (font (size 1.27 1.27))))
+    (wire (pts (xy 20 20) (xy 30 20) (xy 30 18)))
+    (hierarchical_label "GND" (shape input) (at 20 30 0) (effects (font (size 1.27 1.27))))
+    (wire (pts (xy 20 30) (xy 30 30) (xy 30 22)))
+
+  )

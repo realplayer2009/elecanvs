@@ -116,6 +116,17 @@ describe('importer golden fixtures', () => {
     expect(result.warnings).toContain('已忽略不支持的图纸图元：bus×1')
   })
 
+  it('KiCad hierarchy fixture keeps sheet block, interface devices and cross-sheet connectivity', () => {
+    const result = importKicadSchematic(fixture('kicad-hierarchy-root.kicad_sch'), {
+      id: 'golden_kicad_hierarchy',
+      sheetFiles: {
+        'kicad-hierarchy-power.kicad_sch': fixture('kicad-hierarchy-power.kicad_sch'),
+      },
+    })
+    expect(validateDocument(result.document).valid).toBe(true)
+    expect(kicadSummary(result)).toEqual(expected('kicad-hierarchy'))
+  })
+
   it('WireViz fixture survives import-export-import with the same semantics', () => {
     const first = importWireVizYaml(fixture('wireviz-harness.yml'), 'golden_wireviz')
     expect(validateDocument(first).valid).toBe(true)

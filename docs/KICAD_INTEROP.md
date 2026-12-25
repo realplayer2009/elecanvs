@@ -21,6 +21,7 @@ elecanvs 与 KiCad 之间提供两条实用通道：把 KiCad 6–10 的 `.kicad
 ### 1.2 支持范围
 
 - **KiCad 6–10** 顶层 `.kicad_sch`（实际用 KiCad 10 demo `pic_programmer`、`ecc83-pp`、`complex_hierarchy` 验证）。
+- **层次化图纸**（`sheetFiles`）：`(sheet …)` 符号导入为子图纸块设备（`generic_component`，`meta.kicadSheetFile`），其 `pin` 成为块端口；子图纸内同名 `hierarchical_label` 生成接口设备（`terminal_block`，`meta.sheetInterface` / `interfacePortId` / `parentDeviceId`），并与父图纸 sheet pin 建立跨层连通。每张图纸独立建网（不同页同名标签不跨页合并）；支持多级递归，循环/重复引用只导入一次并告警；缺少 `sheetFiles`、文件解析失败或找不到同名 `hierarchical_label` 时给出提示。
 - 嵌入的 `lib_symbols`：`rectangle` / `polyline` / `circle` / `arc` / `bezier` / `text` 等图形只用于包围盒估算；支持多单元（`unit`）、同文件 `(extends …)` 继承、`(power)` 电源符号。同一位号、同一库符号的多个 unit 会合并为一个设备，端口按 pin number 合并并保留 `kicadUnits` 元数据；同位号但不同库符号会保留为独立设备并告警。
 - **引脚电气类型**映射到 IR `ElectricalType`；隐藏引脚默认跳过并告警；隐藏电源引脚仍参与电气连通（避免真实 KiCad 10 电源网络丢失）。`#FLG` / `PWR_FLAG` 不按同名电源规则全局短接。
 - **位号优先级**：`instances → project → path → reference`（unit 匹配）优先，其次 `property "Reference"`；`#PWR…` 电源符号不生成设备。
@@ -56,6 +57,10 @@ const result = importKicadSchematic(readFileSync('pic_programmer.kicad_sch', 'ut
   title: 'PIC 编程器', // 可选；否则取 title_block.title，再否则“KiCad 导入图纸”
   id: 'kicad-pic-programmer', // 可选；默认 kicad_<时间戳>
   scale: 5, // 可选；mm → 画布 px，默认 5
+  sheetFiles: {
+    // 可选：层次化子图纸源码，键为 Sheetfile 属性值（或文件名）
+    'sub/power.kicad_sch': readFileSync('sub/power.kicad_sch', 'utf8'),
+  },
 })
 // result.document: ElecanvsDocument（已通过 validateDocument）
 // result.stats: { symbols, wires, labels, nets, powerSymbols, skipped }
@@ -67,7 +72,7 @@ const result = importKicadSchematic(readFileSync('pic_programmer.kicad_sch', 'ut
 
 ### 1.5 已知边界
 
-- 只导入**当前顶层图纸**，不递归加载层次化子图纸；不支持总线、bus entry、sheet pin 跨页语义。
+- 层次化图纸需调用方提供 `sheetFiles`（编辑器 UI 目前只传顶层文件，`dsh` 工具 `elecanvs_import_kicad` 用 `sheetPaths` 传入子图纸相对路径，最多 32 个）；sheet pin 只按同名 `hierarchical_label` 建立接口，不处理总线、bus entry；同名 local/global label 不跨页合并；子图纸外观为简化功能符号。
 - `no_connect`、`text`、顶层图形只计数并告警，不保留；`extends` 仅支持同文件继承。
 - 图形只用于尺寸估算，导入后的外观是 elecanvs 内置功能符号 / 通用矩形，不精确保留 KiCad 原始绘制细节。
 - 多项目 `instances` 取第一个 unit 匹配的 path，不按项目名精确选择。
@@ -105,12 +110,12 @@ const text = exportKicadNetlist(doc, {
 
 ## 3. 验证
 
-| 检查                                                                  | 命令                                                                        | 结果                                      |
-| --------------------------------------------------------------------- | --------------------------------------------------------------------------- | ----------------------------------------- |
-| 导入器单元测试（22 项 KiCad 专项、11 项 QET）                         | `pnpm --filter @elecanvs/importers test`                                    | 43/43 通过（含 golden fixtures）         |
-| 网表导出单元测试（12 项）                                             | `pnpm --filter @elecanvs/ir test`                                           | 230/230 通过                              |
-| 无头 Chrome 交互核验（94 符号 / 7 模板 / 导入 / 网表下载 / 英文界面） | `cd packages/editor && node scripts/verify-kicad.mjs`（需 preview 在 4173） | 23/23 通过                                |
-| Playwright E2E                                                        | `env -u CI pnpm run test:e2e`                                               | 43/43 通过                                |
+| 检查                                                                  | 命令                                                                        | 结果                             |
+| --------------------------------------------------------------------- | --------------------------------------------------------------------------- | -------------------------------- |
+| 导入器单元测试（22 项 KiCad 专项、6 项层次化、11 项 QET）             | `pnpm --filter @elecanvs/importers test`                                    | 50/50 通过（含 golden fixtures） |
+| 网表导出单元测试（12 项）                                             | `pnpm --filter @elecanvs/ir test`                                           | 239/239 通过                     |
+| 无头 Chrome 交互核验（94 符号 / 7 模板 / 导入 / 网表下载 / 英文界面） | `cd packages/editor && node scripts/verify-kicad.mjs`（需 preview 在 4173） | 23/23 通过                       |
+| Playwright E2E                                                        | `env -u CI pnpm run test:e2e`                                               | 98/98 通过                       |
 
 **真实 KiCad 10 demo 文件 smoke**（文件来自 KiCad 官方仓库 demos，仅本地测试，未纳入本仓库）：
 

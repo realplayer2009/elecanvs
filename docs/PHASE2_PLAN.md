@@ -27,17 +27,17 @@
 
 ## 2. 任务表（按执行顺序）
 
-| 编号 | 任务                            | 优先级 | 完成标准                                                                                                | 状态   |
-| ---- | ------------------------------- | ------ | ------------------------------------------------------------------------------------------------------- | ------ |
-| P2-0 | 第二阶段计划文档                | P0     | 本文件落库，AGENTS/README 索引更新                                                                      | 完成   |
-| P2-1 | 大图首屏 LOD 预判               | P0     | 载入大图时按预估适配比例直接选 overview；2000 档 X6 首屏 renderMs 中位 ≤ 8000 ms（原约 14.5 s）         | 完成   |
-| P2-2 | LOD 阈值滞后与切换稳定性        | P1     | 45% 进 overview、50% 回 full 的滞后带；临界缩放不抖动；dynamic-lod E2E 通过                             | 完成   |
-| P2-3 | 基准复采与门禁阈值              | P0     | 重跑 500/1000/2000 三档写入 `docs/benchmark-x6.json`；`perf:gate` 阈值同步；`PERFORMANCE.md` 更新       | 完成   |
-| P2-4 | 指标基线刷新                    | P1     | `SPRINT_METRICS.md` 当前基线表更新到 0.4.2 实测并追加一行记录                                           | 完成   |
-| P2-5 | DSH 集成可靠性                  | P1     | `cordis.patch.yml` 去本机绝对路径；orchestrator 对未知 mutation / 复合意图有运行时行为与测试；eval 扩展 | 完成   |
-| P2-6 | 编辑器集成测试补齐（R-19 余项） | P1     | `useElecanvsGraph` / `x6Adapter` DOM 集成用例入 `test:e2e:gate`；覆盖率门禁保持                         | 完成   |
-| P2-7 | KiCad 层次化导入                | P2     | 递归子图、sheet pin、bus entry；多 sheet 网表导出                                                       | 待办   |
-| P2-8 | 桌面分发（macOS / Windows）     | P2     | 打包脚本 + 产物校验（此前延后）                                                                         | 待办   |
+| 编号 | 任务                            | 优先级 | 完成标准                                                                                                | 状态 |
+| ---- | ------------------------------- | ------ | ------------------------------------------------------------------------------------------------------- | ---- |
+| P2-0 | 第二阶段计划文档                | P0     | 本文件落库，AGENTS/README 索引更新                                                                      | 完成 |
+| P2-1 | 大图首屏 LOD 预判               | P0     | 载入大图时按预估适配比例直接选 overview；2000 档 X6 首屏 renderMs 中位 ≤ 8000 ms（原约 14.5 s）         | 完成 |
+| P2-2 | LOD 阈值滞后与切换稳定性        | P1     | 45% 进 overview、50% 回 full 的滞后带；临界缩放不抖动；dynamic-lod E2E 通过                             | 完成 |
+| P2-3 | 基准复采与门禁阈值              | P0     | 重跑 500/1000/2000 三档写入 `docs/benchmark-x6.json`；`perf:gate` 阈值同步；`PERFORMANCE.md` 更新       | 完成 |
+| P2-4 | 指标基线刷新                    | P1     | `SPRINT_METRICS.md` 当前基线表更新到 0.4.2 实测并追加一行记录                                           | 完成 |
+| P2-5 | DSH 集成可靠性                  | P1     | `cordis.patch.yml` 去本机绝对路径；orchestrator 对未知 mutation / 复合意图有运行时行为与测试；eval 扩展 | 完成 |
+| P2-6 | 编辑器集成测试补齐（R-19 余项） | P1     | `useElecanvsGraph` / `x6Adapter` DOM 集成用例入 `test:e2e:gate`；覆盖率门禁保持                         | 完成 |
+| P2-7 | KiCad 层次化导入                | P2     | 递归子图、sheet pin 接口；bus entry / 多 sheet 网表导出未做                                             | 部分 |
+| P2-8 | 桌面分发（macOS / Windows）     | P2     | 打包脚本 + 产物校验（此前延后）                                                                         | 待办 |
 
 ## 3. 各项要点
 
@@ -132,6 +132,13 @@
 
 - 递归 `Sheet` / `extends`、`hierarchical_label` / sheet pin 映射、bus entry；多 sheet 网表导出。
 - 先写失败的 fixture 测试，再实现。
+
+**落地记录（2026-12-25）**
+
+- `packages/importers/src/kicad.ts`：`importKicadSchematic(text, { sheetFiles })` 按 BFS 递归子图纸；`(sheet …)` 生成块设备（`generic_component`，`meta.kicadSheetFile`，端口来自 sheet pin 并按四边位置排布）；子图纸同名 `hierarchical_label` 生成接口设备（`terminal_block`，`meta.sheetInterface` / `interfacePortId` / `parentDeviceId`）并与父 sheet pin 接线；`document.sheets` 写入 `parentSheetId` / `order` / `folioNumber`；每张图纸独立建网（同名标签不跨页合并）；循环引用、重复文件只导入一次并告警；缺 `sheetFiles`、缺同名 label、解析失败都有中文提示；`instances` 按所在页 `instancePath` 选位号。
+- `packages/dsh-plugin/src/index.ts`：`elecanvs_import_kicad` 新增 `sheetPaths`（string[]，最多 32 个，`assertSafePath` 限制在工作区）并在 execute 中读取为 `sheetFiles`。
+- 测试：`kicad-hierarchy.test.ts` 6 项（块设备/接口/跨层连通、无 sheetFiles、循环与重复引用、缺 label、跨页不合并、instance path 位号）；golden fixture `kicad-hierarchy-{root,power}.kicad_sch` + `.expected.json`；`kicad-tools.test.ts` 新增 sheetPaths 用例。importers 50/50、dsh-plugin 117/117、全仓 822/822（84 文件）。
+- 未做（留待后续）：bus / bus entry、多 sheet 网表导出、编辑器 UI 多文件选择；外观仍为简化功能符号。
 
 ### P2-8 桌面分发（P2）
 

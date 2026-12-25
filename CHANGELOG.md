@@ -11,9 +11,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Wire number / circuit labels hidden by default (2026-12-25)**: `Wire.labelVisible` now defaults to hidden when absent and the Properties panel checkbox becomes opt-in to show the label. Label data, connectivity and exports are unchanged; `wireToX6Edge` renders the label text and background only when `labelVisible === true`. Docs, unit tests and E2E updated.
 
+### Added
+
+- **Hierarchical KiCad schematic import (2026-12-25)**: `importKicadSchematic(text, { sheetFiles })` now imports `(sheet …)` symbols as sub-sheet block devices (`generic_component`, `meta.kicadSheetFile`), turns their `pin`s into block ports and creates interface devices (`terminal_block`, `meta.sheetInterface` / `interfacePortId` / `parentDeviceId`) from same-named `hierarchical_label`s, wiring parent and child across levels. Multi-level recursion, cycle / duplicate-file detection, missing-file and missing-label warnings, per-sheet nets (same-named labels are not merged across pages). The `elecanvs_import_kicad` dsh tool gains `sheetPaths` (up to 32 relative paths). Golden fixture and 6 new unit tests added; `pnpm run test` 822/822.
+
 ## [0.4.2] - 2026-12-25
 
 ### Fixed
+
 - **Zoom percentage stayed at 100% (2026-12-25)**: the top-bar zoom readout subscribed to a non-existent X6 `scale:change` event. It now listens to `scale`, so the percentage follows zoom in/out, fit-to-canvas and wheel zoom.
 - **Relay bank pitch field was unusable in the panel (2026-12-25)**: the pitch input shared a half-width grid cell with the 「恢复默认节距」 button, squeezing the number field into a sliver. The pitch row and the bulk contact-form row now span the full panel width, the input has a fixed 96 px width, and an E2E regression check asserts the input stays readable and never overlaps the reset button.
 - **SPST-NO relay contact drawn open at rest (2026-12-25)**: the moving blade of a normally-open single-contact channel (both horizontal and vertical banks) now stops short of the NO fixed contact with a visible gap, instead of touching it and looking closed like an SPDT/NC contact. SPST-NC and SPDT channels still rest against NC as before. Covered by unit tests.
