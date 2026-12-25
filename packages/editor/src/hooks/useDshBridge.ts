@@ -357,6 +357,20 @@ export function useDshBridge({
         })
       }
     }
+    // Announce the editor origin and the host origin it accepts before any
+    // handshake, so the host can surface an explicit ORIGIN_MISMATCH error
+    // instead of waiting for a silent handshake timeout.
+    if (window.parent !== window) {
+      window.parent.postMessage(
+        {
+          source: BRIDGE_EDITOR_SOURCE,
+          type: 'boot',
+          editorOrigin: window.location.origin,
+          allowedHostOrigin,
+        },
+        '*',
+      )
+    }
     window.addEventListener('message', onMessage)
     return () => window.removeEventListener('message', onMessage)
   }, [

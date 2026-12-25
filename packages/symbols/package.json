@@ -1,6 +1,6 @@
 {
   "name": "@elecanvs/symbols",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "IEC 60617 / GB/T 4728 (10kV secondary) and robotics harness symbol definitions with port anchors",
   "license": "MIT",
   "type": "module",

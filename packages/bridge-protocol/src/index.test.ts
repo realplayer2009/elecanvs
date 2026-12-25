@@ -153,6 +153,62 @@ describe('@elecanvs/bridge-protocol postMessage security contract', () => {
     expect(traceMsg.ok).toBe(true)
   })
 
+  it('validates the editor boot origin announcement strictly', () => {
+    const boot = validateBridgeEditorMessage({
+      source: BRIDGE_EDITOR_SOURCE,
+      type: 'boot',
+      editorOrigin: 'http://127.0.0.1:5178',
+      allowedHostOrigin: 'http://127.0.0.1:59881',
+    })
+    expect(boot.ok).toBe(true)
+    if (boot.ok) {
+      expect(boot.message).toMatchObject({
+        type: 'boot',
+        editorOrigin: 'http://127.0.0.1:5178',
+        allowedHostOrigin: 'http://127.0.0.1:59881',
+      })
+    }
+    expect(
+      validateBridgeEditorMessage({
+        source: BRIDGE_EDITOR_SOURCE,
+        type: 'boot',
+        editorOrigin: 'http://127.0.0.1:5178',
+        allowedHostOrigin: null,
+      }).ok,
+    ).toBe(true)
+    expect(
+      validateBridgeEditorMessage({
+        source: BRIDGE_EDITOR_SOURCE,
+        type: 'boot',
+        editorOrigin: '*',
+        allowedHostOrigin: 'http://127.0.0.1:59881',
+      }),
+    ).toMatchObject({ ok: false, code: 'INVALID_PAYLOAD' })
+    expect(
+      validateBridgeEditorMessage({
+        source: BRIDGE_EDITOR_SOURCE,
+        type: 'boot',
+        editorOrigin: 'http://127.0.0.1:5178',
+        allowedHostOrigin: 'http://127.0.0.1:59881/',
+      }),
+    ).toMatchObject({ ok: false, code: 'INVALID_PAYLOAD' })
+    expect(
+      validateBridgeEditorMessage({
+        source: BRIDGE_EDITOR_SOURCE,
+        type: 'boot',
+        editorOrigin: 'http://127.0.0.1:5178',
+      }),
+    ).toMatchObject({ ok: false, code: 'INVALID_PAYLOAD' })
+    expect(
+      validateBridgeEditorMessage({
+        source: 'other-source',
+        type: 'boot',
+        editorOrigin: 'http://127.0.0.1:5178',
+        allowedHostOrigin: null,
+      }),
+    ).toMatchObject({ ok: false, code: 'INVALID_SOURCE' })
+  })
+
   it('enforces handshake origin, session matching, and optimistic revision check', () => {
     const baseState = {
       editorOrigin: 'http://127.0.0.1:5178',

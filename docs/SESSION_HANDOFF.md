@@ -8,6 +8,17 @@
 
 ---
 
+## v0.6.0（2026-12-25）：遗留目标收口（R-07 / R-10 / R-11 / R-20）
+
+- **R-10 状态内核**：新增 `packages/editor/src/editorWorkspace.ts`（`EditorWorkspaceState` / `editorWorkspaceReducer`：`document` / `select` / `select-nodes` / `set-active-sheet`，文档变更后 reconcile 失效选择与 active sheet）与 `useEditorWorkspaceStore`；`App.tsx` 删除 3 个独立 selection/sheet `useState`；新增 `editorCommands.ts`（`add-device` / `add-group` / `add-reference` / `add-power-bus` / `update-device` / `delete-entity`），`useCanvasCommands.ts` 改用 command。
+- **R-11 preview 事务**：`editorDocumentReducer` 新增 `apply-preview`，`previewDoc` 原子提交为一步可撤销历史；`clear-preview` 回滚不触碰已提交 doc/history。
+- **R-07 桥接错误**：编辑器 iframe 启动向父窗口发 `boot`（`editorOrigin` / `allowedHostOrigin`）；`bridge-protocol` 新增 `BridgeBootMessage` 校验；`hostBridge` 先校验 origin，错误回传 `ORIGIN_MISMATCH` / `EDITOR_UNAVAILABLE` / `HANDSHAKE_TIMEOUT` / `INVALID_SESSION`，iframe reload 后重新 hello。
+- **R-20 文档指标**：`docs/REVIEW_BACKLOG.md` R-07/R-10/R-11/R-20 勾选 + 进度；`docs/SPRINT_METRICS.md` 基线 868/868；`docs/PHASE4_PLAN.md` 新计划（0.7.0：面板 command 化、orchestrator 运行时强制、DSH 版本矩阵、KiCad 总线、增量编辑性能、覆盖率棘轮）。
+- **验证**：`pnpm run test` 868/868（87 文件，8 包）；`test:e2e:gate` 33/33；lint 0/0；`format:check` / `typecheck` / `build` / `docs:verify` / `arch:check` 通过。
+- **版本**：9 个 manifest 0.6.0，`CHANGELOG.md` `[0.6.0] - 2026-12-25`，tag `v0.6.0`。
+
+---
+
 ## v0.5.0 发布（2026-12-25）：第三阶段收口
 
 - **KiCad 收尾**：P3-1 编辑器多文件导入（`kicadImportFiles.ts` + 多选 `.kicad_sch`）；P3-2 `bus` / `bus_entry` 解析（bus 仅几何、bus_entry 两段连通）；P3-3 多 sheet 网表导出（按 `doc.sheets` 层级输出 sheet 行与 `Sheetname` / `Sheetfile` / `sheetpath`）。

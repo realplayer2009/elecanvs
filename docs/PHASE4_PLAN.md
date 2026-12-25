@@ -1,0 +1,95 @@
+# elecanvs 第四阶段优化计划（0.7.0 内核收敛与运行时加固）
+
+> 基线：v0.6.0（R-07 / R-10 / R-11 / R-20 遗留目标收口完成）
+> 依据：[REVIEW_BACKLOG.md](REVIEW_BACKLOG.md) 剩余项、[PHASE3_PLAN.md](PHASE3_PLAN.md) 已知边界、[KICAD_INTEROP.md](KICAD_INTEROP.md)、[DESKTOP.md](DESKTOP.md)、[SPRINT_METRICS.md](SPRINT_METRICS.md)
+> 目标：把 0.6.0 之后「状态内核已收敛、但写入路径与运行时仍偏松」的部分收紧，并把编辑器与 DSH 集成推向可长期维护的形态。
+
+## 1. 起点（v0.6.0）
+
+| 指标                         | 值                                                            | 来源                       |
+| ---------------------------- | ------------------------------------------------------------- | -------------------------- |
+| 单元测试                     | 868 / 868（87 文件，8 包）                                     | `pnpm run test`            |
+| Playwright E2E               | 110 项                                                         | `env -u CI pnpm run test:e2e` |
+| 发布 E2E 门禁                | 33 项 / 11 文件                                                | `pnpm run test:e2e:gate`   |
+| X6 首屏（500 / 1000 / 2000） | 3.15 s / 5.25 s / 4.80 s（中位，首屏 LOD 预判 + 滞后带已启用） | `docs/benchmark-x6.json`   |
+| Lint                         | 0 error / 0 warnings                                          | `pnpm run lint`            |
+| 版本                         | 0.6.0                                                         | `package.json`             |
+
+0.6.0 已收口：`editorWorkspace` 单一状态所有者（文档 / history / preview / selection / active sheet）、`editorCommands` 纯函数 command、`apply-preview` 原子提交、桥接 `boot` 握手与客户端明确报错。
+
+已知短板（下一阶段要解决的）：
+
+1. **面板写入仍是整份文档回写**：`PropsPanel` 52 处、`TerminalPanel` 10 处、`SheetPropsCard` 5 处、`RelayStripPanel` 4 处 `onCommitDoc(nextDoc)`，各自拼 `{ ...doc, devices: doc.devices.map(...) }`，不变量容易在某个分支漏掉（R-10 遗留）。
+2. **orchestrator 计划仍是建议性的**：`planWorkflow` 的 `clarify` / `unsupported` 结论没有接入 `tools/pre-execute` 强制拦截（R-07 遗留）。
+3. **DSH 兼容矩阵只有 0.3.0-rc.5 一个点**：升级 DSH 后没有运行时版本提示，只能靠文档提醒。
+4. **KiCad 总线成员未展开**：`bus` 仅几何、`bus_entry` 按线段连通，`D[0..7]` 这类总线标签不产生成员网络。
+5. **增量编辑没有独立性能预算**：`benchmark-x6` 只量首屏，编辑 / undo / preview / 切页的墙钟只有交互测试的宽松断言（1.5–2.5 s），没有回归阈值。
+6. **覆盖率贴近门槛**：编辑器 70.76 / 63.97 / 73.23 / 72.84%，离 70% 门槛很近，且没有棘轮。
+
+## 2. 任务表（按执行顺序）
+
+| 编号 | 任务                               | 优先级 | 完成标准                                                                                                      | 状态   |
+| ---- | ---------------------------------- | ------ | ------------------------------------------------------------------------------------------------------------- | ------ |
+| P4-0 | 第四阶段计划文档                   | P0     | 本文件落库，README 索引更新                                                                                    | 完成   |
+| P4-1 | 面板 command 化（R-10 遗留）        | P1     | 4 个面板的 `onCommitDoc(nextDoc)` 改为 `editorCommands` 领域 command；面板不再拼整份文档；单测覆盖             | 待办   |
+| P4-2 | orchestrator 运行时强制             | P1     | `tools/pre-execute` 校验 `planWorkflow`：`clarify` / `unsupported` 状态禁止 mutation；单测 + eval 覆盖         | 待办   |
+| P4-3 | DSH 版本兼容矩阵 + 运行时版本提示   | P1     | 插件 apply 读取 DSH 版本，不兼容时明确警告；至少再验证一个版本；`DSH_INTEGRATION.md` 矩阵更新                  | 待办   |
+| P4-4 | KiCad 总线成员展开                  | P2     | `D[0..7]` 总线标签展开为成员网络；bus_entry 归属成员；golden fixture 与文档更新                                | 待办   |
+| P4-5 | 增量编辑性能预算                    | P1     | `benchmark-x6` 或独立脚本覆盖 edit / undo / preview / 切页墙钟与 p95，阈值接入 `perf:gate`                     | 待办   |
+| P4-6 | 覆盖率棘轮 + 编辑器测试补强         | P2     | 编辑器覆盖率门槛 70% → 75% 并纳入 CI；补 App hooks / 面板 command 路径测试                                     | 待办   |
+| P4-7 | 0.7.0 版本收口与发布                | P0     | 9 个 manifest 升 0.7.0；CHANGELOG `[0.7.0]` 定稿；文档/计数刷新；全部门禁通过；commit + tag `v0.7.0` + push    | 待办   |
+
+## 3. 各项要点
+
+### P4-1 面板 command 化（R-10 遗留）
+
+- 在 `editorCommands.ts` 扩展领域 command，例如：
+  - `update-device`（已有）、`update-device-meta`、`update-wire`、`update-group`、`update-reference`、`update-power-bus`；
+  - `update-sheet`、`update-terminal-strip`（`TerminalStripSpec` / 短接组）、`update-relay-strip`（路数 / 触点 / 停用端口）。
+- `PropsPanel` 的 52 处 `onCommitDoc({...doc, devices: ...})` 逐段替换为 `onCommand({ type, ... })`（由 App 转 `applyEditorDocumentCommand` → `commitDocument`）；删端口连带删导线这类组合逻辑收进 command。
+- 面板只拿 view model（`doc`、`selectedDevice`、`summary` 等）与 action 回调，不再直接拼 next document。
+- 验证：`editorCommands.test.ts` 覆盖每个 command 的正常 / 缺 id / 不可变；面板行为用现有 E2E 回归（属性面板、端子排、继电器组、页属性）。
+
+### P4-2 orchestrator 运行时强制
+
+- `planWorkflow` 已经能给出 `clarify` / `unsupported` 结论，但目前只在 UI 提示；在 `dsh-plugin` 的 `tools/pre-execute` guard 中：
+  - 记录当前会话最近一次 `planWorkflow` 结论；
+  - 结论为 `clarify` 或 `unsupported` 时拒绝 mutation 工具（`elecanvs_apply_patch`、`elecanvs_import_*` 等），返回结构化错误与下一步建议；
+  - 用户补充信息后重新规划，放行。
+- 验证：`orchestrator.test.ts` + guard 单测；`eval/instructions.json` 增补对应条目；真实模型 E2E 预演（dry-run）。
+
+### P4-3 DSH 版本兼容矩阵
+
+- 插件 `apply()` 读取 DSH 版本（`ctx` 提供或 `package.json` 依赖探测），不满足已验证范围时输出明确 warning（不阻断）。
+- 至少再验证一个版本（本机可用的 DSH 0.1.x 与 0.3.0-rc.5）：`--dump-config`、`verify:client`、bridge 单测。
+- `docs/DSH_INTEGRATION.md` 兼容矩阵表更新。
+
+### P4-4 KiCad 总线成员展开
+
+- `bus` 标签形如 `D[0..7]` / `D[0..3]`，按 KiCad 语义展开为 `D0`…`D7` 成员网络；`bus_entry` 端点落在 bus 上时归属到对应成员。
+- 保持现有「bus 仅几何、bus_entry 两段导线连通」的兼容行为，新逻辑加开关或只对带 `[a..b]` 的标签生效。
+- golden fixture + `kicad.test.ts` 新用例；`KICAD_INTEROP(.en).md` 边界更新。
+
+### P4-5 增量编辑性能预算
+
+- 在 `packages/editor/scripts/benchmark-x6.mjs`（或新脚本）增加 500/1000/2000 图元下的：
+  - 单设备移动 / 属性修改的 diff 更新墙钟；
+  - undo / redo；
+  - preview 应用 / 取消；
+  - 切页。
+- 记录 p95，阈值写入 `performance-gate.mjs`；结果进 `docs/PERFORMANCE.md`。
+
+### P4-6 覆盖率棘轮 + 编辑器测试补强
+
+- `test:coverage` 门槛编辑器 70% → 75%（IR / dsh-utils 维持 85%）。
+- 补 App hooks（`useCanvasCommands` / `useProjectIO`）与面板 command 路径单测；补 `editorWorkspace` / `editorStore` 边界。
+
+### P4-7 0.7.0 版本收口与发布
+
+- `node scripts/version.mjs 0.7.0`；CHANGELOG `[0.7.0] - YYYY-MM-DD` 定稿；文档 / 计数 / 指标刷新；全部门禁通过；commit + tag `v0.7.0` + push。
+
+## 4. 非目标（本阶段不做）
+
+- npm 公开发布（待维护者决定）。
+- macOS 代码签名 / 公证、Windows NSIS 安装器与真机验证（需证书 / 机器）。
+- 云端同步（6.3 已按用户决定取消）。

@@ -116,7 +116,7 @@ import { CanvasToolbar } from './components/CanvasToolbar.js'
 import { ShortcutsDialog } from './components/ShortcutsDialog.js'
 import { CommandPalette, type CommandPaletteItem } from './components/CommandPalette.js'
 import { useTheme } from './theme.js'
-import { useEditorDocumentStore } from './editorStore.js'
+import { useEditorWorkspaceStore } from './editorStore.js'
 import './Shell.css'
 
 const SHELL_LEFT_WIDTH_KEY = 'elecanvs.shell.leftWidth'
@@ -233,9 +233,16 @@ function EditorApp() {
     replace: replaceDocument,
     preview: previewDocument,
     clearPreview: clearDocumentPreview,
+    applyPreview: applyPreviewDocument,
     undo: undoDocument,
     redo: redoDocument,
-  } = useEditorDocumentStore(SAMPLE_CABINET_WIRING)
+    activeSheetId,
+    selectedId,
+    selectedNodeIds,
+    select: setSelectedId,
+    selectNodes: setSelectedNodeIds,
+    setActiveSheet: setActiveSheetId,
+  } = useEditorWorkspaceStore(SAMPLE_CABINET_WIRING)
   const containerRef = useRef<HTMLDivElement | null>(null)
   const minimapRef = useRef<HTMLDivElement | null>(null)
   const graphRef = useRef<Graph | null>(null)
@@ -274,12 +281,8 @@ function EditorApp() {
   const projectFileInputRef = useRef<HTMLInputElement>(null)
 
   const [sampleKey, setSampleKey] = useState<DocumentSourceKey>('cabinet')
-  const [activeSheetId, setActiveSheetId] = useState<string>(() =>
-    getDefaultSheetId(SAMPLE_CABINET_WIRING),
-  )
   const [sheetEditingResetKey, setSheetEditingResetKey] = useState(0)
 
-  const [selectedId, setSelectedId] = useState<string | null>(null)
   const [activeTab, setActiveTab] = useState<TabKey>('erc')
   // Terminal-strip settings are selection driven: '' until the user clicks a strip.
   const [selectedStripTag, setSelectedStripTag] = useState<string>('')
@@ -289,7 +292,6 @@ function EditorApp() {
   const [showGrid, setShowGrid] = useState(true)
   const [zoomScale, setZoomScale] = useState(1)
   const [shortcutsOpen, setShortcutsOpen] = useState(false)
-  const [selectedNodeIds, setSelectedNodeIds] = useState<string[]>([])
   const [layoutBusy, setLayoutBusy] = useState(false)
   const [canvasRefreshToken, setCanvasRefreshToken] = useState(0)
   const layoutBusyRef = useRef(false)
@@ -545,7 +547,7 @@ function EditorApp() {
     setTraceTo('')
     setTraceResult(null)
     setHighlightedTerminalUnit(null)
-  }, [setContextMenu])
+  }, [setContextMenu, setSelectedId, setSelectedNodeIds])
 
   const commitDoc = useCallback(
     (next: ElecanvsDocument, recordHistory = true): boolean => {
@@ -697,7 +699,7 @@ function EditorApp() {
     setHighlightedTerminalUnit(null)
     setCanvasRefreshToken((value) => value + 1)
     setStatusMsg(localize('图纸已刷新'))
-  }, [])
+  }, [setSelectedId, setSelectedNodeIds])
 
   useElecanvsGraph({
     containerRef,
@@ -802,7 +804,7 @@ function EditorApp() {
         return () => clearTimeout(timer)
       }
     }
-  }, [resolvedActiveSheetId, sheetDoc, isSheetEmpty, requestFitView])
+  }, [resolvedActiveSheetId, sheetDoc, isSheetEmpty, requestFitView, setSelectedId])
 
   // Keep browser tab title synchronized with the active document title
   useEffect(() => {
@@ -828,16 +830,14 @@ function EditorApp() {
           return (c.getData() as { kind?: string } | undefined)?.kind !== 'device_label'
         })
         .map((c) => c.id)
-      setSelectedNodeIds((prev) =>
-        prev.length === ids.length && prev.every((id, i) => id === ids[i]) ? prev : ids,
-      )
+      setSelectedNodeIds(ids)
     }
     graph.on('selection:changed', sync)
     sync()
     return () => {
       graph.off('selection:changed', sync)
     }
-  }, [])
+  }, [setSelectedNodeIds])
 
   // Toggle the background grid together with snapping
   useEffect(() => {
@@ -984,7 +984,16 @@ function EditorApp() {
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [baseDocRef, saveProjectRef, t, lang, shortcutsOpen, commandPaletteOpen, toggleFocusMode])
+  }, [
+    baseDocRef,
+    saveProjectRef,
+    t,
+    lang,
+    shortcutsOpen,
+    commandPaletteOpen,
+    toggleFocusMode,
+    setSelectedId,
+  ])
 
   // Validate highlighted terminal unit when doc or active strip changes
   useEffect(() => {
@@ -1445,11 +1454,9 @@ function EditorApp() {
   }
 
   const handleApplyPreview = () => {
-    const preview = previewDocRef.current
-    if (!preview) return
-    commitDocument(preview, true)
+    if (!previewDocRef.current) return
+    applyPreviewDocument()
     bridgeRevisionRef.current += 1
-    clearDocumentPreview()
     clearPreviewUiState()
     setPatchMsg(localize('已应用 AI 补丁并写入当前图纸历史记录。'))
     setStatusMsg(localize('已应用 AI 补丁，ERC 规则已自动重新校核。'))

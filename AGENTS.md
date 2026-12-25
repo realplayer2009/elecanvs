@@ -26,7 +26,7 @@
 ```bash
 pnpm install        # 安装依赖
 pnpm run build      # 构建全部 8 个 workspace 包（含 Vite 前端）
-pnpm run test       # 运行 8 个包单元测试（845/845）
+pnpm run test       # 运行 8 个包单元测试（868/868，87 文件）
 pnpm run test:coverage  # V8 覆盖率门禁（IR/dsh-utils ≥85%，其余 ≥70%）
 pnpm run arch:test  # 架构门禁自测（9 项，含 God component 行数预算）
 pnpm run arch:check # 包边界、循环依赖、浏览器入口 Node 泄漏检查
@@ -39,7 +39,7 @@ pnpm run dsh:patch:test # 可移植 patch 生成器测试（CI 执行）
 pnpm run desktop:package # 打桌面分发包 zip（macOS arm64 + Windows x64，复用系统 Node ≥22.13）+ macOS 主机额外产 dmg 到 release-artifacts/
 pnpm run desktop:test  # 桌面打包脚本测试（CRC32 / zip / bundle 布局 / CLI 端到端）
 pnpm run release:check   # 版本一致性、CHANGELOG、依赖范围、必备文档、dist 产物预检
-env -u CI pnpm run test:e2e   # Playwright E2E（109 项，含项目包/版本历史/草稿含自定义符号/KiCad 导入与网表/7 模板/104 内置符号与单端点元件/继电器组触点形式、停用端口与节距/说明点标注/元件参数/标签与引脚名称显隐/动态视口 LOD/交互性能预算；本地 shell 设置了 CI=1 需取消以使用系统 Chrome）
+env -u CI pnpm run test:e2e   # Playwright E2E（110 项，含项目包/版本历史/草稿含自定义符号/KiCad 导入与网表/7 模板/104 内置符号与单端点元件/继电器组触点形式、停用端口与节距/说明点标注/元件参数/标签与引脚名称显隐/动态视口 LOD/交互性能预算；本地 shell 设置了 CI=1 需取消以使用系统 Chrome）
 pnpm run test:e2e:gate  # 发布前高风险 E2E 门禁（33 项，Release 工作流自动执行）
 node packages/editor/scripts/benchmark.mjs  # Node 侧算法基准（500/1000/2000 图元）
 node packages/editor/scripts/benchmark-x6.mjs  # X6 整图 DOM 渲染基准（无头 Chrome）

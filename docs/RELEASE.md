@@ -4,7 +4,7 @@
 
 ## 发布策略
 
-- 当前版本：**0.5.0**；根 `package.json` 与全部 `packages/*/package.json` 必须保持一致。
+- 当前版本：**0.6.0**；根 `package.json` 与全部 `packages/*/package.json` 必须保持一致。
 - 遵循 [SemVer 2.0.0](https://semver.org/)：不兼容变更升 `major`，向后兼容的新功能升 `minor`，向后兼容的修复升 `patch`。
 - `0.x` 阶段仍按 SemVer 记录变更，但公共 API 尚在快速演进，升级前应阅读 `CHANGELOG.md`。
 - 当前脚本只接受稳定版 `x.y.z`，不接受 `v` 前缀、预发布后缀或构建元数据；Release tag 使用 `vX.Y.Z`。

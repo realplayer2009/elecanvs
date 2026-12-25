@@ -7,8 +7,8 @@
 
 | 指标                                      | 当前值                                                          | 采集方式                                              |
 | ----------------------------------------- | --------------------------------------------------------------- | ----------------------------------------------------- |
-| 单元测试                                  | 844 / 844（85 文件，8 包）                                      | `pnpm run test`                                       |
-| Playwright E2E                            | 106 / 106（41 文件）                                            | `env -u CI pnpm run test:e2e`                         |
+| 单元测试                                  | 868 / 868（87 文件，8 包）                                      | `pnpm run test`                                       |
+| Playwright E2E                            | 110 / 110（43 文件）                                            | `env -u CI pnpm run test:e2e`                         |
 | 发布 E2E 门禁                             | 33 / 33（11 文件）                                              | `pnpm run test:e2e:gate`                              |
 | 核心算法 + X6 首屏                        | PASS（X6 中位 3154 / 5253 / 4797 ms）                           | `pnpm run perf:gate`                                  |
 | 交互墙钟（edit/undo/preview/cancel/切页） | 68 / 65 / 72 / 62 / 305 ms                                      | `packages/editor/e2e/interaction-performance.spec.ts` |
@@ -42,6 +42,7 @@
 | 2026-12-25 | 第二阶段 P2-7（KiCad 层次化导入）                                             | **822/822**（84 文件，8 包）                           | **98/98**（38 文件，未改动）                      | 未重采     | 未重采                                                                                                                                                                                               | 全绿（PASS / PASS / PASS）                             | 0 / 0                | `sheetFiles` 递归子图纸 + sheet pin/hierarchical_label 接口设备 + 跨层连通；`elecanvs_import_kicad` 增 `sheetPaths`；importers 50/50、dsh-plugin 117/117；bus entry / 多 sheet 网表导出 / UI 多文件选择未做                                                          |
 | 2026-12-25 | 第二阶段 P2-8（桌面分发：macOS arm64 / Windows x64 zip）                      | **822/822**（84 文件，8 包）+ desktop 7 + standalone 3 | **98/98**（38 文件，未改动）                      | 未重采     | 未重采（沿用 X6 中位 3154 / 5253 / 4797 ms）                                                                                                                                                         | 全绿（PASS / PASS / PASS）                             | 0 / 0                | 新增 `scripts/package-desktop.mjs` + `desktop:package` / `desktop:test`；mac zip 解压启动 `curl` 200、`shasum -c` 37/37 OK；CI/Release 接入 zip + `.sha256` + `desktop-manifest.json`；未做 dmg/nsis、签名公证、Windows 真机验证                                     |
 | 2026-12-25 | 第三阶段 P3-1–P3-5 / v0.5.0 发布                                              | **844/844**（85 文件，8 包）+ desktop 9 + standalone 3 | **106/106**（41 文件）；门禁 **33/33**（11 文件） | 未重采     | `perf:gate` PASS：X6 中位 **3154 / 5253 / 4797 ms**                                                                                                                                                  |
+| 2026-12-25 | v0.6.0 遗留目标收口（R-07 / R-10 / R-11 / R-20） | **868/868**（87 文件，8 包） | **110/110**（43 文件）；门禁 **33/33**（11 文件） | 未重采 | `perf:gate` PASS：X6 中位 **3154 / 5253 / 4797 ms** | 全绿（PASS / PASS / PASS） | 0 / 0 | `editorWorkspace` 状态内核 + `apply-preview` 事务 + 桥接 `boot` 握手与明确错误；`CHANGELOG [0.6.0]`，tag v0.6.0；新增 `docs/PHASE4_PLAN.md` |
 
 ## 复采命令
 

@@ -14,6 +14,7 @@ import type { SymbolRegistry } from '@elecanvs/symbols'
 import type { TabKey } from '../constants.js'
 import { isDeviceLocked } from '../deviceLock.js'
 import { alignRects, distributeRects } from '../canvasOps.js'
+import { applyEditorDocumentCommand } from '../editorCommands.js'
 import type { AlignMode, DistributeAxis, RectLike } from '../canvasOps.js'
 import { CANVAS_SNAP_GRID_SIZE } from '../grid.js'
 import {
@@ -186,7 +187,7 @@ export function useCanvasCommands({
         color: '#2563eb',
         sheetId: resolvedActiveSheetId,
       }
-      commitDoc({ ...doc, groups: [...(doc.groups ?? []), group] })
+      commitDoc(applyEditorDocumentCommand(doc, { type: 'add-group', group }))
       setSelectedId(group.id)
       setActiveTab('props')
       setStatusMsg(localize('已添加功能分组框 {label}', { label: group.label }))
@@ -207,7 +208,7 @@ export function useCanvasCommands({
         color: '#0284c7',
         sheetId: resolvedActiveSheetId,
       }
-      commitDoc({ ...doc, references: [...(doc.references ?? []), reference] })
+      commitDoc(applyEditorDocumentCommand(doc, { type: 'add-reference', reference }))
       setSelectedId(reference.id)
       setActiveTab('props')
       setStatusMsg(localize('已添加跨图引用，可在属性中修改目标图纸和信号。'))
@@ -229,7 +230,7 @@ export function useCanvasCommands({
         ports: sym?.ports.map((p) => ({ ...p })) ?? [],
         sheetId: resolvedActiveSheetId,
       }
-      commitDoc({ ...doc, powerBuses: [...(doc.powerBuses ?? []), bus] })
+      commitDoc(applyEditorDocumentCommand(doc, { type: 'add-power-bus', bus }))
       setSelectedId(bus.id)
       setActiveTab('props')
       setStatusMsg(localize('已添加电源母线 {tag}', { tag: bus.tag }))
@@ -240,7 +241,7 @@ export function useCanvasCommands({
       ...symbolRegistryRef.current.instantiateDevice(symbolId, idx, px, py, lang),
       sheetId: resolvedActiveSheetId,
     }
-    commitDoc({ ...doc, devices: [...doc.devices, device] })
+    commitDoc(applyEditorDocumentCommand(doc, { type: 'add-device', device }))
     setSelectedId(device.id)
     setActiveTab('props')
     setStatusMsg(localize('已添加符号：{tag} ({name})', { tag: device.tag, name: device.name }))
@@ -267,7 +268,7 @@ export function useCanvasCommands({
       meta: { fontSize: 14, color: '#334155' },
       sheetId: resolvedActiveSheetId,
     }
-    commitDoc({ ...doc, devices: [...doc.devices, device] })
+    commitDoc(applyEditorDocumentCommand(doc, { type: 'add-device', device }))
     setSelectedId(device.id)
     setActiveTab('props')
     setStatusMsg(localize('已添加文字注释，可在右侧属性中修改内容、字号和颜色。'))
@@ -299,7 +300,7 @@ export function useCanvasCommands({
       sheetId: resolvedActiveSheetId,
     }
     const device = resizeNotePointDevice(base)
-    commitDoc({ ...doc, devices: [...doc.devices, device] })
+    commitDoc(applyEditorDocumentCommand(doc, { type: 'add-device', device }))
     setSelectedId(device.id)
     setActiveTab('props')
     setStatusMsg(localize('已添加说明点，可在右侧属性中修改说明文字、圆点样式、字号和颜色。'))
@@ -314,19 +315,7 @@ export function useCanvasCommands({
       setStatusMsg(localize('元件已锁定，请先解锁后再删除。'))
       return
     }
-    commitDoc({
-      ...doc,
-      devices: doc.devices.filter((d) => d.id !== selectedId),
-      groups: doc.groups?.filter((g) => g.id !== selectedId),
-      references: doc.references?.filter((r) => r.id !== selectedId),
-      powerBuses: doc.powerBuses?.filter((b) => b.id !== selectedId),
-      wires: doc.wires.filter(
-        (w) =>
-          w.id !== selectedId &&
-          w.source.deviceId !== selectedId &&
-          w.target.deviceId !== selectedId,
-      ),
-    })
+    commitDoc(applyEditorDocumentCommand(doc, { type: 'delete-entity', id: selectedId }))
     setSelectedId(null)
   }
 

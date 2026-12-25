@@ -52,7 +52,7 @@ pnpm dsh --profile web --patch /path/to/elecanvs/cordis.patch.generated.yml
 | orchestrator 规划器：未知 mutation → `unsupported`，复合意图 → 追问 | 已验证（规划器 + 单测）  | `planWorkflow` 新增 `unsupported` 工作流；复合意图（如 ERC + 导出）返回 `clarify` 追问；`orchestrator.test.ts` 与 `eval/instructions.json` 18 条覆盖；**仍是建议性规划，运行时硬边界仍是 host 工具与写审批**                                                                                                                                                                                                                                                                                                 |
 | DSH 其他版本（低于或高于 0.3.0-rc.5）                               | **未验证**               | 仅当前安装版本通过 `--dump-config` 与测试                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 
-兼容性声明：elecanvs 0.5.0 只对 **DSH 0.3.0-rc.5** 做过上述验证；升级 DSH 后先跑 `pnpm run dsh:patch`、`--dump-config`、`pnpm --filter @elecanvs/dsh-plugin test` 和 `pnpm --filter @elecanvs/dsh-plugin verify:client`，再重新走 Web 会话验收。
+兼容性声明：elecanvs 0.6.0 只对 **DSH 0.3.0-rc.5** 做过上述验证；升级 DSH 后先跑 `pnpm run dsh:patch`、`--dump-config`、`pnpm --filter @elecanvs/dsh-plugin test` 和 `pnpm --filter @elecanvs/dsh-plugin verify:client`，再重新走 Web 会话验收。
 
 真实 Web 启动依赖三个容易遗漏的契约（已由测试固定）：
 

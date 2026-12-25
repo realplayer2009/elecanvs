@@ -43,12 +43,12 @@ pnpm run build      # 编译全部 8 个 workspace 包与前端
 pnpm run start      # 启动独立服务并自动打开浏览器（默认 5190）
 pnpm run dev        # Vite 开发服务器 → http://127.0.0.1:5178
 
-pnpm run test       # 8 个包的单元测试（588 项）
+pnpm run test       # 8 个包的单元测试（868 项）
 pnpm run test:coverage  # V8 覆盖率门禁：IR/dsh-utils ≥85%，其余 ≥70%
 pnpm run arch:test  # 架构门禁自测（9 项，含 God component 行数预算）
 pnpm run arch:check # 包边界/循环依赖/浏览器 Node 泄漏检查
 pnpm run perf:gate  # 大图核心基准 + X6 首屏预算门禁
-env -u CI pnpm run test:e2e   # Playwright E2E（58 项，含交互性能预算；本地 shell 若设置 CI=1 需先取消）
+env -u CI pnpm run test:e2e   # Playwright E2E（110 项，含交互性能预算；本地 shell 若设置 CI=1 需先取消）
 node scripts/verify-model-e2e.mjs --dry-run   # 真实 dsh 模型 E2E 预演
 node packages/editor/scripts/benchmark.mjs    # 500/1000/2000 图元性能基准
 ```
@@ -103,15 +103,16 @@ pnpm dsh --profile web --patch /path/to/elecanvs/cordis.patch.yml
 | [优化计划与工作清单](docs/OPTIMIZATION_PLAN.md) | 分阶段整改路线、验收标准与长期迭代节奏                                                           |
 | [第二阶段计划](docs/PHASE2_PLAN.md)             | 0.5.x 大图 LOD、DSH 集成、KiCad 层次化、桌面分发（已完成）                                       |
 | [第三阶段计划](docs/PHASE3_PLAN.md)             | 0.5.0 收口：KiCad 多文件导入 / bus / 多 sheet 网表、macOS dmg、版本发布                          |
+| [第四阶段计划](docs/PHASE4_PLAN.md)             | 0.7.0：面板 command 化、orchestrator 运行时强制、DSH 版本矩阵、KiCad 总线、增量编辑性能          |
 | [审查整改 Backlog](docs/REVIEW_BACKLOG.md)      | 可逐项勾选的整改任务与完成定义                                                                   |
 | [Sprint 指标记录](docs/SPRINT_METRICS.md)       | 每轮单测/E2E/性能/覆盖率/Lint 基线与复采命令                                                     |
 | [开源底座分析](docs/open-source-analysis.md)    | 选型依据                                                                                         |
 
 ### 后续路线
 
-Phase 0–5 全部完成；Phase 6 的 6.1 项目包与自动保存、6.2 版本历史、6.4 Release 流程、6.5 中英文教程已完成（6.3 云同步按用户决定不做）。Phase 3 收尾：外部符号批量导入（QET / SVG / symblr / KiCad `.kicad_sym`）、领域模板包（10 kV 馈线保护 / 变频伺服柜 / 机器人工作站）、符号扩充到 **105 个**（含 9 个可自定义文字的单端点电源符号，其中「电源」默认不带文字，以及 1 个仅有一个端口的「单端点」元件）；新增 2 个一键安装扩展包（50 个）与 13 分类体系（可安装合计 **155 个**）；Phase 4.2 KiCad 互通（`.kicad_sch` 导入 + `.net` 网表导出）完成。详见 [docs/PLAN.md](docs/PLAN.md)。
+Phase 0–5 全部完成；Phase 6 的 6.1 项目包与自动保存、6.2 版本历史、6.4 Release 流程、6.5 中英文教程已完成（6.3 云同步按用户决定不做）。Phase 3 收尾：外部符号批量导入（QET / SVG / symblr / KiCad `.kicad_sym`）、领域模板包（10 kV 馈线保护 / 变频伺服柜 / 机器人工作站）、符号扩充到 **104 个**（含 9 个可自定义文字的单端点电源符号，其中「电源」默认不带文字，以及 1 个仅有一个端口的「单端点」元件）；新增 2 个一键安装扩展包（50 个）与 13 分类体系（可安装合计 **154 个**）；Phase 4.2 KiCad 互通（`.kicad_sch` 导入 + `.net` 网表导出）完成。详见 [docs/PLAN.md](docs/PLAN.md)。
 
-后续候选（未排期）：大图 X6 整图渲染性能、AI 复杂指令评测、npm 公开发布。
+第四阶段计划见 [docs/PHASE4_PLAN.md](docs/PHASE4_PLAN.md)：面板 command 化、orchestrator 运行时强制、DSH 版本兼容矩阵、KiCad 总线成员展开、增量编辑性能预算与覆盖率棘轮。
 
 ### 许可
 
@@ -208,6 +209,7 @@ pnpm dsh --profile web --patch /path/to/elecanvs/cordis.patch.yml
 | [Optimization plan](docs/OPTIMIZATION_PLAN.md)       | Phased remediation roadmap, acceptance criteria and iteration cadence                                    |
 | [Phase 2 plan](docs/PHASE2_PLAN.md)                  | Large-diagram LOD, DSH integration, hierarchical KiCad, desktop bundles (done)                           |
 | [Phase 3 plan](docs/PHASE3_PLAN.md)                  | 0.5.0 wrap-up: KiCad multi-file / bus / multi-sheet netlist, macOS dmg, release                          |
+| [Phase 4 plan](docs/PHASE4_PLAN.md)                  | 0.7.0: panel commands, runtime orchestrator enforcement, DSH matrix, KiCad buses, edit budgets            |
 | [Review backlog](docs/REVIEW_BACKLOG.md)             | Actionable remediation checklist and definition of done                                                  |
 | [Open-source analysis](docs/open-source-analysis.md) | Dependency selection rationale                                                                           |
 

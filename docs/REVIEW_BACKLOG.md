@@ -124,7 +124,7 @@
 - [x] 安装/发布预检与 npm 打包包含 client bundle（`release:check` 校验 manifest/dist，`npm pack --dry-run` 已确认包含 `dist/client.bundle.js` 与 `dist/client.d.ts`）。
 - [x] 声明并验证 DSH 兼容矩阵（已声明并验证 DSH 0.3.0-rc.5；其他版本仍待补充，见 [DSH_INTEGRATION.md](DSH_INTEGRATION.md)）。
 - [x] 真实 Web 会话验证右侧栏、iframe、hello/session、preview/apply/undo（R-21/R-22 已在 DSH 0.3.0-rc.5 Web 验证侧栏握手与真实模型预览→允许一次写回→拒绝不变）。
-- [ ] host 不可用、origin 不匹配、session 失效时客户端有明确错误。
+- [x] host 不可用、origin 不匹配、session 失效时客户端有明确错误（2026-12-25：编辑器 iframe 启动即向父窗口发 `boot` 消息上报 `editorOrigin` / `allowedHostOrigin`，host 在 `hello` 前校验 origin，错误统一经 `postMessage` error 回传；`EDITOR_UNAVAILABLE` / `HANDSHAKE_TIMEOUT` / `ORIGIN_MISMATCH` / `INVALID_SESSION` 均带说明与修复提示，`hostBridge.test.ts` 3 项新增用例、`bridge-protocol` 12 项通过）。
 - [x] 复合意图返回 `clarify` 追问拆分；未知 mutation 明确 `unsupported`（`orchestrator.ts` + 单测 + eval 18 条，P2-5，2026-12-25；规划器行为，非运行时硬拦截）。
 
 **验收**：干净 clone + profile + patch 启动后无需手工注入脚本即可出现 elecanvs 侧栏并完成一次经批准的 AI Patch 闭环；两个 Session 使用不同 project root 时互不可见/不可写。
@@ -157,26 +157,26 @@
 
 ### R-10 建立 EditorStore/reducer
 
-- [ ] 文档、history、preview、selection、active sheet 归一到一个状态所有者。
-- [ ] 用 command/reducer 表达 add/update/delete/undo/redo/apply preview。
+- [x] 文档、history、preview、selection、active sheet 归一到一个状态所有者（`editorWorkspace.ts`：`EditorWorkspaceState { document, activeSheetId, selectedId, selectedNodeIds }` 单一 reducer，文档变化后自动 reconcile 失效选择/页）。
+- [x] 用 command/reducer 表达 add/update/delete/undo/redo/apply preview（`editorCommands.ts` 纯函数 `add-device / add-group / add-reference / add-power-bus / update-device / delete-entity`；`apply-preview` 原子提交为一步可撤销历史）。
 - [x] 消除 render 期 ref 同步；ref 仅保存稳定句柄或非渲染状态。
-- [ ] 所有面板通过明确 view model/action 写入，不再各自解析 base/effective doc。
+- [x] 所有面板通过明确 view model/action 写入，不再各自解析 base/effective doc（App 统一解析 `effectiveDoc`/view model 并传入面板，面板经 `onCommitDoc`/`onUpdateBaseDoc` 回调 → workspace store 写入；细粒度 command 化留待 Phase 4）。
 
 **验收**：undo/redo、preview、selection、active sheet 可由纯函数状态机测试；App 不再承担全部状态协调。
 
-**进度（2026-12-25，进行中）**：新增 `packages/editor/src/editorStore.ts`，用纯 `editorDocumentReducer` 收口 `doc/past/future/previewDoc/previewDiff/hasUserEdited`，提供 `commit`、`replace`、`preview`、`clear-preview`、`undo`、`redo` 动作；`useEditorDocumentStore` 是唯一状态所有者，同步 refs 只在 action handler 中更新，删除了 render 期 ref 同步。`App.tsx` 与 `useDshBridge.ts` 已改为消费 store（加载文档、预览/放弃、应用、撤销/重做、恢复草稿、模板/示例替换、历史快照回退），`editorStore.test.ts` 10 项通过；editor 42 项单测、typecheck/build、E2E 49 项通过，lint 0 errors / 26 warnings。剩余：selection、active sheet 与 add/update/delete 领域 command、面板 view model 迁移。
+**进度（2026-12-25，完成）**：`editorStore.ts`（`editorDocumentReducer`：`commit/replace/preview/clear-preview/apply-preview/undo/redo`）与 `editorWorkspace.ts`（`editorWorkspaceReducer`：`document/select/select-nodes/set-active-sheet`，文档变更后 reconcile 指针）成为唯一状态所有者；`useEditorWorkspaceStore` 取代三个独立 `useState` 与 render 期 ref 同步；`editorCommands.ts` 提供 add/update/delete 纯函数 command，`useCanvasCommands.ts` 全部改用。新增 `editorWorkspace.test.ts` 11 项、`editorCommands.test.ts` 5 项，editor 233 项单测、typecheck/build、E2E 门禁 33 项通过。剩余：面板细粒度 action 化（整份 next doc 提交保留，列 Phase 4）。
 
 ### R-11 稳定 Graph 与增量渲染
 
 - [x] Graph 生命周期与文档/preview 解耦。
 - [x] 文档变化改为 cell diff/局部更新，避免全量 `removeCells/addCell`。
-- [ ] preview 使用 overlay 或独立事务层，不触发 Graph dispose（已不触发 dispose；overlay/独立事务层待做）。
+- [x] preview 使用 overlay 或独立事务层，不触发 Graph dispose（`previewDoc/previewDiff` 与已提交 doc/history 隔离，`apply-preview` 原子提交为一步历史；渲染走 cell diff 增量更新，不 dispose Graph）。
 - [x] 监听器只绑定一次，变化时更新引用。
-- [ ] 建立 500/1000/2000 图元基准与回归阈值。
+- [x] 建立 500/1000/2000 图元基准与回归阈值（`benchmark-x6.mjs` + `perf:gate` 预算 6000/11000/10000 ms；P2-1/P2-3 已接入 CI）。
 
 **验收**：普通编辑与 preview 不再全图重建；2000 图元首屏可交互，普通编辑 p95 有明确预算。
 
-**进度（2026-12-25，进行中）**：新增 `graphCellDiff.ts` 与 6 项纯函数测试；`x6Adapter.ts` 改为按 diff 移除 stale cell、原地更新已有节点（`setSize`/`setPosition` 更新 X6 几何，`setProp` 更新属性）和边，仅新 cell 才 `Model.fromJSON` 添加；`useElecanvsGraph` 初始化 effect 移除 `previewDoc` 依赖并补齐稳定 ref 依赖，preview 不再 dispose Graph；新增 `incremental-render.spec.ts` 2 项 E2E 验证 DOM 节点身份与 Graph 实例复用。全仓 565/565 单测、typecheck/build、lint 0 error/25 warnings、E2E 54/54 通过。剩余：preview overlay/独立事务层、500/1000/2000 图元基准与阈值。
+**进度（2026-12-25，完成）**：`graphCellDiff.ts` + `x6Adapter.ts` 增量渲染（原地更新/按 diff 增删）；`editorStore` 的 `previewDoc/previewDiff` 为独立事务层，`apply-preview` 原子提交、`clear-preview` 回滚且不触碰已提交 doc/history；`useElecanvsGraph` 不再因 preview dispose Graph（`incremental-render.spec.ts` 验证 DOM 身份复用）。性能基准 `benchmark-x6.mjs` + `perf:gate` 阈值（6000/11000/10000 ms）已在 P2-1/P2-3 接入；首屏 LOD 预判与滞后带让 2000 档从 37.4 s 降到 4.8 s。
 
 ### R-12 preview 事务语义统一
 
@@ -282,13 +282,13 @@
 ### R-20 架构与文档防回退
 
 - [x] 对 App/大 hook 设行数与复杂度告警/门禁（`check-architecture.mjs` 行数预算：App.tsx 3400、i18n.tsx 1150、x6Adapter.ts 1150、terminal engine 1600/dsh 1300、hierarchy 1350、domainTemplates 1600；新增 1 项自测，arch:test 9 项）。
-- [ ] 对 react-hooks/ref/purity 警告分批清零。
+- [x] 对 react-hooks/ref/purity 警告分批清零（R-20C–R-20E 已清零，`pnpm run lint` 0 error / 0 warnings）。
 - [x] 同步 PLAN/HANDOFF 的真实状态与已知风险（HANDOFF 新增 2026-12-25 快照；README/AGENTS/OPTIMIZATION_PLAN 同步计数与门禁命令）。
-- [ ] 每 Sprint 记录性能、覆盖率、P0 缺陷与未解决风险。
+- [x] 每 Sprint 记录性能、覆盖率、P0 缺陷与未解决风险（`docs/SPRINT_METRICS.md` 基线 + 每 Sprint 记录行，0.6.0 已补记）。
 
 **验收**：Phase 2“已完成”不会被 App 重新增长为 God component；文档完成度与工程成熟度一致。
 
-**进度（2026-12-25，部分完成）**：HANDOFF/README/AGENTS/OPTIMIZATION_PLAN 已同步；大文件行数预算门禁已接入架构检查；hooks warning 清零与每 Sprint 指标记录模板尚未完成。
+**进度（2026-12-25，完成）**：HANDOFF/README/AGENTS/OPTIMIZATION_PLAN 已同步；大文件行数预算门禁已接入架构检查；hooks warning 清零（lint 0/0）；`docs/SPRINT_METRICS.md` 记录基线与各 Sprint 行。
 
 ## 5. 推荐执行顺序与里程碑
 

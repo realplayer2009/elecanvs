@@ -233,7 +233,7 @@ describe('elecanvs host iframe connection', () => {
     vi.useFakeTimers()
     try {
       const hostWindow = createFakeWindow()
-      const { iframe, contentWindow } = createFakeIframe()
+      const { iframe, contentWindow, listeners } = createFakeIframe()
       const statuses: Array<{ phase: string; code?: string; message?: string }> = []
       const connection = createElecanvsHostConnection({
         iframe,
@@ -244,6 +244,7 @@ describe('elecanvs host iframe connection', () => {
         onStatus: (status) => statuses.push(status),
       })
       connection.hello()
+      for (const listener of listeners.get('load') ?? []) listener({} as Event)
       vi.advanceTimersByTime(51)
       expect(statuses.at(-1)).toMatchObject({ phase: 'error', code: 'HANDSHAKE_TIMEOUT' })
 
@@ -307,6 +308,217 @@ describe('elecanvs host iframe connection', () => {
       vi.advanceTimersByTime(2_000)
       expect(postMessage).toHaveBeenCalledTimes(3)
       expect(statuses.at(-1)?.phase).toBe('ready')
+      connection.dispose()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('reports explicit ORIGIN_MISMATCH errors from the editor boot announcement', () => {
+    const hostWindow = createFakeWindow()
+    const { iframe, contentWindow } = createFakeIframe()
+    const statuses: Array<{ phase: string; code?: string; message?: string }> = []
+    const connection = createElecanvsHostConnection({
+      iframe,
+      editorUrl: 'http://127.0.0.1:5178',
+      hostOrigin: 'http://127.0.0.1:59881',
+      hostWindow: hostWindow as unknown as Window,
+      timeoutMs: 10_000,
+      onStatus: (status) => statuses.push(status),
+    })
+    connection.hello()
+
+    hostWindow.emit('message', {
+      origin: 'http://127.0.0.1:5178',
+      source: contentWindow,
+      data: {
+        source: 'dsh-elecanvs-editor',
+        type: 'boot',
+        editorOrigin: 'http://127.0.0.1:5178',
+        allowedHostOrigin: 'http://127.0.0.1:9999',
+      },
+    })
+    expect(statuses.at(-1)).toMatchObject({ phase: 'error', code: 'ORIGIN_MISMATCH' })
+    expect(statuses.at(-1)?.message).toContain('http://127.0.0.1:9999')
+    expect(statuses.at(-1)?.message).toContain('http://127.0.0.1:59881')
+
+    // A boot from another origin window is ignored (source window check).
+    const second = createElecanvsHostConnection({
+      iframe,
+      editorUrl: 'http://127.0.0.1:5178',
+      hostOrigin: 'http://127.0.0.1:59881',
+      hostWindow: hostWindow as unknown as Window,
+      timeoutMs: 10_000,
+      onStatus: (status) => statuses.push(status),
+    })
+    second.hello()
+    hostWindow.emit('message', {
+      origin: 'http://127.0.0.1:5178',
+      source: {},
+      data: {
+        source: 'dsh-elecanvs-editor',
+        type: 'boot',
+        editorOrigin: 'http://evil.example',
+        allowedHostOrigin: 'http://evil.example',
+      },
+    })
+    expect(statuses.at(-1)?.phase).toBe('loading')
+
+    // A redirected editor reports its real origin instead of timing out.
+    hostWindow.emit('message', {
+      origin: 'http://127.0.0.1:5178',
+      source: contentWindow,
+      data: {
+        source: 'dsh-elecanvs-editor',
+        type: 'boot',
+        editorOrigin: 'http://127.0.0.1:6000',
+        allowedHostOrigin: 'http://127.0.0.1:59881',
+      },
+    })
+    expect(statuses.at(-1)).toMatchObject({ phase: 'error', code: 'ORIGIN_MISMATCH' })
+    expect(statuses.at(-1)?.message).toContain('http://127.0.0.1:6000')
+
+    // Matching origins keep the handshake going and ready is still accepted.
+    const third = createElecanvsHostConnection({
+      iframe,
+      editorUrl: 'http://127.0.0.1:5178',
+      hostOrigin: 'http://127.0.0.1:59881',
+      hostWindow: hostWindow as unknown as Window,
+      timeoutMs: 10_000,
+      onStatus: (status) => statuses.push(status),
+    })
+    third.hello()
+    hostWindow.emit('message', {
+      origin: 'http://127.0.0.1:5178',
+      source: contentWindow,
+      data: {
+        source: 'dsh-elecanvs-editor',
+        type: 'boot',
+        editorOrigin: 'http://127.0.0.1:5178',
+        allowedHostOrigin: 'http://127.0.0.1:59881',
+      },
+    })
+    expect(statuses.at(-1)?.phase).toBe('loading')
+    hostWindow.emit('message', {
+      origin: 'http://127.0.0.1:5178',
+      source: contentWindow,
+      data: {
+        source: 'dsh-elecanvs-editor',
+        type: 'ready',
+        sessionId: third.sessionId,
+        documentId: 'doc-1',
+        revision: 0,
+      },
+    })
+    expect(statuses.at(-1)?.phase).toBe('ready')
+    connection.dispose()
+    second.dispose()
+    third.dispose()
+  })
+
+  it('reports EDITOR_UNAVAILABLE when the iframe fails to load and hints on timeout', () => {
+    vi.useFakeTimers()
+    try {
+      const hostWindow = createFakeWindow()
+      const { iframe, listeners } = createFakeIframe()
+      const statuses: Array<{ phase: string; code?: string; message?: string }> = []
+      const connection = createElecanvsHostConnection({
+        iframe,
+        editorUrl: 'http://127.0.0.1:5178',
+        hostOrigin: 'http://127.0.0.1:59881',
+        hostWindow: hostWindow as unknown as Window,
+        timeoutMs: 50,
+        onStatus: (status) => statuses.push(status),
+      })
+      connection.hello()
+      vi.advanceTimersByTime(51)
+      expect(statuses.at(-1)).toMatchObject({ phase: 'error', code: 'EDITOR_UNAVAILABLE' })
+
+      const loadedWindow = createFakeWindow()
+      const loaded = createFakeIframe()
+      const loadedStatuses: Array<{ phase: string; code?: string; message?: string }> = []
+      const second = createElecanvsHostConnection({
+        iframe: loaded.iframe,
+        editorUrl: 'http://127.0.0.1:5178',
+        hostOrigin: 'http://127.0.0.1:59881',
+        hostWindow: loadedWindow as unknown as Window,
+        timeoutMs: 50,
+        onStatus: (status) => loadedStatuses.push(status),
+      })
+      second.hello()
+      for (const listener of loaded.listeners.get('load') ?? []) listener({} as Event)
+      vi.advanceTimersByTime(51)
+      expect(loadedStatuses.at(-1)).toMatchObject({ phase: 'error', code: 'HANDSHAKE_TIMEOUT' })
+      expect(loadedStatuses.at(-1)?.message).toContain('http://127.0.0.1:59881')
+
+      const errored = createFakeIframe()
+      const third = createElecanvsHostConnection({
+        iframe: errored.iframe,
+        editorUrl: 'http://127.0.0.1:5178',
+        hostOrigin: 'http://127.0.0.1:59881',
+        hostWindow: hostWindow as unknown as Window,
+        timeoutMs: 50,
+        onStatus: (status) => statuses.push(status),
+      })
+      third.hello()
+      for (const listener of errored.listeners.get('error') ?? []) listener({} as Event)
+      expect(statuses.at(-1)).toMatchObject({ phase: 'error', code: 'EDITOR_UNAVAILABLE' })
+      expect(listeners.get('load')?.size ?? 0).toBe(1)
+      connection.dispose()
+      second.dispose()
+      third.dispose()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('re-handshakes after an editor reload and surfaces INVALID_SESSION explicitly', () => {
+    vi.useFakeTimers()
+    try {
+      const hostWindow = createFakeWindow()
+      const { iframe, postMessage, contentWindow, listeners } = createFakeIframe()
+      const statuses: Array<{ phase: string; code?: string }> = []
+      const connection = createElecanvsHostConnection({
+        iframe,
+        editorUrl: 'http://127.0.0.1:5178',
+        hostOrigin: 'http://127.0.0.1:59881',
+        hostWindow: hostWindow as unknown as Window,
+        timeoutMs: 10_000,
+        onStatus: (status) => statuses.push(status),
+      })
+      connection.hello()
+      hostWindow.emit('message', {
+        origin: 'http://127.0.0.1:5178',
+        source: contentWindow,
+        data: {
+          source: 'dsh-elecanvs-editor',
+          type: 'ready',
+          sessionId: connection.sessionId,
+          documentId: 'doc-1',
+          revision: 0,
+        },
+      })
+      expect(statuses.at(-1)?.phase).toBe('ready')
+      const helloCount = postMessage.mock.calls.length
+
+      // Editor reload: the iframe load event fires again and a new session is needed.
+      for (const listener of listeners.get('load') ?? []) listener({} as Event)
+      expect(statuses.at(-1)?.phase).toBe('loading')
+      expect(postMessage.mock.calls.length).toBe(helloCount + 1)
+      expect(postMessage.mock.calls.at(-1)?.[0]).toMatchObject({ type: 'hello' })
+
+      hostWindow.emit('message', {
+        origin: 'http://127.0.0.1:5178',
+        source: contentWindow,
+        data: {
+          source: 'dsh-elecanvs-editor',
+          type: 'error',
+          ok: false,
+          code: 'INVALID_SESSION',
+          message: '未完成 hello 握手或 sessionId 不匹配',
+        },
+      })
+      expect(statuses.at(-1)).toMatchObject({ phase: 'error', code: 'INVALID_SESSION' })
       connection.dispose()
     } finally {
       vi.useRealTimers()

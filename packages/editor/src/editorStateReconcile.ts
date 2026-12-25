@@ -17,6 +17,21 @@ export interface EditorTransientUiState {
 }
 
 /**
+ * Entity ids a selection may point at: devices, wires, groups, references and
+ * power buses. Kept in one place so the workspace reducer and the history
+ * reconciliation agree on what a valid selection target is.
+ */
+export function collectEditorCellIds(doc: ElecanvsDocument): Set<string> {
+  return new Set<string>([
+    ...doc.devices.map((device) => device.id),
+    ...doc.wires.map((wire) => wire.id),
+    ...(doc.groups ?? []).map((group) => group.id),
+    ...(doc.references ?? []).map((reference) => reference.id),
+    ...(doc.powerBuses ?? []).map((powerBus) => powerBus.id),
+  ])
+}
+
+/**
  * Reconcile transient editor UI state with the document produced by undo/redo.
  * Valid selections and trace endpoints are kept; dangling ones are dropped.
  * A previous trace result is always cleared because the wiring may have
@@ -32,13 +47,7 @@ export function reconcileEditorTransientUiState(
     ? state.activeSheetId
     : (sheets[0]?.id ?? 'S1')
 
-  const cellIds = new Set<string>([
-    ...doc.devices.map((device) => device.id),
-    ...doc.wires.map((wire) => wire.id),
-    ...(doc.groups ?? []).map((group) => group.id),
-    ...(doc.references ?? []).map((reference) => reference.id),
-    ...(doc.powerBuses ?? []).map((powerBus) => powerBus.id),
-  ])
+  const cellIds = collectEditorCellIds(doc)
   const deviceTags = new Set(doc.devices.map((device) => device.tag))
 
   return {

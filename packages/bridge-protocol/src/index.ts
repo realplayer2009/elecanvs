@@ -135,8 +135,24 @@ export interface BridgeErrorMessage {
   message: string
 }
 
+/**
+ * Handshake-free announcement the editor posts on mount so the host can tell
+ * an origin mismatch apart from a silent timeout. Contains only the two
+ * origins already present in the iframe URL and the page itself.
+ */
+export interface BridgeBootMessage {
+  source: typeof BRIDGE_EDITOR_SOURCE
+  type: 'boot'
+  editorOrigin: string
+  allowedHostOrigin: string | null
+}
+
 export type BridgeEditorMessage =
-  BridgeReadyMessage | BridgeResultMessage | BridgeErrorMessage | BridgeLocalProjectRequestMessage
+  | BridgeBootMessage
+  | BridgeReadyMessage
+  | BridgeResultMessage
+  | BridgeErrorMessage
+  | BridgeLocalProjectRequestMessage
 
 export type BridgeHostMessageValidationResult =
   | { ok: true; message: BridgeHostMessage }
@@ -567,6 +583,32 @@ export function validateBridgeEditorMessage(data: unknown): BridgeEditorMessageV
   const type = data.type
   const sessionId = isNonEmptyString(data.sessionId) ? data.sessionId : undefined
   const requestId = isNonEmptyString(data.requestId) ? data.requestId : undefined
+
+  if (type === 'boot') {
+    if (!isValidOrigin(data.editorOrigin)) {
+      return {
+        ok: false,
+        code: 'INVALID_PAYLOAD',
+        message: 'boot.editorOrigin 必须是合法的 http(s) origin',
+      }
+    }
+    if (data.allowedHostOrigin !== null && !isValidOrigin(data.allowedHostOrigin)) {
+      return {
+        ok: false,
+        code: 'INVALID_PAYLOAD',
+        message: 'boot.allowedHostOrigin 必须是合法的 http(s) origin 或 null',
+      }
+    }
+    return {
+      ok: true,
+      message: {
+        source: BRIDGE_EDITOR_SOURCE,
+        type: 'boot',
+        editorOrigin: data.editorOrigin,
+        allowedHostOrigin: data.allowedHostOrigin,
+      },
+    }
+  }
 
   if (type === 'ready') {
     if (!sessionId) {

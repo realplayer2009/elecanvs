@@ -7,9 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-25
+
 ### Added
 
 - **Single-endpoint bare component (2026-12-25)**: a new built-in symbol `single_endpoint` (**单端点**, tag prefix `EP`) is a 20 × 20 px device with exactly one generic port (`1`) and no body graphic — on the canvas it is just the port ring. Its tag, name and pin-number labels start hidden through the new `SymbolDefinition.hideLabelsByDefault` flag (persisted as `Device.meta.tagLabelHidden` / `nameLabelHidden` / `portLabelsHidden`), and can each be switched on from the Properties panel. The symbol palette and details dialog draw a terminal-dot preview for it; wires attach directly to the ring and it takes part in net tracing and ERC. Built-in count is now 104 (61 base), 154 with the two installable packs; schema, catalogue, guides, unit tests and the new `single-endpoint.spec.ts` E2E are updated.
+- **Editor workspace state kernel (R-10, 2026-12-25)**: `editorWorkspace.ts` unifies document, history, preview, selection and active sheet in one `EditorWorkspaceState` (`editorWorkspaceReducer` handles `document / select / select-nodes / set-active-sheet` and reconciles invalid selection / active sheet after document changes). `App.tsx` drops its three independent selection / sheet `useState`s for `useEditorWorkspaceStore`. `editorCommands.ts` adds pure `add-device / add-group / add-reference / add-power-bus / update-device / delete-entity` commands used by the canvas command hook. Tests: `editorWorkspace.test.ts` (11), `editorCommands.test.ts` (5).
+- **Atomic preview transactions (R-11, 2026-12-25)**: `editorDocumentReducer` gains `apply-preview`, which commits `previewDoc` as one undoable history step and clears the preview; `clear-preview` still rolls back without touching the committed document or history. `App.tsx` now calls `applyPreview()` from the workspace store instead of `commitDocument(preview)`.
+- **Bridge boot handshake and actionable client errors (R-07, 2026-12-25)**: the editor iframe posts a `boot` message (`editorOrigin`, `allowedHostOrigin`) to its parent before `hello`; `bridge-protocol` validates it (`BridgeBootMessage`), and the host bridge checks both origins first, replying `ORIGIN_MISMATCH` / `EDITOR_UNAVAILABLE` / `HANDSHAKE_TIMEOUT` / `INVALID_SESSION` with hints, then re-sends `hello` after an iframe reload (`hostBridge.test.ts` 10, `bridge-protocol` 12).
+
+### Changed
+
+- **Backlog and metrics close-out (R-20, 2026-12-25)**: `docs/REVIEW_BACKLOG.md` checks off R-07 / R-10 / R-11 / R-20 with progress notes; `docs/SPRINT_METRICS.md` baseline refreshed for 0.6.0.
 
 ## [0.5.0] - 2026-12-25
 

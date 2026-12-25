@@ -140,6 +140,7 @@ export function createElecanvsHostConnection(
   let retryTimer: ReturnType<typeof setInterval> | undefined
   let started = false
   let active = false
+  let loaded = false
   const localFolderBindings = new Map<string, HostLocalFolderBinding>()
 
   const publish = (status: ElecanvsHostConnectionStatus) => {
@@ -249,11 +250,33 @@ export function createElecanvsHostConnection(
   }
 
   const onMessage = (event: MessageEvent) => {
-    if (event.origin !== targetOrigin) return
     if (event.source !== iframe.contentWindow) return
     const validation = validateBridgeEditorMessage(event.data)
     if (!validation.ok) return
     const message = validation.message
+    // `boot` is the editor's handshake-free origin announcement: it is read
+    // before the origin filter so a redirected editor or a mismatched
+    // hostOrigin produces an explicit error instead of a silent timeout.
+    if (message.type === 'boot') {
+      if (message.editorOrigin !== targetOrigin) {
+        fail(
+          'ORIGIN_MISMATCH',
+          `编辑器实际来源 ${message.editorOrigin} 与配置的 ${targetOrigin} 不一致（可能被重定向）：请检查编辑器地址`,
+        )
+        return
+      }
+      if (message.allowedHostOrigin !== hostOrigin) {
+        fail(
+          'ORIGIN_MISMATCH',
+          `编辑器只接受宿主来源 ${message.allowedHostOrigin ?? '（未设置 hostOrigin）'}，但当前宿主来源是 ${hostOrigin}：请刷新页面或检查 hostOrigin 配置`,
+        )
+        return
+      }
+      // A boot after ready means the editor reloaded and its session is gone.
+      if (started && !active) hello()
+      return
+    }
+    if (event.origin !== targetOrigin) return
     if (message.sessionId && message.sessionId !== bridge.sessionId) return
 
     if (message.type === 'ready') {
@@ -303,20 +326,38 @@ export function createElecanvsHostConnection(
       if (active) bridge.hello()
     }, retryIntervalMs)
     timer = setTimeout(() => {
-      fail('HANDSHAKE_TIMEOUT', `编辑器在 ${timeoutMs}ms 内未完成握手`)
+      if (!loaded) {
+        fail(
+          'EDITOR_UNAVAILABLE',
+          `编辑器页面在 ${timeoutMs}ms 内未加载：请确认编辑器服务已启动且 ${editorUrl} 可访问`,
+        )
+      } else {
+        fail(
+          'HANDSHAKE_TIMEOUT',
+          `编辑器已加载但 ${timeoutMs}ms 内未完成握手：请检查 hostOrigin（当前宿主 ${hostOrigin}）是否被编辑器接受，或刷新页面重试`,
+        )
+      }
     }, timeoutMs)
   }
 
   const onLoad = () => {
     if (disposed) return
-    if (active) {
-      bridge.hello()
-    } else if (!started) {
-      hello()
-    }
+    loaded = true
+    // Also re-handshake after a reload: the editor's in-memory session is gone,
+    // so the previous session id would only produce INVALID_SESSION replies.
+    if (active) bridge.hello()
+    else hello()
+  }
+  const onError = () => {
+    if (disposed) return
+    fail(
+      'EDITOR_UNAVAILABLE',
+      `无法加载编辑器页面（${editorUrl}）：请确认编辑器服务已启动且地址可访问`,
+    )
   }
   hostWindow.addEventListener('message', onMessage as EventListener)
   iframe.addEventListener('load', onLoad)
+  iframe.addEventListener('error', onError)
 
   // An iframe may already be loaded when the effect runs (keepMounted tabs).
   try {
@@ -340,6 +381,7 @@ export function createElecanvsHostConnection(
       localFolderBindings.clear()
       hostWindow.removeEventListener('message', onMessage as EventListener)
       iframe.removeEventListener('load', onLoad)
+      iframe.removeEventListener('error', onError)
     },
   }
 }
