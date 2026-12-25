@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { buildConnectivityGraph, validateDocument } from '@elecanvs/ir'
-import { importKicadSchematic } from './kicad.js'
+import { expandKicadBusLabel, importKicadSchematic } from './kicad.js'
 
 const RESISTOR_LIB = `
   (symbol "Device:R"
@@ -103,6 +103,8 @@ describe('importKicadSchematic', () => {
       skipped: 0,
       buses: 0,
       busEntries: 0,
+      busMembers: 0,
+      busEntryLinks: 0,
     })
     expect(document.title).toBe('KiCad 导入图纸')
     expect(document.devices.every((device) => device.sheetId === 'S1')).toBe(true)
@@ -530,7 +532,13 @@ describe('importKicadSchematic', () => {
       ].join('\n'),
     )
     const result = importKicadSchematic(text)
-    expect(result.stats).toMatchObject({ buses: 1, busEntries: 2, skipped: 0 })
+    expect(result.stats).toMatchObject({
+      buses: 1,
+      busEntries: 2,
+      busMembers: 2,
+      busEntryLinks: 2,
+      skipped: 0,
+    })
     expect(result.document.nets.map((net) => net.name).sort()).toEqual(['D0', 'D1'])
     expect(result.document.nets.some((net) => net.name === 'D[0..1]')).toBe(false)
     expect(result.document.wires).toHaveLength(2)
@@ -554,6 +562,84 @@ describe('importKicadSchematic', () => {
     expect(result.stats).toMatchObject({ busEntries: 1, buses: 0, skipped: 0 })
     expect(result.document.nets).toHaveLength(1)
     expect(result.document.wires).toHaveLength(1)
+    assertValid(result.document)
+  })
+
+  it('向量总线标签 D[0..3] 展开为成员网络，bus_entry 按成员标签归属', () => {
+    const text = schematic(
+      RESISTOR_LIB,
+      [
+        resistor('R1', 10, 10),
+        resistor('R2', 20, 10),
+        wire([15, 10], [20, 10]),
+        '(bus_entry (at 20 10) (size 2.54 -2.54))',
+        '(bus (pts (xy 22.54 7.46) (xy 22.54 40)))',
+        '(label "D[0..3]" (at 22.54 20 0))',
+        '(label "D2" (at 17.5 10 0))',
+      ].join('\n'),
+    )
+    const result = importKicadSchematic(text)
+    expect(result.stats).toMatchObject({
+      buses: 1,
+      busEntries: 1,
+      busMembers: 4,
+      busEntryLinks: 1,
+    })
+    expect(result.document.nets.map((net) => net.name).sort()).toEqual(['D0', 'D1', 'D2', 'D3'])
+    expect(result.document.wires).toHaveLength(1)
+    expect(result.warnings.some((warning) => warning.includes('bus_entry'))).toBe(false)
+    assertValid(result.document)
+  })
+
+  it('降序向量总线 DATA[7..5] 展开为 DATA5…DATA7，非向量总线标签不展开', () => {
+    expect(expandKicadBusLabel('DATA[7..5]')).toEqual(['DATA5', 'DATA6', 'DATA7'])
+    expect(expandKicadBusLabel('D[0..2]')).toEqual(['D0', 'D1', 'D2'])
+    expect(expandKicadBusLabel('{A B}')).toBeNull()
+    expect(expandKicadBusLabel('D[0..999]')).toBeNull()
+
+    const text = schematic(
+      RESISTOR_LIB,
+      [
+        resistor('R1', 10, 10),
+        resistor('R2', 20, 10),
+        wire([15, 10], [20, 10]),
+        '(bus_entry (at 20 10) (size 2.54 -2.54))',
+        '(bus (pts (xy 22.54 7.46) (xy 22.54 40)))',
+        '(label "{A B}" (at 22.54 20 0))',
+        '(label "D0" (at 17.5 10 0))',
+      ].join('\n'),
+    )
+    const result = importKicadSchematic(text)
+    expect(result.stats).toMatchObject({ busMembers: 0, busEntryLinks: 0 })
+    expect(result.document.nets.map((net) => net.name)).toEqual(['D0'])
+    assertValid(result.document)
+  })
+
+  it('bus_entry 导线标签不是总线成员时给出告警且不归属', () => {
+    const text = schematic(
+      RESISTOR_LIB,
+      [
+        resistor('R1', 10, 10),
+        resistor('R2', 20, 10),
+        wire([15, 10], [20, 10]),
+        '(bus_entry (at 20 10) (size 2.54 -2.54))',
+        '(bus (pts (xy 22.54 7.46) (xy 22.54 40)))',
+        '(label "D[0..3]" (at 22.54 20 0))',
+        '(label "X1" (at 17.5 10 0))',
+      ].join('\n'),
+    )
+    const result = importKicadSchematic(text)
+    expect(result.stats).toMatchObject({ busMembers: 4, busEntryLinks: 0 })
+    expect(result.document.nets.map((net) => net.name).sort()).toEqual([
+      'D0',
+      'D1',
+      'D2',
+      'D3',
+      'X1',
+    ])
+    expect(
+      result.warnings.some((warning) => warning.includes('没有匹配总线 D[0..3] 的成员标签')),
+    ).toBe(true)
     assertValid(result.document)
   })
 

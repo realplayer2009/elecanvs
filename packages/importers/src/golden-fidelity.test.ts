@@ -127,6 +127,15 @@ describe('importer golden fixtures', () => {
     expect(kicadSummary(result)).toEqual(expected('kicad-hierarchy'))
   })
 
+  it('KiCad bus member fixture expands vector bus labels and attributes bus entries', () => {
+    const result = importKicadSchematic(fixture('kicad-bus-members.kicad_sch'), {
+      id: 'golden_kicad_bus',
+    })
+    expect(validateDocument(result.document).valid).toBe(true)
+    expect(result.stats).toMatchObject({ busMembers: 4, busEntryLinks: 1 })
+    expect(kicadSummary(result)).toEqual(expected('kicad-bus-members'))
+  })
+
   it('WireViz fixture survives import-export-import with the same semantics', () => {
     const first = importWireVizYaml(fixture('wireviz-harness.yml'), 'golden_wireviz')
     expect(validateDocument(first).valid).toBe(true)

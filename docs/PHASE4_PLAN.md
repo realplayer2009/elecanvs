@@ -34,7 +34,7 @@
 | P4-1 | 面板 command 化（R-10 遗留）        | P1     | 4 个面板的 `onCommitDoc(nextDoc)` 改为 `editorCommands` 领域 command；面板不再拼整份文档；单测覆盖             | 完成   |
 | P4-2 | orchestrator 运行时强制             | P1     | `tools/pre-execute` 校验 `planWorkflow`：`clarify` / `unsupported` 状态禁止 mutation；单测 + eval 覆盖         | 完成   |
 | P4-3 | DSH 版本兼容矩阵 + 运行时版本提示   | P1     | 插件 apply 读取 DSH 版本，不兼容时明确警告；至少再验证一个版本；`DSH_INTEGRATION.md` 矩阵更新                  | 完成   |
-| P4-4 | KiCad 总线成员展开                  | P2     | `D[0..7]` 总线标签展开为成员网络；bus_entry 归属成员；golden fixture 与文档更新                                | 待办   |
+| P4-4 | KiCad 总线成员展开                  | P2     | `D[0..7]` 总线标签展开为成员网络；bus_entry 归属成员；golden fixture 与文档更新                                | 完成   |
 | P4-5 | 增量编辑性能预算                    | P1     | `benchmark-x6` 或独立脚本覆盖 edit / undo / preview / 切页墙钟与 p95，阈值接入 `perf:gate`                     | 待办   |
 | P4-6 | 覆盖率棘轮 + 编辑器测试补强         | P2     | 编辑器覆盖率门槛 70% → 75% 并纳入 CI；补 App hooks / 面板 command 路径测试                                     | 待办   |
 | P4-7 | 0.7.0 版本收口与发布                | P0     | 9 个 manifest 升 0.7.0；CHANGELOG `[0.7.0]` 定稿；文档/计数刷新；全部门禁通过；commit + tag `v0.7.0` + push    | 待办   |
@@ -75,6 +75,8 @@
 - `bus` 标签形如 `D[0..7]` / `D[0..3]`，按 KiCad 语义展开为 `D0`…`D7` 成员网络；`bus_entry` 端点落在 bus 上时归属到对应成员。
 - 保持现有「bus 仅几何、bus_entry 两段导线连通」的兼容行为，新逻辑加开关或只对带 `[a..b]` 的标签生效。
 - golden fixture + `kicad.test.ts` 新用例；`KICAD_INTEROP(.en).md` 边界更新。
+
+**进度（2026-12-26，完成）**：`packages/importers/src/kicad.ts` 新增 `expandKicadBusLabel`（`D[0..7]` / `DATA[7..0]`，升序成员，单条上限 `KICAD_BUS_MEMBER_LIMIT = 256`，组总线 `{A B}`、别名返回 null 保持旧行为）；per-sheet 用几何并查集把总线段聚成总线组，`busLabels` 展开成员并预建成员网络 `D0…D7`（`stats.busMembers`），组件网络名命中成员时复用该 netId；`bus_entry` 非总线端导线上的成员标签命中成员时 `stats.busEntryLinks++`，否则中文 warning「bus_entry 连接的导线没有匹配总线 … 的成员标签…未归属到总线成员」。`KicadImportStats` 新增 `busMembers` / `busEntryLinks`。测试：`kicad.test.ts` 24→27 项（成员展开、降序/非向量、无匹配告警），`golden-fidelity.test.ts` 新增 `kicad-bus-members` fixture；`pnpm run test` **905/905**（89 文件）；`KICAD_INTEROP.md` / `.en.md` 边界更新。
 
 ### P4-5 增量编辑性能预算
 

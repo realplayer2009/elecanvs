@@ -1,0 +1,68 @@
+{
+  "title": "KiCad bus member fixture",
+  "sheets": [
+    {
+      "id": "S1",
+      "folioNumber": "01"
+    }
+  ],
+  "devices": [
+    {
+      "tag": "R1",
+      "symbolId": "functional_module",
+      "ports": [
+        "1",
+        "2"
+      ],
+      "units": "1"
+    },
+    {
+      "tag": "R2",
+      "symbolId": "functional_module",
+      "ports": [
+        "1",
+        "2"
+      ],
+      "units": "1"
+    }
+  ],
+  "wires": [
+    {
+      "label": "D2",
+      "source": "R1:2",
+      "target": "R2:1",
+      "signalType": "generic"
+    }
+  ],
+  "nets": [
+    {
+      "name": "D0",
+      "signalType": "generic"
+    },
+    {
+      "name": "D1",
+      "signalType": "generic"
+    },
+    {
+      "name": "D2",
+      "signalType": "generic"
+    },
+    {
+      "name": "D3",
+      "signalType": "generic"
+    }
+  ],
+  "components": [
+    [
+      "dev_1:1"
+    ],
+    [
+      "dev_1:2",
+      "dev_2:1"
+    ],
+    [
+      "dev_2:2"
+    ]
+  ],
+  "warnings": []
+}

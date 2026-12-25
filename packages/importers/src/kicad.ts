@@ -21,6 +21,10 @@ export interface KicadImportStats {
   buses: number
   /** `(bus_entry ...)` 总线入口（按两段导线参与连通）。 */
   busEntries: number
+  /** 向量总线标签（如 `D[0..7]`）展开出的成员网络数。 */
+  busMembers: number
+  /** 通过导线成员标签归属到总线成员的 bus_entry 数。 */
+  busEntryLinks: number
 }
 
 export interface KicadSchematicImportResult {
@@ -906,6 +910,27 @@ function inferSignalType(name: string): SignalType {
   return 'generic'
 }
 
+/** KiCad 向量总线标签最多展开的成员数（防止异常范围把文档撑爆）。 */
+export const KICAD_BUS_MEMBER_LIMIT = 256
+
+/**
+ * 展开 KiCad 向量总线标签：`D[0..7]` / `DATA[7..0]`（数字顺序不影响结果）。
+ * 不是向量总线（如组总线 `{A B}`、总线别名）或成员数超过上限时返回 null。
+ */
+export function expandKicadBusLabel(label: string): string[] | null {
+  const match = /^([^\s[\]{}]+)\[(\d+)\.\.(\d+)\]$/.exec(label.trim())
+  if (!match) return null
+  const first = Number(match[2])
+  const last = Number(match[3])
+  if (!Number.isSafeInteger(first) || !Number.isSafeInteger(last)) return null
+  const low = Math.min(first, last)
+  const high = Math.max(first, last)
+  if (high - low + 1 > KICAD_BUS_MEMBER_LIMIT) return null
+  const members: string[] = []
+  for (let index = low; index <= high; index += 1) members.push(`${match[1]}${index}`)
+  return members
+}
+
 class DisjointSet {
   private readonly parent = new Map<string, string>()
 
@@ -1061,6 +1086,8 @@ export function importKicadSchematic(
     skipped: 0,
     buses: 0,
     busEntries: 0,
+    busMembers: 0,
+    busEntryLinks: 0,
   }
   const devices: Device[] = []
   const pins: PinEndpoint[] = []
@@ -1068,6 +1095,7 @@ export function importKicadSchematic(
   const labels: LabelPoint[] = []
   const segments: Segment[] = []
   const busSegments: Segment[] = []
+  const busEntrySegments: Segment[] = []
   const junctions: JunctionPoint[] = []
   const unsupported: Record<string, number> = {}
   let bounds: Box | undefined
@@ -1309,6 +1337,7 @@ export function importKicadSchematic(
       const end = { x: at.x + dx, y: at.y + dy }
       stats.busEntries += 1
       segments.push({ start: at, end, sheetId })
+      busEntrySegments.push({ start: at, end, sheetId })
       bounds = addBounds(bounds, normalizeBox(at, end))
     }
 
@@ -1603,6 +1632,7 @@ export function importKicadSchematic(
     const sheetSegments = segments.filter((segment) => segment.sheetId === sheetId)
     const sheetJunctions = junctions.filter((junction) => junction.sheetId === sheetId)
     const sheetBuses = busSegments.filter((bus) => bus.sheetId === sheetId)
+    const sheetBusEntries = busEntrySegments.filter((entry) => entry.sheetId === sheetId)
     const dsu = new DisjointSet()
     const allPoints = new Map<string, Point>()
     const addPoint = (point: Point) => {
@@ -1650,6 +1680,88 @@ export function importKicadSchematic(
     if (orphanLabels > 0) {
       warnings.push(`${orphanLabels} 个标签未落在任何导线上，已忽略`)
     }
+
+    // ---- 向量总线成员展开（P4-4）：总线标签 D[0..7] 展开为成员网络 D0…D7 ----
+    // 总线段按几何连通聚成总线组：共享端点或端点落在另一段上视为同一条总线。
+    const busDsu = new DisjointSet()
+    sheetBuses.forEach((segment, index) => {
+      const key = `bus_${index}`
+      busDsu.add(key)
+      busDsu.union(key, `buspt_${pointKey(segment.start)}`)
+      busDsu.union(key, `buspt_${pointKey(segment.end)}`)
+    })
+    for (let left = 0; left < sheetBuses.length; left += 1) {
+      for (let right = left + 1; right < sheetBuses.length; right += 1) {
+        const a = sheetBuses[left]
+        const b = sheetBuses[right]
+        if (
+          pointOnSegment(a.start, b) ||
+          pointOnSegment(a.end, b) ||
+          pointOnSegment(b.start, a) ||
+          pointOnSegment(b.end, a)
+        ) {
+          busDsu.union(`bus_${left}`, `bus_${right}`)
+        }
+      }
+    }
+    const busRootAtPoint = (point: Point): string | null => {
+      for (let index = 0; index < sheetBuses.length; index += 1) {
+        if (pointOnSegment(point, sheetBuses[index])) return busDsu.find(`bus_${index}`)
+      }
+      return null
+    }
+    const busMembersByRoot = new Map<string, Set<string>>()
+    const busLabelByRoot = new Map<string, string>()
+    for (const label of busLabels) {
+      const root = busRootAtPoint(label.point)
+      if (root === null) continue
+      const members = expandKicadBusLabel(label.name)
+      if (!members) continue
+      const existing = busMembersByRoot.get(root) ?? new Set<string>()
+      for (const member of members) existing.add(member)
+      busMembersByRoot.set(root, existing)
+      if (!busLabelByRoot.has(root)) busLabelByRoot.set(root, label.name)
+    }
+    const memberNetIds = new Map<string, string>()
+    for (const members of busMembersByRoot.values()) {
+      for (const member of members) {
+        if (memberNetIds.has(member)) continue
+        const netId = `net_${nets.length + 1}`
+        nets.push({ id: netId, name: member, signalType: inferSignalType(member) })
+        memberNetIds.set(member, netId)
+        stats.nets += 1
+        stats.busMembers += 1
+      }
+    }
+    // bus_entry 一端落在总线上时，按另一端导线上的成员标签归属到总线成员。
+    for (const entry of sheetBusEntries) {
+      const startRoot = busRootAtPoint(entry.start)
+      const endRoot = busRootAtPoint(entry.end)
+      const busRoot = startRoot ?? endRoot
+      if (busRoot === null) continue
+      const members = busMembersByRoot.get(busRoot)
+      if (!members || members.size === 0) continue
+      const offBus = [entry.start, entry.end].filter((point) => busRootAtPoint(point) === null)
+      const candidates = offBus.length > 0 ? offBus : [entry.start, entry.end]
+      const attachedNames = new Set<string>()
+      for (const point of candidates) {
+        const componentRoot = dsu.find(pointKey(point))
+        for (const label of connectedLabels) {
+          if (dsu.find(label.key) === componentRoot) attachedNames.add(label.name)
+        }
+      }
+      const matched = [...attachedNames].filter((name) => members.has(name))
+      if (matched.length > 0) {
+        stats.busEntryLinks += 1
+      } else {
+        const busLabel = busLabelByRoot.get(busRoot) ?? '?'
+        const preview = [...members].slice(0, 8).join('、') + (members.size > 8 ? '…' : '')
+        warnings.push(
+          `bus_entry 连接的导线没有匹配总线 ${busLabel} 的成员标签（成员：${preview}），未归属到总线成员`,
+        )
+      }
+    }
+
     const connectedPowerPoints = sheetPowers
       .map((power, index) => ({ power, index }))
       .filter(({ power }) => sheetSegments.some((segment) => pointOnSegment(power.point, segment)))
@@ -1706,10 +1818,13 @@ export function importKicadSchematic(
       if (distinctNames.length > 1) {
         warnings.push(`网络 ${name} 存在多个名称（${distinctNames.join('、')}），已按优先级选择`)
       }
-      const netId = `net_${nets.length + 1}`
+      const memberNetId = memberNetIds.get(name)
+      const netId = memberNetId ?? `net_${nets.length + 1}`
       const signalType = inferSignalType(name)
-      nets.push({ id: netId, name, signalType })
-      stats.nets += 1
+      if (memberNetId === undefined) {
+        nets.push({ id: netId, name, signalType })
+        stats.nets += 1
+      }
       const localParent = component.map((_, index) => index)
       const localFind = (value: number): number => {
         let root = value
