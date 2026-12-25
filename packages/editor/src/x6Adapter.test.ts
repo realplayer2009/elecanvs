@@ -1,0 +1,1030 @@
+import { describe, expect, it, vi } from 'vitest'
+import type { Device, ElecanvsDocument, GroupBox, PowerBus, Wire } from '@elecanvs/ir'
+import { buildDeviceSvgDataUrl, getSymbol, type SymbolDefinition } from '@elecanvs/symbols'
+import {
+  createTerminalStrip,
+  setTerminalShortings,
+  TERMINAL_STRIP_UNIT_PITCH,
+} from '@elecanvs/terminal-plugin'
+import type { Graph } from '@antv/x6'
+import {
+  clearDeviceSvgDataUrlCache,
+  deviceToX6Node,
+  getLargeDiagramEdgeOptions,
+  hashStringList,
+  powerBusToX6Node,
+  renderDocumentToGraph,
+  wireToX6Edge,
+} from './x6Adapter'
+import { getDeviceLabelId } from './x6Adapter'
+import { getDeviceLockId } from './deviceLock'
+import { createRelayStrip } from './relayStrip'
+
+vi.mock('@elecanvs/symbols', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@elecanvs/symbols')>()
+  return {
+    ...actual,
+    buildDeviceSvgDataUrl: vi.fn(actual.buildDeviceSvgDataUrl),
+  }
+})
+
+// X6 cannot be loaded directly in Node (its ESM package ships a CJS-style lib
+// bundle), and the adapter only needs Model.fromJSON to materialize cell JSON.
+vi.mock('@antv/x6', () => ({
+  Model: {
+    fromJSON: ({ cells }: { cells: Array<{ id: string; shape: string }> }) => [...cells],
+  },
+}))
+
+type JsonRecord = Record<string, unknown>
+
+function json(value: unknown): JsonRecord {
+  return value as JsonRecord
+}
+
+function groupAttrs(value: unknown, group: string): JsonRecord {
+  return json(json(json(value).attrs)[group])
+}
+
+function symbolDevice(symbolId: string, overrides: Partial<Device> = {}): Device {
+  const symbol = getSymbol(symbolId)
+  if (!symbol) throw new Error(`missing built-in symbol: ${symbolId}`)
+  return {
+    id: `dev-${symbolId}`,
+    tag: symbol.defaultTagPrefix + '1',
+    symbolId,
+    name: symbol.name,
+    category: symbol.category,
+    width: symbol.width,
+    height: symbol.height,
+    x: 40,
+    y: 60,
+    ports: symbol.ports.map((port) => ({ ...port })),
+    ...overrides,
+  }
+}
+
+function makeDoc(overrides: Partial<ElecanvsDocument> = {}): ElecanvsDocument {
+  return {
+    schemaVersion: '0.1.0',
+    id: 'doc-adapter-test',
+    title: 'Adapter test',
+    domain: 'power-secondary',
+    standard: 'GB/T 4728',
+    metadata: {},
+    devices: [],
+    nets: [],
+    wires: [],
+    harnesses: [],
+    ...overrides,
+  }
+}
+
+function coilDevice(id: string, overrides: Partial<Device> = {}): Device {
+  return symbolDevice('coil', { id, tag: `K${id}`, x: 0, y: 0, ...overrides })
+}
+
+function simpleWire(overrides: Partial<Wire> = {}): Wire {
+  return {
+    id: 'w1',
+    label: '101',
+    source: { deviceId: 'd1', portId: 'A1' },
+    target: { deviceId: 'd2', portId: '13' },
+    signalType: 'dc_control',
+    ...overrides,
+  }
+}
+
+describe('deviceToX6Node', () => {
+  it('renders a standard built-in symbol as an image node', () => {
+    const device = symbolDevice('coil', { id: 'k1', tag: 'KM1', x: 12, y: 34 })
+    const node = json(deviceToX6Node(device))
+
+    expect(node.id).toBe('k1')
+    expect(node.shape).toBe('image')
+    expect(node.x).toBe(12)
+    expect(node.y).toBe(34)
+    expect(node.width).toBe(device.width)
+    expect(node.height).toBe(device.height)
+    expect(String(node.imageUrl)).toMatch(/^data:image\/svg\+xml/)
+    expect(node.data).toMatchObject({ kind: 'device', tag: 'KM1', symbolId: 'coil' })
+    expect(node.ports).toBeTruthy()
+  })
+
+  it('renders a generic component with its generated SVG', () => {
+    const device = symbolDevice('generic_component', {
+      id: 'gen1',
+      tag: 'U1',
+      name: 'Custom Block',
+      width: 180,
+      height: 120,
+      meta: { genericMinPortSpacing: 32 },
+      ports: [
+        { id: 'L1', label: 'L1', side: 'left', offset: 0.3, electricalType: 'generic' },
+        { id: 'R1', label: 'R1', side: 'right', offset: 0.7, electricalType: 'generic' },
+      ],
+    })
+    const node = json(deviceToX6Node(device))
+
+    expect(node.shape).toBe('image')
+    const href = String(node.imageUrl)
+    expect(href).toMatch(/^data:image\/svg\+xml/)
+    expect(decodeURIComponent(href)).toContain('Custom Block')
+  })
+
+  it('renders a terminal strip through the terminal-plugin SVG renderer', () => {
+    const device = symbolDevice('terminal_block', {
+      id: 'x1',
+      tag: 'X1',
+      name: '端子排',
+      x: 10,
+      y: 20,
+      meta: { term_unitCount: 2, term_orientation: 'vertical' },
+    })
+    const node = json(deviceToX6Node(device))
+
+    expect(node.shape).toBe('image')
+    const href = String(node.imageUrl)
+    expect(href).toMatch(/^data:image\/svg\+xml/)
+    const decoded = decodeURIComponent(href)
+    expect(decoded).toContain('X1')
+    expect(decoded).toContain('data-port-id="1L"')
+  })
+
+  it('draws the canvas shorting overlay only for the focused terminal strip', () => {
+    const created = createTerminalStrip(makeDoc(), { tag: 'X9', unitCount: 4 })
+    const result = setTerminalShortings(created.document, 'X9', [{ units: ['1', '2'] }])
+    expect(result.ok).toBe(true)
+    const device = result.document.devices.find((d) => d.tag === 'X9')!
+
+    const decode = (node: JsonRecord) => decodeURIComponent(String(node.imageUrl))
+    const unfocused = json(deviceToX6Node(device))
+    const otherFocused = json(deviceToX6Node(device, { focusedTerminalStripId: 'another-strip' }))
+    const focused = json(deviceToX6Node(device, { focusedTerminalStripId: device.id }))
+
+    expect(decode(unfocused)).not.toContain('term-short-group')
+    expect(decode(otherFocused)).not.toContain('term-short-group')
+    expect(decode(focused)).toContain('term-short-group')
+  })
+
+  it('places adjacent vertical terminal strip ports at the standard relay height', () => {
+    const { stripDevice } = createTerminalStrip(makeDoc(), {
+      tag: 'X1',
+      unitCount: 2,
+      orientation: 'vertical',
+    })
+    const node = json(deviceToX6Node(stripDevice))
+    const ports = json(node.ports).items as JsonRecord[]
+    const first = ports.find((port) => port.id === '1L')!
+    const second = ports.find((port) => port.id === '2L')!
+    const left = ports.find((port) => port.id === '1L')!
+    const right = ports.find((port) => port.id === '1R')!
+
+    expect(node.width).toBe(128)
+    expect(left.args).toMatchObject({ x: 0 })
+    expect(right.args).toMatchObject({ x: 128 })
+    expect(Number((second.args as JsonRecord).y) - Number((first.args as JsonRecord).y)).toBe(
+      TERMINAL_STRIP_UNIT_PITCH,
+    )
+  })
+
+  it('places adjacent horizontal terminal strip ports at the standard relay height', () => {
+    const { stripDevice } = createTerminalStrip(makeDoc(), {
+      tag: 'X1',
+      unitCount: 2,
+      orientation: 'horizontal',
+    })
+    const node = json(deviceToX6Node(stripDevice))
+    const ports = json(node.ports).items as JsonRecord[]
+    const first = ports.find((port) => port.id === '1L')!
+    const second = ports.find((port) => port.id === '2L')!
+    const top = ports.find((port) => port.id === '1L')!
+    const bottom = ports.find((port) => port.id === '1R')!
+
+    expect(node.height).toBe(112)
+    expect(top.args).toMatchObject({ y: 0 })
+    expect(bottom.args).toMatchObject({ y: 112 })
+    expect(Number((second.args as JsonRecord).x) - Number((first.args as JsonRecord).x)).toBe(
+      TERMINAL_STRIP_UNIT_PITCH,
+    )
+  })
+
+  it('renders a text annotation', () => {
+    const device: Device = {
+      id: 'txt1',
+      tag: '',
+      symbolId: 'text_annotation',
+      name: 'Note text',
+      category: '标注',
+      width: 160,
+      height: 40,
+      x: 5,
+      y: 6,
+      ports: [],
+      meta: { fontSize: 18, color: '#ff0000' },
+    }
+    const node = json(deviceToX6Node(device))
+
+    expect(node.shape).toBe('rect')
+    expect(node.data).toMatchObject({ kind: 'device', symbolId: 'text_annotation' })
+    expect(groupAttrs(node, 'label').text).toBe('Note text')
+    expect(groupAttrs(node, 'label').fontSize).toBe(18)
+    expect(groupAttrs(node, 'label').fill).toBe('#ff0000')
+  })
+
+  it('renders a group box as a background rectangle', () => {
+    const group: GroupBox = {
+      id: 'g1',
+      label: 'Group A',
+      description: 'desc',
+      x: 0,
+      y: 0,
+      width: 300,
+      height: 200,
+      color: '#2563eb',
+    }
+    const device: Device = {
+      id: 'g1',
+      tag: '',
+      symbolId: 'group_box',
+      name: 'Group A',
+      category: '标注',
+      width: 300,
+      height: 200,
+      x: 0,
+      y: 0,
+      ports: [],
+      itemKind: 'annotation',
+      meta: { label: group.label, description: 'desc', color: '#2563eb' },
+    }
+    const node = json(deviceToX6Node(device))
+
+    expect(node.id).toBe('g1')
+    expect(node.shape).toBe('rect')
+    expect(node.zIndex).toBe(-1)
+    expect(node.data).toMatchObject({ kind: 'group', label: 'Group A' })
+    expect(groupAttrs(node, 'body').stroke).toBe('#2563eb')
+  })
+
+  it('renders a cross-sheet reference device', () => {
+    const device: Device = {
+      id: 'ref1',
+      tag: '',
+      symbolId: 'cross_sheet_reference',
+      name: 'A411',
+      category: '标注',
+      width: 150,
+      height: 54,
+      x: 80,
+      y: 520,
+      ports: [],
+      meta: {
+        targetSheetId: 'S2',
+        signal: 'A411',
+        targetRef: 'Fan',
+        direction: 'left',
+        color: '#0284c7',
+      },
+    }
+    const node = json(deviceToX6Node(device))
+
+    expect(node.id).toBe('ref1')
+    expect(node.shape).toBe('path')
+    expect(node.path).toContain('L 0 27')
+    expect(node.data).toMatchObject({ kind: 'reference', signal: 'A411', targetSheetId: 'S2' })
+    expect(String(groupAttrs(node, 'label').text)).toContain('A411')
+    expect(String(groupAttrs(node, 'label').text)).toContain('S2')
+  })
+
+  it('renders a power bus with its conductors and ports', () => {
+    const bus: PowerBus = {
+      id: 'bus1',
+      tag: 'B1',
+      name: 'Main bus',
+      conductors: ['L1', 'L2', 'N', 'PE'],
+      signalType: 'ac_power',
+      x: 20,
+      y: 30,
+      width: 320,
+      height: 24,
+      color: '#b45309',
+      ports: [
+        { id: 'L1', label: 'L1', side: 'bottom', offset: 0.2, electricalType: 'ac_phase' },
+        { id: 'N', label: 'N', side: 'bottom', offset: 0.8, electricalType: 'ac_neutral' },
+      ],
+    }
+    const node = json(powerBusToX6Node(bus))
+
+    expect(node.id).toBe('bus1')
+    expect(node.shape).toBe('rect')
+    expect(node.data).toMatchObject({ kind: 'power-bus', tag: 'B1' })
+    expect(String(groupAttrs(node, 'label').text)).toContain('L1 / L2 / N / PE')
+    expect((json(node.ports).items as unknown[]).length).toBe(2)
+  })
+})
+
+describe('deviceToX6Node injected symbol resolution and SVG cache', () => {
+  function customSymbol(
+    svgBody: string,
+    overrides: Partial<SymbolDefinition> = {},
+  ): SymbolDefinition {
+    return {
+      id: 'custom_block',
+      name: 'Custom Block',
+      defaultTagPrefix: 'U',
+      category: '自定义符号',
+      domain: 'hybrid',
+      standard: 'CUSTOM',
+      width: 120,
+      height: 80,
+      accent: '#2563eb',
+      svgBody,
+      ports: [
+        { id: 'A', label: 'A', side: 'left', offset: 0.5, electricalType: 'generic' },
+        { id: 'B', label: 'B', side: 'right', offset: 0.5, electricalType: 'generic' },
+      ],
+      ...overrides,
+    }
+  }
+
+  function customDevice(): Device {
+    return {
+      id: 'u1',
+      tag: 'U1',
+      symbolId: 'custom_block',
+      name: 'Custom',
+      category: '自定义符号',
+      width: 120,
+      height: 80,
+      x: 0,
+      y: 0,
+      ports: [],
+    }
+  }
+
+  it('uses the injected resolveSymbol and caches data URLs by size + svgBody', () => {
+    clearDeviceSvgDataUrlCache()
+    const builder = vi.mocked(buildDeviceSvgDataUrl)
+    builder.mockClear()
+    const first = customSymbol('<rect width="10" height="10" />')
+    const resolve = vi.fn(() => first)
+
+    const nodeA = json(deviceToX6Node(customDevice(), { resolveSymbol: resolve }))
+    const nodeB = json(deviceToX6Node(customDevice(), { resolveSymbol: resolve }))
+    expect(resolve).toHaveBeenCalledWith('custom_block')
+    expect(builder).toHaveBeenCalledTimes(1)
+    expect(nodeA.imageUrl).toBe(nodeB.imageUrl)
+    expect(decodeURIComponent(String(nodeA.imageUrl))).toContain('<rect width="10" height="10" />')
+  })
+
+  it('rebuilds the data URL when the same symbol id changes svgBody', () => {
+    clearDeviceSvgDataUrlCache()
+    const builder = vi.mocked(buildDeviceSvgDataUrl)
+    builder.mockClear()
+    const original = customSymbol('<circle cx="5" cy="5" r="4" />')
+    const edited = customSymbol('<circle cx="5" cy="5" r="4" fill="#ff0000" />')
+    const resolve = vi.fn((id: string) => (id === 'custom_block' ? original : undefined))
+
+    const before = json(deviceToX6Node(customDevice(), { resolveSymbol: resolve }))
+    expect(builder).toHaveBeenCalledTimes(1)
+    resolve.mockImplementation(() => edited)
+    const after = json(deviceToX6Node(customDevice(), { resolveSymbol: resolve }))
+
+    expect(builder).toHaveBeenCalledTimes(2)
+    expect(before.imageUrl).not.toBe(after.imageUrl)
+    expect(decodeURIComponent(String(before.imageUrl))).not.toContain('fill="#ff0000"')
+    expect(decodeURIComponent(String(after.imageUrl))).toContain('fill="#ff0000"')
+  })
+
+  it('top-level buildDeviceSvgDataUrl cache limit keeps recently used symbols correct', () => {
+    clearDeviceSvgDataUrlCache()
+    for (let i = 0; i < 300; i += 1) {
+      const sym = customSymbol(`<rect data-i="${i}" width="1" height="1" />`, {
+        id: `custom_${i}`,
+      })
+      const device: Device = { ...customDevice(), symbolId: `custom_${i}` }
+      const node = json(deviceToX6Node(device, { resolveSymbol: () => sym }))
+      expect(decodeURIComponent(String(node.imageUrl))).toContain(`data-i="${i}"`)
+    }
+  })
+})
+
+describe('wireToX6Edge', () => {
+  it('builds a manhattan edge with excludeNodes and labels', () => {
+    const wire = simpleWire({
+      label: '101',
+      shielded: true,
+      labelPosition: { distance: 0.4, offset: 12, angle: -15, options: { keepGradient: true } },
+      vertices: [
+        { x: 10, y: 20 },
+        { x: 30, y: 40 },
+      ],
+    })
+    const edge = json(wireToX6Edge(wire, { excludeNodes: ['lock:d1'] }))
+
+    expect(edge.id).toBe('w1')
+    expect(edge.shape).toBe('edge')
+    expect(edge.source).toEqual({ cell: 'd1', port: 'A1' })
+    expect(edge.target).toEqual({ cell: 'd2', port: '13' })
+    expect(edge.router).toMatchObject({ name: 'manhattan' })
+    expect((json(json(edge.router).args) as { excludeNodes?: string[] }).excludeNodes).toEqual([
+      'lock:d1',
+    ])
+    expect(edge.vertices).toEqual([
+      { x: 10, y: 20 },
+      { x: 30, y: 40 },
+    ])
+    expect(groupAttrs(edge, 'line').strokeDasharray).toBe('6 3')
+    expect(groupAttrs(edge, 'line').stroke).toBe('#dc2626')
+    const labels = edge.labels as unknown as JsonRecord[]
+    expect(labels).toHaveLength(1)
+    expect(labels[0].position).toEqual({
+      distance: 0.4,
+      offset: 12,
+      angle: -15,
+      options: { keepGradient: true },
+    })
+    expect(edge.data).toMatchObject({ kind: 'wire', label: '101', signalType: 'dc_control' })
+  })
+
+  it('uses orth routing for legacy er mode and manual routes', () => {
+    const legacy = json(wireToX6Edge(simpleWire({ routeMode: 'er' })))
+    expect(legacy.router).toMatchObject({ name: 'orth' })
+
+    const manual = json(
+      wireToX6Edge(
+        simpleWire({
+          manualRoute: true,
+          vertices: [{ x: 5, y: 5 }],
+          routeMode: 'manhattan',
+        }),
+      ),
+    )
+    expect(manual.router).toMatchObject({ name: 'orth' })
+    expect(manual.data).toMatchObject({ manualRoute: true })
+  })
+
+  it('defaults to manhattan when no route mode is set and has no labels', () => {
+    const edge = json(wireToX6Edge(simpleWire({ label: '', routeMode: undefined })))
+    expect(edge.router).toMatchObject({ name: 'manhattan' })
+    expect(edge.labels).toEqual([])
+  })
+
+  it('hides the wire label only when labelVisible is false', () => {
+    const hidden = json(wireToX6Edge(simpleWire({ label: '101', labelVisible: false })))
+    const visible = json(wireToX6Edge(simpleWire({ label: '101', labelVisible: true })))
+    const legacy = json(wireToX6Edge(simpleWire({ label: '101' })))
+
+    const hiddenLabels = hidden.labels as JsonRecord[]
+    expect(hiddenLabels).toHaveLength(1)
+    expect(hiddenLabels[0].attrs).toMatchObject({
+      label: { visibility: 'hidden' },
+      body: { visibility: 'hidden' },
+    })
+    expect(hidden.data).toMatchObject({ label: '101' })
+    expect(visible.labels).toHaveLength(1)
+    expect(legacy.labels).toHaveLength(1)
+  })
+
+  it('uses orth without excludeNodes when forceOrth is requested', () => {
+    const edge = json(wireToX6Edge(simpleWire(), { excludeNodes: ['lock:d1'], forceOrth: true }))
+    const router = json(edge.router)
+    expect(router.name).toBe('orth')
+    expect(router.args).toEqual({ padding: 16 })
+    expect(json(router.args)).not.toHaveProperty('excludeNodes')
+    expect(edge.connector).toMatchObject({ name: 'jumpover' })
+  })
+
+  it('uses the normal connector when simpleConnector is requested', () => {
+    const edge = json(wireToX6Edge(simpleWire(), { forceOrth: true, simpleConnector: true }))
+    expect(edge.connector).toEqual({ name: 'normal' })
+    expect(edge.router).toMatchObject({ name: 'orth' })
+    expect(json(json(edge.router).args)).not.toHaveProperty('excludeNodes')
+  })
+})
+
+describe('large diagram LOD thresholds', () => {
+  it('switches forceOrth at 201 wires and simpleConnector at 401 wires', () => {
+    expect(getLargeDiagramEdgeOptions(100)).toEqual({ forceOrth: false, simpleConnector: false })
+    expect(getLargeDiagramEdgeOptions(200)).toEqual({ forceOrth: false, simpleConnector: false })
+    expect(getLargeDiagramEdgeOptions(201)).toEqual({ forceOrth: true, simpleConnector: false })
+    expect(getLargeDiagramEdgeOptions(400)).toEqual({ forceOrth: true, simpleConnector: false })
+    expect(getLargeDiagramEdgeOptions(401)).toEqual({ forceOrth: true, simpleConnector: true })
+  })
+
+  it('hashStringList is deterministic, order-sensitive and content-sensitive', () => {
+    expect(hashStringList(['a', 'b'])).toBe(hashStringList(['a', 'b']))
+    expect(hashStringList(['a', 'b'])).not.toBe(hashStringList(['b', 'a']))
+    expect(hashStringList(['ab', 'c'])).not.toBe(hashStringList(['a', 'bc']))
+    expect(hashStringList([])).toMatch(/^[0-9a-f]{8}-0$/)
+    expect(hashStringList(['x', 'y'])).toMatch(/^[0-9a-f]{8}-2$/)
+  })
+})
+
+interface FakeCellLike {
+  id: string
+  shape: string
+  isNode(): boolean
+  isEdge(): boolean
+  setSize(width: number, height: number): void
+  setPosition(x: number, y: number): void
+  setProp(key: string, value: unknown): void
+  setLabels(labels: unknown): void
+  setPropByPath(path: string, value: unknown): void
+}
+
+class FakeCell implements FakeCellLike {
+  id: string
+  shape: string
+  sizeUpdates = 0
+  positionUpdates = 0
+  propUpdates = 0
+  labelUpdates = 0
+  propPaths: string[] = []
+  readonly props: Record<string, unknown> = {}
+
+  constructor(id: string, shape: string) {
+    this.id = id
+    this.shape = shape
+  }
+
+  isNode(): boolean {
+    return this.shape !== 'edge'
+  }
+
+  isEdge(): boolean {
+    return this.shape === 'edge'
+  }
+
+  setSize(width: number, height: number): void {
+    this.sizeUpdates += 1
+    this.props.width = width
+    this.props.height = height
+  }
+
+  setPosition(x: number, y: number): void {
+    this.positionUpdates += 1
+    this.props.x = x
+    this.props.y = y
+  }
+
+  setProp(key: string, value: unknown): void {
+    this.propUpdates += 1
+    this.props[key] = value
+  }
+
+  setLabels(labels: unknown): void {
+    this.labelUpdates += 1
+    this.props.labels = labels
+  }
+
+  setPropByPath(path: string, value: unknown): void {
+    this.propPaths.push(path)
+    this.props[path] = value
+  }
+
+  getLabels(): unknown[] {
+    return Array.isArray(this.props.labels) ? this.props.labels : []
+  }
+}
+
+class FakeGraph {
+  readonly cells = new Map<string, FakeCell>()
+  readonly log = {
+    added: [] as string[],
+    removed: [] as string[],
+    clearJobs: 0,
+    cleanSelection: 0,
+    startBatch: 0,
+    stopBatch: 0,
+    addCells: 0,
+    batchNames: [] as string[],
+  }
+  readonly renderer = {
+    schedule: {
+      queue: {
+        clearJobs: () => {
+          this.log.clearJobs += 1
+        },
+      },
+    },
+  }
+
+  resetLog(): void {
+    this.log.added = []
+    this.log.removed = []
+    this.log.clearJobs = 0
+    this.log.cleanSelection = 0
+    this.log.startBatch = 0
+    this.log.stopBatch = 0
+    this.log.addCells = 0
+    this.log.batchNames = []
+  }
+
+  getCells(): FakeCell[] {
+    return [...this.cells.values()]
+  }
+
+  getNodes(): FakeCell[] {
+    return this.getCells().filter((cell) => cell.isNode())
+  }
+
+  getEdges(): FakeCell[] {
+    return this.getCells().filter((cell) => cell.isEdge())
+  }
+
+  getCellById(id: string): FakeCell | null {
+    return this.cells.get(id) ?? null
+  }
+
+  removeCells(cells: FakeCell[]): void {
+    for (const cell of cells) this.removeCell(cell)
+  }
+
+  removeCell(cell: FakeCell): void {
+    this.cells.delete(cell.id)
+    this.log.removed.push(cell.id)
+  }
+
+  addCell(cell: { id: string; shape: string; [key: string]: unknown }): void {
+    const fake = new FakeCell(cell.id, cell.shape)
+    Object.assign(fake.props, cell)
+    this.cells.set(fake.id, fake)
+    this.log.added.push(fake.id)
+  }
+
+  addCells(cells: Array<{ id: string; shape: string }>): void {
+    this.log.addCells += 1
+    for (const cell of cells) this.addCell(cell)
+  }
+
+  startBatch(name?: string): void {
+    this.log.startBatch += 1
+    if (name) this.log.batchNames.push(name)
+  }
+
+  stopBatch(name?: string): void {
+    this.log.stopBatch += 1
+    if (name) this.log.batchNames.push(name)
+  }
+
+  cleanSelection(): void {
+    this.log.cleanSelection += 1
+  }
+}
+
+function fakeGraph(): { graph: Graph; fake: FakeGraph } {
+  const fake = new FakeGraph()
+  return { graph: fake as unknown as Graph, fake }
+}
+
+/** Graph mock implementing only the minimal non-batch API surface. */
+function fakeGraphWithoutBatch(): { graph: Graph; fake: FakeGraph } {
+  const fake = new FakeGraph()
+  const graph = {
+    renderer: fake.renderer,
+    getCells: () => fake.getCells(),
+    getNodes: () => fake.getNodes(),
+    getEdges: () => fake.getEdges(),
+    getCellById: (id: string) => fake.getCellById(id),
+    removeCells: (cells: FakeCell[]) => fake.removeCells(cells),
+    removeCell: (cell: FakeCell) => fake.removeCell(cell),
+    addCell: (cell: { id: string; shape: string }) => fake.addCell(cell),
+    cleanSelection: () => fake.cleanSelection(),
+  } as unknown as Graph
+  return { graph, fake }
+}
+
+function incrementalDoc(): ElecanvsDocument {
+  const d1 = coilDevice('d1', { tag: 'K1', x: 0, y: 0 })
+  const d2 = symbolDevice('contact_no', {
+    id: 'd2',
+    tag: 'K2',
+    x: 200,
+    y: 0,
+  })
+  return makeDoc({
+    devices: [d1, d2],
+    wires: [
+      {
+        id: 'w1',
+        label: '101',
+        source: { deviceId: 'd1', portId: 'A1' },
+        target: { deviceId: 'd2', portId: '13' },
+        signalType: 'dc_control',
+      },
+    ],
+  })
+}
+
+describe('renderDocumentToGraph incremental updates', () => {
+  it('updates edge label visibility in place without duplicate views', () => {
+    const { graph, fake } = fakeGraph()
+    const doc = incrementalDoc()
+    renderDocumentToGraph(graph, doc)
+    const edge = fake.cells.get('w1')!
+
+    fake.resetLog()
+    renderDocumentToGraph(graph, {
+      ...doc,
+      wires: [{ ...doc.wires[0], labelVisible: false }],
+    })
+
+    expect(fake.log.removed).toEqual([])
+    expect(fake.log.added).toEqual([])
+    expect(edge.labelUpdates).toBe(0)
+    expect(edge.getLabels()).toHaveLength(1)
+    expect(edge.propPaths).toContain('labels/0/attrs/label/visibility')
+    expect(edge.propPaths).toContain('labels/0/attrs/body/visibility')
+  })
+
+  it('renders the initial document once and treats an unchanged render as a no-op', () => {
+    const { graph, fake } = fakeGraph()
+    const doc = incrementalDoc()
+
+    renderDocumentToGraph(graph, doc)
+    expect(fake.log.added).toEqual(
+      expect.arrayContaining([
+        'd1',
+        'd2',
+        getDeviceLabelId('d1', 'tag'),
+        getDeviceLabelId('d1', 'name'),
+        getDeviceLockId('d1'),
+        'w1',
+      ]),
+    )
+    expect(fake.log.removed).toEqual([])
+    expect(fake.log.startBatch).toBe(1)
+    expect(fake.log.stopBatch).toBe(1)
+    expect(fake.log.addCells).toBe(1)
+    expect(fake.log.batchNames).toEqual(['elecanvs-render', 'elecanvs-render'])
+    const countAfterFirst = fake.cells.size
+
+    fake.resetLog()
+    renderDocumentToGraph(graph, doc)
+
+    expect(fake.cells.size).toBe(countAfterFirst)
+    expect(fake.log.added).toEqual([])
+    expect(fake.log.removed).toEqual([])
+    expect(fake.log.clearJobs).toBe(0)
+    expect(fake.log.cleanSelection).toBe(0)
+    expect(fake.log.startBatch).toBe(0)
+    expect(fake.log.stopBatch).toBe(0)
+    expect(fake.log.addCells).toBe(0)
+    for (const cell of fake.cells.values()) {
+      expect(cell.sizeUpdates).toBe(0)
+      expect(cell.positionUpdates).toBe(0)
+      expect(cell.propUpdates).toBe(0)
+    }
+  })
+
+  it('updates one edited device in place without removing or re-adding cells', () => {
+    const { graph, fake } = fakeGraph()
+    const doc = incrementalDoc()
+    renderDocumentToGraph(graph, doc)
+    fake.resetLog()
+
+    const edited = {
+      ...doc,
+      devices: doc.devices.map((device) =>
+        device.id === 'd1' ? { ...device, tag: 'K1-EDITED', x: 45 } : device,
+      ),
+    }
+    renderDocumentToGraph(graph, edited)
+
+    expect(fake.log.added).toEqual([])
+    expect(fake.log.removed).toEqual([])
+    const editedCell = fake.cells.get('d1')
+    const untouchedCell = fake.cells.get('d2')
+    expect(editedCell?.propUpdates).toBeGreaterThan(0)
+    expect(editedCell?.positionUpdates).toBeGreaterThan(0)
+    expect(untouchedCell?.propUpdates).toBe(0)
+    expect(untouchedCell?.positionUpdates).toBe(0)
+    expect(fake.log.cleanSelection).toBe(1)
+  })
+
+  it('removes a deleted device, its labels/lock, and connected edges', () => {
+    const { graph, fake } = fakeGraph()
+    const doc = incrementalDoc()
+    renderDocumentToGraph(graph, doc)
+    fake.resetLog()
+
+    const deleted = {
+      ...doc,
+      devices: doc.devices.filter((device) => device.id !== 'd2'),
+      wires: [],
+    }
+    renderDocumentToGraph(graph, deleted)
+
+    expect(fake.log.added).toEqual([])
+    expect(fake.log.removed).toEqual(
+      expect.arrayContaining([
+        'd2',
+        getDeviceLabelId('d2', 'tag'),
+        getDeviceLabelId('d2', 'name'),
+        getDeviceLockId('d2'),
+        'w1',
+      ]),
+    )
+    expect(fake.cells.has('d2')).toBe(false)
+    expect(fake.cells.has('w1')).toBe(false)
+    expect(fake.cells.has('d1')).toBe(true)
+  })
+
+  it('adds only the newly added device cells', () => {
+    const { graph, fake } = fakeGraph()
+    const doc = incrementalDoc()
+    renderDocumentToGraph(graph, doc)
+    fake.resetLog()
+
+    const added = symbolDevice('coil', { id: 'd3', tag: 'K3', x: 400, y: 0 })
+    renderDocumentToGraph(graph, { ...doc, devices: [...doc.devices, added] })
+
+    expect(fake.log.removed).toEqual([])
+    expect(fake.log.added).toEqual(
+      expect.arrayContaining([
+        'd3',
+        getDeviceLabelId('d3', 'tag'),
+        getDeviceLabelId('d3', 'name'),
+        getDeviceLockId('d3'),
+      ]),
+    )
+    expect(fake.log.added).not.toContain('d1')
+    expect(fake.log.added).not.toContain('d2')
+    expect(fake.log.added).not.toContain('w1')
+    // Existing device cells are untouched; the pre-existing edge is refreshed
+    // in place because manhattan excludeNodes gained the new device's cells.
+    for (const id of ['d1', 'd2', getDeviceLabelId('d1', 'tag'), getDeviceLabelId('d2', 'tag')]) {
+      const cell = fake.cells.get(id)
+      expect(cell?.propUpdates).toBe(0)
+      expect(cell?.positionUpdates).toBe(0)
+    }
+    expect(fake.cells.get('w1')?.propUpdates).toBeGreaterThan(0)
+  })
+
+  it('invalidates manhattan edges when excludeNodes changes while small no-ops stay unchanged', () => {
+    const { graph, fake } = fakeGraph()
+    const doc = incrementalDoc()
+    renderDocumentToGraph(graph, doc)
+    fake.resetLog()
+
+    // Unchanged small render: nothing touched, edges included.
+    renderDocumentToGraph(graph, doc)
+    expect(fake.log.added).toEqual([])
+    expect(fake.log.removed).toEqual([])
+    expect(fake.log.startBatch).toBe(0)
+    for (const cell of fake.cells.values()) {
+      expect(cell.propUpdates).toBe(0)
+      expect(cell.positionUpdates).toBe(0)
+    }
+
+    // Adding an unrelated device changes excludeNodes: manhattan edge refreshes,
+    // untouched device does not.
+    const extraDevice = coilDevice('d9', { tag: 'K9', x: 600, y: 0 })
+    renderDocumentToGraph(graph, { ...doc, devices: [...doc.devices, extraDevice] })
+    expect(fake.log.added).not.toContain('w1')
+    expect(fake.log.removed).toEqual([])
+    expect(fake.cells.get('w1')?.propUpdates ?? 0).toBeGreaterThan(0)
+    expect(fake.cells.get('d1')?.propUpdates).toBe(0)
+
+    // Adding a group also changes excludeNodes, so the edge signature must change again.
+    const beforeGroup = fake.cells.get('w1')?.propUpdates ?? 0
+    fake.resetLog()
+    renderDocumentToGraph(graph, {
+      ...doc,
+      devices: [...doc.devices, extraDevice],
+      groups: [{ id: 'g1', label: 'Group', x: 0, y: 0, width: 120, height: 80 }],
+    })
+    expect(fake.log.added).not.toContain('w1')
+    expect(fake.cells.get('w1')?.propUpdates ?? 0).toBeGreaterThan(beforeGroup)
+    expect(fake.cells.get('d1')?.propUpdates).toBe(0)
+  })
+
+  it('falls back cleanly on graphs without batch or addCells APIs', () => {
+    const { graph, fake } = fakeGraphWithoutBatch()
+    const doc = incrementalDoc()
+
+    renderDocumentToGraph(graph, doc)
+
+    expect(fake.log.added).toEqual(
+      expect.arrayContaining(['d1', 'd2', getDeviceLabelId('d1', 'tag'), 'w1']),
+    )
+    expect(fake.log.startBatch).toBe(0)
+    expect(fake.log.stopBatch).toBe(0)
+    expect(fake.log.addCells).toBe(0)
+    expect(fake.cells.has('w1')).toBe(true)
+
+    fake.resetLog()
+    renderDocumentToGraph(graph, doc)
+    expect(fake.log.added).toEqual([])
+    expect(fake.log.removed).toEqual([])
+    expect(fake.log.clearJobs).toBe(0)
+  })
+})
+
+function syntheticLargeDoc(deviceCount = 615, wireCount = 1387): ElecanvsDocument {
+  const devices: Device[] = []
+  for (let i = 0; i < deviceCount; i += 1) {
+    devices.push(
+      coilDevice(`sd${i}`, {
+        tag: `K${i}`,
+        x: (i % 30) * 220,
+        y: Math.floor(i / 30) * 160,
+      }),
+    )
+  }
+  const wires: Wire[] = []
+  for (let i = 0; i < wireCount; i += 1) {
+    wires.push({
+      id: `sw${i}`,
+      label: `${i}`,
+      source: { deviceId: `sd${i % deviceCount}`, portId: 'A1' },
+      target: { deviceId: `sd${(i * 7 + 1) % deviceCount}`, portId: 'A2' },
+      signalType: 'dc_control',
+    })
+  }
+  return makeDoc({ id: 'doc-large', title: 'Synthetic large', devices, wires })
+}
+
+describe('renderDocumentToGraph large diagram LOD', () => {
+  it('renders a synthetic 2002-item document (615 devices / 1387 wires) cleanly and fast', () => {
+    const { graph, fake } = fakeGraph()
+    const doc = syntheticLargeDoc()
+    expect(doc.devices.length).toBe(615)
+    expect(doc.wires.length).toBe(1387)
+    expect(doc.devices.length + doc.wires.length).toBe(2002)
+
+    const firstStart = performance.now()
+    renderDocumentToGraph(graph, doc)
+    const firstMs = performance.now() - firstStart
+    const cellCount = fake.cells.size
+
+    expect(cellCount).toBeGreaterThan(2002)
+    expect(fake.log.added.length).toBe(cellCount)
+    expect(fake.log.removed).toEqual([])
+    expect(fake.log.startBatch).toBe(1)
+    expect(fake.log.stopBatch).toBe(1)
+    expect(fake.log.addCells).toBe(1)
+
+    fake.resetLog()
+    const secondStart = performance.now()
+    renderDocumentToGraph(graph, doc)
+    const secondMs = performance.now() - secondStart
+
+    expect(fake.cells.size).toBe(cellCount)
+    expect(fake.log.added).toEqual([])
+    expect(fake.log.removed).toEqual([])
+    expect(fake.log.clearJobs).toBe(0)
+    expect(fake.log.startBatch).toBe(0)
+    for (const cell of fake.cells.values()) {
+      expect(cell.propUpdates).toBe(0)
+      expect(cell.positionUpdates).toBe(0)
+    }
+    console.info(
+      `[perf] synthetic 2002-item render: first=${firstMs.toFixed(1)}ms noop=${secondMs.toFixed(1)}ms cells=${cellCount}`,
+    )
+    expect(firstMs).toBeLessThan(5000)
+  })
+})
+
+describe('relay strip X6 node', () => {
+  it('renders as an image node with NO / COM / NC ports per unit, COM in the middle', () => {
+    const created = createRelayStrip(makeDoc(), { tag: 'KA1', unitCount: 2 })
+    const node = json(deviceToX6Node(created.relayDevice))
+    expect(node.shape).toBe('image')
+    expect(node.width).toBe(192)
+    expect(node.height).toBe(132)
+    expect(String(node.imageUrl)).toMatch(/^data:image\/svg\+xml/)
+    const svg = decodeURIComponent(String(node.imageUrl))
+    expect(svg).toContain('class="relay-strip"')
+    expect(svg).toContain('data-unit-tag="K1"')
+    expect(svg).toContain('data-unit-tag="K2"')
+    const ports = json(node.ports)
+    const groups = json(ports.groups)
+    expect(groups).toHaveProperty('bottom')
+    const items = ports.items as JsonRecord[]
+    expect(items).toHaveLength(6)
+    expect(items.map((item) => json(json(json(item.attrs).text).text ?? json(item).label))).toEqual(
+      ['NO', 'COM', 'NC', 'NO', 'COM', 'NC'],
+    )
+    expect(items.every((item) => item.group === 'bottom')).toBe(true)
+  })
+
+  it('puts ports on the right edge for the vertical layout', () => {
+    const created = createRelayStrip(makeDoc(), {
+      tag: 'KA2',
+      unitCount: 2,
+      orientation: 'vertical',
+    })
+    const node = json(deviceToX6Node(created.relayDevice))
+    expect(node.width).toBe(132)
+    expect(node.height).toBe(192)
+    const ports = json(node.ports)
+    expect(json(ports.groups)).toHaveProperty('right')
+    const items = ports.items as JsonRecord[]
+    expect(items).toHaveLength(6)
+    expect(items.every((item) => item.group === 'right')).toBe(true)
+    // The image is the relay SVG, not a generic fallback.
+    expect(decodeURIComponent(String(node.imageUrl))).toContain('data-orientation="vertical"')
+  })
+})

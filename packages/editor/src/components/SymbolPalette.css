@@ -730,3 +730,121 @@
     transform: none;
   }
 }
+
+/* Extension symbol packs: one-click installable symbol bundles. */
+.sidebar .palette-packs {
+  margin: 0 0 10px;
+  padding: 8px;
+  border: 1px solid var(--border-subtle, #e2e8f0);
+  border-radius: var(--radius-sm, 8px);
+  background: var(--surface-raised, #f8fafc);
+}
+
+.sidebar .palette-packs-head {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-bottom: 8px;
+}
+
+.sidebar .palette-packs-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--text-primary, #0f172a);
+  font-size: var(--text-xs, 11px);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.sidebar .palette-packs-hint {
+  color: var(--text-tertiary, #64748b);
+  font-size: 10px;
+  line-height: 1.4;
+}
+
+.sidebar .palette-pack-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sidebar .palette-pack {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 8px;
+  border: 1px solid var(--border-subtle, #e2e8f0);
+  border-radius: var(--radius-sm, 6px);
+  background: var(--surface-base, #ffffff);
+}
+
+.sidebar .palette-pack.is-installed {
+  border-color: color-mix(in srgb, var(--success, #16a34a) 35%, transparent);
+  background: color-mix(in srgb, var(--success, #16a34a) 6%, #ffffff);
+}
+
+.sidebar .palette-pack-info {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.sidebar .palette-pack-name {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--text-primary, #0f172a);
+  font-size: var(--text-xs, 11px);
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.sidebar .palette-pack-count {
+  flex: 0 0 auto;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--surface-muted, #e2e8f0);
+  color: var(--text-secondary, #475569);
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.sidebar .palette-pack-desc {
+  margin-top: 2px;
+  color: var(--text-tertiary, #64748b);
+  font-size: 10px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.sidebar .palette-pack-progress {
+  margin-top: 3px;
+  color: var(--accent, #2563eb);
+  font-size: 10px;
+}
+
+.sidebar .palette-pack-btn {
+  flex: 0 0 auto;
+  padding: 3px 7px;
+  border: 1px solid color-mix(in srgb, var(--accent, #2563eb) 35%, transparent);
+  border-radius: var(--radius-sm, 6px);
+  background: var(--accent-soft, #eff6ff);
+  color: var(--accent, #2563eb);
+  font-size: 10px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.sidebar .palette-pack-btn:hover:not(:disabled),
+.sidebar .palette-pack-btn:focus-visible:not(:disabled) {
+  background: color-mix(in srgb, var(--accent, #2563eb) 14%, #ffffff);
+}
+
+.sidebar .palette-pack-btn:disabled {
+  border-color: transparent;
+  background: transparent;
+  color: var(--success, #16a34a);
+  cursor: default;
+}

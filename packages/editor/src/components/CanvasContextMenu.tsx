@@ -31,6 +31,8 @@ export interface CanvasContextMenuProps {
   onDuplicate?: () => void
   onRotateCW?: () => void
   onDelete?: () => void
+  /** True when the context-menu target is a locked device. */
+  deleteDisabled?: boolean
   onResetWire?: () => void
   onFitView?: () => void
   onAddSheet?: () => void
@@ -93,6 +95,7 @@ export function CanvasContextMenu({
   onDuplicate,
   onRotateCW,
   onDelete,
+  deleteDisabled = false,
   onResetWire,
   onFitView,
   onAddSheet,
@@ -235,10 +238,17 @@ export function CanvasContextMenu({
     if (onDelete) {
       dangerGroup.push({
         id: 'delete',
-        label: isEn ? 'Delete' : '删除',
+        label: deleteDisabled
+          ? isEn
+            ? 'Delete (locked)'
+            : '删除（已锁定）'
+          : isEn
+            ? 'Delete'
+            : '删除',
         shortcut: 'Del',
         icon: <Trash2 size={14} />,
         danger: true,
+        disabled: deleteDisabled,
         onClick: run(onDelete),
       })
     }
@@ -246,6 +256,7 @@ export function CanvasContextMenu({
     return compactSeparators([clipboardGroup, transformGroup, subdiagramGroup, dangerGroup])
   }, [
     canPaste,
+    deleteDisabled,
     hasSubdiagram,
     isEn,
     menu,

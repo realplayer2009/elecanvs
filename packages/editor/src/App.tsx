@@ -11,56 +11,27 @@ import {
 import { Export, Graph } from '@antv/x6'
 import {
   SAMPLE_CABINET_WIRING,
-  addChildSheet,
-  addSheet,
   applyPatchAtomic,
-  createProjectPackage,
-  createVersionSnapshot,
-  duplicateSheet,
   filterDocumentBySheet,
   findIncomingReferences,
   getDefaultSheetId,
   getDocumentSheets,
-  getProjectCustomSymbols,
-  parseProjectPackage,
-  removeSheetCascade,
-  removeSheetPromoteChildren,
-  removeSheetSubtree,
-  reorderSheet,
   resolveItemSheetId,
-  restoreVersionSnapshot,
   runErc,
-  serializeProjectPackage,
-  setSheetParent,
   summarizeDocument,
   traceConnectedComponent,
   tracePath,
-  updateSheet,
-  validateDocument,
-  validateDocumentIntegrity,
-  wrapDevicesAsSubdiagram,
 } from '@elecanvs/ir'
 import type {
   CrossSheetReference,
   Device,
   ElecanvsDocument,
-  ElecanvsProjectPackage,
   GroupBox,
   PatchOperation,
   PowerBus,
-  Sheet,
   TraceResult,
-  VersionSnapshot,
   Wire,
 } from '@elecanvs/ir'
-import {
-  getCustomSymbols,
-  instantiateDeviceFromSymbol,
-  registerCustomSymbol,
-  resolveSymbol,
-  unregisterCustomSymbol,
-} from '@elecanvs/symbols'
-import type { SymbolDefinition } from '@elecanvs/symbols'
 import {
   ChevronLeft,
   ChevronRight,
@@ -107,7 +78,6 @@ import {
 import { runElkAutoLayout } from './elkLayout.js'
 import { captureLayoutToken, isLayoutTokenCurrent, runGuardedLayout } from './layoutGuard.js'
 import { reconcileEditorTransientUiState } from './editorStateReconcile.js'
-import { isDeviceLocked } from './deviceLock.js'
 import type { TemplateKey } from './templates.js'
 import { DEFAULT_PATCH_PRESETS, SAMPLE_DOCS, downloadText } from './constants.js'
 import type {
@@ -117,26 +87,8 @@ import type {
   SampleKey,
   TabKey,
 } from './constants.js'
-import {
-  exportGraphPdf,
-  exportGraphPng,
-  exportGraphSvg,
-  generateGraphSvg,
-  sanitizeFileName,
-} from './exportImage.js'
-import {
-  assertLocalProjectSaveAllowed,
-  createLocalProjectBinding,
-  isLocalFolderAccessSupported,
-  LocalProjectBindingError,
-  pickLocalProjectDirectory,
-  readLocalProjectDirectory,
-  writeLocalProjectDirectory,
-} from './localProject.js'
-import type { LocalProjectBinding } from './localProject.js'
-import packageJson from '../package.json'
+import { exportGraphPdf, exportGraphPng, exportGraphSvg, generateGraphSvg } from './exportImage.js'
 import { HistoryDrawer } from './components/HistoryDrawer.js'
-import { listSnapshots, putSnapshot } from './historyStore.js'
 import { exportBookletPdf } from './exportBookletPdf.js'
 import { SymbolPalette } from './components/SymbolPalette.js'
 import { SheetTabs } from './components/SheetTabs.js'
@@ -146,32 +98,25 @@ import { NewCanvasDialog } from './components/NewCanvasDialog.js'
 import { UnsavedChangesDialog } from './components/UnsavedChangesDialog.js'
 import { CanvasContextMenu } from './components/CanvasContextMenu.js'
 import type { ContextMenuState } from './components/CanvasContextMenu.js'
-import {
-  copySelectionToClipboard,
-  duplicateSelectionInDocument,
-  pasteClipboardIntoDocument,
-} from './clipboardOps.js'
 import type { ClipboardPayload } from './clipboardOps.js'
-import { clearDraft, isMeaningfulDraft, listDrafts, saveDraft } from './draftStore.js'
-import type { SavedDraft } from './draftStore.js'
-import { loadCustomSymbolsFromDB, saveCustomSymbolsToDB } from './customSymbolStore.js'
 import { TopBar } from './components/TopBar.js'
 import { Inspector } from './components/Inspector.js'
 import { useElecanvsGraph } from './hooks/useElecanvsGraph.js'
 import { useDshBridge } from './hooks/useDshBridge.js'
+import { useSheetNavigation } from './hooks/useSheetNavigation.js'
+import { useCanvasCommands } from './hooks/useCanvasCommands.js'
+import { isDeviceLocked } from './deviceLock.js'
+import { isRelayStripDevice, listRelayStrips } from './relayStrip.js'
+import { useProjectIO } from './hooks/useProjectIO.js'
 import { I18nProvider, localize, useI18n } from './i18n.js'
-import type { MessageKey } from './i18n.js'
-import { alignRects, distributeRects } from './canvasOps.js'
-import type { AlignMode, DistributeAxis, RectLike } from './canvasOps.js'
+import type { AlignMode } from './canvasOps.js'
 import { CanvasToolbar } from './components/CanvasToolbar.js'
 import { ShortcutsDialog } from './components/ShortcutsDialog.js'
-import { createSymbolFromGenericComponent } from './genericComponent.js'
 import { CommandPalette, type CommandPaletteItem } from './components/CommandPalette.js'
 import { useTheme } from './theme.js'
 import { useEditorDocumentStore } from './editorStore.js'
 import './Shell.css'
 
-const CUSTOM_SYMBOLS_KEY = 'elecanvs.customSymbols'
 const SHELL_LEFT_WIDTH_KEY = 'elecanvs.shell.leftWidth'
 const SHELL_RIGHT_WIDTH_KEY = 'elecanvs.shell.rightWidth'
 const SHELL_LEFT_COLLAPSED_KEY = 'elecanvs.shell.leftCollapsed'
@@ -208,11 +153,6 @@ interface SidebarResizeHandleProps {
   max: number
   label: string
   onChange: (value: number) => void
-}
-
-interface PendingReplacement {
-  label: string
-  run: () => void | Promise<void>
 }
 
 function SidebarResizeHandle({ side, value, min, max, label, onChange }: SidebarResizeHandleProps) {
@@ -274,37 +214,6 @@ function SidebarResizeHandle({ side, value, min, max, label, onChange }: Sidebar
   )
 }
 
-function loadCustomSymbols(): SymbolDefinition[] {
-  try {
-    const raw = window.localStorage.getItem(CUSTOM_SYMBOLS_KEY)
-    const parsed = raw ? (JSON.parse(raw) as unknown) : []
-    if (Array.isArray(parsed)) {
-      for (const item of parsed) registerCustomSymbol(item)
-    }
-    return getCustomSymbols()
-  } catch {
-    return []
-  }
-}
-
-async function persistCustomSymbols(
-  symbols: SymbolDefinition[] = getCustomSymbols(),
-): Promise<boolean> {
-  // Mirror synchronously so reloads and legacy readers never depend on IndexedDB timing.
-  try {
-    window.localStorage.setItem(CUSTOM_SYMBOLS_KEY, JSON.stringify(symbols))
-  } catch {
-    // IndexedDB remains the source of truth; failure is reported by the return value.
-  }
-  let savedToIndexedDb: boolean
-  try {
-    savedToIndexedDb = await saveCustomSymbolsToDB(symbols)
-  } catch {
-    savedToIndexedDb = false
-  }
-  return savedToIndexedDb
-}
-
 function EditorApp() {
   const { t, lang, toggleLang } = useI18n()
   const { theme, toggleTheme } = useTheme()
@@ -352,13 +261,9 @@ function EditorApp() {
   const copySelectionRef = useRef<(() => void) | null>(null)
   const pasteSelectionRef = useRef<(() => void) | null>(null)
   const duplicateSelectionRef = useRef<(() => void) | null>(null)
-  const savedDocSnapshotRef = useRef<string | null>(JSON.stringify(SAMPLE_CABINET_WIRING))
   const undoRef = useRef<(() => void) | null>(null)
   const redoRef = useRef<(() => void) | null>(null)
-  const saveProjectRef = useRef<(() => void) | null>(null)
   const projectFileInputRef = useRef<HTMLInputElement>(null)
-  const localProjectBindingRef = useRef<LocalProjectBinding | null>(null)
-  const projectIdentityRef = useRef<{ id?: string; createdAt?: string }>({})
 
   const [sampleKey, setSampleKey] = useState<DocumentSourceKey>('cabinet')
   const [activeSheetId, setActiveSheetId] = useState<string>(() =>
@@ -368,7 +273,8 @@ function EditorApp() {
 
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [activeTab, setActiveTab] = useState<TabKey>('erc')
-  const [selectedStripTag, setSelectedStripTag] = useState<string>('1D')
+  // Terminal-strip settings are selection driven: '' until the user clicks a strip.
+  const [selectedStripTag, setSelectedStripTag] = useState<string>('')
   const [highlightedTerminalUnit, setHighlightedTerminalUnit] =
     useState<HighlightedTerminalUnit | null>(null)
   const [routeMode, setRouteMode] = useState<RouteMode>('manhattan')
@@ -376,21 +282,6 @@ function EditorApp() {
   const [zoomPercent, setZoomPercent] = useState(100)
   const [shortcutsOpen, setShortcutsOpen] = useState(false)
   const [selectedNodeIds, setSelectedNodeIds] = useState<string[]>([])
-  const [customSymbols, setCustomSymbols] = useState<SymbolDefinition[]>(() => loadCustomSymbols())
-  const persistSymbols = () => {
-    void persistCustomSymbols().then((ok) => {
-      if (!ok) setPersistenceWarning(true)
-    })
-  }
-  const [localProjectDirName, setLocalProjectDirName] = useState('')
-  const [localProjectDirDocumentId, setLocalProjectDirDocumentId] = useState('')
-  const [localProjectBusy, setLocalProjectBusy] = useState(false)
-  const clearLocalProjectBinding = () => {
-    localProjectBindingRef.current = null
-    setLocalProjectDirName('')
-    setLocalProjectDirDocumentId('')
-  }
-  const [localFolderSupported] = useState(() => isLocalFolderAccessSupported())
   const [layoutBusy, setLayoutBusy] = useState(false)
   const layoutBusyRef = useRef(false)
   const documentEpochRef = useRef(0)
@@ -415,12 +306,7 @@ function EditorApp() {
   const [templatesOpen, setTemplatesOpen] = useState(false)
   const [contextMenu, setContextMenu] = useState<ContextMenuState>(null)
   const [hasClipboard, setHasClipboard] = useState(false)
-  const [pendingDraft, setPendingDraft] = useState<SavedDraft | null>(null)
-  const [persistenceWarning, setPersistenceWarning] = useState(false)
-  const [pendingReplacement, setPendingReplacement] = useState<PendingReplacement | null>(null)
-  const [replacementBusy, setReplacementBusy] = useState(false)
   const [historyOpen, setHistoryOpen] = useState(false)
-  const [historyRefreshToken, setHistoryRefreshToken] = useState(0)
 
   // Trace state
   const [traceFrom, setTraceFrom] = useState('')
@@ -577,9 +463,24 @@ function EditorApp() {
   }, [effectiveDoc, ercIssues])
 
   const terminalStrips = useMemo(() => listTerminalStrips(effectiveDoc), [effectiveDoc])
+  // Keep the active strip in sync with the canvas selection: clicking a terminal strip opens its
+  // settings, selecting anything else clears it so no stale strip lingers on the right.
+  useEffect(() => {
+    if (!selectedId) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- Clears stale strip selection when canvas deselects; returns prev when already empty.
+      setSelectedStripTag((prev) => (prev ? '' : prev))
+      return
+    }
+    const dev = effectiveDoc.devices.find((d) => d.id === selectedId)
+    const isStrip = dev && (dev.symbolId === 'terminal_block' || dev.symbolId === 'terminal_strip')
+    setSelectedStripTag((prev) => {
+      if (isStrip) return prev === dev.tag ? prev : dev.tag
+      return prev ? '' : prev
+    })
+  }, [selectedId, effectiveDoc.devices])
   const activeStripTag = terminalStrips.some((s) => s.tag === selectedStripTag)
     ? selectedStripTag
-    : (terminalStrips[0]?.tag ?? '')
+    : ''
   const activeStripView = useMemo(
     () => (activeStripTag ? inspectTerminalStrip(effectiveDoc, activeStripTag) : null),
     [effectiveDoc, activeStripTag],
@@ -595,6 +496,7 @@ function EditorApp() {
     () => checkTerminalStrips(effectiveDoc, activeStripTag || undefined),
     [effectiveDoc, activeStripTag],
   )
+  const relayStrips = useMemo(() => listRelayStrips(effectiveDoc), [effectiveDoc])
 
   const bumpSheetEditingReset = useCallback(() => {
     setSheetEditingResetKey((k) => k + 1)
@@ -658,6 +560,96 @@ function EditorApp() {
     [baseDocRef, commitDoc, previewDocRef],
   )
 
+  const handleBridgeDocumentLoaded = useCallback(() => {
+    setSampleKey('custom')
+  }, [])
+
+  const { requestHostLocalProject, hostLocalProjectSupported } = useDshBridge({
+    graphRef,
+    docRef,
+    baseDocRef,
+    previewDocRef,
+    bridgeSessionRef,
+    bridgeRevisionRef,
+    pendingFocusIdRef,
+    commitDoc,
+    replaceDoc: replaceDocument,
+    setActiveSheetId,
+    onDocumentLoaded: handleBridgeDocumentLoaded,
+    bumpSheetEditingReset,
+    previewPatch: previewDocument,
+    clearPreview: clearDocumentPreview,
+    setPatchJson,
+    setPatchMsg,
+    setTraceFrom,
+    setTraceTo,
+    setTraceResult,
+    setActiveTab,
+    setStatusMsg,
+  })
+
+  const {
+    symbolRegistryRef,
+    customSymbols,
+    savedDocSnapshotRef,
+    saveProjectRef,
+    clearLocalProjectBinding,
+    localProjectDirName,
+    localProjectDirDocumentId,
+    localProjectBusy,
+    localFolderSupported,
+    pendingDraft,
+    setPendingDraft,
+    persistenceWarning,
+    setPersistenceWarning,
+    pendingReplacement,
+    setPendingReplacement,
+    replacementBusy,
+    historyRefreshToken,
+    requestReplacement,
+    handleImportCustomSymbols,
+    handleRemoveCustomSymbol,
+    handleSaveGenericComponent,
+    handleReplacementSaveAndContinue,
+    handleReplacementDiscardAndContinue,
+    handleRestoreDraft,
+    handleDismissDraft,
+    handleImportDocument,
+    handleDownloadCurrentIr,
+    handleSaveProject,
+    handleImportProject,
+    handleOpenLocalFolder,
+    handleSaveLocalFolder,
+    handleProjectFileChange,
+    handleRestoreSnapshot,
+  } = useProjectIO({
+    doc,
+    sampleKey,
+    docRef,
+    baseDocRef,
+    previewDocRef,
+    hasUserEditedRef,
+    graphRef,
+    activeSheetIdRef,
+    pendingFocusIdRef,
+    bridgeRevisionRef,
+    blockPreviewMutation,
+    commitDoc,
+    replaceDocument,
+    bumpSheetEditingReset,
+    setSampleKey,
+    setActiveSheetId,
+    setSelectedId,
+    setSelectedNodeIds,
+    setHighlightedTerminalUnit,
+    setTraceResult,
+    setStatusMsg,
+    t,
+    localize,
+    hostLocalProjectSupported,
+    requestHostLocalProject,
+  })
+
   useElecanvsGraph({
     containerRef,
     minimapRef,
@@ -695,11 +687,14 @@ function EditorApp() {
       })),
     }
     try {
-      renderDocumentToGraph(graph, docWithMode)
+      renderDocumentToGraph(graph, docWithMode, {
+        resolveSymbol: (id) => symbolRegistryRef.current.resolve(id),
+        focusedTerminalStripId: activeStripView?.deviceId ?? null,
+      })
     } finally {
       isSyncingRef.current = false
     }
-  }, [sheetDoc, routeMode])
+  }, [sheetDoc, routeMode, symbolRegistryRef, activeStripView?.deviceId])
 
   // Keep segments + vertices tools attached to the currently selected wire (including after re-sync).
   useEffect(() => {
@@ -761,34 +756,6 @@ function EditorApp() {
     const timer = setTimeout(() => graphRef.current?.zoomToFit({ padding: 48, maxScale: 1 }), 50)
     return () => clearTimeout(timer)
   }, [sampleKey])
-
-  const handleBridgeDocumentLoaded = useCallback(() => {
-    setSampleKey('custom')
-  }, [])
-
-  useDshBridge({
-    graphRef,
-    docRef,
-    baseDocRef,
-    previewDocRef,
-    bridgeSessionRef,
-    bridgeRevisionRef,
-    pendingFocusIdRef,
-    commitDoc,
-    replaceDoc: replaceDocument,
-    setActiveSheetId,
-    onDocumentLoaded: handleBridgeDocumentLoaded,
-    bumpSheetEditingReset,
-    previewPatch: previewDocument,
-    clearPreview: clearDocumentPreview,
-    setPatchJson,
-    setPatchMsg,
-    setTraceFrom,
-    setTraceTo,
-    setTraceResult,
-    setActiveTab,
-    setStatusMsg,
-  })
 
   // Track multi-selection of nodes in the graph for align / distribute / nudge
   useEffect(() => {
@@ -955,7 +922,7 @@ function EditorApp() {
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [baseDocRef, t, lang, shortcutsOpen, commandPaletteOpen, toggleFocusMode])
+  }, [baseDocRef, saveProjectRef, t, lang, shortcutsOpen, commandPaletteOpen, toggleFocusMode])
 
   // Validate highlighted terminal unit when doc or active strip changes
   useEffect(() => {
@@ -1014,178 +981,44 @@ function EditorApp() {
     highlightedTerminalUnit,
   ])
 
-  const jumpToSheet = useCallback(
-    (targetSheetId: string, opts?: { focusCellId?: string; status?: string }): boolean => {
-      const targetSheets = getDocumentSheets(docRef.current)
-      const targetSheet = targetSheets.find((s) => s.id === targetSheetId)
-      if (!targetSheet) {
-        setStatusMsg(localize('未找到目标图纸页：{id}', { id: targetSheetId }))
-        return false
-      }
-      if (targetSheet.id === activeSheetIdRef.current) {
-        pendingFocusIdRef.current = null
-        if (opts?.focusCellId) {
-          setSelectedId(opts.focusCellId)
-          const cell = graphRef.current?.getCellById(opts.focusCellId)
-          if (cell) graphRef.current?.centerCell(cell)
-        }
-        if (opts?.status) setStatusMsg(opts.status)
-        return true
-      }
-      pendingFocusIdRef.current = opts?.focusCellId ?? null
-      setHighlightedTerminalUnit(null)
-      if (!opts?.focusCellId) setSelectedId(null)
-      setActiveSheetId(targetSheet.id)
-      setStatusMsg(
-        opts?.status ??
-          localize('已切换到图纸页：{id} · {name}', { id: targetSheet.id, name: targetSheet.name }),
-      )
-      return true
-    },
-    [docRef],
-  )
+  const {
+    jumpToSheet,
+    handleSelectSheet,
+    handleAddSheet,
+    handleRenameSheet,
+    handleRemoveSheet,
+    handleDuplicateSheet,
+    handleReorderSheet,
+    handleAddChildSheet,
+    handleSetSheetParent,
+    handleDeleteSheetHierarchical,
+    handleEnterSubdiagram,
+    handleWrapAsSubdiagram,
+  } = useSheetNavigation({
+    doc,
+    docRef,
+    baseDocRef,
+    activeSheetIdRef,
+    graphRef,
+    resolvedActiveSheetId,
+    blockPreviewMutation,
+    commitDoc,
+    setActiveSheetId,
+    setSelectedId,
+    setSelectedNodeIds,
+    setHighlightedTerminalUnit,
+    pendingFocusIdRef,
+    selectedIdRef,
+    selectedNodeIdsRef,
+    bumpSheetEditingReset,
+    setStatusMsg,
+    lang,
+    t,
+    localize,
+  })
   useEffect(() => {
     jumpToSheetRef.current = jumpToSheet
   }, [jumpToSheet])
-
-  const handleSelectSheet = (sheet: Sheet) => {
-    pendingFocusIdRef.current = null
-    setSelectedId(null)
-    setHighlightedTerminalUnit(null)
-    setActiveSheetId(sheet.id)
-    setStatusMsg(localize('已切换到图纸页：{id} · {name}', { id: sheet.id, name: sheet.name }))
-  }
-
-  const handleAddSheet = () => {
-    if (blockPreviewMutation()) return
-    const res = addSheet(doc)
-    commitDoc(res.document)
-    pendingFocusIdRef.current = null
-    setSelectedId(null)
-    setHighlightedTerminalUnit(null)
-    bumpSheetEditingReset()
-    setActiveSheetId(res.sheet.id)
-    setStatusMsg(
-      localize('已新建图纸页：{id} · {name}', { id: res.sheet.id, name: res.sheet.name }),
-    )
-  }
-
-  const handleRenameSheet = (sheetId: string, nextName: string) => {
-    if (blockPreviewMutation()) return
-    commitDoc(updateSheet(doc, sheetId, { name: nextName }))
-    setStatusMsg(localize('已重命名图纸页 {id} 为：{name}', { id: sheetId, name: nextName }))
-  }
-
-  const handleRemoveSheet = (sheetId: string) => {
-    if (blockPreviewMutation()) return
-    const prevSheets = getDocumentSheets(doc)
-    const idx = prevSheets.findIndex((s) => s.id === sheetId)
-    const res = removeSheetCascade(doc, sheetId)
-    if (!res.ok) {
-      setStatusMsg(res.message)
-      return
-    }
-    commitDoc(res.document)
-    const remaining = getDocumentSheets(res.document)
-    const nextActiveId =
-      sheetId === resolvedActiveSheetId
-        ? idx > 0 && prevSheets[idx - 1] && remaining.some((s) => s.id === prevSheets[idx - 1].id)
-          ? prevSheets[idx - 1].id
-          : (remaining[0]?.id ?? getDefaultSheetId(res.document))
-        : remaining.some((s) => s.id === resolvedActiveSheetId)
-          ? resolvedActiveSheetId
-          : (remaining[0]?.id ?? getDefaultSheetId(res.document))
-    pendingFocusIdRef.current = null
-    setSelectedId(null)
-    setHighlightedTerminalUnit(null)
-    bumpSheetEditingReset()
-    setActiveSheetId(nextActiveId)
-    setStatusMsg(res.message)
-  }
-
-  const handleDuplicateSheet = (sheetId: string) => {
-    if (blockPreviewMutation()) return
-    const res = duplicateSheet(baseDocRef.current, sheetId)
-    if (!res.ok || !res.sheet) {
-      setStatusMsg(res.message)
-      return
-    }
-    commitDoc(res.document)
-    bumpSheetEditingReset()
-    pendingFocusIdRef.current = null
-    setSelectedId(null)
-    setHighlightedTerminalUnit(null)
-    setSelectedNodeIds([])
-    setActiveSheetId(res.sheet.id)
-    setStatusMsg(t('statusbar.sheetDuplicated', { id: sheetId, newId: res.sheet.id }))
-  }
-
-  const handleReorderSheet = (sheetId: string, toIndex: number) => {
-    if (blockPreviewMutation()) return
-    const res = reorderSheet(baseDocRef.current, sheetId, toIndex)
-    if (!res.ok) {
-      setStatusMsg(res.message)
-      return
-    }
-    if (res.document !== baseDocRef.current) {
-      commitDoc(res.document)
-      bumpSheetEditingReset()
-    }
-    setStatusMsg(t('statusbar.sheetOrderSaved'))
-  }
-
-  const handleImportCustomSymbols = (inputs: unknown[]) => {
-    const added: string[] = []
-    const errors: string[] = []
-    for (const input of inputs) {
-      const res = registerCustomSymbol(input)
-      if (res.valid && res.symbol) added.push(res.symbol.name)
-      else
-        errors.push(res.issues.map((i) => `${i.path}: ${i.message}`).join('; ') || 'invalid symbol')
-    }
-    if (added.length > 0) {
-      persistSymbols()
-      setCustomSymbols(getCustomSymbols())
-    }
-    if (added.length === 1 && errors.length === 0) {
-      setStatusMsg(t('palette.importOk', { name: added[0] }))
-    } else if (added.length > 0) {
-      setStatusMsg(t('palette.importMany', { n: added.length }))
-    }
-    if (errors.length > 0) {
-      setStatusMsg(t('palette.importError', { reason: errors.join(' | ') }))
-    }
-  }
-
-  const handleRemoveCustomSymbol = (id: string) => {
-    const inUseCount = docRef.current.devices.filter((device) => device.symbolId === id).length
-    if (inUseCount > 0) {
-      setStatusMsg(t('palette.removeCustomInUse', { n: inUseCount }))
-      return
-    }
-    if (!unregisterCustomSymbol(id)) return
-    persistSymbols()
-    setCustomSymbols(getCustomSymbols())
-    setStatusMsg(localize('已移除自定义符号：{id}', { id }))
-  }
-
-  const handleSaveGenericComponent = (device: Device) => {
-    if (device.ports.length === 0) {
-      setStatusMsg(t('generic.saveNeedsPort'))
-      return
-    }
-    const result = registerCustomSymbol(createSymbolFromGenericComponent(device))
-    if (!result.valid || !result.symbol) {
-      const reason =
-        result.issues.map((issue) => `${issue.path}: ${issue.message}`).join('; ') ||
-        'invalid symbol'
-      setStatusMsg(t('generic.saveToLibraryFailed', { reason }))
-      return
-    }
-    persistSymbols()
-    setCustomSymbols(getCustomSymbols())
-    setStatusMsg(t('generic.savedToLibrary', { name: result.symbol.name }))
-  }
 
   const handleToggleGrid = () => {
     const next = !showGrid
@@ -1206,74 +1039,6 @@ function EditorApp() {
       },
     })
     setStatusMsg(localize('已将图纸重命名为：{title}', { title: trimmed }))
-  }
-
-  const isDocumentDirty = () => {
-    const baseline = savedDocSnapshotRef.current
-    return baseline === null || baseline !== JSON.stringify(baseDocRef.current)
-  }
-
-  const requestReplacement = (label: string, run: () => void | Promise<void>) => {
-    if (blockPreviewMutation()) return
-    if (!isDocumentDirty()) {
-      void run()
-      return
-    }
-    setPendingReplacement({ label, run })
-  }
-
-  const flushBeforeReplacement = async () => {
-    const current = structuredClone(baseDocRef.current)
-    try {
-      const ok = await saveDraft({ doc: current, sampleKey, customSymbols })
-      if (!ok) setPersistenceWarning(true)
-    } catch {
-      setPersistenceWarning(true)
-    }
-    try {
-      const snapshot = createVersionSnapshot(current, {
-        reason: 'before-replace',
-        label: localize('替换前自动快照'),
-      })
-      const removed = await putSnapshot(snapshot)
-      if (removed !== null) setHistoryRefreshToken((value) => value + 1)
-    } catch {
-      // IndexedDB may be unavailable; the user still chose to continue explicitly.
-    }
-  }
-
-  const handleReplacementSaveAndContinue = async () => {
-    if (!pendingReplacement || replacementBusy) return
-    setReplacementBusy(true)
-    try {
-      const saved = localProjectBindingRef.current
-        ? await handleSaveLocalFolder()
-        : handleSaveProject()
-      if (!saved) return
-      await flushBeforeReplacement()
-      const action = pendingReplacement
-      setPendingReplacement(null)
-      await action.run()
-    } catch (err) {
-      setStatusMsg(localize('替换图纸失败：{msg}', { msg: (err as Error).message }))
-    } finally {
-      setReplacementBusy(false)
-    }
-  }
-
-  const handleReplacementDiscardAndContinue = async () => {
-    if (!pendingReplacement || replacementBusy) return
-    const action = pendingReplacement
-    setReplacementBusy(true)
-    try {
-      await flushBeforeReplacement()
-      setPendingReplacement(null)
-      await action.run()
-    } catch (err) {
-      setStatusMsg(localize('替换图纸失败：{msg}', { msg: (err as Error).message }))
-    } finally {
-      setReplacementBusy(false)
-    }
   }
 
   const applySample = (key: SampleKey) => {
@@ -1302,132 +1067,6 @@ function EditorApp() {
     if (key === 'custom') return
     const next = SAMPLE_DOCS[key]
     requestReplacement(localize('示例：{title}', { title: next.title }), () => applySample(key))
-  }
-
-  // Load saved IndexedDB draft once on startup (prompt user, never clobber sample)
-  useEffect(() => {
-    let active = true
-    listDrafts().then((drafts) => {
-      const draft = drafts.find((item) => isMeaningfulDraft(item.doc))
-      if (active && draft) setPendingDraft(draft)
-    })
-    return () => {
-      active = false
-    }
-  }, [])
-
-  // Custom symbols now live in IndexedDB; migrate the pre-R-14 localStorage copy once.
-  useEffect(() => {
-    let active = true
-    void loadCustomSymbolsFromDB()
-      .then((stored) => {
-        if (!active) return
-        if (stored === null) {
-          const legacy = getCustomSymbols()
-          if (legacy.length > 0) {
-            void saveCustomSymbolsToDB(legacy).then((ok) => {
-              if (!ok && active) setPersistenceWarning(true)
-            })
-          }
-          return
-        }
-        for (const symbol of getCustomSymbols()) unregisterCustomSymbol(symbol.id)
-        for (const item of stored) {
-          try {
-            registerCustomSymbol(item)
-          } catch {
-            // Skip malformed entries; the rest of the symbol library still loads.
-          }
-        }
-        setCustomSymbols(getCustomSymbols())
-      })
-      .catch(() => {
-        if (active) setPersistenceWarning(true)
-      })
-    return () => {
-      active = false
-    }
-  }, [])
-
-  // Debounced IndexedDB auto-save after user edits (custom symbols travel with the draft, 6.1)
-  useEffect(() => {
-    if (!hasUserEditedRef.current) return
-    const timer = window.setTimeout(() => {
-      void saveDraft({ doc, sampleKey, customSymbols }).then((ok) => setPersistenceWarning(!ok))
-    }, 1200)
-    return () => window.clearTimeout(timer)
-  }, [doc, hasUserEditedRef, sampleKey, customSymbols])
-
-  // Best-effort final flush when the tab is hidden or unloaded (covers closing inside the 1.2 s debounce).
-  useEffect(() => {
-    const flush = () => {
-      if (!hasUserEditedRef.current) return
-      void saveDraft({ doc: baseDocRef.current, sampleKey, customSymbols }).then((ok) => {
-        if (!ok) setPersistenceWarning(true)
-      })
-    }
-    const onVisibilityChange = () => {
-      if (document.visibilityState === 'hidden') flush()
-    }
-    window.addEventListener('pagehide', flush)
-    document.addEventListener('visibilitychange', onVisibilityChange)
-    return () => {
-      window.removeEventListener('pagehide', flush)
-      document.removeEventListener('visibilitychange', onVisibilityChange)
-    }
-  }, [baseDocRef, hasUserEditedRef, sampleKey, customSymbols])
-
-  // Idle auto snapshot (6.2): after ~20 s without edits, store a version snapshot (max 30 per doc)
-  useEffect(() => {
-    if (!hasUserEditedRef.current) return
-    const timer = window.setTimeout(() => {
-      void (async () => {
-        const current = baseDocRef.current
-        const existing = await listSnapshots(current.id)
-        const latest = existing[0]
-        if (latest && JSON.stringify(latest.doc) === JSON.stringify(current)) return
-        const snapshot = createVersionSnapshot(current, { reason: 'auto' })
-        const removed = await putSnapshot(snapshot)
-        if (removed !== null) setHistoryRefreshToken((value) => value + 1)
-      })()
-    }, 20000)
-    return () => window.clearTimeout(timer)
-  }, [baseDocRef, doc, hasUserEditedRef])
-
-  const handleRestoreDraft = () => {
-    if (blockPreviewMutation()) return
-    if (!pendingDraft) return
-    const restored = structuredClone(pendingDraft.doc)
-    setPendingDraft(null)
-    if (Array.isArray(pendingDraft.customSymbols)) {
-      for (const item of pendingDraft.customSymbols) {
-        try {
-          registerCustomSymbol(item)
-        } catch {
-          // Skip malformed symbols from older drafts.
-        }
-      }
-      persistSymbols()
-      setCustomSymbols(getCustomSymbols())
-    }
-    setSampleKey(pendingDraft.sampleKey || 'custom')
-    replaceDocument(restored, { hasUserEdited: true })
-    bridgeRevisionRef.current += 1
-    setActiveSheetId(getDefaultSheetId(restored))
-    bumpSheetEditingReset()
-    setSelectedId(null)
-    setSelectedNodeIds([])
-    setHighlightedTerminalUnit(null)
-    setTraceResult(null)
-    savedDocSnapshotRef.current = null
-    setStatusMsg(localize('已恢复上次未保存草稿：{title}', { title: restored.title }))
-    setTimeout(() => graphRef.current?.zoomToFit({ padding: 48, maxScale: 1 }), 40)
-  }
-
-  const handleDismissDraft = () => {
-    const draft = pendingDraft
-    setPendingDraft(null)
-    if (draft) void clearDraft(draft.doc.id)
   }
 
   const applyTemplate = (nextDoc: ElecanvsDocument, _templateKey: TemplateKey | null) => {
@@ -1461,147 +1100,41 @@ function EditorApp() {
     )
   }
 
-  const handleAddChildSheet = (parentSheetId: string | null) => {
-    if (blockPreviewMutation()) return
-    const res = addChildSheet(baseDocRef.current, parentSheetId, {
-      sheetKind: parentSheetId ? 'subdiagram' : 'overview',
-    })
-    if (!res.ok || !res.sheet) {
-      setStatusMsg(res.message)
-      return
-    }
-    commitDoc(res.document)
-    pendingFocusIdRef.current = null
-    setSelectedId(null)
-    setHighlightedTerminalUnit(null)
-    bumpSheetEditingReset()
-    setActiveSheetId(res.sheet.id)
-    setStatusMsg(res.message)
-  }
-
-  const handleSetSheetParent = (sheetId: string, parentSheetId: string | null) => {
-    if (blockPreviewMutation()) return
-    const res = setSheetParent(baseDocRef.current, sheetId, parentSheetId)
-    if (!res.ok) {
-      setStatusMsg(res.message)
-      return
-    }
-    commitDoc(res.document)
-    setStatusMsg(res.message)
-  }
-
-  const handleDeleteSheetHierarchical = (sheetId: string, mode: 'subtree' | 'promote') => {
-    if (blockPreviewMutation()) return
-    const res =
-      mode === 'subtree'
-        ? removeSheetSubtree(baseDocRef.current, sheetId)
-        : removeSheetPromoteChildren(baseDocRef.current, sheetId)
-    if (!res.ok) {
-      setStatusMsg(res.message)
-      return
-    }
-    const nextSheets = getDocumentSheets(res.document)
-    const nextActive = nextSheets.some((s) => s.id === resolvedActiveSheetId)
-      ? resolvedActiveSheetId
-      : nextSheets[0].id
-    commitDoc(res.document)
-    bumpSheetEditingReset()
-    pendingFocusIdRef.current = null
-    setSelectedId(null)
-    setHighlightedTerminalUnit(null)
-    setActiveSheetId(nextActive)
-    setStatusMsg(res.message)
-  }
-
-  const handleEnterSubdiagram = (targetSheetId: string) => {
-    jumpToSheet(targetSheetId, {
-      status: localize('已下钻进入子图：{id}', { id: targetSheetId }),
-    })
-  }
-
-  const handleWrapAsSubdiagram = (deviceId?: string) => {
-    if (blockPreviewMutation()) return
-    const ids =
-      selectedNodeIdsRef.current.length > 0
-        ? selectedNodeIdsRef.current
-        : deviceId
-          ? [deviceId]
-          : selectedIdRef.current
-            ? [selectedIdRef.current]
-            : []
-    const deviceIds = ids.filter((id) => baseDocRef.current.devices.some((d) => d.id === id))
-    if (deviceIds.length === 0) {
-      setStatusMsg(lang === 'en' ? 'Select at least one device to wrap.' : '请先选中至少一个设备。')
-      return
-    }
-    const res = wrapDevicesAsSubdiagram(baseDocRef.current, deviceIds, {})
-    if (!res.ok) {
-      setStatusMsg(res.message)
-      return
-    }
-    commitDoc(res.document)
-    if (res.parentDeviceId) setSelectedId(res.parentDeviceId)
-    setSelectedNodeIds(res.parentDeviceId ? [res.parentDeviceId] : [])
-    setStatusMsg(res.message)
-  }
-
-  const handleCopySelection = useCallback(() => {
-    const ids =
-      selectedNodeIdsRef.current.length > 0
-        ? selectedNodeIdsRef.current
-        : selectedIdRef.current
-          ? [selectedIdRef.current]
-          : []
-    const payload = copySelectionToClipboard(baseDocRef.current, ids)
-    if (!payload) return
-    clipboardRef.current = payload
-    setHasClipboard(true)
-    setStatusMsg(
-      lang === 'en'
-        ? `Copied ${payload.devices.length} device(s) and ${payload.wires.length} wire(s).`
-        : `已复制 ${payload.devices.length} 个设备、${payload.wires.length} 条内部导线。`,
-    )
-  }, [baseDocRef, lang, setHasClipboard])
-
-  const handlePasteSelection = useCallback(() => {
-    if (blockPreviewMutation()) return
-    const payload = clipboardRef.current
-    if (!payload) return
-    const res = pasteClipboardIntoDocument(baseDocRef.current, payload, {
-      sheetId: activeSheetIdRef.current,
-    })
-    if (res.pastedIds.length === 0) return
-    commitDoc(res.document)
-    setSelectedId(res.pastedDeviceIds[0] ?? res.pastedIds[0] ?? null)
-    setSelectedNodeIds(res.pastedDeviceIds)
-    setStatusMsg(
-      lang === 'en'
-        ? `Pasted ${res.pastedDeviceIds.length} device(s).`
-        : `已粘贴 ${res.pastedDeviceIds.length} 个设备。`,
-    )
-  }, [baseDocRef, blockPreviewMutation, commitDoc, lang])
-
-  const handleDuplicateSelection = useCallback(() => {
-    if (blockPreviewMutation()) return
-    const ids =
-      selectedNodeIdsRef.current.length > 0
-        ? selectedNodeIdsRef.current
-        : selectedIdRef.current
-          ? [selectedIdRef.current]
-          : []
-    const res = duplicateSelectionInDocument(baseDocRef.current, ids, {
-      sheetId: activeSheetIdRef.current,
-    })
-    if (!res || res.pastedIds.length === 0) return
-    commitDoc(res.document)
-    setSelectedId(res.pastedDeviceIds[0] ?? res.pastedIds[0] ?? null)
-    setSelectedNodeIds(res.pastedDeviceIds)
-    setStatusMsg(
-      lang === 'en'
-        ? `Duplicated ${res.pastedDeviceIds.length} device(s).`
-        : `已再制 ${res.pastedDeviceIds.length} 个设备。`,
-    )
-  }, [baseDocRef, blockPreviewMutation, commitDoc, lang])
+  const {
+    handleCopySelection,
+    handlePasteSelection,
+    handleDuplicateSelection,
+    handleAddSymbol,
+    handleAddText,
+    handleDeleteSelected,
+    handleAlign,
+    handleDistribute,
+    nudgeSelected,
+  } = useCanvasCommands({
+    doc,
+    sheetDoc,
+    sheets,
+    baseDocRef,
+    activeSheetIdRef,
+    graphRef,
+    symbolRegistryRef,
+    selectedId,
+    selectedIdRef,
+    selectedNodeIdsRef,
+    showGridRef,
+    resolvedActiveSheetId,
+    blockPreviewMutation,
+    commitDoc,
+    clipboardRef,
+    setHasClipboard,
+    setSelectedId,
+    setSelectedNodeIds,
+    setActiveTab,
+    setStatusMsg,
+    lang,
+    t,
+    localize,
+  })
 
   useEffect(() => {
     copySelectionRef.current = handleCopySelection
@@ -1648,13 +1181,17 @@ function EditorApp() {
           ) {
             return null
           }
-          renderDocumentToGraph(tempGraph!, {
-            ...single,
-            wires: single.wires.map((w) => ({
-              ...w,
-              routeMode: w.manualRoute && w.vertices?.length ? 'orth' : routeMode,
-            })),
-          })
+          renderDocumentToGraph(
+            tempGraph!,
+            {
+              ...single,
+              wires: single.wires.map((w) => ({
+                ...w,
+                routeMode: w.manualRoute && w.vertices?.length ? 'orth' : routeMode,
+              })),
+            },
+            { resolveSymbol: (id) => symbolRegistryRef.current.resolve(id) },
+          )
           return generateGraphSvg(tempGraph!)
         },
         doc.title || doc.id,
@@ -1727,110 +1264,6 @@ function EditorApp() {
     undoRef.current = handleUndo
     redoRef.current = handleRedo
   })
-
-  const handleAddSymbol = (symbolId: string, x?: number, y?: number) => {
-    if (blockPreviewMutation()) return
-    const sym = resolveSymbol(symbolId)
-    const px = x !== undefined ? Math.round(x / 10) * 10 : 220 + (sheetDoc.devices.length % 5) * 24
-    const py = y !== undefined ? Math.round(y / 10) * 10 : 180 + (sheetDoc.devices.length % 5) * 24
-    if (symbolId === 'group_box') {
-      const group: GroupBox = {
-        id: `grp_${Date.now()}`,
-        label: sym?.name ?? localize('功能分组'),
-        description: localize('虚线框内的设备属于同一功能单元'),
-        x: px,
-        y: py,
-        width: sym?.width ?? 320,
-        height: sym?.height ?? 180,
-        color: '#2563eb',
-        sheetId: resolvedActiveSheetId,
-      }
-      commitDoc({ ...doc, groups: [...(doc.groups ?? []), group] })
-      setSelectedId(group.id)
-      setActiveTab('props')
-      setStatusMsg(localize('已添加功能分组框 {label}', { label: group.label }))
-      return
-    }
-    if (symbolId === 'cross_sheet_reference') {
-      const otherSheet = sheets.find((s) => s.id !== resolvedActiveSheetId)
-      const reference: CrossSheetReference = {
-        id: `ref_${Date.now()}`,
-        targetSheetId: otherSheet?.id ?? resolvedActiveSheetId,
-        signal: 'A411',
-        targetRef: localize('端子排/设备'),
-        direction: 'right',
-        x: px,
-        y: py,
-        width: sym?.width ?? 150,
-        height: sym?.height ?? 54,
-        color: '#0284c7',
-        sheetId: resolvedActiveSheetId,
-      }
-      commitDoc({ ...doc, references: [...(doc.references ?? []), reference] })
-      setSelectedId(reference.id)
-      setActiveTab('props')
-      setStatusMsg(localize('已添加跨图引用，可在属性中修改目标图纸和信号。'))
-      return
-    }
-    if (symbolId === 'power_bus') {
-      const bus: PowerBus = {
-        id: `bus_${Date.now()}`,
-        tag: `WB${(doc.powerBuses?.length ?? 0) + 1}`,
-        name: sym?.name ?? localize('交流电源母线'),
-        conductors: sym?.ports.map((p) => p.label) ?? ['N', 'L1', 'L2', 'L3', 'N', 'PE'],
-        signalType: 'ac_power',
-        voltage: 'AC220/380V',
-        x: px,
-        y: py,
-        width: sym?.width ?? 260,
-        height: sym?.height ?? 60,
-        color: sym?.accent ?? '#b45309',
-        ports: sym?.ports.map((p) => ({ ...p })) ?? [],
-        sheetId: resolvedActiveSheetId,
-      }
-      commitDoc({ ...doc, powerBuses: [...(doc.powerBuses ?? []), bus] })
-      setSelectedId(bus.id)
-      setActiveTab('props')
-      setStatusMsg(localize('已添加电源母线 {tag}', { tag: bus.tag }))
-      return
-    }
-    const idx = doc.devices.filter((d) => d.symbolId === symbolId).length + 1
-    const device = {
-      ...instantiateDeviceFromSymbol(symbolId, idx, px, py, lang),
-      sheetId: resolvedActiveSheetId,
-    }
-    commitDoc({ ...doc, devices: [...doc.devices, device] })
-    setSelectedId(device.id)
-    setActiveTab('props')
-    setStatusMsg(localize('已添加符号：{tag} ({name})', { tag: device.tag, name: device.name }))
-  }
-
-  const handleAddText = () => {
-    if (blockPreviewMutation()) return
-    const textCount =
-      doc.devices.filter((device) => device.symbolId === 'text_annotation').length + 1
-    const device: Device = {
-      id: `txt_${Date.now()}`,
-      tag: `TXT${textCount}`,
-      symbolId: 'text_annotation',
-      name: localize('文字注释'),
-      category: localize('文字标注'),
-      location: localize('图纸标注'),
-      spec: '',
-      x: 240 + (sheetDoc.devices.length % 5) * 24,
-      y: 180 + (sheetDoc.devices.length % 5) * 24,
-      width: 240,
-      height: 60,
-      ports: [],
-      itemKind: 'annotation',
-      meta: { fontSize: 14, color: '#334155' },
-      sheetId: resolvedActiveSheetId,
-    }
-    commitDoc({ ...doc, devices: [...doc.devices, device] })
-    setSelectedId(device.id)
-    setActiveTab('props')
-    setStatusMsg(localize('已添加文字注释，可在右侧属性中修改内容、字号和颜色。'))
-  }
 
   const handleAutoLayout = async () => {
     if (layoutBusyRef.current) return
@@ -1905,25 +1338,6 @@ function EditorApp() {
     setStatusMsg(result.message)
   }
 
-  const handleDeleteSelected = () => {
-    if (blockPreviewMutation()) return
-    if (!selectedId) return
-    commitDoc({
-      ...doc,
-      devices: doc.devices.filter((d) => d.id !== selectedId),
-      groups: doc.groups?.filter((g) => g.id !== selectedId),
-      references: doc.references?.filter((r) => r.id !== selectedId),
-      powerBuses: doc.powerBuses?.filter((b) => b.id !== selectedId),
-      wires: doc.wires.filter(
-        (w) =>
-          w.id !== selectedId &&
-          w.source.deviceId !== selectedId &&
-          w.target.deviceId !== selectedId,
-      ),
-    })
-    setSelectedId(null)
-  }
-
   const handleRunTrace = () => {
     if (!traceFrom) return
     if (traceTo.trim()) {
@@ -1986,327 +1400,6 @@ function EditorApp() {
     setStatusMsg(localize('已取消 AI 补丁预览。'))
   }
 
-  const validateImportedDocument = (imported: ElecanvsDocument): boolean => {
-    const validation = validateDocument(imported)
-    if (!validation.valid) {
-      setStatusMsg(
-        localize('导入失败：{msg}', {
-          msg: validation.issues.map((issue) => `${issue.path} ${issue.message}`).join('; '),
-        }),
-      )
-      return false
-    }
-    const integrity = validateDocumentIntegrity(imported)
-    if (!integrity.valid) {
-      setStatusMsg(
-        localize('导入失败：{msg}', {
-          msg: integrity.issues.map((issue) => `${issue.path} ${issue.message}`).join('; '),
-        }),
-      )
-      return false
-    }
-    return true
-  }
-
-  const applyImportDocument = (imported: ElecanvsDocument): boolean => {
-    if (blockPreviewMutation()) return false
-    if (!validateImportedDocument(imported)) return false
-    clearLocalProjectBinding()
-    setSampleKey('custom')
-    commitDoc(imported)
-    savedDocSnapshotRef.current = JSON.stringify(imported)
-    setActiveSheetId(getDefaultSheetId(imported))
-    bumpSheetEditingReset()
-    pendingFocusIdRef.current = null
-    setTraceResult(null)
-    setTimeout(() => graphRef.current?.zoomToFit({ padding: 48, maxScale: 1 }), 40)
-    setStatusMsg(
-      localize('已导入图纸：{title}（{devices} 设备 / {wires} 导线）', {
-        title: imported.title,
-        devices: imported.devices.length,
-        wires: imported.wires.length,
-      }),
-    )
-    const initial = createVersionSnapshot(imported, { reason: 'import' })
-    void putSnapshot(initial).then((removed) => {
-      if (removed !== null) setHistoryRefreshToken((value) => value + 1)
-    })
-    return true
-  }
-
-  const handleImportDocument = (imported: ElecanvsDocument) => {
-    if (!validateImportedDocument(imported)) return
-    requestReplacement(localize('导入图纸：{title}', { title: imported.title }), () => {
-      applyImportDocument(imported)
-    })
-  }
-
-  const createCurrentProjectPackage = () => {
-    const base = baseDocRef.current
-    const pkg = createProjectPackage({
-      document: base,
-      name: base.title || base.id,
-      appVersion: packageJson.version,
-      ...(projectIdentityRef.current.id ? { id: projectIdentityRef.current.id } : {}),
-      ...(projectIdentityRef.current.createdAt
-        ? { createdAt: projectIdentityRef.current.createdAt }
-        : {}),
-      ...(customSymbols.length > 0 ? { customSymbols } : {}),
-    })
-    projectIdentityRef.current = {
-      id: pkg.manifest.id,
-      createdAt: pkg.manifest.createdAt,
-    }
-    return pkg
-  }
-
-  const handleDownloadCurrentIr = () => {
-    const current = baseDocRef.current
-    const safeTitle = (current.title || current.id || 'elecanvs').replace(/[\\/:*?"<>|]+/g, '_')
-    const filename = `${safeTitle}.elecanvs.json`
-    downloadText(filename, JSON.stringify(current, null, 2), 'application/json')
-    setStatusMsg(localize('已下载当前图纸：{file}', { file: filename }))
-  }
-
-  const handleSaveProject = (): boolean => {
-    try {
-      const savedSnapshot = JSON.stringify(baseDocRef.current)
-      const pkg = createCurrentProjectPackage()
-      const text = serializeProjectPackage(pkg)
-      const filename = `${sanitizeFileName(pkg.manifest.name || pkg.document.id)}.elecanvs`
-      downloadText(filename, text, 'application/json')
-      savedDocSnapshotRef.current = savedSnapshot
-      setStatusMsg(localize('已保存项目：{name}', { name: filename }))
-      return true
-    } catch (err) {
-      setStatusMsg(localize('保存项目失败：{msg}', { msg: (err as Error).message }))
-      return false
-    }
-  }
-  useEffect(() => {
-    saveProjectRef.current = handleSaveProject
-  })
-
-  const applyImportProject = (project: ElecanvsProjectPackage): boolean => {
-    if (blockPreviewMutation()) return false
-    if (!validateImportedDocument(project.document)) return false
-    clearLocalProjectBinding()
-    projectIdentityRef.current = {
-      id: project.manifest.id,
-      createdAt: project.manifest.createdAt,
-    }
-    let added = 0
-    for (const item of getProjectCustomSymbols(project) ?? []) {
-      try {
-        registerCustomSymbol(item)
-        added++
-      } catch {
-        // Invalid custom symbols are ignored; the IR document is still imported.
-      }
-    }
-    if (added > 0) {
-      persistSymbols()
-      setCustomSymbols(getCustomSymbols())
-    }
-    if (!applyImportDocument(project.document)) return false
-    setStatusMsg(
-      localize('已打开项目：{title}（{devices} 设备 / {wires} 导线，自定义符号 {n} 个）', {
-        title: project.document.title,
-        devices: project.document.devices.length,
-        wires: project.document.wires.length,
-        n: added,
-      }),
-    )
-    return true
-  }
-
-  const handleImportProject = (project: ElecanvsProjectPackage) => {
-    requestReplacement(localize('打开项目：{title}', { title: project.document.title }), () => {
-      applyImportProject(project)
-    })
-  }
-
-  const openLocalFolderNow = async () => {
-    if (!localFolderSupported) {
-      setStatusMsg(localize('当前浏览器不支持本地文件夹访问，请使用 Chrome / Edge 或桌面版。'))
-      return
-    }
-    setLocalProjectBusy(true)
-    try {
-      const directory = await pickLocalProjectDirectory('read')
-      if (!directory) return
-      const source = await readLocalProjectDirectory(directory)
-      let applied = false
-      if (source.project) {
-        applied = applyImportProject(source.project)
-      } else {
-        projectIdentityRef.current = {}
-        let added = 0
-        for (const item of source.customSymbols ?? []) {
-          try {
-            registerCustomSymbol(item)
-            added++
-          } catch {
-            // Invalid custom symbols are ignored; the IR document is still imported.
-          }
-        }
-        if (added > 0) {
-          persistSymbols()
-          setCustomSymbols(getCustomSymbols())
-        }
-        applied = applyImportDocument(source.document)
-      }
-      if (!applied) return
-      localProjectBindingRef.current = createLocalProjectBinding(directory, source)
-      setLocalProjectDirName(directory.name)
-      setLocalProjectDirDocumentId(source.document.id)
-      setStatusMsg(
-        localize('已打开本地文件夹：{name}（{file}）', {
-          name: directory.name,
-          file: source.fileName,
-        }),
-      )
-    } catch (err) {
-      setStatusMsg(localize('打开本地文件夹失败：{msg}', { msg: (err as Error).message }))
-    } finally {
-      setLocalProjectBusy(false)
-    }
-  }
-
-  const handleOpenLocalFolder = () => {
-    if (!localFolderSupported) {
-      setStatusMsg(localize('当前浏览器不支持本地文件夹访问，请使用 Chrome / Edge 或桌面版。'))
-      return
-    }
-    requestReplacement(localize('打开本地文件夹'), () => openLocalFolderNow())
-  }
-
-  const handleSaveLocalFolder = async (): Promise<boolean> => {
-    if (!localFolderSupported) {
-      setStatusMsg(localize('当前浏览器不支持本地文件夹写入，请使用 Chrome / Edge 或桌面版。'))
-      return false
-    }
-    setLocalProjectBusy(true)
-    try {
-      let binding = localProjectBindingRef.current
-      if (!binding) {
-        const directory = await pickLocalProjectDirectory('readwrite')
-        if (!directory) return false
-        binding = {
-          directory,
-          documentId: baseDocRef.current.id,
-          ...(projectIdentityRef.current.id ? { projectId: projectIdentityRef.current.id } : {}),
-        }
-        localProjectBindingRef.current = binding
-        setLocalProjectDirName(directory.name)
-        setLocalProjectDirDocumentId(baseDocRef.current.id)
-      }
-      const savedSnapshot = JSON.stringify(baseDocRef.current)
-      const pkg = createCurrentProjectPackage()
-      assertLocalProjectSaveAllowed(binding, {
-        documentId: pkg.document.id,
-        projectId: pkg.manifest.id,
-      })
-      const files = await writeLocalProjectDirectory(binding.directory, pkg)
-      localProjectBindingRef.current = {
-        ...binding,
-        documentId: pkg.document.id,
-        projectId: pkg.manifest.id,
-      }
-      setLocalProjectDirDocumentId(pkg.document.id)
-      savedDocSnapshotRef.current = savedSnapshot
-      setStatusMsg(
-        localize('已保存到本地文件夹：{name}（{files}）', {
-          name: binding.directory.name,
-          files: files.join(', '),
-        }),
-      )
-      return true
-    } catch (err) {
-      if (err instanceof LocalProjectBindingError) {
-        // A rejected binding must not be reused for a second blind write.
-        localProjectBindingRef.current = null
-        setLocalProjectDirName('')
-        setLocalProjectDirDocumentId('')
-      }
-      setStatusMsg(localize('保存到本地文件夹失败：{msg}', { msg: (err as Error).message }))
-      return false
-    } finally {
-      setLocalProjectBusy(false)
-    }
-  }
-
-  const handleProjectFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const input = event.currentTarget
-    try {
-      const file = input.files?.[0]
-      if (!file) return
-      const result = parseProjectPackage(await file.text())
-      if (!result.ok) {
-        setStatusMsg(
-          localize('导入失败：{msg}', {
-            msg: result.issues.map((issue) => `[${issue.code}] ${issue.message}`).join('; '),
-          }),
-        )
-        return
-      }
-      handleImportProject(result.project)
-    } catch (err) {
-      setStatusMsg(localize('导入失败：{msg}', { msg: (err as Error).message }))
-    } finally {
-      input.value = ''
-    }
-  }
-
-  const handleRestoreSnapshot = (snapshot: VersionSnapshot) => {
-    if (previewDocRef.current) {
-      setStatusMsg(localize('请先应用或取消 AI 补丁预览，再回退版本。'))
-      return
-    }
-    const base = baseDocRef.current
-    const beforeSnap = createVersionSnapshot(base, {
-      reason: 'auto',
-      label: localize('回退前快照：{label}', { label: snapshot.label }),
-    })
-    const result = restoreVersionSnapshot(base, snapshot)
-    if (!result.ok) {
-      setStatusMsg(
-        localize('回退失败：{msg}', {
-          msg: result.issues.map((issue) => issue.message).join('; '),
-        }),
-      )
-      return
-    }
-    if (result.applied > 0) {
-      // Keep the pre-restore state recoverable from the history drawer as well.
-      void putSnapshot(beforeSnap)
-    }
-    commitDoc(result.document)
-    setSelectedId(null)
-    setSelectedNodeIds([])
-    setHighlightedTerminalUnit(null)
-    setTraceResult(null)
-    pendingFocusIdRef.current = null
-    const nextSheets = getDocumentSheets(result.document)
-    if (!nextSheets.some((sheet) => sheet.id === activeSheetIdRef.current)) {
-      setActiveSheetId(getDefaultSheetId(result.document))
-    }
-    bumpSheetEditingReset()
-    setTimeout(() => graphRef.current?.zoomToFit({ padding: 48, maxScale: 1 }), 40)
-    const restoredSnap = createVersionSnapshot(result.document, {
-      reason: 'restore',
-      label: localize('回退到：{label}', { label: snapshot.label }),
-    })
-    void putSnapshot(restoredSnap).then((removed) => {
-      if (removed !== null) setHistoryRefreshToken((value) => value + 1)
-    })
-    setStatusMsg(
-      localize('已回退到版本：{label}（已作为新版本应用，可用撤销恢复）', {
-        label: snapshot.label,
-      }),
-    )
-  }
-
   const ensureNodeVisible = (stripDeviceId: string) => {
     const graph = graphRef.current
     if (!graph) return
@@ -2319,6 +1412,15 @@ function EditorApp() {
       }
     }
   }
+
+  // Newly created or clicked relay banks should come into view even when the sheet is panned away.
+  useEffect(() => {
+    if (!selectedId) return
+    const dev = effectiveDoc.devices.find((d) => d.id === selectedId)
+    if (dev && isRelayStripDevice(dev)) ensureNodeVisible(dev.id)
+    // Only react to selection changes; dragging the strip must never re-center it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedId])
 
   const ensureNodeInArea = (targetDeviceId: string) => {
     const graph = graphRef.current
@@ -2368,105 +1470,13 @@ function EditorApp() {
     if (cell) graphRef.current?.centerCell(cell)
   }
 
-  function getSelectedRects(): RectLike[] {
-    const graph = graphRef.current
-    const rects: RectLike[] = []
-    if (!graph) return rects
-    const lockedDeviceIds = new Set(
-      baseDocRef.current.devices.filter(isDeviceLocked).map((device) => device.id),
-    )
-    for (const id of selectedNodeIdsRef.current) {
-      if (lockedDeviceIds.has(id)) continue
-      const cell = graph.getCellById(id)
-      if (cell && cell.isNode()) {
-        const p = cell.getPosition()
-        const s = cell.getSize()
-        rects.push({ id, x: p.x, y: p.y, width: s.width, height: s.height })
-      }
-    }
-    return rects
-  }
-
-  function applyNodePositions(positions: RectLike[], message: string) {
-    if (blockPreviewMutation()) return
-    const currentDoc = baseDocRef.current
-    const byId = new Map(positions.map((p) => [p.id, p]))
-    const lockedDeviceIds = new Set(
-      currentDoc.devices.filter(isDeviceLocked).map((device) => device.id),
-    )
-    let changed = false
-    function move<T extends { id: string; x: number; y: number }>(item: T): T {
-      const p = byId.get(item.id)
-      if (!p || lockedDeviceIds.has(item.id) || (item.x === p.x && item.y === p.y)) return item
-      changed = true
-      return { ...item, x: p.x, y: p.y }
-    }
-    const next: ElecanvsDocument = {
-      ...currentDoc,
-      devices: currentDoc.devices.map(move),
-      groups: currentDoc.groups?.map(move),
-      references: currentDoc.references?.map(move),
-      powerBuses: currentDoc.powerBuses?.map(move),
-    }
-    if (!changed) return
-    commitDoc(next)
-    setStatusMsg(message)
-  }
-
-  function nudgeSelected(dx: number, dy: number) {
-    const graph = graphRef.current
-    if (!graph) return
-    const positions: RectLike[] = []
-    const lockedDeviceIds = new Set(
-      baseDocRef.current.devices.filter(isDeviceLocked).map((device) => device.id),
-    )
-    for (const id of selectedNodeIdsRef.current) {
-      if (lockedDeviceIds.has(id)) continue
-      const cell = graph.getCellById(id)
-      if (cell && cell.isNode()) {
-        const p = cell.getPosition()
-        const s = cell.getSize()
-        positions.push({ id, x: p.x + dx, y: p.y + dy, width: s.width, height: s.height })
-      }
-    }
-    if (positions.length === 0) return
-    applyNodePositions(positions, t('statusbar.nudged'))
-  }
-
-  const handleAlign = (mode: AlignMode) => {
-    const rects = getSelectedRects()
-    if (rects.length < 2) {
-      setStatusMsg(t('statusbar.needMulti'))
-      return
-    }
-    const after = alignRects(rects, mode, showGridRef.current ? 10 : 0)
-    applyNodePositions(
-      after,
-      t('statusbar.aligned', { n: rects.length, mode: t(`align.${mode}` as MessageKey) }),
-    )
-  }
   useEffect(() => {
     handleAlignRef.current = handleAlign
     nudgeSelectedRef.current = nudgeSelected
   })
 
-  const handleDistribute = (axis: DistributeAxis) => {
-    const rects = getSelectedRects()
-    if (rects.length < 3) {
-      setStatusMsg(t('statusbar.needMulti'))
-      return
-    }
-    const after = distributeRects(rects, axis, showGridRef.current ? 10 : 0)
-    applyNodePositions(
-      after,
-      t('statusbar.distributed', {
-        n: rects.length,
-        mode: t(axis === 'h' ? 'align.distributeH' : 'align.distributeV'),
-      }),
-    )
-  }
-
   const selectedDevice: Device | undefined = effectiveDoc.devices.find((d) => d.id === selectedId)
+  const activeRelayDevice = isRelayStripDevice(selectedDevice) ? selectedDevice : undefined
   const selectedWire: Wire | undefined = effectiveDoc.wires.find((w) => w.id === selectedId)
   const selectedGroup: GroupBox | undefined = effectiveDoc.groups?.find((g) => g.id === selectedId)
   const selectedReference: CrossSheetReference | undefined = effectiveDoc.references?.find(
@@ -2744,6 +1754,7 @@ function EditorApp() {
     >
       <input
         ref={projectFileInputRef}
+        id="project-file-input"
         type="file"
         accept=".elecanvs,application/json"
         hidden
@@ -3128,6 +2139,16 @@ function EditorApp() {
             activeStripTag={activeStripTag}
             activeStripView={activeStripView}
             activeStripDevice={activeStripDevice}
+            relayStrips={relayStrips}
+            activeRelayDevice={activeRelayDevice}
+            onSelectRelayTag={(tag) => {
+              const strip = relayStrips.find((d) => d.tag === tag)
+              if (strip) {
+                setSelectedId(strip.id)
+                setSelectedNodeIds([strip.id])
+                setActiveTab('relay')
+              }
+            }}
             terminalIssues={terminalIssues}
             highlightedTerminalUnit={highlightedTerminalUnit}
             traceFrom={traceFrom}
@@ -3153,7 +2174,14 @@ function EditorApp() {
             onRunTrace={handleRunTrace}
             onClearTrace={() => setTraceResult(null)}
             onFocusIssue={focusIssue}
-            onSelectStripTag={setSelectedStripTag}
+            onSelectStripTag={(tag) => {
+              setSelectedStripTag(tag)
+              const strip = terminalStrips.find((s) => s.tag === tag)
+              if (strip) {
+                setSelectedId(strip.deviceId)
+                setSelectedNodeIds([strip.deviceId])
+              }
+            }}
             onHighlightUnit={setHighlightedTerminalUnit}
             onSelectNode={setSelectedId}
             onEnsureNodeVisible={ensureNodeVisible}
@@ -3251,6 +2279,10 @@ function EditorApp() {
           }))
         }}
         onDelete={handleDeleteSelected}
+        deleteDisabled={
+          contextMenu?.targetKind === 'device' &&
+          isDeviceLocked(effectiveDoc.devices.find((d) => d.id === contextMenu.targetId))
+        }
         onResetWire={() => {
           const targetId = contextMenu?.targetId
           if (!targetId) return

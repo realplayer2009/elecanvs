@@ -2,18 +2,27 @@ import './SymbolPalette.css'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { ChangeEvent } from 'react'
 import {
+  CUSTOM_SYMBOL_CATEGORY,
+  EXTENSION_SYMBOL_PACKS,
+  PALETTE_GROUP_ORDER,
   SYMBOL_LIBRARY,
   buildDeviceSvgDataUrl,
   getCategoryLabel,
+  getPaletteSectionId,
+  getSymbolCategoryGroup,
+  getSymbolCategoryOrder,
   listSymbolCategories,
   searchSymbols,
+  type PaletteGroupId,
   type SymbolDefinition,
 } from '@elecanvs/symbols'
+import { importSymbolFile } from '@elecanvs/symbols/bulk-import'
 import type { DiagramDomain, DiagramStandard } from '@elecanvs/ir'
 import {
   ChevronDown,
   History,
   Info,
+  PackagePlus,
   SlidersHorizontal,
   Star,
   Trash2,
@@ -22,23 +31,27 @@ import {
   X,
 } from 'lucide-react'
 import { useI18n } from '../i18n.js'
+import type { MessageKey } from '../i18n.js'
 import { useModalFocusTrap } from '../hooks/useModalFocusTrap.js'
 
 const FAVORITES_KEY = 'elecanvs.favorites'
 const RECENT_KEY = 'elecanvs.recent'
 const COLLAPSED_GROUPS_KEY = 'elecanvs.palette.collapsedGroups'
 const RECENT_LIMIT = 8
-const GROUP_ORDER = ['basic', 'equipment', 'cabinet', 'custom', 'recent'] as const
+const GROUP_ORDER = PALETTE_GROUP_ORDER
 
-type PaletteGroupId = (typeof GROUP_ORDER)[number]
-
-const GROUP_LABEL_KEYS = {
-  basic: 'palette.groups.basic',
-  equipment: 'palette.groups.equipment',
+const GROUP_LABEL_KEYS: Record<PaletteGroupId, MessageKey> = {
+  power: 'palette.groups.power',
+  control: 'palette.groups.control',
+  electronics: 'palette.groups.electronics',
   cabinet: 'palette.groups.cabinet',
   custom: 'palette.groups.custom',
   recent: 'palette.groups.recent',
-} as const
+}
+
+/** Imported external files are kept compact (longest side in editor units). */
+const IMPORT_MAX_SIZE = 96
+const EXTERNAL_IMPORT_EXT = /\.(kicad_sym|elmt|svg)$/i
 
 interface PaletteGroupSection {
   category: string | null
@@ -89,15 +102,6 @@ function readCollapsedGroups(): Record<string, boolean> {
   } catch {
     return {}
   }
-}
-
-function getPaletteGroupId(category: string): Exclude<PaletteGroupId, 'recent'> {
-  if (category === '自定义符号') return 'custom'
-  if (category === '柜内通用图元') return 'cabinet'
-  if (category.startsWith('10kV ') || category.startsWith('机器人') || category === '动力设备') {
-    return 'equipment'
-  }
-  return 'basic'
 }
 
 const DOMAIN_LABELS: Record<string, { zh: string; en: string }> = {
@@ -238,20 +242,26 @@ export function SymbolPalette({
     for (const hit of hits) {
       const symbol = hit.symbol
       const groupId =
-        customIds.has(symbol.id) || symbol.category === '自定义符号'
+        customIds.has(symbol.id) || symbol.category === CUSTOM_SYMBOL_CATEGORY
           ? 'custom'
-          : getPaletteGroupId(symbol.category)
+          : getSymbolCategoryGroup(symbol.category)
+      const sectionId = getPaletteSectionId(symbol.category)
       const sections = groups.get(groupId) ?? new Map<string, PaletteGroupSection>()
-      const section = sections.get(symbol.category) ?? { category: symbol.category, symbols: [] }
+      const section = sections.get(sectionId) ?? { category: sectionId, symbols: [] }
       section.symbols.push(symbol)
-      sections.set(symbol.category, section)
+      sections.set(sectionId, section)
       groups.set(groupId, sections)
     }
 
     const result: PaletteGroup[] = []
     for (const id of GROUP_ORDER) {
       const sections = groups.get(id)
-      if (sections) result.push({ id, sections: Array.from(sections.values()) })
+      if (!sections) continue
+      const ordered = Array.from(sections.values()).sort(
+        (a, b) =>
+          getSymbolCategoryOrder(a.category ?? '') - getSymbolCategoryOrder(b.category ?? ''),
+      )
+      result.push({ id, sections: ordered })
     }
     return result
   }, [hits, customIds, favoritesOnly, recentOnly])
@@ -291,6 +301,19 @@ export function SymbolPalette({
     for (const file of files) {
       try {
         const text = await file.text()
+        if (EXTERNAL_IMPORT_EXT.test(file.name)) {
+          // KiCad .kicad_sym, QElectroTech .elmt and SVG are converted by the
+          // shared bulk-import engine into regular custom symbols.
+          const result = importSymbolFile(
+            { path: file.name, content: text },
+            { categoryLabel: CUSTOM_SYMBOL_CATEGORY, maxSize: IMPORT_MAX_SIZE },
+          )
+          inputs.push(...result.symbols)
+          for (const rejection of result.rejected) {
+            failures.push(`${file.name}: ${rejection.message}`)
+          }
+          continue
+        }
         const parsed = JSON.parse(text) as unknown
         if (Array.isArray(parsed)) inputs.push(...parsed)
         else if (
@@ -306,7 +329,16 @@ export function SymbolPalette({
     }
     if (inputs.length > 0) onImportCustomSymbols(inputs)
     if (failures.length > 0) setImportMsg(failures.join('; '))
+    else if (inputs.length === 0) setImportMsg(t('palette.importedNothing'))
     else setImportMsg('')
+  }
+
+  /** Install every symbol of an extension pack that is not registered yet. */
+  const installPack = (pack: (typeof EXTENSION_SYMBOL_PACKS)[number]) => {
+    const missing = pack.symbols.filter((symbol) => !customIds.has(symbol.id))
+    if (missing.length === 0) return
+    setImportMsg('')
+    onImportCustomSymbols(missing)
   }
 
   const renderCards = (list: SymbolDefinition[]) => (
@@ -536,7 +568,7 @@ export function SymbolPalette({
           ref={fileInputRef}
           type="file"
           className="palette-file-input"
-          accept=".json,application/json"
+          accept=".json,.kicad_sym,.elmt,.svg,application/json,image/svg+xml"
           multiple
           aria-label={t('palette.import')}
           onChange={(e) => void handleFiles(e)}
@@ -548,6 +580,55 @@ export function SymbolPalette({
         )}
       </div>
       <div className="palette-scroll">
+        {!hasActiveFilter && EXTENSION_SYMBOL_PACKS.length > 0 && (
+          <section className="palette-packs" data-testid="symbol-packs">
+            <div className="palette-packs-head">
+              <span className="palette-packs-title">
+                <PackagePlus size={13} aria-hidden="true" />
+                {t('palette.packs')}
+              </span>
+              <span className="palette-packs-hint">{t('palette.packsHint')}</span>
+            </div>
+            <div className="palette-pack-list">
+              {EXTENSION_SYMBOL_PACKS.map((pack) => {
+                const total = pack.symbols.length
+                const installed = pack.symbols.filter((symbol) => customIds.has(symbol.id)).length
+                const done = installed === total
+                const missing = total - installed
+                return (
+                  <div
+                    key={pack.id}
+                    className={`palette-pack ${done ? 'is-installed' : ''}`}
+                    data-pack-id={pack.id}
+                  >
+                    <div className="palette-pack-info">
+                      <div className="palette-pack-name">
+                        {lang === 'en' ? pack.nameEn : pack.nameZh}
+                        <span className="palette-pack-count">{total}</span>
+                      </div>
+                      <div className="palette-pack-desc">
+                        {lang === 'en' ? pack.descriptionEn : pack.descriptionZh}
+                      </div>
+                      {installed > 0 && !done && (
+                        <div className="palette-pack-progress">
+                          {t('palette.packPartial', { done: installed, total })}
+                        </div>
+                      )}
+                    </div>
+                    <button
+                      type="button"
+                      className="palette-toggle palette-pack-btn"
+                      disabled={done}
+                      onClick={() => installPack(pack)}
+                    >
+                      {done ? t('palette.packInstalled') : t('palette.packInstall', { n: missing })}
+                    </button>
+                  </div>
+                )
+              })}
+            </div>
+          </section>
+        )}
         {hasActiveFilter && (
           <div className="palette-meta">
             <span>{t('palette.resultCount', { n: hits.length })}</span>

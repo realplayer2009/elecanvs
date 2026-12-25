@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { planGraphCellUpdate, type GraphCellJson } from './graphCellDiff.js'
 
 const cell = (id: string, extra: Record<string, unknown> = {}): GraphCellJson => ({
@@ -94,5 +94,63 @@ describe('planGraphCellUpdate', () => {
     expect(plan.changedIds).toEqual(['w1', 'd2'])
     expect(plan.removedIds).toEqual([])
     expect(plan.reusedIds).toEqual(['d1'])
+  })
+
+  it('uses supplied desiredSignatures instead of re-serializing cells', () => {
+    const cells = [cell('d1'), wire('w1', 'd1', 'd2'), cell('d2')]
+    const desiredSignatures = new Map([
+      ['d1', 'sig-d1'],
+      ['w1', 'sig-w1'],
+      ['d2', 'sig-d2'],
+    ])
+    const unchanged = planGraphCellUpdate(
+      cells,
+      cells.map((item) => item.id),
+      desiredSignatures,
+      desiredSignatures,
+    )
+    expect(unchanged.changedIds).toEqual([])
+    expect(unchanged.reusedIds).toEqual(['d1', 'w1', 'd2'])
+
+    // Same object references, but an edited desired signature must force an
+    // update (and propagate to the connected wire).
+    const changed = new Map(desiredSignatures)
+    changed.set('d1', 'sig-d1-edited')
+    const plan = planGraphCellUpdate(
+      cells,
+      cells.map((item) => item.id),
+      desiredSignatures,
+      changed,
+    )
+    expect(plan.changedIds).toEqual(['d1', 'w1'])
+    expect(plan.reusedIds).toEqual(['d2'])
+  })
+
+  it('does not call JSON.stringify when desiredSignatures is provided', () => {
+    const cells = [cell('d1'), cell('d2')]
+    const desiredSignatures = new Map([
+      ['d1', 'sig-a'],
+      ['d2', 'sig-b'],
+    ])
+    const spy = vi.spyOn(JSON, 'stringify')
+    try {
+      planGraphCellUpdate(
+        cells,
+        cells.map((item) => item.id),
+        desiredSignatures,
+        desiredSignatures,
+      )
+      expect(spy).not.toHaveBeenCalled()
+
+      // Omitting desiredSignatures keeps the JSON.stringify fallback.
+      planGraphCellUpdate(
+        cells,
+        cells.map((item) => item.id),
+        desiredSignatures,
+      )
+      expect(spy).toHaveBeenCalledTimes(2)
+    } finally {
+      spy.mockRestore()
+    }
   })
 })

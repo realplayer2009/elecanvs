@@ -658,8 +658,13 @@ export function PropsPanel({
                 <Route size={13} /> {lt('追踪关联回路')}
               </button>
             )}
-            <button className="btn danger" onClick={onDeleteSelected}>
-              <Trash2 size={13} /> {lt('删除设备')}
+            <button
+              className="btn danger"
+              onClick={onDeleteSelected}
+              disabled={deviceLocked}
+              title={deviceLocked ? lt('已锁定，请先解锁后删除') : undefined}
+            >
+              <Trash2 size={13} /> {deviceLocked ? lt('已锁定') : lt('删除设备')}
             </button>
           </div>
         </>
@@ -954,6 +959,24 @@ export function PropsPanel({
                 })
               }
             />
+          </div>
+          <div className="field">
+            <label>
+              <input
+                type="checkbox"
+                className="checkbox-input"
+                checked={selectedWire.labelVisible !== false}
+                onChange={(e) =>
+                  onCommitDoc({
+                    ...doc,
+                    wires: doc.wires.map((w) =>
+                      w.id === selectedWire.id ? { ...w, labelVisible: e.target.checked } : w,
+                    ),
+                  })
+                }
+              />
+              {lt('在画布上显示线号 / 回路标号')}
+            </label>
           </div>
           <div className="field">
             <label>{lt('信号类型')}</label>

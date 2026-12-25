@@ -301,12 +301,10 @@ export function buildGenericComponentSvgBody(device: Device): string {
   const height = device.height
   const name = escapeXml((device.name || 'CUSTOM COMPONENT').slice(0, 40))
   const titleSize = Math.max(11, Math.min(20, width / 12))
-  const headerHeight = Math.min(34, Math.max(12, height * 0.28))
   return `
   <rect x="3" y="3" width="${Math.max(1, width - 6)}" height="${Math.max(1, height - 6)}" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.25"/>
-  <path d="M9 3 H${Math.max(10, width - 9)} Q${Math.max(10, width - 3)} 3 ${Math.max(10, width - 3)} 9 V${headerHeight} H3 V9 Q3 3 9 3 Z" fill="#f1f5f9"/>
-  <line x1="3" y1="${headerHeight}" x2="${Math.max(4, width - 3)}" y2="${headerHeight}" stroke="#cbd5e1" stroke-width="1"/>
-  <text x="${width / 2}" y="${headerHeight * 0.68}" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="${titleSize}" font-weight="700" fill="#334155">${name}</text>
+  <text x="${width / 2}" y="${height * 0.42}" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="${titleSize}" font-weight="700" fill="#334155">${name}</text>
+  <text x="${width / 2}" y="${height * 0.86}" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="${Math.max(8, titleSize - 2)}" fill="#64748b">CUSTOM PORTS</text>
 `
 }
 

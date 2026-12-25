@@ -1,0 +1,398 @@
+import { useCallback } from 'react'
+import type { MutableRefObject } from 'react'
+import type { Graph } from '@antv/x6'
+import { createId } from '@elecanvs/ir'
+import type {
+  CrossSheetReference,
+  Device,
+  ElecanvsDocument,
+  GroupBox,
+  PowerBus,
+  Sheet,
+} from '@elecanvs/ir'
+import type { SymbolRegistry } from '@elecanvs/symbols'
+import type { TabKey } from '../constants.js'
+import { isDeviceLocked } from '../deviceLock.js'
+import { alignRects, distributeRects } from '../canvasOps.js'
+import type { AlignMode, DistributeAxis, RectLike } from '../canvasOps.js'
+import {
+  copySelectionToClipboard,
+  duplicateSelectionInDocument,
+  pasteClipboardIntoDocument,
+} from '../clipboardOps.js'
+import type { ClipboardPayload } from '../clipboardOps.js'
+import type { Lang, LocalizeFn, MessageKey, TranslateFn } from '../i18n.js'
+
+export interface UseCanvasCommandsOptions {
+  doc: ElecanvsDocument
+  sheetDoc: ElecanvsDocument
+  sheets: Sheet[]
+  baseDocRef: MutableRefObject<ElecanvsDocument>
+  activeSheetIdRef: MutableRefObject<string>
+  graphRef: MutableRefObject<Graph | null>
+  symbolRegistryRef: MutableRefObject<SymbolRegistry>
+  selectedId: string | null
+  selectedIdRef: MutableRefObject<string | null>
+  selectedNodeIdsRef: MutableRefObject<string[]>
+  showGridRef: MutableRefObject<boolean>
+  resolvedActiveSheetId: string
+  blockPreviewMutation: () => boolean
+  commitDoc: (next: ElecanvsDocument, recordHistory?: boolean) => boolean
+  clipboardRef: MutableRefObject<ClipboardPayload | null>
+  setHasClipboard: (value: boolean) => void
+  setSelectedId: (id: string | null) => void
+  setSelectedNodeIds: (ids: string[]) => void
+  setActiveTab: (tab: TabKey) => void
+  setStatusMsg: (msg: string) => void
+  lang: Lang
+  t: TranslateFn
+  localize: LocalizeFn
+}
+
+export function useCanvasCommands({
+  doc,
+  sheetDoc,
+  sheets,
+  baseDocRef,
+  activeSheetIdRef,
+  graphRef,
+  symbolRegistryRef,
+  selectedId,
+  selectedIdRef,
+  selectedNodeIdsRef,
+  showGridRef,
+  resolvedActiveSheetId,
+  blockPreviewMutation,
+  commitDoc,
+  clipboardRef,
+  setHasClipboard,
+  setSelectedId,
+  setSelectedNodeIds,
+  setActiveTab,
+  setStatusMsg,
+  lang,
+  t,
+  localize,
+}: UseCanvasCommandsOptions) {
+  const handleCopySelection = useCallback(() => {
+    const ids =
+      selectedNodeIdsRef.current.length > 0
+        ? selectedNodeIdsRef.current
+        : selectedIdRef.current
+          ? [selectedIdRef.current]
+          : []
+    const payload = copySelectionToClipboard(baseDocRef.current, ids)
+    if (!payload) return
+    clipboardRef.current = payload
+    setHasClipboard(true)
+    setStatusMsg(
+      lang === 'en'
+        ? `Copied ${payload.devices.length} device(s) and ${payload.wires.length} wire(s).`
+        : `已复制 ${payload.devices.length} 个设备、${payload.wires.length} 条内部导线。`,
+    )
+  }, [
+    baseDocRef,
+    clipboardRef,
+    selectedIdRef,
+    selectedNodeIdsRef,
+    lang,
+    setHasClipboard,
+    setStatusMsg,
+  ])
+
+  const handlePasteSelection = useCallback(() => {
+    if (blockPreviewMutation()) return
+    const payload = clipboardRef.current
+    if (!payload) return
+    const res = pasteClipboardIntoDocument(baseDocRef.current, payload, {
+      sheetId: activeSheetIdRef.current,
+    })
+    if (res.pastedIds.length === 0) return
+    commitDoc(res.document)
+    setSelectedId(res.pastedDeviceIds[0] ?? res.pastedIds[0] ?? null)
+    setSelectedNodeIds(res.pastedDeviceIds)
+    setStatusMsg(
+      lang === 'en'
+        ? `Pasted ${res.pastedDeviceIds.length} device(s).`
+        : `已粘贴 ${res.pastedDeviceIds.length} 个设备。`,
+    )
+  }, [
+    baseDocRef,
+    activeSheetIdRef,
+    blockPreviewMutation,
+    commitDoc,
+    clipboardRef,
+    setSelectedId,
+    setSelectedNodeIds,
+    setStatusMsg,
+    lang,
+  ])
+
+  const handleDuplicateSelection = useCallback(() => {
+    if (blockPreviewMutation()) return
+    const ids =
+      selectedNodeIdsRef.current.length > 0
+        ? selectedNodeIdsRef.current
+        : selectedIdRef.current
+          ? [selectedIdRef.current]
+          : []
+    const res = duplicateSelectionInDocument(baseDocRef.current, ids, {
+      sheetId: activeSheetIdRef.current,
+    })
+    if (!res || res.pastedIds.length === 0) return
+    commitDoc(res.document)
+    setSelectedId(res.pastedDeviceIds[0] ?? res.pastedIds[0] ?? null)
+    setSelectedNodeIds(res.pastedDeviceIds)
+    setStatusMsg(
+      lang === 'en'
+        ? `Duplicated ${res.pastedDeviceIds.length} device(s).`
+        : `已再制 ${res.pastedDeviceIds.length} 个设备。`,
+    )
+  }, [
+    baseDocRef,
+    activeSheetIdRef,
+    blockPreviewMutation,
+    commitDoc,
+    selectedIdRef,
+    selectedNodeIdsRef,
+    setSelectedId,
+    setSelectedNodeIds,
+    setStatusMsg,
+    lang,
+  ])
+
+  const handleAddSymbol = (symbolId: string, x?: number, y?: number) => {
+    if (blockPreviewMutation()) return
+    const sym = symbolRegistryRef.current.resolve(symbolId)
+    const px = x !== undefined ? Math.round(x / 10) * 10 : 220 + (sheetDoc.devices.length % 5) * 24
+    const py = y !== undefined ? Math.round(y / 10) * 10 : 180 + (sheetDoc.devices.length % 5) * 24
+    if (symbolId === 'group_box') {
+      const group: GroupBox = {
+        id: createId('grp'),
+        label: sym?.name ?? localize('功能分组'),
+        description: localize('虚线框内的设备属于同一功能单元'),
+        x: px,
+        y: py,
+        width: sym?.width ?? 320,
+        height: sym?.height ?? 180,
+        color: '#2563eb',
+        sheetId: resolvedActiveSheetId,
+      }
+      commitDoc({ ...doc, groups: [...(doc.groups ?? []), group] })
+      setSelectedId(group.id)
+      setActiveTab('props')
+      setStatusMsg(localize('已添加功能分组框 {label}', { label: group.label }))
+      return
+    }
+    if (symbolId === 'cross_sheet_reference') {
+      const otherSheet = sheets.find((s) => s.id !== resolvedActiveSheetId)
+      const reference: CrossSheetReference = {
+        id: createId('ref'),
+        targetSheetId: otherSheet?.id ?? resolvedActiveSheetId,
+        signal: 'A411',
+        targetRef: localize('端子排/设备'),
+        direction: 'right',
+        x: px,
+        y: py,
+        width: sym?.width ?? 150,
+        height: sym?.height ?? 54,
+        color: '#0284c7',
+        sheetId: resolvedActiveSheetId,
+      }
+      commitDoc({ ...doc, references: [...(doc.references ?? []), reference] })
+      setSelectedId(reference.id)
+      setActiveTab('props')
+      setStatusMsg(localize('已添加跨图引用，可在属性中修改目标图纸和信号。'))
+      return
+    }
+    if (symbolId === 'power_bus') {
+      const bus: PowerBus = {
+        id: createId('bus'),
+        tag: `WB${(doc.powerBuses?.length ?? 0) + 1}`,
+        name: sym?.name ?? localize('交流电源母线'),
+        conductors: sym?.ports.map((p) => p.label) ?? ['N', 'L1', 'L2', 'L3', 'N', 'PE'],
+        signalType: 'ac_power',
+        voltage: 'AC220/380V',
+        x: px,
+        y: py,
+        width: sym?.width ?? 260,
+        height: sym?.height ?? 60,
+        color: sym?.accent ?? '#b45309',
+        ports: sym?.ports.map((p) => ({ ...p })) ?? [],
+        sheetId: resolvedActiveSheetId,
+      }
+      commitDoc({ ...doc, powerBuses: [...(doc.powerBuses ?? []), bus] })
+      setSelectedId(bus.id)
+      setActiveTab('props')
+      setStatusMsg(localize('已添加电源母线 {tag}', { tag: bus.tag }))
+      return
+    }
+    const idx = doc.devices.filter((d) => d.symbolId === symbolId).length + 1
+    const device = {
+      ...symbolRegistryRef.current.instantiateDevice(symbolId, idx, px, py, lang),
+      sheetId: resolvedActiveSheetId,
+    }
+    commitDoc({ ...doc, devices: [...doc.devices, device] })
+    setSelectedId(device.id)
+    setActiveTab('props')
+    setStatusMsg(localize('已添加符号：{tag} ({name})', { tag: device.tag, name: device.name }))
+  }
+
+  const handleAddText = () => {
+    if (blockPreviewMutation()) return
+    const textCount =
+      doc.devices.filter((device) => device.symbolId === 'text_annotation').length + 1
+    const device: Device = {
+      id: createId('txt'),
+      tag: `TXT${textCount}`,
+      symbolId: 'text_annotation',
+      name: localize('文字注释'),
+      category: localize('文字标注'),
+      location: localize('图纸标注'),
+      spec: '',
+      x: 240 + (sheetDoc.devices.length % 5) * 24,
+      y: 180 + (sheetDoc.devices.length % 5) * 24,
+      width: 240,
+      height: 60,
+      ports: [],
+      itemKind: 'annotation',
+      meta: { fontSize: 14, color: '#334155' },
+      sheetId: resolvedActiveSheetId,
+    }
+    commitDoc({ ...doc, devices: [...doc.devices, device] })
+    setSelectedId(device.id)
+    setActiveTab('props')
+    setStatusMsg(localize('已添加文字注释，可在右侧属性中修改内容、字号和颜色。'))
+  }
+
+  const handleDeleteSelected = () => {
+    if (blockPreviewMutation()) return
+    if (!selectedId) return
+    // Locked devices are protected from every delete entry point (button, context menu, shortcut).
+    const currentDoc = baseDocRef.current
+    if (currentDoc.devices.some((d) => d.id === selectedId && isDeviceLocked(d))) {
+      setStatusMsg(localize('元件已锁定，请先解锁后再删除。'))
+      return
+    }
+    commitDoc({
+      ...doc,
+      devices: doc.devices.filter((d) => d.id !== selectedId),
+      groups: doc.groups?.filter((g) => g.id !== selectedId),
+      references: doc.references?.filter((r) => r.id !== selectedId),
+      powerBuses: doc.powerBuses?.filter((b) => b.id !== selectedId),
+      wires: doc.wires.filter(
+        (w) =>
+          w.id !== selectedId &&
+          w.source.deviceId !== selectedId &&
+          w.target.deviceId !== selectedId,
+      ),
+    })
+    setSelectedId(null)
+  }
+
+  function getSelectedRects(): RectLike[] {
+    const graph = graphRef.current
+    const rects: RectLike[] = []
+    if (!graph) return rects
+    const lockedDeviceIds = new Set(
+      baseDocRef.current.devices.filter(isDeviceLocked).map((device) => device.id),
+    )
+    for (const id of selectedNodeIdsRef.current) {
+      if (lockedDeviceIds.has(id)) continue
+      const cell = graph.getCellById(id)
+      if (cell && cell.isNode()) {
+        const p = cell.getPosition()
+        const s = cell.getSize()
+        rects.push({ id, x: p.x, y: p.y, width: s.width, height: s.height })
+      }
+    }
+    return rects
+  }
+
+  function applyNodePositions(positions: RectLike[], message: string) {
+    if (blockPreviewMutation()) return
+    const currentDoc = baseDocRef.current
+    const byId = new Map(positions.map((p) => [p.id, p]))
+    const lockedDeviceIds = new Set(
+      currentDoc.devices.filter(isDeviceLocked).map((device) => device.id),
+    )
+    let changed = false
+    function move<T extends { id: string; x: number; y: number }>(item: T): T {
+      const p = byId.get(item.id)
+      if (!p || lockedDeviceIds.has(item.id) || (item.x === p.x && item.y === p.y)) return item
+      changed = true
+      return { ...item, x: p.x, y: p.y }
+    }
+    const next: ElecanvsDocument = {
+      ...currentDoc,
+      devices: currentDoc.devices.map(move),
+      groups: currentDoc.groups?.map(move),
+      references: currentDoc.references?.map(move),
+      powerBuses: currentDoc.powerBuses?.map(move),
+    }
+    if (!changed) return
+    commitDoc(next)
+    setStatusMsg(message)
+  }
+
+  function nudgeSelected(dx: number, dy: number) {
+    const graph = graphRef.current
+    if (!graph) return
+    const positions: RectLike[] = []
+    const lockedDeviceIds = new Set(
+      baseDocRef.current.devices.filter(isDeviceLocked).map((device) => device.id),
+    )
+    for (const id of selectedNodeIdsRef.current) {
+      if (lockedDeviceIds.has(id)) continue
+      const cell = graph.getCellById(id)
+      if (cell && cell.isNode()) {
+        const p = cell.getPosition()
+        const s = cell.getSize()
+        positions.push({ id, x: p.x + dx, y: p.y + dy, width: s.width, height: s.height })
+      }
+    }
+    if (positions.length === 0) return
+    applyNodePositions(positions, t('statusbar.nudged'))
+  }
+
+  const handleAlign = (mode: AlignMode) => {
+    const rects = getSelectedRects()
+    if (rects.length < 2) {
+      setStatusMsg(t('statusbar.needMulti'))
+      return
+    }
+    const after = alignRects(rects, mode, showGridRef.current ? 10 : 0)
+    applyNodePositions(
+      after,
+      t('statusbar.aligned', { n: rects.length, mode: t(`align.${mode}` as MessageKey) }),
+    )
+  }
+
+  const handleDistribute = (axis: DistributeAxis) => {
+    const rects = getSelectedRects()
+    if (rects.length < 3) {
+      setStatusMsg(t('statusbar.needMulti'))
+      return
+    }
+    const after = distributeRects(rects, axis, showGridRef.current ? 10 : 0)
+    applyNodePositions(
+      after,
+      t('statusbar.distributed', {
+        n: rects.length,
+        mode: t(axis === 'h' ? 'align.distributeH' : 'align.distributeV'),
+      }),
+    )
+  }
+
+  return {
+    handleCopySelection,
+    handlePasteSelection,
+    handleDuplicateSelection,
+    handleAddSymbol,
+    handleAddText,
+    handleDeleteSelected,
+    handleAlign,
+    handleDistribute,
+    nudgeSelected,
+  }
+}

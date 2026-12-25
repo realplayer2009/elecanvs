@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import type { MutableRefObject } from 'react'
 import { Graph, Selection, Snapline, Keyboard, Export, MiniMap, Shape, Transform } from '@antv/x6'
 import type { Node, NodeView } from '@antv/x6'
+import { createId } from '@elecanvs/ir'
 import type { Device, ElecanvsDocument, Wire } from '@elecanvs/ir'
 import { inspectTerminalStrip } from '@elecanvs/terminal-plugin'
 import {
@@ -23,6 +24,64 @@ import {
   isGenericComponent,
 } from '../genericComponent.js'
 import { localize } from '../i18n.js'
+import { isRelayStripDevice } from '../relayStrip.js'
+import {
+  collectPortAnchors,
+  snapPortsToAlignment,
+  snapVertexToRoute,
+  type LocalPort,
+  type NodeGeometry,
+  type PortAnchor,
+} from '../snapping.js'
+
+/** Canvas-space anchors of every port on an X6 node, optionally at a hypothetical origin. */
+function getNodePortAnchors(node: Node, origin?: { x: number; y: number }): PortAnchor[] {
+  const pos = origin ?? node.getPosition()
+  const size = node.getSize()
+  const geometry: NodeGeometry = {
+    x: pos.x,
+    y: pos.y,
+    width: size.width,
+    height: size.height,
+    angle: node.angle() || 0,
+  }
+  const ports: LocalPort[] = []
+  for (const port of node.getPorts()) {
+    const args = port.args as { x?: number; y?: number } | undefined
+    if (!args || typeof args.x !== 'number' || typeof args.y !== 'number') continue
+    ports.push({ portId: String(port.id ?? ''), x: args.x, y: args.y })
+  }
+  return collectPortAnchors(node.id, geometry, ports)
+}
+
+/**
+ * Port alignment is only meaningful while dragging exactly one device. For a
+ * multi-selection every node gets the plain grid rounding so relative spacing
+ * of the selection is preserved.
+ */
+/** Sample a rendered edge path (graph coordinates) so clicks can be projected onto it. */
+function sampleRenderedRoute(
+  view: { container?: Element | null } | null,
+): Array<{ x: number; y: number }> {
+  const el = view?.container?.querySelector('path[stroke="transparent"]') as SVGPathElement | null
+  if (!el || typeof el.getTotalLength !== 'function') return []
+  const total = el.getTotalLength()
+  if (!Number.isFinite(total) || total <= 0) return []
+  const steps = Math.max(2, Math.ceil(total / 4))
+  const points: Array<{ x: number; y: number }> = []
+  for (let i = 0; i <= steps; i += 1) {
+    const point = el.getPointAtLength((total * i) / steps)
+    points.push({ x: point.x, y: point.y })
+  }
+  return points
+}
+
+function isSingleNodeDrag(graph: Graph, nodeId: string): boolean {
+  const selectedNodes = graph.getSelectedCells().filter((cell) => cell.isNode())
+  return (
+    selectedNodes.length === 0 || (selectedNodes.length === 1 && selectedNodes[0].id === nodeId)
+  )
+}
 
 interface UseElecanvsGraphOptions {
   containerRef: MutableRefObject<HTMLDivElement | null>
@@ -498,7 +557,24 @@ export function useElecanvsGraph({
       }
       setHighlightedTerminalUnit(null)
       setSelectedId(cell.id)
-      setActiveTab('props')
+      // Clicking a terminal strip opens its own settings on the right; other cells go back
+      // to the property inspector so the strip panel is never shown all the time.
+      const dev = cell.isNode() ? docRef.current.devices.find((d) => d.id === cell.id) : undefined
+      const isStrip =
+        dev && (dev.symbolId === 'terminal_block' || dev.symbolId === 'terminal_strip')
+      if (isStrip && dev) {
+        setSelectedStripTag(dev.tag)
+        setActiveTab('terminal')
+        setStatusMsg(localize('已选中端子排 {tag}，右侧显示其短接与参数设定', { tag: dev.tag }))
+      } else if (dev && isRelayStripDevice(dev)) {
+        setSelectedStripTag('')
+        setActiveTab('relay')
+        setStatusMsg(
+          localize('已选中多路继电器组 {tag}，右侧显示其路数与排列参数', { tag: dev.tag }),
+        )
+      } else {
+        setActiveTab('props')
+      }
     })
 
     graph.on('node:port:click', ({ node, e }) => {
@@ -731,7 +807,15 @@ export function useElecanvsGraph({
         edge.prop('vertices', seededPts, { silent: true })
         edge.prop('router', { name: 'orth', args: { padding: 16 } }, { silent: true })
       }
-      const snapped = { x: Math.round(x / 10) * 10, y: Math.round(y / 10) * 10 }
+      // Keep a double-click-inserted vertex on the existing route: rounding its
+      // perpendicular coordinate to the 10 px grid would bend a straight wire.
+      // Manhattan-routed wires have no `routePoints`; sample their rendered path
+      // instead of falling back to the grid, which would move the vertex off the wire.
+      const routePoints =
+        ev?.routePoints && ev.routePoints.length > 0
+          ? ev.routePoints
+          : sampleRenderedRoute(ev as { container?: Element | null } | null)
+      const snapped = snapVertexToRoute({ x, y }, routePoints, snapGridRef.current ? 10 : null)
       const index = ev?.getVertexIndex
         ? ev.getVertexIndex(snapped.x, snapped.y)
         : edge.getVertices().length
@@ -844,8 +928,49 @@ export function useElecanvsGraph({
       }
       const pos = node.getPosition()
       const step = snapGridRef.current ? 10 : 1
-      const rx = Math.round(pos.x / step) * step
-      const ry = Math.round(pos.y / step) * step
+      let rx = Math.round(pos.x / step) * step
+      let ry = Math.round(pos.y / step) * step
+      let alignedPorts = false
+      const movedDevice = currentDoc.devices.find((d) => d.id === node.id)
+      if (movedDevice && snapGridRef.current && isSingleNodeDrag(graph, node.id)) {
+        const movingAnchors = getNodePortAnchors(node, { x: rx, y: ry })
+        if (movingAnchors.length > 0) {
+          const anchorsByNode = new Map<string, PortAnchor[]>()
+          for (const other of graph.getNodes()) {
+            if (other.id === node.id) continue
+            const otherData = other.getData() as { kind?: string } | undefined
+            if (otherData?.kind !== 'device') continue
+            anchorsByNode.set(other.id, getNodePortAnchors(other))
+          }
+          // Prefer the exact ports this device is wired to. If it has any wires,
+          // only those partners may pull it: aligning to an unrelated port would
+          // break the wire that is already straight. Devices without wires can
+          // still align magnetically to any nearby device port.
+          const connectedAnchors: PortAnchor[] = []
+          for (const wire of currentDoc.wires) {
+            const other =
+              wire.source.deviceId === node.id
+                ? wire.target
+                : wire.target.deviceId === node.id
+                  ? wire.source
+                  : null
+            if (!other) continue
+            const anchor = anchorsByNode
+              .get(other.deviceId)
+              ?.find((candidate) => candidate.portId === other.portId)
+            if (anchor) connectedAnchors.push(anchor)
+          }
+          const targetAnchors: PortAnchor[] =
+            connectedAnchors.length > 0 ? connectedAnchors : [...anchorsByNode.values()].flat()
+          // Ports sit on arbitrary integer pixels (device size × offset), so the
+          // 10 px grid alone can never line two ports up. Leave the grid by up
+          // to PORT_SNAP_THRESHOLD px when that makes a wire perfectly straight.
+          const aligned = snapPortsToAlignment({ x: rx, y: ry }, movingAnchors, targetAnchors)
+          rx = aligned.x
+          ry = aligned.y
+          alignedPorts = aligned.alignedX || aligned.alignedY
+        }
+      }
       if (!currentEntity || (currentEntity.x === rx && currentEntity.y === ry)) return
       commitDoc({
         ...currentDoc,
@@ -858,6 +983,7 @@ export function useElecanvsGraph({
           b.id === node.id ? { ...b, x: rx, y: ry } : b,
         ),
       })
+      if (alignedPorts) setStatusMsg(localize('已吸附对齐端口，连线保持平直'))
     })
 
     graph.on('node:rotated', ({ node }) => {
@@ -968,7 +1094,7 @@ export function useElecanvsGraph({
       const t = edge.getTargetCellId()
       const tp = edge.getTargetPortId()
       if (!s || !sp || !t || !tp) return
-      const id = `w_${Date.now()}`
+      const id = createId('w')
       const newWire: Wire = {
         id,
         label: `L${currentDoc.wires.length + 1}`,
@@ -988,8 +1114,18 @@ export function useElecanvsGraph({
       if (isSyncingRef.current) return
       const cells = graph.getSelectedCells()
       if (cells.length === 0) return
-      const ids = new Set(cells.map((c) => c.id))
       const currentDoc = baseDocRef.current
+      const selectedIds = new Set(cells.map((c) => c.id))
+      // Locked devices (and the wires attached to them) must survive Delete/Backspace.
+      const lockedIds = new Set(currentDoc.devices.filter(isDeviceLocked).map((d) => d.id))
+      const lockedSelected = [...selectedIds].filter((id) => lockedIds.has(id))
+      if (lockedSelected.length > 0) {
+        setStatusMsg(
+          localize('已跳过 {n} 个锁定元件；请先解锁后再删除。', { n: lockedSelected.length }),
+        )
+      }
+      const ids = new Set([...selectedIds].filter((id) => !lockedIds.has(id)))
+      if (ids.size === 0) return
       const hasDeletableCell =
         currentDoc.devices.some((device) => ids.has(device.id)) ||
         currentDoc.groups?.some((group) => ids.has(group.id)) ||

@@ -46,3 +46,40 @@ test('locks a component against accidental movement and unlocks it again', async
   await expect.poll(async () => (await geometry()).x).toBeGreaterThan(unlocked.x + 20)
   expect(errors).toEqual([])
 })
+
+test('refuses to delete a locked device until it is unlocked', async ({ page }) => {
+  await page.goto('/')
+  const graph = page.locator('.x6-graph').first()
+  const device = graph.locator('[data-cell-id="km1"]').first()
+  const lockToggle = graph.locator('[data-cell-id="lock:km1"] [data-lock-toggle="true"]').first()
+  await expect(device).toBeVisible()
+
+  await device.click()
+  await lockToggle.dispatchEvent('click')
+  await expect(page.getByRole('button', { name: '已锁定 · 点击解锁' })).toBeVisible()
+
+  // Properties-panel delete button is disabled while locked.
+  const lockedButton = page.getByRole('button', { name: '已锁定', exact: true })
+  await expect(lockedButton).toBeDisabled()
+
+  // Context menu delete is disabled while locked.
+  await device.click({ button: 'right' })
+  const lockedMenuDelete = page.getByRole('menuitem', { name: /删除（已锁定）/ })
+  await expect(lockedMenuDelete).toBeVisible()
+  await expect(lockedMenuDelete).toBeDisabled()
+  await page.keyboard.press('Escape')
+
+  // Delete / Backspace skips locked devices and reports it.
+  await device.click()
+  await page.keyboard.press('Delete')
+  await page.keyboard.press('Backspace')
+  await expect(device).toBeVisible()
+  await expect(page.locator('.statusbar')).toContainText('已跳过 1 个锁定元件')
+
+  // Unlocking restores deletion.
+  await lockToggle.dispatchEvent('click')
+  await expect(page.getByRole('button', { name: '未锁定 · 点击锁定' })).toBeVisible()
+  await device.click()
+  await page.getByRole('button', { name: '删除设备' }).click()
+  await expect(graph.locator('[data-cell-id="km1"]')).toHaveCount(0)
+})

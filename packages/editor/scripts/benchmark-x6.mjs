@@ -240,7 +240,7 @@ async function selectImportPanel(page) {
 }
 
 async function measureImport(page, input, doc, timeoutMs) {
-  const expectedNodes = doc.devices.length * 3 // device + independent tag/name labels
+  const expectedNodes = doc.devices.length * 4 // device + tag/name labels + lock badge
   const expectedEdges = doc.wires.length
   const payload = {
     name: `${doc.id}.elecanvs.json`,

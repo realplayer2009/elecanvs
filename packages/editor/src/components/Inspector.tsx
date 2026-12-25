@@ -16,12 +16,21 @@ import type {
   TerminalStripSummary,
   TerminalStripView,
 } from '@elecanvs/terminal-plugin'
-import { ArrowDownUp, ListOrdered, Settings2, ShieldCheck, Sparkles, Waypoints } from 'lucide-react'
+import {
+  ArrowDownUp,
+  CircuitBoard,
+  ListOrdered,
+  Settings2,
+  ShieldCheck,
+  Sparkles,
+  Waypoints,
+} from 'lucide-react'
 import type { HighlightedTerminalUnit, RouteMode, TabKey } from '../constants.js'
 import { PropsPanel } from './panels/PropsPanel.js'
 import { TracePanel } from './panels/TracePanel.js'
 import { ErcPanel } from './panels/ErcPanel.js'
 import { TerminalPanel } from './panels/TerminalPanel.js'
+import { RelayStripPanel } from './panels/RelayStripPanel.js'
 import { AiPatchPanel } from './panels/AiPatchPanel.js'
 import { IoPanel } from './panels/IoPanel.js'
 import { useI18n } from '../i18n.js'
@@ -48,6 +57,8 @@ interface InspectorProps {
   activeStripTag: string
   activeStripView: TerminalStripView | null
   activeStripDevice: Device | undefined
+  relayStrips: Device[]
+  activeRelayDevice: Device | undefined
   terminalIssues: TerminalCheckIssue[]
   highlightedTerminalUnit: HighlightedTerminalUnit | null
   traceFrom: string
@@ -72,6 +83,7 @@ interface InspectorProps {
   onClearTrace: () => void
   onFocusIssue: (deviceIds: string[], wireIds: string[]) => void
   onSelectStripTag: (tag: string) => void
+  onSelectRelayTag: (tag: string) => void
   onHighlightUnit: (unit: HighlightedTerminalUnit | null) => void
   onSelectNode: (nodeId: string) => void
   onEnsureNodeVisible: (deviceId: string) => void
@@ -136,6 +148,13 @@ export function Inspector(props: InspectorProps) {
       icon: ListOrdered,
       count: terminalStrips.length,
     },
+    {
+      key: 'relay',
+      label: t('tab.relay'),
+      shortLabel: t('tab.short.relay'),
+      icon: CircuitBoard,
+      count: props.relayStrips.length,
+    },
     { key: 'ai', label: t('tab.ai'), shortLabel: t('tab.short.ai'), icon: Sparkles },
     {
       key: 'io',
@@ -165,7 +184,12 @@ export function Inspector(props: InspectorProps) {
               <span className="tab-label">
                 {shortLabel}
                 {shortLabel !== label && <span className="sr-only"> {label}</span>}
-                {count ? <span className="tab-count"> ({count})</span> : null}
+                {count ? (
+                  <>
+                    <span className="sr-only"> ({count})</span>
+                    <span className="tab-count" data-count={count} aria-hidden="true" />
+                  </>
+                ) : null}
               </span>
             </button>
           )
@@ -249,6 +273,24 @@ export function Inspector(props: InspectorProps) {
               onFocusIssue={props.onFocusIssue}
               onEnsureNodeVisible={props.onEnsureNodeVisible}
               onEnsureNodeInArea={props.onEnsureNodeInArea}
+              onStatusMsg={props.onStatusMsg}
+            />
+          </fieldset>
+        )}
+
+        {activeTab === 'relay' && (
+          <fieldset
+            className="inspector-readonly-fieldset"
+            data-testid="preview-readonly-fields"
+            disabled={Boolean(props.previewDoc)}
+          >
+            <RelayStripPanel
+              doc={props.doc}
+              relayStrips={props.relayStrips}
+              activeRelayDevice={props.activeRelayDevice}
+              onCommitDoc={props.onCommitDoc}
+              onSelectRelayTag={props.onSelectRelayTag}
+              onSelectNode={props.onSelectNode}
               onStatusMsg={props.onStatusMsg}
             />
           </fieldset>

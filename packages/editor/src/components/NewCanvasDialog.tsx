@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import { Bot, CircuitBoard, Cpu, Factory, LayoutTemplate, Workflow, X, Zap } from 'lucide-react'
+import { createId } from '@elecanvs/ir'
 import type { ElecanvsDocument } from '@elecanvs/ir'
 import { useI18n } from '../i18n.js'
 import { useModalFocusTrap } from '../hooks/useModalFocusTrap.js'
@@ -43,8 +44,7 @@ export function NewCanvasDialog({ defaultSheetId, onClose, onCreate }: NewCanvas
     const template =
       STARTER_TEMPLATES.find((item) => item.key === templateKey) ?? STARTER_TEMPLATES[0]
     const nextDoc: ElecanvsDocument = template.build(title)
-    // eslint-disable-next-line react-hooks/purity -- 仅在按钮事件处理器中生成一次性文档 ID
-    nextDoc.id = `drawing_${Date.now()}`
+    nextDoc.id = createId('drawing')
     nextDoc.title = title
     onCreate(nextDoc, templateKey)
   }

@@ -11,7 +11,7 @@ import type {
   Wire,
   WireLabelPosition,
 } from '@elecanvs/ir'
-import { buildDeviceSvgDataUrl, resolveSymbol } from '@elecanvs/symbols'
+import { buildDeviceSvgDataUrl, resolveSymbol, type SymbolDefinition } from '@elecanvs/symbols'
 import { buildTerminalStripSvgDataUrl, getTerminalStripSpec } from '@elecanvs/terminal-plugin'
 import {
   buildGenericComponentSvgDataUrl,
@@ -19,11 +19,62 @@ import {
   isGenericComponent,
 } from './genericComponent.js'
 import { deviceLockToX6Node, getDeviceLockId, isDeviceLocked } from './deviceLock.js'
+import { buildRelayStripSvgDataUrl, isRelayStripDevice } from './relayStrip.js'
 import { localize } from './i18n.js'
 import { Model, type Graph } from '@antv/x6'
 import { planGraphCellUpdate, type GraphCellJson } from './graphCellDiff.js'
-
+import {
+  PORT_LABEL_MARKUP,
+  buildDevicePortGroups,
+  getPortLabelBgAttrs,
+  getPortLabelShifts,
+  getPortLabelSize,
+} from './portLabelLayout.js'
+import {
+  LARGE_DIAGRAM_ORTH_WIRE_THRESHOLD,
+  LARGE_DIAGRAM_SIMPLE_CONNECTOR_THRESHOLD,
+  getLargeDiagramEdgeOptions,
+  hashStringList,
+  type LargeDiagramEdgeOptions,
+} from './edgeRenderOptions.js'
+import { updateEdgeLabelsInPlace } from './edgeLabelUpdate.js'
+export {
+  LARGE_DIAGRAM_ORTH_WIRE_THRESHOLD,
+  LARGE_DIAGRAM_SIMPLE_CONNECTOR_THRESHOLD,
+  getLargeDiagramEdgeOptions,
+  hashStringList,
+  type LargeDiagramEdgeOptions,
+}
 const renderedCellSignatures = new WeakMap<Graph, Map<string, string>>()
+const DEVICE_SVG_CACHE_LIMIT = 256
+const deviceSvgDataUrlCache = new Map<string, string>()
+/**
+ * `buildDeviceSvgDataUrl` ignores tag/name and only renders size + svgBody, so
+ * cache on that exact signature. Custom symbols can be re-registered with the
+ * same id but a different body, and they still get a fresh data URL.
+ */
+function getDeviceSvgDataUrl(sym: SymbolDefinition, tag: string, name: string): string {
+  const key = `${sym.width}x${sym.height}:${sym.svgBody}`
+  const cached = deviceSvgDataUrlCache.get(key)
+  if (cached !== undefined) {
+    // Refresh recency so frequently reused symbols stay cached (LRU order).
+    deviceSvgDataUrlCache.delete(key)
+    deviceSvgDataUrlCache.set(key, cached)
+    return cached
+  }
+  const dataUrl = buildDeviceSvgDataUrl(sym, tag, name)
+  if (deviceSvgDataUrlCache.size >= DEVICE_SVG_CACHE_LIMIT) {
+    const oldestKey = deviceSvgDataUrlCache.keys().next().value
+    if (oldestKey !== undefined) deviceSvgDataUrlCache.delete(oldestKey)
+  }
+  deviceSvgDataUrlCache.set(key, dataUrl)
+  return dataUrl
+}
+
+/** Test helper: drop all cached device SVG data URLs. */
+export function clearDeviceSvgDataUrlCache(): void {
+  deviceSvgDataUrlCache.clear()
+}
 
 export function roundVertices(points: Array<{ x: number; y: number }>): Point[] {
   return points.map((p) => ({ x: Math.round(p.x), y: Math.round(p.y) }))
@@ -223,7 +274,16 @@ export function getAlignedPortOffset(device: Device, port: Device['ports'][numbe
   return port.offset
 }
 
-export function deviceToX6Node(device: Device): Record<string, unknown> {
+export interface RenderSymbolOptions {
+  resolveSymbol?: (id: string) => SymbolDefinition | undefined
+  /** Terminal strip whose shorting overlay is shown on the canvas (others render clean). */
+  focusedTerminalStripId?: string | null
+}
+
+export function deviceToX6Node(
+  device: Device,
+  options?: RenderSymbolOptions,
+): Record<string, unknown> {
   if (device.symbolId === 'text_annotation') {
     return textAnnotationToX6Node(device)
   }
@@ -259,115 +319,30 @@ export function deviceToX6Node(device: Device): Record<string, unknown> {
   const isTerminalStrip =
     device.symbolId === 'terminal_block' || device.symbolId === 'terminal_strip'
   const isGeneric = isGenericComponent(device)
+  const isRelayStrip = isRelayStripDevice(device)
   const terminalSpec = isTerminalStrip ? getTerminalStripSpec(device) : undefined
   const isHorizontalStrip = terminalSpec?.orientation === 'horizontal'
-  const sym = isTerminalStrip ? undefined : resolveSymbol(device.symbolId)
+  const resolve = options?.resolveSymbol ?? resolveSymbol
+  const sym = isTerminalStrip || isRelayStrip ? undefined : resolve(device.symbolId)
   const imageHref = isTerminalStrip
-    ? buildTerminalStripSvgDataUrl(device)
-    : isGeneric
-      ? buildGenericComponentSvgDataUrl(device)
-      : sym
-        ? buildDeviceSvgDataUrl(sym, device.tag, device.name)
-        : ''
+    ? buildTerminalStripSvgDataUrl(device, {
+        showShorting: options?.focusedTerminalStripId === device.id,
+      })
+    : isRelayStrip
+      ? buildRelayStripSvgDataUrl(device)
+      : isGeneric
+        ? buildGenericComponentSvgDataUrl(device)
+        : sym
+          ? getDeviceSvgDataUrl(sym, device.tag, device.name)
+          : ''
 
-  const portGroups =
-    isTerminalStrip || isGeneric
-      ? {
-          top: {
-            position: { name: 'absolute' },
-            attrs: {
-              circle: { r: 4, magnet: true, stroke: '#2563eb', strokeWidth: 1.5, fill: '#fff' },
-              text: {
-                fontSize: isHorizontalStrip ? 7.5 : 8.5,
-                fill: '#475569',
-                textAnchor: 'middle',
-              },
-            },
-            label: isGeneric
-              ? { position: { name: 'inside', args: { offset: 8 } } }
-              : {
-                  position: {
-                    name: 'top',
-                    args: { x: 0, y: isHorizontalStrip ? -8 : -7 },
-                  },
-                },
-          },
-          bottom: {
-            position: { name: 'absolute' },
-            attrs: {
-              circle: { r: 4, magnet: true, stroke: '#2563eb', strokeWidth: 1.5, fill: '#fff' },
-              text: {
-                fontSize: isHorizontalStrip ? 7.5 : 8.5,
-                fill: '#475569',
-                textAnchor: 'middle',
-              },
-            },
-            label: isGeneric
-              ? { position: { name: 'inside', args: { offset: 8 } } }
-              : {
-                  position: {
-                    name: 'bottom',
-                    args: { x: 0, y: isHorizontalStrip ? 8 : 7 },
-                  },
-                },
-          },
-          left: {
-            position: { name: 'absolute' },
-            attrs: {
-              circle: { r: 4, magnet: true, stroke: '#2563eb', strokeWidth: 1.5, fill: '#fff' },
-              text: { fontSize: 8.5, fill: '#334155', textAnchor: isGeneric ? 'start' : 'end' },
-            },
-            label: isGeneric
-              ? { position: { name: 'inside', args: { offset: 8 } } }
-              : { position: { name: 'left', args: { x: -7, y: 0 } } },
-          },
-          right: {
-            position: { name: 'absolute' },
-            attrs: {
-              circle: { r: 4, magnet: true, stroke: '#2563eb', strokeWidth: 1.5, fill: '#fff' },
-              text: { fontSize: 8.5, fill: '#334155', textAnchor: isGeneric ? 'end' : 'start' },
-            },
-            label: isGeneric
-              ? { position: { name: 'inside', args: { offset: 8 } } }
-              : { position: { name: 'right', args: { x: 7, y: 0 } } },
-          },
-        }
-      : {
-          top: {
-            position: { name: 'absolute' },
-            attrs: {
-              circle: { r: 4, magnet: true, stroke: '#2563eb', strokeWidth: 1.5, fill: '#fff' },
-              text: { fontSize: 9, fill: '#475569', textAnchor: 'start' },
-            },
-            label: { position: { name: 'right', args: { offset: 8 } } },
-          },
-          bottom: {
-            position: { name: 'absolute' },
-            attrs: {
-              circle: { r: 4, magnet: true, stroke: '#2563eb', strokeWidth: 1.5, fill: '#fff' },
-              text: { fontSize: 9, fill: '#475569', textAnchor: 'start' },
-            },
-            label: { position: { name: 'right', args: { offset: 8 } } },
-          },
-          left: {
-            position: { name: 'absolute' },
-            attrs: {
-              circle: { r: 4, magnet: true, stroke: '#2563eb', strokeWidth: 1.5, fill: '#fff' },
-              text: { fontSize: 8.5, fill: '#334155', textAnchor: 'start' },
-            },
-            label: { position: { name: 'insideLeft', args: { offset: 8 } } },
-          },
-          right: {
-            position: { name: 'absolute' },
-            attrs: {
-              circle: { r: 4, magnet: true, stroke: '#2563eb', strokeWidth: 1.5, fill: '#fff' },
-              text: { fontSize: 8.5, fill: '#334155', textAnchor: 'end' },
-            },
-            label: { position: { name: 'insideRight', args: { offset: 8 } } },
-          },
-        }
+  const portGroups = buildDevicePortGroups(
+    isTerminalStrip || isRelayStrip,
+    isGeneric,
+    isHorizontalStrip || isRelayStrip,
+  )
 
-  const items = device.ports.map((p) => {
+  const portLayouts = device.ports.map((p) => {
     const offset = isGeneric ? clampGenericOffset(p.offset) : getAlignedPortOffset(device, p)
     const x =
       p.side === 'left' ? 0 : p.side === 'right' ? device.width : Math.round(device.width * offset)
@@ -380,13 +355,39 @@ export function deviceToX6Node(device: Device): Record<string, unknown> {
     const displayLabel = isHorizontalStrip
       ? (p.label.match(/([LR]\d*)$/i)?.[1] ?? p.id.match(/([LR]\d*)$/i)?.[1] ?? p.label)
       : p.label
+    const labelSize = getPortLabelSize(displayLabel, isHorizontalStrip ? 7.5 : 8.5)
+
+    return {
+      port: p,
+      id: p.id,
+      side: p.side,
+      displayLabel,
+      x,
+      y,
+      labelWidth: labelSize.width,
+      labelHeight: labelSize.height,
+    }
+  })
+  const labelShifts = getPortLabelShifts(portLayouts, device)
+  const items = portLayouts.map(({ port: p, displayLabel, x, y }) => {
+    const shift = labelShifts.get(p.id) ?? { x: 0, y: 0 }
+    const horizontal = p.side === 'top' || p.side === 'bottom'
 
     return {
       id: p.id,
       group: p.side,
       args: { x, y },
+      label: {
+        position: {
+          name: 'inside',
+          args: horizontal
+            ? { x: shift.x, y: p.side === 'top' ? 14 : -14 }
+            : { x: p.side === 'left' ? 14 : -14, y: shift.y },
+        },
+      },
       attrs: {
         text: { text: displayLabel },
+        labelBg: getPortLabelBgAttrs(displayLabel, p.side, isHorizontalStrip ? 7.5 : 8.5),
         circle: {
           title: `${p.id} (${p.electricalType})`,
           stroke: p.optional
@@ -401,7 +402,7 @@ export function deviceToX6Node(device: Device): Record<string, unknown> {
     }
   })
 
-  const hasSubdiagram = Boolean(device.childSheetId && !isTerminalStrip)
+  const hasSubdiagram = Boolean(device.childSheetId && !isTerminalStrip && !isRelayStrip)
   const badgeX = device.width - 10
   const badgeY = -7
 
@@ -551,7 +552,11 @@ export function getManhattanExcludeNodes(doc: ElecanvsDocument): string[] {
 
 export function wireToX6Edge(
   wire: Wire,
-  options?: { excludeNodes?: string[] },
+  options?: {
+    excludeNodes?: string[]
+    forceOrth?: boolean
+    simpleConnector?: boolean
+  },
 ): Record<string, unknown> {
   const color = getWireColor(wire)
   const hasManualVertices = Boolean(wire.vertices && wire.vertices.length > 0)
@@ -560,30 +565,31 @@ export function wireToX6Edge(
   // which can create diagonal first/last segments. Keep legacy `er` documents
   // and the compatibility option on a strictly orthogonal router.
   const routerName = wire.routeMode === 'er' ? 'orth' : (wire.routeMode ?? 'manhattan')
-  const router = useManualOrth
-    ? {
-        name: 'orth',
-        args: {
-          padding: 16,
-        },
-      }
-    : routerName === 'manhattan'
+  const router =
+    useManualOrth || options?.forceOrth
       ? {
-          name: 'manhattan',
-          args: {
-            padding: 12,
-            step: 10,
-            maxDirectionChange: 90,
-            maxLoopCount: 4000,
-            ...(options?.excludeNodes?.length ? { excludeNodes: options.excludeNodes } : {}),
-          },
-        }
-      : {
-          name: routerName,
+          name: 'orth',
           args: {
             padding: 16,
           },
         }
+      : routerName === 'manhattan'
+        ? {
+            name: 'manhattan',
+            args: {
+              padding: 12,
+              step: 10,
+              maxDirectionChange: 90,
+              maxLoopCount: 4000,
+              ...(options?.excludeNodes?.length ? { excludeNodes: options.excludeNodes } : {}),
+            },
+          }
+        : {
+            name: routerName,
+            args: {
+              padding: 16,
+            },
+          }
   const labelPosition = wire.labelPosition ? structuredClone(wire.labelPosition) : 0.5
   return {
     id: wire.id,
@@ -591,14 +597,16 @@ export function wireToX6Edge(
     source: { cell: wire.source.deviceId, port: wire.source.portId },
     target: { cell: wire.target.deviceId, port: wire.target.portId },
     router,
-    connector: {
-      name: 'jumpover',
-      args: {
-        type: 'arc',
-        size: 5,
-        radius: 4,
-      },
-    },
+    connector: options?.simpleConnector
+      ? { name: 'normal' }
+      : {
+          name: 'jumpover',
+          args: {
+            type: 'arc',
+            size: 5,
+            radius: 4,
+          },
+        },
     vertices: wire.vertices ? wire.vertices.map((p) => ({ x: p.x, y: p.y })) : [],
     attrs: {
       line: {
@@ -615,12 +623,14 @@ export function wireToX6Edge(
             attrs: {
               label: {
                 text: wire.label,
+                visibility: wire.labelVisible === false ? 'hidden' : 'visible',
                 fontSize: 10,
                 fontWeight: 600,
                 fill: '#0f172a',
                 fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
               },
               body: {
+                visibility: wire.labelVisible === false ? 'hidden' : 'visible',
                 fill: '#ffffff',
                 stroke: color,
                 strokeWidth: 0.8,
@@ -644,18 +654,50 @@ export function wireToX6Edge(
   }
 }
 
-export function renderDocumentToGraph(graph: Graph, doc: ElecanvsDocument): void {
+/**
+ * Signature for an X6 edge cell. Manhattan edges carry the diagram-wide
+ * `excludeNodes` array nested in `router.args`; replace it with the compact
+ * `excludeNodesHash` so signatures stay accurate without stringifying a large
+ * array per edge. The actual edge cell passed to X6 is never mutated.
+ */
+function edgeSignature(cell: GraphCellJson, excludeNodesHash: string): string {
+  const router = cell.router
+  if (!router || typeof router !== 'object') return JSON.stringify(cell)
+  const routerRecord = router as Record<string, unknown>
+  const args = routerRecord.args
+  if (!args || typeof args !== 'object' || !('excludeNodes' in args)) {
+    return JSON.stringify(cell)
+  }
+  const { excludeNodes: _excludeNodes, ...restArgs } = args as Record<string, unknown>
+  return JSON.stringify({
+    ...cell,
+    router: {
+      ...routerRecord,
+      args: { ...restArgs, excludeNodesHash },
+    },
+  })
+}
+
+export function renderDocumentToGraph(
+  graph: Graph,
+  doc: ElecanvsDocument,
+  options?: RenderSymbolOptions,
+): void {
   const groups = (doc.groups ?? []).map(groupBoxToX6Node)
   const buses = (doc.powerBuses ?? []).map(powerBusToX6Node)
   const references = (doc.references ?? []).map(crossSheetReferenceToX6Node)
   const nodes = doc.devices.map((device) => ({
-    ...deviceToX6Node(device),
+    ...deviceToX6Node(device, options),
     movable: !isDeviceLocked(device),
   }))
   const labels = doc.devices.flatMap(getDeviceLabelNodes)
   const locks = doc.devices.map(deviceLockToX6Node)
-  const excludeNodes = getManhattanExcludeNodes(doc)
-  const edges = doc.wires.map((wire) => wireToX6Edge(wire, { excludeNodes }))
+  const edgeOptions = getLargeDiagramEdgeOptions(doc.wires.length)
+  // Large diagrams switch to the `orth` router, which ignores `excludeNodes`;
+  // skip building the per-device exclude list entirely there.
+  const excludeNodes = edgeOptions.forceOrth ? [] : getManhattanExcludeNodes(doc)
+  const excludeNodesHash = hashStringList(excludeNodes)
+  const edges = doc.wires.map((wire) => wireToX6Edge(wire, { excludeNodes, ...edgeOptions }))
   const desiredCells: GraphCellJson[] = [
     ...groups,
     ...labels,
@@ -665,49 +707,76 @@ export function renderDocumentToGraph(graph: Graph, doc: ElecanvsDocument): void
     ...locks,
     ...edges,
   ].map((cell) => cell as GraphCellJson)
-  const nextSignatures = new Map(desiredCells.map((cell) => [cell.id, JSON.stringify(cell)]))
+  const nextSignatures = new Map<string, string>()
+  for (const cell of desiredCells) {
+    nextSignatures.set(
+      cell.id,
+      cell.shape === 'edge' ? edgeSignature(cell, excludeNodesHash) : JSON.stringify(cell),
+    )
+  }
   const plan = planGraphCellUpdate(
     desiredCells,
     graph.getCells().map((cell) => cell.id),
     renderedCellSignatures.get(graph),
+    nextSignatures,
   )
   if (plan.changedIds.length === 0 && plan.removedIds.length === 0) return
 
   const schedule = (graph.renderer as unknown as { schedule?: { queue?: { clearJobs(): void } } })
     .schedule
   schedule?.queue?.clearJobs()
-  const staleIds = new Set(plan.removedIds)
-  const staleEdges = graph.getEdges().filter((edge) => staleIds.has(edge.id))
-  const staleNodes = graph.getNodes().filter((node) => staleIds.has(node.id))
-  if (staleEdges.length > 0) graph.removeCells(staleEdges)
-  if (staleNodes.length > 0) graph.removeCells(staleNodes)
-  const cellsToAdd: GraphCellJson[] = []
-  for (const desired of plan.changedCells) {
-    const existing = graph.getCellById(desired.id)
-    if (existing && existing.shape === desired.shape) {
-      if (existing.isNode()) {
-        // Node geometry lives in `position` / `size`; setting top-level x/y/width/height
-        // through Cell.setProp does not update X6's geometry store or connected views.
-        if (typeof desired.width === 'number' && typeof desired.height === 'number') {
-          existing.setSize(desired.width, desired.height)
-        }
-        if (typeof desired.x === 'number' && typeof desired.y === 'number') {
-          existing.setPosition(desired.x, desired.y)
-        }
-      }
-      for (const [key, value] of Object.entries(desired)) {
-        if (key === 'id' || key === 'shape' || key === 'x' || key === 'y') continue
-        if (key === 'width' || key === 'height') continue
-        existing.setProp(key, value)
-      }
-    } else {
-      if (existing) graph.removeCell(existing)
-      cellsToAdd.push(desired)
-    }
+  const batchGraph = graph as unknown as {
+    startBatch?: (name?: string) => void
+    stopBatch?: (name?: string) => void
+    addCells?: (cells: unknown) => void
   }
-  if (cellsToAdd.length > 0) {
-    const nextCells = Model.fromJSON({ cells: cellsToAdd })
-    nextCells.forEach((cell) => graph.addCell(cell))
+  batchGraph.startBatch?.('elecanvs-render')
+  try {
+    const staleIds = new Set(plan.removedIds)
+    const staleEdges = graph.getEdges().filter((edge) => staleIds.has(edge.id))
+    const staleNodes = graph.getNodes().filter((node) => staleIds.has(node.id))
+    if (staleEdges.length > 0) graph.removeCells(staleEdges)
+    if (staleNodes.length > 0) graph.removeCells(staleNodes)
+    const cellsToAdd: GraphCellJson[] = []
+    for (const desired of plan.changedCells) {
+      const existing = graph.getCellById(desired.id)
+      if (existing && existing.shape === desired.shape) {
+        if (existing.isNode()) {
+          // Node geometry lives in `position` / `size`; setting top-level x/y/width/height
+          // through Cell.setProp does not update X6's geometry store or connected views.
+          if (typeof desired.width === 'number' && typeof desired.height === 'number') {
+            existing.setSize(desired.width, desired.height)
+          }
+          if (typeof desired.x === 'number' && typeof desired.y === 'number') {
+            existing.setPosition(desired.x, desired.y)
+          }
+        }
+        for (const [key, value] of Object.entries(desired)) {
+          if (key === 'id' || key === 'shape' || key === 'x' || key === 'y') continue
+          if (key === 'width' || key === 'height') continue
+          if (key === 'labels' && existing.isEdge()) {
+            if (!updateEdgeLabelsInPlace(existing, value)) {
+              existing.setLabels(value as Parameters<typeof existing.setLabels>[0])
+            }
+            continue
+          }
+          existing.setProp(key, value)
+        }
+      } else {
+        if (existing) graph.removeCell(existing)
+        cellsToAdd.push(desired)
+      }
+    }
+    if (cellsToAdd.length > 0) {
+      const nextCells = Model.fromJSON({ cells: cellsToAdd })
+      if (typeof batchGraph.addCells === 'function') {
+        batchGraph.addCells(nextCells)
+      } else {
+        nextCells.forEach((cell) => graph.addCell(cell))
+      }
+    }
+  } finally {
+    batchGraph.stopBatch?.('elecanvs-render')
   }
   // Preserve the previous full-render behavior: document updates end the graph
   // selection so X6's selection box does not cover freshly updated cells.
@@ -783,6 +852,7 @@ export function powerBusToX6Node(bus: PowerBus): Record<string, unknown> {
   const portGroups = {
     top: {
       position: { name: 'absolute' },
+      label: { markup: PORT_LABEL_MARKUP, position: { name: 'inside', args: { offset: 14 } } },
       attrs: {
         circle: { r: 4, magnet: true, stroke: '#b45309', fill: '#fff' },
         text: { fontSize: 9, fill: '#92400e' },
@@ -790,6 +860,7 @@ export function powerBusToX6Node(bus: PowerBus): Record<string, unknown> {
     },
     bottom: {
       position: { name: 'absolute' },
+      label: { markup: PORT_LABEL_MARKUP, position: { name: 'inside', args: { offset: 14 } } },
       attrs: {
         circle: { r: 4, magnet: true, stroke: '#b45309', fill: '#fff' },
         text: { fontSize: 9, fill: '#92400e' },
@@ -797,6 +868,7 @@ export function powerBusToX6Node(bus: PowerBus): Record<string, unknown> {
     },
     left: {
       position: { name: 'absolute' },
+      label: { markup: PORT_LABEL_MARKUP, position: { name: 'inside', args: { offset: 14 } } },
       attrs: {
         circle: { r: 4, magnet: true, stroke: '#b45309', fill: '#fff' },
         text: { fontSize: 9, fill: '#92400e' },
@@ -804,6 +876,7 @@ export function powerBusToX6Node(bus: PowerBus): Record<string, unknown> {
     },
     right: {
       position: { name: 'absolute' },
+      label: { markup: PORT_LABEL_MARKUP, position: { name: 'inside', args: { offset: 14 } } },
       attrs: {
         circle: { r: 4, magnet: true, stroke: '#b45309', fill: '#fff' },
         text: { fontSize: 9, fill: '#92400e' },
@@ -818,7 +891,7 @@ export function powerBusToX6Node(bus: PowerBus): Record<string, unknown> {
       y:
         p.side === 'top' ? 0 : p.side === 'bottom' ? bus.height : Math.round(bus.height * p.offset),
     },
-    attrs: { text: { text: p.label } },
+    attrs: { text: { text: p.label }, labelBg: getPortLabelBgAttrs(p.label, p.side, 9) },
   }))
   return {
     id: bus.id,

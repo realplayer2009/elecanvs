@@ -1,10 +1,16 @@
-import { SAMPLE_10KV_SECONDARY, SAMPLE_CABINET_WIRING, SAMPLE_ROBOTICS_HARNESS } from '@elecanvs/ir'
+import {
+  ELECANVS_SCHEMA_VERSION,
+  SAMPLE_10KV_SECONDARY,
+  SAMPLE_CABINET_WIRING,
+  SAMPLE_ROBOTICS_HARNESS,
+  createId,
+} from '@elecanvs/ir'
 import type { ElecanvsDocument, PatchOperation } from '@elecanvs/ir'
 import ldB10FieldSample from '../../../examples/ld-b10-field-wiring.json'
 import nestedCabinetSample from '../../../examples/nested-control-cabinet.elecanvs.json'
 import { localize } from './i18n.js'
 
-export type TabKey = 'props' | 'trace' | 'erc' | 'terminal' | 'ai' | 'io'
+export type TabKey = 'props' | 'trace' | 'erc' | 'terminal' | 'relay' | 'ai' | 'io'
 export type SampleKey = '10kv' | 'cabinet' | 'robotics' | 'ld-b10-field' | 'nested-cabinet'
 export type DocumentSourceKey = SampleKey | 'custom'
 export type RouteMode = 'manhattan' | 'orth' | 'er'
@@ -124,8 +130,8 @@ export const DEFAULT_PATCH_PRESETS: Array<{
 
 export function createBlankDocument(title = localize('未命名电气图')): ElecanvsDocument {
   return {
-    schemaVersion: '0.1.0',
-    id: `drawing_${Date.now()}`,
+    schemaVersion: ELECANVS_SCHEMA_VERSION,
+    id: createId('drawing'),
     title,
     domain: 'power-secondary',
     standard: 'GB/T 4728',

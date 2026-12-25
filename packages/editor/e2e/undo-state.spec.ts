@@ -15,8 +15,9 @@ test.describe('undo/redo transient state reconciliation', () => {
     await open10kv(page)
     const baseNodeCount = await page.locator('.canvas-host .x6-node').count()
 
-    // Add a symbol: it becomes the selected device and creates one history entry.
-    await page.locator('.symbol-card').first().click()
+    // Add a regular device symbol: it becomes the selected device and creates one history entry.
+    // Pick by id because palette order follows the category taxonomy (a power bus is listed first).
+    await page.locator('[data-symbol-id="fuse_fu"] .symbol-card').click()
     await expect
       .poll(async () => page.locator('.canvas-host .x6-node').count())
       .toBeGreaterThan(baseNodeCount)

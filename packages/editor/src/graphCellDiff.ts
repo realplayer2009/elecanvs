@@ -27,18 +27,24 @@ function referencedCellIds(cell: GraphCellJson): string[] {
  * Plan an X6 cell update without rebuilding the whole graph. Cells whose
  * rendered JSON is unchanged stay untouched; cells referencing a changed or
  * removed endpoint are also refreshed so X6 never keeps a stale edge.
+ *
+ * When `desiredSignatures` is provided it is used instead of re-serializing
+ * every desired cell with `JSON.stringify` (the caller already serialized the
+ * cells once), avoiding a second full serialization on every render.
  */
 export function planGraphCellUpdate(
   desiredCells: readonly GraphCellJson[],
   currentIds: Iterable<string>,
   previousSignatures?: ReadonlyMap<string, string>,
+  desiredSignatures?: ReadonlyMap<string, string>,
 ): GraphCellUpdatePlan {
   const currentIdSet = new Set(currentIds)
   const desiredIds = new Set(desiredCells.map((cell) => cell.id))
   const changedIds = new Set<string>()
 
   for (const cell of desiredCells) {
-    if (!currentIdSet.has(cell.id) || previousSignatures?.get(cell.id) !== JSON.stringify(cell)) {
+    const signature = desiredSignatures ? desiredSignatures.get(cell.id) : JSON.stringify(cell)
+    if (!currentIdSet.has(cell.id) || previousSignatures?.get(cell.id) !== signature) {
       changedIds.add(cell.id)
     }
   }

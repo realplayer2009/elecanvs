@@ -1,4 +1,10 @@
-import { DOMAIN_TEMPLATES, type DomainTemplateKey, type ElecanvsDocument } from '@elecanvs/ir'
+import {
+  DOMAIN_TEMPLATES,
+  ELECANVS_SCHEMA_VERSION,
+  createId,
+  type DomainTemplateKey,
+  type ElecanvsDocument,
+} from '@elecanvs/ir'
 import { createBlankDocument } from './constants.js'
 
 export type TemplateKey = 'blank' | 'control-panel' | 'plc-io' | 'device-block' | DomainTemplateKey
@@ -17,8 +23,8 @@ export interface StarterTemplate {
 
 function buildControlPanelTemplate(title = '通用控制柜入门回路'): ElecanvsDocument {
   return {
-    schemaVersion: '0.1.0',
-    id: `tpl_ctrl_${Date.now()}`,
+    schemaVersion: ELECANVS_SCHEMA_VERSION,
+    id: createId('tpl_ctrl'),
     title,
     domain: 'power-secondary',
     standard: 'GB/T 4728',
@@ -143,10 +149,10 @@ function buildControlPanelTemplate(title = '通用控制柜入门回路'): Eleca
         symbolId: 'indicator_lamp_hl',
         name: '运行指示灯',
         category: '信号指示',
-        width: 84,
-        height: 68,
-        x: 860,
-        y: 170,
+        width: 40,
+        height: 48,
+        x: 882,
+        y: 180,
         spec: 'DC24V 绿',
         sheetId: 'S1',
         ports: [
@@ -242,8 +248,8 @@ function buildControlPanelTemplate(title = '通用控制柜入门回路'): Eleca
 
 function buildPlcIoTemplate(title = 'PLC / I/O 通用接线框图'): ElecanvsDocument {
   return {
-    schemaVersion: '0.1.0',
-    id: `tpl_plc_${Date.now()}`,
+    schemaVersion: ELECANVS_SCHEMA_VERSION,
+    id: createId('tpl_plc'),
     title,
     domain: 'hybrid',
     standard: 'IEC 60617',
@@ -337,7 +343,7 @@ function buildPlcIoTemplate(title = 'PLC / I/O 通用接线框图'): ElecanvsDoc
         name: 'I/O 端子排',
         category: '端子与接地',
         width: 112,
-        height: 140,
+        height: 314,
         x: 640,
         y: 140,
         spec: 'UK2.5B 3位',
@@ -358,7 +364,7 @@ function buildPlcIoTemplate(title = 'PLC / I/O 通用接线框图'): ElecanvsDoc
             id: '1L',
             label: '1L',
             side: 'left',
-            offset: 0.25,
+            offset: 0.1879,
             electricalType: 'terminal',
             terminalSide: 'internal',
           },
@@ -366,7 +372,7 @@ function buildPlcIoTemplate(title = 'PLC / I/O 通用接线框图'): ElecanvsDoc
             id: '1R',
             label: '1R',
             side: 'right',
-            offset: 0.25,
+            offset: 0.1879,
             electricalType: 'terminal',
             terminalSide: 'external',
           },
@@ -374,7 +380,7 @@ function buildPlcIoTemplate(title = 'PLC / I/O 通用接线框图'): ElecanvsDoc
             id: '2L',
             label: '2L',
             side: 'left',
-            offset: 0.55,
+            offset: 0.4108,
             electricalType: 'terminal',
             terminalSide: 'internal',
           },
@@ -382,7 +388,7 @@ function buildPlcIoTemplate(title = 'PLC / I/O 通用接线框图'): ElecanvsDoc
             id: '2R',
             label: '2R',
             side: 'right',
-            offset: 0.55,
+            offset: 0.4108,
             electricalType: 'terminal',
             terminalSide: 'external',
           },
@@ -390,7 +396,7 @@ function buildPlcIoTemplate(title = 'PLC / I/O 通用接线框图'): ElecanvsDoc
             id: '3L',
             label: '3L',
             side: 'left',
-            offset: 0.82,
+            offset: 0.6338,
             electricalType: 'terminal',
             terminalSide: 'internal',
           },
@@ -398,7 +404,7 @@ function buildPlcIoTemplate(title = 'PLC / I/O 通用接线框图'): ElecanvsDoc
             id: '3R',
             label: '3R',
             side: 'right',
-            offset: 0.82,
+            offset: 0.6338,
             electricalType: 'terminal',
             terminalSide: 'external',
           },
@@ -427,10 +433,10 @@ function buildPlcIoTemplate(title = 'PLC / I/O 通用接线框图'): ElecanvsDoc
         symbolId: 'indicator_lamp_hl',
         name: '故障指示灯',
         category: '信号指示',
-        width: 84,
-        height: 68,
-        x: 860,
-        y: 230,
+        width: 40,
+        height: 48,
+        x: 882,
+        y: 240,
         spec: 'DC24V 黄',
         sheetId: 'S1',
         ports: [
@@ -559,8 +565,8 @@ function buildPlcIoTemplate(title = 'PLC / I/O 通用接线框图'): ElecanvsDoc
 
 function buildDeviceBlockTemplate(title = '多层嵌套设备接线框图'): ElecanvsDocument {
   return {
-    schemaVersion: '0.1.0',
-    id: `tpl_nested_${Date.now()}`,
+    schemaVersion: ELECANVS_SCHEMA_VERSION,
+    id: createId('tpl_nested'),
     title,
     domain: 'hybrid',
     standard: 'IEC 60617',

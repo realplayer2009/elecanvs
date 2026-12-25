@@ -95,6 +95,7 @@ test.describe('Phase B & C: templates, UX, ERC filter, and nested wiring', () =>
   }) => {
     await page.locator('.sample-select').selectOption('10kv')
     await page.locator('.tab-btn', { hasText: '端子排' }).click()
+    await page.locator('.canvas-host .x6-node[data-cell-id="dev_x1"]').click()
     await page.locator('.term-shorting-add').click()
     const input = page.locator('.term-shorting-input').first()
     await input.fill('1-2-3')

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { SAMPLE_CABINET_WIRING, createProjectPackage } from '@elecanvs/ir'
 import type { ElecanvsProjectPackage } from '@elecanvs/ir'
+import { LocalProjectNotFoundError } from '@elecanvs/bridge-protocol/local-project'
 import {
   LocalProjectBindingError,
   assertLocalProjectSaveAllowed,
@@ -186,6 +187,27 @@ describe('local project identity binding', () => {
     expect(() =>
       assertLocalProjectSaveAllowed(binding, { documentId: 'another-doc', projectId: 'p' }),
     ).toThrow(LocalProjectBindingError)
+  })
+})
+
+describe('local project source discovery', () => {
+  it('opens a raw .elecanvs.json document instead of treating it as a project package', async () => {
+    const { directory } = createFakeDirectory({
+      'drawing.elecanvs.json': JSON.stringify(SAMPLE_CABINET_WIRING),
+    })
+    await expect(readLocalProjectDirectory(directory)).resolves.toMatchObject({
+      fileName: 'drawing.elecanvs.json',
+      document: SAMPLE_CABINET_WIRING,
+    })
+  })
+
+  it('still reports a damaged project package and an empty folder distinctly', async () => {
+    const damaged = createFakeDirectory({ 'project.elecanvs': '{"manifest":' })
+    await expect(readLocalProjectDirectory(damaged.directory)).rejects.toThrow(/project\.elecanvs/)
+    const empty = createFakeDirectory()
+    await expect(readLocalProjectDirectory(empty.directory)).rejects.toBeInstanceOf(
+      LocalProjectNotFoundError,
+    )
   })
 })
 

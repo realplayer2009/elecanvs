@@ -1,0 +1,291 @@
+import { describe, expect, it } from 'vitest'
+import { SAMPLE_10KV_SECONDARY } from '@elecanvs/ir'
+import type { ElecanvsDocument } from '@elecanvs/ir'
+import {
+  RELAY_STRIP_PORT_OFFSETS,
+  RELAY_STRIP_UNIT_HEIGHT,
+  RELAY_STRIP_UNIT_WIDTH,
+  RELAY_STRIP_VERTICAL_UNIT_HEIGHT,
+  RELAY_STRIP_VERTICAL_WIDTH,
+  buildRelayStripSvgDataUrl,
+  computeRelayStripLayout,
+  configureRelayStrip,
+  createRelayStrip,
+  findRelayStripSpawnPosition,
+  formatRelayStripSpecText,
+  getRelayStripSpec,
+  getRelayStripWiredPortIds,
+  isRelayStripDevice,
+  listRelayStrips,
+  normalizeRelayStripSpec,
+  relayStripPortId,
+  renderRelayStripSvg,
+  suggestRelayStripTag,
+} from './relayStrip'
+
+function baseDoc(): ElecanvsDocument {
+  return structuredClone(SAMPLE_10KV_SECONDARY)
+}
+
+describe('relayStrip', () => {
+  it('creates a horizontal bank of 4 relays with NO / COM / NC on every unit and COM in the middle', () => {
+    const doc = baseDoc()
+    const { document: next, relayDevice } = createRelayStrip(doc, { tag: 'KA1' })
+    expect(doc.devices.some((d) => d.tag === 'KA1')).toBe(false) // pure, does not mutate input
+    expect(isRelayStripDevice(relayDevice)).toBe(true)
+    expect(relayDevice.symbolId).toBe('relay_strip')
+    expect(relayDevice.width).toBe(4 * RELAY_STRIP_UNIT_WIDTH)
+    expect(relayDevice.height).toBe(RELAY_STRIP_UNIT_HEIGHT)
+    expect(relayDevice.ports).toHaveLength(12)
+    expect(getRelayStripSpec(relayDevice)).toEqual({
+      unitCount: 4,
+      startNumber: 1,
+      prefix: 'K',
+      orientation: 'horizontal',
+    })
+    expect(listRelayStrips(next)).toEqual([relayDevice])
+    const wired = getRelayStripWiredPortIds(next, relayDevice.id)
+    expect(wired.size).toBe(0)
+
+    for (let i = 0; i < 4; i++) {
+      const unitTag = `K${i + 1}`
+      const no = relayDevice.ports.find((p) => p.id === relayStripPortId(i, 'NO'))!
+      const com = relayDevice.ports.find((p) => p.id === relayStripPortId(i, 'COM'))!
+      const nc = relayDevice.ports.find((p) => p.id === relayStripPortId(i, 'NC'))!
+      expect([no.label, com.label, nc.label]).toEqual(['NO', 'COM', 'NC'])
+      expect([no, com, nc].map((p) => p.side)).toEqual(['bottom', 'bottom', 'bottom'])
+      expect(no.offset).toBeLessThan(com.offset)
+      expect(com.offset).toBeLessThan(nc.offset)
+      // COM sits exactly at the unit centre, between NO and NC.
+      expect(com.offset * relayDevice.width).toBeCloseTo(i * RELAY_STRIP_UNIT_WIDTH + 48, 5)
+      expect(no.offset * relayDevice.width).toBeCloseTo(i * RELAY_STRIP_UNIT_WIDTH + 20, 5)
+      expect(nc.offset * relayDevice.width).toBeCloseTo(i * RELAY_STRIP_UNIT_WIDTH + 76, 5)
+      expect(no.electricalType).toBe('contact_no')
+      expect(nc.electricalType).toBe('contact_nc')
+      expect(com.electricalType).toBe('generic')
+      expect(no.pinNumber).toBe(`${unitTag}-NO`)
+      expect(com.pinNumber).toBe(`${unitTag}-COM`)
+      expect([no.optional, com.optional, nc.optional]).toEqual([true, true, true])
+    }
+  })
+
+  it('supports custom prefix / start number and vertical stacking (ports on the right, COM still middle)', () => {
+    const doc = baseDoc()
+    const { relayDevice } = createRelayStrip(doc, {
+      tag: 'KAR',
+      unitCount: 3,
+      startNumber: 5,
+      prefix: 'KA',
+      orientation: 'vertical',
+    })
+    expect(relayDevice.width).toBe(RELAY_STRIP_VERTICAL_WIDTH)
+    expect(relayDevice.height).toBe(3 * RELAY_STRIP_VERTICAL_UNIT_HEIGHT)
+    expect(relayDevice.ports).toHaveLength(9)
+    const tags = relayDevice.ports.filter((p) => p.label === 'COM').map((p) => p.pinNumber)
+    expect(tags).toEqual(['KA5-COM', 'KA6-COM', 'KA7-COM'])
+    const no = relayDevice.ports.find((p) => p.id === relayStripPortId(1, 'NO'))!
+    const com = relayDevice.ports.find((p) => p.id === relayStripPortId(1, 'COM'))!
+    const nc = relayDevice.ports.find((p) => p.id === relayStripPortId(1, 'NC'))!
+    expect([no.side, com.side, nc.side]).toEqual(['right', 'right', 'right'])
+    expect(no.offset).toBeLessThan(com.offset)
+    expect(com.offset).toBeLessThan(nc.offset)
+    expect(com.offset * relayDevice.height).toBeCloseTo(
+      1 * RELAY_STRIP_VERTICAL_UNIT_HEIGHT + RELAY_STRIP_PORT_OFFSETS.COM,
+      5,
+    )
+  })
+
+  it('renders an SVG with one unit per channel and X6 can overlay three ports per unit', () => {
+    const { relayDevice } = createRelayStrip(baseDoc(), { tag: 'KA1', unitCount: 2 })
+    const svg = renderRelayStripSvg(relayDevice)
+    expect(svg).toContain('data-units="2"')
+    expect(svg).toContain('data-orientation="horizontal"')
+    expect(svg.match(/class="relay-unit"/g)).toHaveLength(2)
+    expect(svg).toContain('data-unit-tag="K1"')
+    expect(svg).toContain('data-unit-tag="K2"')
+    expect(svg).toContain('class="relay-coil"')
+    // COM blade touches NC in the de-energised rest position, NO stays open.
+    expect(svg).toContain('x2="78" y2="79"')
+    expect(svg).toContain('stroke-dasharray="2 3"')
+    const dataUrl = buildRelayStripSvgDataUrl(relayDevice)
+    expect(dataUrl.startsWith('data:image/svg+xml;charset=utf-8,')).toBe(true)
+    expect(decodeURIComponent(dataUrl.split(',')[1])).toBe(svg)
+
+    const vertical = createRelayStrip(baseDoc(), {
+      tag: 'KA2',
+      unitCount: 2,
+      orientation: 'vertical',
+    }).relayDevice
+    const verticalSvg = renderRelayStripSvg(vertical)
+    expect(verticalSvg).toContain('data-orientation="vertical"')
+    expect(verticalSvg.match(/class="relay-unit"/g)).toHaveLength(2)
+  })
+
+  it('adds units while keeping existing port ids, and refuses to remove a unit that has wires', () => {
+    const doc0 = baseDoc()
+    const created = createRelayStrip(doc0, { tag: 'KA1', unitCount: 2 })
+    const relay = created.relayDevice
+    const wire = {
+      id: 'w_relay_test',
+      label: '101',
+      signalType: 'dc_control' as const,
+      source: { deviceId: relay.id, portId: 'U2_COM' },
+      target: { deviceId: doc0.devices[0].id, portId: doc0.devices[0].ports[0].id },
+      points: [],
+    }
+    const doc: ElecanvsDocument = { ...created.document, wires: [...created.document.wires, wire] }
+    const wired = getRelayStripWiredPortIds(doc, relay.id)
+    expect([...wired]).toEqual(['U2_COM'])
+
+    const grown = configureRelayStrip(doc, relay.id, { unitCount: 4 })
+    expect(grown.ok).toBe(true)
+    if (!grown.ok) return
+    const dev = grown.relayDevice
+    expect(dev.width).toBe(4 * RELAY_STRIP_UNIT_WIDTH)
+    expect(dev.ports).toHaveLength(12)
+    expect(dev.ports.slice(0, 6).map((p) => p.id)).toEqual(relay.ports.map((p) => p.id))
+    expect(dev.ports.map((p) => p.id)).toContain('U3_COM')
+    expect(dev.ports.map((p) => p.id)).toContain('U4_NC')
+    expect(dev.name).toBe('KA1 多路继电器组 (4路)')
+    expect(grown.document.wires).toContainEqual(wire)
+
+    const shrinkBlocked = configureRelayStrip(grown.document, 'KA1', { unitCount: 1 })
+    expect(shrinkBlocked.ok).toBe(false)
+    if (shrinkBlocked.ok) return
+    expect(shrinkBlocked.error).toContain('第 2 路（K2）已接线')
+    expect(shrinkBlocked.error).toContain('不能减少路数')
+
+    const shrinkOk = configureRelayStrip(grown.document, 'KA1', { unitCount: 2 })
+    expect(shrinkOk.ok).toBe(true)
+    if (!shrinkOk.ok) return
+    expect(shrinkOk.relayDevice.ports).toHaveLength(6)
+    expect(shrinkOk.relayDevice.ports.map((p) => p.id)).toEqual(relay.ports.map((p) => p.id))
+    expect(shrinkOk.document.wires).toContainEqual(wire)
+  })
+
+  it('renumbers unit tags without touching port ids / wires and preserves a custom name', () => {
+    const created = createRelayStrip(baseDoc(), { tag: 'KA1', unitCount: 3, name: '主控继电器组' })
+    const relay = created.relayDevice
+    const res = configureRelayStrip(created.document, relay.id, {
+      prefix: 'KM',
+      startNumber: 10,
+    })
+    expect(res.ok).toBe(true)
+    if (!res.ok) return
+    expect(res.relayDevice.ports.map((p) => p.id)).toEqual(relay.ports.map((p) => p.id))
+    expect(res.relayDevice.ports[0].pinNumber).toBe('KM10-NO')
+    expect(res.relayDevice.ports[8].pinNumber).toBe('KM12-NC')
+    expect(res.relayDevice.name).toBe('主控继电器组')
+    expect(res.relayDevice.spec).toBe(formatRelayStripSpecText(getRelayStripSpec(res.relayDevice)))
+    const svg = renderRelayStripSvg(res.relayDevice)
+    expect(svg).toContain('>KM10<')
+    expect(svg).toContain('>KM12<')
+    expect(svg).not.toContain('>K1<')
+  })
+
+  it('changes orientation in place (same device id, port ids and position)', () => {
+    const created = createRelayStrip(baseDoc(), { tag: 'KA1', unitCount: 2, x: 120, y: 240 })
+    const relay = created.relayDevice
+    const res = configureRelayStrip(created.document, relay.id, { orientation: 'vertical' })
+    expect(res.ok).toBe(true)
+    if (!res.ok) return
+    expect(res.relayDevice.id).toBe(relay.id)
+    expect([res.relayDevice.x, res.relayDevice.y]).toEqual([120, 240])
+    expect(res.relayDevice.width).toBe(RELAY_STRIP_VERTICAL_WIDTH)
+    expect(res.relayDevice.height).toBe(2 * RELAY_STRIP_VERTICAL_UNIT_HEIGHT)
+    expect(res.relayDevice.ports.every((p) => p.side === 'right')).toBe(true)
+    expect(res.relayDevice.ports.map((p) => p.id)).toEqual(relay.ports.map((p) => p.id))
+  })
+
+  it('validates unit count, numbering and prefix', () => {
+    expect(() => normalizeRelayStripSpec({ unitCount: 0 })).toThrow('路数必须是 1-32 的整数')
+    expect(() => normalizeRelayStripSpec({ unitCount: 33 })).toThrow('路数必须是 1-32 的整数')
+    expect(() => normalizeRelayStripSpec({ unitCount: 2.5 })).toThrow('路数必须是 1-32 的整数')
+    expect(() => normalizeRelayStripSpec({ startNumber: 0 })).toThrow('起始编号必须是 1-999 的整数')
+    expect(() => normalizeRelayStripSpec({ startNumber: 1000 })).toThrow(
+      '起始编号必须是 1-999 的整数',
+    )
+    expect(() => normalizeRelayStripSpec({ prefix: '' })).toThrow('编号前缀应为 1-8 个字符')
+    expect(() => normalizeRelayStripSpec({ prefix: 'ABCDEFGHI' })).toThrow(
+      '编号前缀应为 1-8 个字符',
+    )
+    expect(() => normalizeRelayStripSpec({ prefix: 'K A' })).toThrow('编号前缀不能包含空白')
+    const created = createRelayStrip(baseDoc(), { tag: 'KA1' })
+    const bad = configureRelayStrip(created.document, 'KA1', { unitCount: 99 })
+    expect(bad.ok).toBe(false)
+    if (!bad.ok) expect(bad.error).toContain('路数必须是 1-32 的整数')
+    const missing = configureRelayStrip(created.document, 'NOPE', { unitCount: 2 })
+    expect(missing.ok).toBe(false)
+    if (!missing.ok) expect(missing.error).toContain('未找到多路继电器组')
+    expect(() => createRelayStrip(created.document, { tag: 'KA1' })).toThrow('已存在')
+    expect(() => createRelayStrip(baseDoc(), { tag: '   ' })).toThrow('位号不能为空')
+  })
+
+  it('suggests unused KA tags and infers a spec for legacy devices without meta', () => {
+    const doc = baseDoc()
+    expect(suggestRelayStripTag(doc)).toBe('KA1')
+    const first = createRelayStrip(doc, { tag: 'KA1' })
+    expect(suggestRelayStripTag(first.document)).toBe('KA2')
+    const legacy = { ...first.relayDevice, meta: undefined }
+    expect(isRelayStripDevice(legacy)).toBe(true)
+    expect(getRelayStripSpec(legacy)).toEqual({
+      unitCount: 4,
+      startNumber: 1,
+      prefix: 'K',
+      orientation: 'horizontal',
+    })
+  })
+
+  it('computes layout without relying on device dimensions (pure spec)', () => {
+    const spec = normalizeRelayStripSpec({ unitCount: 3, startNumber: 2, prefix: 'K' })
+    const layout = computeRelayStripLayout(spec)
+    expect(layout.width).toBe(3 * RELAY_STRIP_UNIT_WIDTH)
+    expect(layout.height).toBe(RELAY_STRIP_UNIT_HEIGHT)
+    expect(layout.units.map((u) => u.tag)).toEqual(['K2', 'K3', 'K4'])
+    expect(layout.units[2].ports.map((p) => p.kind)).toEqual(['NO', 'COM', 'NC'])
+  })
+})
+
+describe('findRelayStripSpawnPosition', () => {
+  it('uses the top-left free spot on an empty sheet', () => {
+    const doc = { ...baseDoc(), devices: [], groups: [] }
+    expect(findRelayStripSpawnPosition(doc, { unitCount: 4, orientation: 'horizontal' })).toEqual({
+      x: 120,
+      y: 120,
+    })
+  })
+
+  it('skips obstacles and stays inside the requested visible area', () => {
+    const doc = { ...baseDoc(), devices: [], groups: [] }
+    const first = findRelayStripSpawnPosition(doc, { unitCount: 2, orientation: 'horizontal' })
+    const blocker = {
+      id: 'blocker',
+      tag: 'BLK',
+      symbolId: 'coil',
+      name: 'blocker',
+      category: '控制与保护',
+      width: 200,
+      height: 132,
+      x: first.x,
+      y: first.y,
+      ports: [],
+    }
+    const occupied = { ...doc, devices: [blocker] }
+    const second = findRelayStripSpawnPosition(occupied, {
+      unitCount: 2,
+      orientation: 'horizontal',
+    })
+    expect(second).not.toEqual(first)
+    const width = 2 * RELAY_STRIP_UNIT_WIDTH
+    const gap = 20
+    const overlaps =
+      second.x < blocker.x + blocker.width + gap &&
+      second.x + width + gap > blocker.x &&
+      second.y < blocker.y + blocker.height + gap &&
+      second.y + RELAY_STRIP_UNIT_HEIGHT + gap > blocker.y
+    expect(overlaps).toBe(false)
+    expect(second.x).toBeGreaterThanOrEqual(120)
+    expect(second.x + width).toBeLessThanOrEqual(1400)
+    expect(second.y + RELAY_STRIP_UNIT_HEIGHT).toBeLessThanOrEqual(860)
+  })
+})

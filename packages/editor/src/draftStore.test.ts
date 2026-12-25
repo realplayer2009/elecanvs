@@ -14,9 +14,9 @@ describe('draftStore per-document slots', () => {
 
   it('keeps drafts for different documents without overwriting each other', async () => {
     const now = vi.spyOn(Date, 'now')
-    now.mockReturnValueOnce(1000)
+    now.mockReturnValue(1000)
     await saveDraft({ doc: doc('a', 'Alpha'), sampleKey: 'custom' })
-    now.mockReturnValueOnce(2000)
+    now.mockReturnValue(2000)
     await saveDraft({ doc: doc('b', 'Beta'), sampleKey: 'cabinet' })
 
     expect((await listDrafts()).map((draft) => draft.doc.id)).toEqual(['b', 'a'])

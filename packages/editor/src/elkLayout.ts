@@ -1,4 +1,3 @@
-import ELK from 'elkjs/lib/elk.bundled.js'
 import {
   listDiagramEntities,
   type DevicePort,
@@ -7,7 +6,25 @@ import {
 } from '@elecanvs/ir'
 import { isDeviceLocked } from './deviceLock.js'
 
-const elk = new ELK()
+type ElkModule = typeof import('elkjs/lib/elk.bundled.js')
+type ElkInstance = InstanceType<ElkModule['default']>
+
+// The main-thread ELK engine is only a fallback when Web Workers are
+// unavailable or crash. Keep elkjs out of the initial bundle by importing it
+// lazily and caching the constructed instance across fallback layouts.
+let fallbackElkPromise: Promise<ElkInstance> | null = null
+
+function getFallbackElk(): Promise<ElkInstance> {
+  if (!fallbackElkPromise) {
+    fallbackElkPromise = import('elkjs/lib/elk.bundled.js')
+      .then((module) => new module.default())
+      .catch((error: unknown) => {
+        fallbackElkPromise = null
+        throw error
+      })
+  }
+  return fallbackElkPromise
+}
 
 interface ElkChild {
   id: string
@@ -75,6 +92,7 @@ async function layoutChildren(graph: Record<string, unknown>): Promise<ElkChild[
       // fall through to the synchronous main-thread engine
     }
   }
+  const elk = await getFallbackElk()
   const laidOut = await elk.layout(graph as never)
   return (laidOut.children ?? []) as ElkChild[]
 }

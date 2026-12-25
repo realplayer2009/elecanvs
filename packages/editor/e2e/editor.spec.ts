@@ -57,6 +57,12 @@ async function setTerminalField(page: Page, label: string, value: string): Promi
   await field.locator('select').selectOption(value)
 }
 
+async function clickCanvasNode(page: Page, id: string): Promise<void> {
+  const node = page.locator(`.canvas-host .x6-node[data-cell-id="${id}"]`).first()
+  await expect(node).toBeVisible()
+  await node.click({ position: { x: 24, y: 24 } })
+}
+
 test.describe('elecanvs editor E2E', () => {
   let collectors: ErrorCollectors
 
@@ -87,7 +93,10 @@ test.describe('elecanvs editor E2E', () => {
     await expect(sheetTabs.nth(0)).toHaveClass(/active/)
     await expect(sheetTabs.nth(1).locator('.sheet-id')).toHaveText('S2')
 
+    // Opening the tab without selecting a strip shows a prompt, not the first strip's data.
     await page.locator('.tab-btn', { hasText: '端子排' }).click()
+    await expect(page.getByTestId('terminal-select-hint')).toBeVisible()
+    await clickCanvasNode(page, 'x1')
     const stripSelect = page.locator('.inspector-body select').filter({
       has: page.locator('option', { hasText: /X1/ }),
     })
@@ -234,7 +243,7 @@ test.describe('elecanvs editor E2E', () => {
     page,
   }) => {
     await switchSample(page, '10kv')
-    await page.locator('.tab-btn', { hasText: '端子排' }).click()
+    await clickCanvasNode(page, 'dev_x1')
     await expect(page.locator('.term-config-box')).toBeVisible()
 
     await setTerminalField(page, '数量', '1')
@@ -263,7 +272,7 @@ test.describe('elecanvs editor E2E', () => {
     page,
   }) => {
     await switchSample(page, '10kv')
-    await page.locator('.tab-btn', { hasText: '端子排' }).click()
+    await clickCanvasNode(page, 'dev_x1')
     const rows = page.locator('.term-shorting-row')
     const chips = page.locator('.term-shorting-chip')
     await expect(page.locator('.term-shorting-add')).toBeVisible()
@@ -284,6 +293,13 @@ test.describe('elecanvs editor E2E', () => {
     await page.locator('.term-shorting-apply').click()
     await expect(page.locator('.term-shorting-error')).toBeHidden()
     await expect(page.locator('.term-shorting-ok')).toBeVisible()
+    // The canvas shorting overlay is drawn only for the focused strip.
+    const stripNode = page.locator('.canvas-host .x6-node[data-cell-id="dev_x1"]').first()
+    expect(await stripNode.evaluate((el) => el.innerHTML)).toContain('term-short-group')
+    await clickCanvasNode(page, 'dev_pkm')
+    expect(await stripNode.evaluate((el) => el.innerHTML)).not.toContain('term-short-group')
+    await clickCanvasNode(page, 'dev_x1')
+    expect(await stripNode.evaluate((el) => el.innerHTML)).toContain('term-short-group')
     await expect(chips).toHaveCount(1)
     await expect(chips.first()).toContainText('1-2-3')
     await expect(chips.first()).toContainText('内部插片短接')

@@ -20,10 +20,10 @@
   border: 0 !important;
 }
 
-/* Six equal, icon-led tabs stay on one line even in the 312px inspector. */
+/* Seven equal, icon-led tabs stay on one line even in the 312px inspector. */
 .inspector .tab-bar {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 2px;
   flex: 0 0 auto;
   padding: 6px;
@@ -37,6 +37,7 @@
   align-items: center;
   justify-content: center;
   gap: 3px;
+  position: relative;
   min-width: 0;
   height: 48px;
   padding: 4px 2px;
@@ -85,10 +86,30 @@
 }
 
 .inspector .tab-count {
-  font-size: 9px;
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  min-width: 13px;
+  height: 13px;
+  padding: 0 3px;
+  border-radius: 7px;
+  background: #e2e8f0;
+  color: #475569;
+  font-size: 8px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
+  line-height: 13px;
+  text-align: center;
   white-space: nowrap;
+}
+
+.inspector .tab-count::before {
+  content: attr(data-count);
+}
+
+.inspector .tab-btn.active .tab-count {
+  background: var(--accent, #2563eb);
+  color: #ffffff;
 }
 
 .inspector .inspector-body {

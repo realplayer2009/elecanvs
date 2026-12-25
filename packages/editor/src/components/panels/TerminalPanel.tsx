@@ -9,10 +9,12 @@ import {
   getTerminalStripSpec,
   parseTerminalShortingText,
   removeTerminalShorting,
+  resetTerminalStripUnitPitch,
   renderTerminalStripCsv,
   renderTerminalStripHtml,
   renderTerminalStripSvg,
   setTerminalShortings,
+  TERMINAL_STRIP_UNIT_PITCH,
 } from '@elecanvs/terminal-plugin'
 import type {
   BlockedTerminalPort,
@@ -334,6 +336,7 @@ export function TerminalPanel({
             })
             onCommitDoc(res.document)
             onSelectStripTag(tag)
+            onSelectNode(res.stripDevice.id)
             onStatusMsg(localize('已新建 DIN 导轨端子排 {tag}（4 位）', { tag }))
           }}
         >
@@ -387,6 +390,7 @@ export function TerminalPanel({
                 if (st) onFocusIssue([st.deviceId], [])
               }}
             >
+              {!activeStripTag && <option value="">{lt('请选择端子排…')}</option>}
               {terminalStrips.map((s) => (
                 <option key={s.deviceId} value={s.tag}>
                   {lt('{tag} — {name}（{used}/{total} 在用）', {
@@ -399,6 +403,12 @@ export function TerminalPanel({
               ))}
             </select>
           </div>
+
+          {!activeStripView && (
+            <div className="hint-box" data-testid="terminal-select-hint">
+              {lt('在画布上点击一个端子排，这里只显示该端子排的短接与参数设定。')}
+            </div>
+          )}
 
           {activeStripView && (
             <>
@@ -566,6 +576,27 @@ export function TerminalPanel({
                       }}
                     >
                       {lt('应用参数')}
+                    </button>
+                    <button
+                      className="btn secondary"
+                      onClick={() => {
+                        const targetDeviceId = activeStripView.deviceId
+                        const res = resetTerminalStripUnitPitch(doc, activeStripView.tag)
+                        if (res.ok && res.stripDevice) {
+                          onCommitDoc(res.document)
+                          setSpecDraft(getTerminalStripSpec(res.stripDevice))
+                          setSpecError(null)
+                          setSpecOkMsg(res.message)
+                          onStatusMsg(res.message)
+                          setTimeout(() => onEnsureNodeInArea(targetDeviceId), 60)
+                        } else {
+                          setSpecOkMsg('')
+                          setSpecError({ message: res.message, blockedPorts: res.blockedPorts })
+                          onStatusMsg(res.message)
+                        }
+                      }}
+                    >
+                      {lt('恢复标准节距 ({pitch})', { pitch: TERMINAL_STRIP_UNIT_PITCH })}
                     </button>
                   </div>
                   {specError && (
