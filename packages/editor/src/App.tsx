@@ -711,13 +711,12 @@ function EditorApp() {
       preserveSelectionOnSyncRef.current = false
       renderDocumentToGraph(graph, docWithMode, {
         resolveSymbol: (id) => symbolRegistryRef.current.resolve(id),
-        focusedTerminalStripId: activeStripView?.deviceId ?? null,
         preserveSelection,
       })
     } finally {
       isSyncingRef.current = false
     }
-  }, [sheetDoc, routeMode, symbolRegistryRef, activeStripView?.deviceId, canvasRefreshToken])
+  }, [sheetDoc, routeMode, symbolRegistryRef, canvasRefreshToken])
 
   useEffect(() => {
     if (canvasRefreshToken === 0) return

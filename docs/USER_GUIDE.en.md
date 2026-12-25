@@ -390,7 +390,7 @@ The terminal strip is a standalone plugin capability. You can use it in the edit
 - In the **Terminal strip** tab, click **New terminal strip**: creates a 4-unit strip with tag `XT{n}`. In the 10 kV secondary domain the default kind is **test**; in other domains **feed-through**.
 - You can also drag the **Terminal strip (X/1D)** symbol from the library.
 - The **Current strip** dropdown lists `XT1 — name (used/total in use)` and switches the panel to that strip.
-- **Click a terminal strip on the canvas** to make it the current strip; the panel then shows its parameters, shorting settings and checks. Opening the **Terminal strip** tab alone does not select a strip (a placeholder is shown). Clicking another device or empty canvas clears the current strip.
+- **Click a terminal strip on the canvas** to make it the current strip; the panel then shows its parameters, shorting settings and checks. Opening the **Terminal strip** tab alone does not select a strip (a placeholder is shown). Clicking another device or empty canvas clears the panel selection (and switches to that device's tab), but shorting groups already applied stay drawn on the canvas.
 
 ### 9.2 Parameter configuration
 
@@ -449,6 +449,7 @@ Rules and validation:
 - Each group needs at least 2 **distinct** and **existing** terminal numbers. A terminal can belong to at most one shorting group. Any invalid group makes the whole apply fail atomically and the document is unchanged.
 - A group of n terminals creates n−1 adjacent bridges (`1 2` → `1L↔2L`; `3 4 5` → `3L↔4L`, `4L↔5L`) with `kind: "shorting_bar"` sharing one `groupId` (e.g. `sg:internal:3-4-5`). It participates in net merging, ERC and SVG/CSV rendering: internal `1L` and `2L` end up in the same net, while field-side `1R` and `2R` stay separate.
 - Both the canvas terminal strip and the panel drawing show a thick black link along the middle of the strip (the number-label column for vertical strips, the label row for horizontal ones), running from the first label centre of the group to the last; labels are re-drawn on top of the line so they remain legible. `1 2 3` → one bold line through labels 1, 2 and 3. Every group is centred on the strip's midline, so independent groups such as 1-2 and 3-4 are each drawn straight down the centre; only groups whose label ranges overlap step into a parallel lane to the right (vertical) or down (horizontal); unshorted terminals are unchanged.
+- Shorting bars are drawing data, not a selection highlight: every terminal strip with shorting groups always shows them on the canvas, and clicking another device, clearing the selection or switching to another sheet and back never hides them. A bar disappears only when its shorting group is removed (or the strip is deleted).
 - Use the `dsh` tools for labelled groups (`label`). `terminal_shorting` keeps optional `side`/`kind` (`external`/`jumper`) as an advanced option; editing internal shorting bars in the panel preserves such non-internal bridges untouched.
 
 **Configuring via dsh tools** (cross-side, batch):

@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Relay banks: per-channel contact form and disabled ports**: each channel can be SPDT (NO/COM/NC), SPST-NO or SPST-NC; unused or manually disabled terminals render as an **X** instead of a circle, cannot be wired and are rejected if already wired. Settings persist in the IR and across draft restore.
 - **Device labels clear outside port labels**: default tag / name label offsets now account for top and bottom port labels, so the name label of relay strips (and components with bottom ports) no longer prints on top of the port labels; manually dragged label offsets are preserved.
 - **Complete lock protection for geometry**: while a device is locked, generic-component port side/position controls, add/remove/distribute/spacing buttons and Alt+dragging a port are disabled or rejected, and the relay-bank channel count, orientation, contact form and disabled-port controls are frozen (port names, electrical types, tag, name and BOM fields stay editable). IR document validation now also rejects wires and shorting bridges that reference a disabled (X) port.
+- **Shorting bars stay visible on the canvas**: terminal-strip shorting overlays are now rendered for every strip that has shorting groups, independent of selection. Clicking another component, switching sheets or clearing the selection no longer makes the shorting bars disappear; they are removed only when the shorting group is cancelled or the strip is deleted.
 
 ### Added
 

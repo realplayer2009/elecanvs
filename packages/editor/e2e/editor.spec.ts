@@ -300,11 +300,13 @@ test.describe('elecanvs editor E2E', () => {
     await page.locator('.term-shorting-apply').click()
     await expect(page.locator('.term-shorting-error')).toBeHidden()
     await expect(page.locator('.term-shorting-ok')).toBeVisible()
-    // The canvas shorting overlay is drawn only for the focused strip.
+    // The shorting overlay is real drawing data: selecting another device must not hide it.
     const stripNode = page.locator('.canvas-host .x6-node[data-cell-id="dev_x1"]').first()
     expect(await stripNode.evaluate((el) => el.innerHTML)).toContain('term-short-group')
     await clickCanvasNode(page, 'dev_pkm')
-    expect(await stripNode.evaluate((el) => el.innerHTML)).not.toContain('term-short-group')
+    expect(await stripNode.evaluate((el) => el.innerHTML)).toContain('term-short-group')
+    // The inspector still follows the clicked device.
+    await expect(page.locator('.tab-btn.active')).toContainText('属性')
     await clickCanvasNode(page, 'dev_x1')
     expect(await stripNode.evaluate((el) => el.innerHTML)).toContain('term-short-group')
     await expect(chips).toHaveCount(1)

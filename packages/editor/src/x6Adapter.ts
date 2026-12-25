@@ -271,8 +271,6 @@ export interface RenderSymbolOptions {
   resolveSymbol?: (id: string) => SymbolDefinition | undefined
   /** Keep the current X6 selection across an in-place document sync. */
   preserveSelection?: boolean
-  /** Terminal strip whose shorting overlay is shown on the canvas (others render clean). */
-  focusedTerminalStripId?: string | null
   /** Optional LOD override; `overview` drops port label markup for large drawings. */
   lod?: RenderLodLevel
 }
@@ -323,9 +321,8 @@ export function deviceToX6Node(
   const resolve = options?.resolveSymbol ?? resolveSymbol
   const sym = isTerminalStrip || isRelayStrip ? undefined : resolve(device.symbolId)
   const imageHref = isTerminalStrip
-    ? buildTerminalStripSvgDataUrl(device, {
-        showShorting: options?.focusedTerminalStripId === device.id,
-      })
+    ? // Shorting bars are real electrical data, not a selection highlight: always draw them.
+      buildTerminalStripSvgDataUrl(device)
     : isRelayStrip
       ? buildRelayStripSvgDataUrl(device)
       : isGeneric

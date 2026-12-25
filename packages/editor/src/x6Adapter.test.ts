@@ -155,20 +155,19 @@ describe('deviceToX6Node', () => {
     expect(decoded).toContain('data-port-id="1L"')
   })
 
-  it('draws the canvas shorting overlay only for the focused terminal strip', () => {
+  it('always draws the canvas shorting overlay for terminal strips with shorting groups', () => {
     const created = createTerminalStrip(makeDoc(), { tag: 'X9', unitCount: 4 })
     const result = setTerminalShortings(created.document, 'X9', [{ units: ['1', '2'] }])
     expect(result.ok).toBe(true)
     const device = result.document.devices.find((d) => d.tag === 'X9')!
 
     const decode = (node: JsonRecord) => decodeURIComponent(String(node.imageUrl))
-    const unfocused = json(deviceToX6Node(device))
-    const otherFocused = json(deviceToX6Node(device, { focusedTerminalStripId: 'another-strip' }))
-    const focused = json(deviceToX6Node(device, { focusedTerminalStripId: device.id }))
+    const withShorting = json(deviceToX6Node(device))
+    const plainStrip = json(deviceToX6Node(created.stripDevice))
 
-    expect(decode(unfocused)).not.toContain('term-short-group')
-    expect(decode(otherFocused)).not.toContain('term-short-group')
-    expect(decode(focused)).toContain('term-short-group')
+    // The overlay belongs to the document data, so it must not depend on which device is selected.
+    expect(decode(withShorting)).toContain('term-short-group')
+    expect(decode(plainStrip)).not.toContain('term-short-group')
   })
 
   it('places adjacent vertical terminal strip ports at the standard relay height', () => {
