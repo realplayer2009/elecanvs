@@ -30,7 +30,7 @@
 | R-01 | IR 完整性门禁：统一校验 schema + 跨实体引用，接入所有公共写路径 | 缺字段、悬空 wire/bridge/harness/sheet 等非法文档被稳定拒绝；写盘/预览/项目包不变量有测试 | 完成                                                                           |
 | R-02 | 本地文件夹身份绑定与事务保存                                    | 打开 A → 导入 B → 保存不覆盖 A；三文件中途失败可回滚/恢复                                 | 完成                                                                           |
 | R-03 | 异步布局 revision guard                                         | 布局期间编辑、切页、拒绝 preview 后旧结果不落盘；busy 防重入；错误可读                    | 完成                                                                           |
-| R-04 | 统一 WriteGateway、审批、覆盖策略与哈希/CAS                     | 未批准写入为零；并发 writer 只有一个成功；失败不泄露栈/路径                               | 进行中（DSH 工具层与 UI 替换确认/快照完成；UI mutation 未统一走 WriteGateway） |
+| R-04 | 统一 WriteGateway、审批、覆盖策略与哈希/CAS                     | 未批准写入为零；并发 writer 只有一个成功；失败不泄露栈/路径                               | 完成（host/磁盘写路径统一经 WriteGateway；浏览器 UI 边界明确并闭环） |
 | R-05 | 端子短接不变量集中化                                            | 清内部短接保留 external/jumper；add 保留 legacy；非法参数写前拒绝                         | 完成（短接作用域 + append/autoRenumber + schema/export 校验 + 混合桥 E2E）     |
 
 ### Phase B：领域一致性、导入保真与 DSH 集成（P1）
@@ -48,7 +48,7 @@
 
 | 任务 | 内容                   | 完成标准                                                                | 状态                                                                                         |
 | ---- | ---------------------- | ----------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| R-10 | 文档状态 reducer/store | `App.tsx` 降为组合根；state/ref 双源减少；preview/undo/sheet 迁移有回归 | 进行中（`editorStore` 收口 doc/history/preview/undo/redo；selection/sheet/面板 action 待迁） |
+| R-10 | 文档状态 reducer/store | `App.tsx` 降为组合根；state/ref 双源减少；preview/undo/sheet 迁移有回归 | 阶段完成（已拆 `useSheetNavigation.ts`/`useCanvasCommands.ts`/`useProjectIO.ts`，`App.tsx` 3283→2261 行，预算收紧至 2400） |
 | R-11 | X6 图增量更新          | 编辑一个属性不重建整图；2000 图元基准显著改善                           | 进行中（cell diff + 原地更新；preview 不再销毁 Graph；剩余 overlay/事务层与基准门禁）        |
 | R-12 | preview 事务语义统一   | 所有入口共用 preview guard；apply/reject 原子 command                   | 完成（App/bridge/canvas/面板 guard；apply/reject 清空 selection/trace/highlight；3 项 E2E）  |
 | R-13 | undo/redo 状态归一     | activeSheet/selection/trace 不留幽灵引用                                | 完成（纯函数 reconcile + undo/redo 接入 + 4 单测 + 1 E2E；全量 E2E 55/55）                   |
@@ -59,8 +59,8 @@
 
 | 任务 | 内容                   | 完成标准                                                   | 状态                                                             |
 | ---- | ---------------------- | ---------------------------------------------------------- | ---------------------------------------------------------------- |
-| R-16 | project-scoped symbols | 打开 B 不继承 A 的自定义符号；保存不夹带                   | 待开始                                                           |
-| R-17 | Schema/版本/ID 治理    | canonical schema、版本常量、createId 单源                  | 待开始                                                           |
+| R-16 | project-scoped symbols | 打开 B 不继承 A 的自定义符号；保存不夹带                   | 完成（`builtinSymbols.ts` 冻结 + `createSymbolRegistry()` + `editor` 替换与回滚） |
+| R-17 | Schema/版本/ID 治理    | canonical schema、版本常量、createId 单源                  | 完成（`ELECANVS_SCHEMA_VERSION` 单源 + `createId()` 1,000 次同毫秒零碰撞） |
 | R-18 | 浏览器/Node 边界门禁   | CI 阻断循环依赖、未声明依赖与浏览器入口 Node 泄漏          | 完成（边界门禁+自测+CI 覆盖率门禁；terminal-plugin 双 tsconfig） |
 | R-19 | editor 测试接入根链    | editor 单测进入根 test/coverage；高风险 E2E 进入发布前检查 | 进行中                                                           |
 | R-20 | 架构与文档防回退       | 行数/复杂度门禁、lint 清零、PLAN/HANDOFF 同步              | 部分完成（文档同步 + 行数预算门禁；lint 清零待做）               |

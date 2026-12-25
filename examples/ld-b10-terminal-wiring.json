@@ -34,7 +34,7 @@
       "spec": "UK-2.5N 直通端子",
       "x": 60,
       "y": 330,
-      "width": 560,
+      "width": 668,
       "height": 90,
       "ports": [
         {
@@ -42,7 +42,7 @@
           "label": "18",
           "pinNumber": "18",
           "side": "top",
-          "offset": 0.10178571428571428,
+          "offset": 1.8757,
           "electricalType": "terminal",
           "terminalKind": "feed_through",
           "terminalSide": "internal"
@@ -52,7 +52,7 @@
           "label": "18",
           "pinNumber": "18",
           "side": "bottom",
-          "offset": 0.10178571428571428,
+          "offset": 1.8757,
           "electricalType": "terminal",
           "terminalKind": "feed_through",
           "terminalSide": "external"
@@ -62,7 +62,7 @@
           "label": "17",
           "pinNumber": "17",
           "side": "top",
-          "offset": 0.20535714285714285,
+          "offset": 1.771,
           "electricalType": "terminal",
           "terminalKind": "feed_through",
           "terminalSide": "internal"
@@ -72,7 +72,7 @@
           "label": "17",
           "pinNumber": "17",
           "side": "bottom",
-          "offset": 0.20535714285714285,
+          "offset": 1.771,
           "electricalType": "terminal",
           "terminalKind": "feed_through",
           "terminalSide": "external"
@@ -82,7 +82,7 @@
           "label": "16",
           "pinNumber": "16",
           "side": "top",
-          "offset": 0.30892857142857144,
+          "offset": 1.6662,
           "electricalType": "terminal",
           "terminalKind": "feed_through",
           "terminalSide": "internal"
@@ -92,7 +92,7 @@
           "label": "16",
           "pinNumber": "16",
           "side": "bottom",
-          "offset": 0.30892857142857144,
+          "offset": 1.6662,
           "electricalType": "terminal",
           "terminalKind": "feed_through",
           "terminalSide": "external"
@@ -102,7 +102,7 @@
           "label": "15",
           "pinNumber": "15",
           "side": "top",
-          "offset": 0.4125,
+          "offset": 1.5614,
           "electricalType": "terminal",
           "terminalKind": "feed_through",
           "terminalSide": "internal"
@@ -112,7 +112,7 @@
           "label": "15",
           "pinNumber": "15",
           "side": "bottom",
-          "offset": 0.4125,
+          "offset": 1.5614,
           "electricalType": "terminal",
           "terminalKind": "feed_through",
           "terminalSide": "external"
@@ -122,7 +122,7 @@
           "label": "14",
           "pinNumber": "14",
           "side": "top",
-          "offset": 0.5160714285714286,
+          "offset": 1.4566,
           "electricalType": "terminal",
           "terminalKind": "feed_through",
           "terminalSide": "internal"
@@ -132,7 +132,7 @@
           "label": "14",
           "pinNumber": "14",
           "side": "bottom",
-          "offset": 0.5160714285714286,
+          "offset": 1.4566,
           "electricalType": "terminal",
           "terminalKind": "feed_through",
           "terminalSide": "external"
@@ -142,7 +142,7 @@
           "label": "13",
           "pinNumber": "13",
           "side": "top",
-          "offset": 0.6196428571428572,
+          "offset": 1.3518,
           "electricalType": "terminal",
           "terminalKind": "feed_through",
           "terminalSide": "internal"
@@ -152,7 +152,7 @@
           "label": "13",
           "pinNumber": "13",
           "side": "bottom",
-          "offset": 0.6196428571428572,
+          "offset": 1.3518,
           "electricalType": "terminal",
           "terminalKind": "feed_through",
           "terminalSide": "external"
@@ -162,7 +162,7 @@
           "label": "12",
           "pinNumber": "12",
           "side": "top",
-          "offset": 0.7232142857142857,
+          "offset": 1.247,
           "electricalType": "terminal",
           "terminalKind": "feed_through",
           "terminalSide": "internal"
@@ -172,7 +172,7 @@
           "label": "12",
           "pinNumber": "12",
           "side": "bottom",
-          "offset": 0.7232142857142857,
+          "offset": 1.247,
           "electricalType": "terminal",
           "terminalKind": "feed_through",
           "terminalSide": "external"
@@ -182,7 +182,7 @@
           "label": "11",
           "pinNumber": "11",
           "side": "top",
-          "offset": 0.8267857142857142,
+          "offset": 1.1422,
           "electricalType": "terminal",
           "terminalKind": "feed_through",
           "terminalSide": "internal"
@@ -192,7 +192,7 @@
           "label": "11",
           "pinNumber": "11",
           "side": "bottom",
-          "offset": 0.8267857142857142,
+          "offset": 1.1422,
           "electricalType": "terminal",
           "terminalKind": "feed_through",
           "terminalSide": "external"
@@ -202,7 +202,7 @@
           "label": "10",
           "pinNumber": "10",
           "side": "top",
-          "offset": 0.9303571428571429,
+          "offset": 1.0374,
           "electricalType": "terminal",
           "terminalKind": "feed_through",
           "terminalSide": "internal"
@@ -212,7 +212,7 @@
           "label": "10",
           "pinNumber": "10",
           "side": "bottom",
-          "offset": 0.9303571428571429,
+          "offset": 1.0374,
           "electricalType": "terminal",
           "terminalKind": "feed_through",
           "terminalSide": "external"
@@ -236,7 +236,7 @@
       "spec": "UK-2.5N 直通端子",
       "x": 620,
       "y": 330,
-      "width": 560,
+      "width": 668,
       "height": 90,
       "ports": [
         {
@@ -244,7 +244,7 @@
           "label": "9",
           "pinNumber": "9",
           "side": "top",
-          "offset": 0.10178571428571428,
+          "offset": 0.9326,
           "electricalType": "terminal",
           "terminalKind": "feed_through",
           "terminalSide": "internal"
@@ -254,7 +254,7 @@
           "label": "9",
           "pinNumber": "9",
           "side": "bottom",
-          "offset": 0.10178571428571428,
+          "offset": 0.9326,
           "electricalType": "terminal",
           "terminalKind": "feed_through",
           "terminalSide": "external"
@@ -264,7 +264,7 @@
           "label": "8",
           "pinNumber": "8",
           "side": "top",
-          "offset": 0.20535714285714285,
+          "offset": 0.8278,
           "electricalType": "terminal",
           "terminalKind": "feed_through",
           "terminalSide": "internal"
@@ -274,7 +274,7 @@
           "label": "8",
           "pinNumber": "8",
           "side": "bottom",
-          "offset": 0.20535714285714285,
+          "offset": 0.8278,
           "electricalType": "terminal",
           "terminalKind": "feed_through",
           "terminalSide": "external"
@@ -284,7 +284,7 @@
           "label": "7",
           "pinNumber": "7",
           "side": "top",
-          "offset": 0.30892857142857144,
+          "offset": 0.7231,
           "electricalType": "terminal",
           "terminalKind": "feed_through",
           "terminalSide": "internal"
@@ -294,7 +294,7 @@
           "label": "7",
           "pinNumber": "7",
           "side": "bottom",
-          "offset": 0.30892857142857144,
+          "offset": 0.7231,
           "electricalType": "terminal",
           "terminalKind": "feed_through",
           "terminalSide": "external"
@@ -304,7 +304,7 @@
           "label": "6",
           "pinNumber": "6",
           "side": "top",
-          "offset": 0.4125,
+          "offset": 0.6183,
           "electricalType": "terminal",
           "terminalKind": "feed_through",
           "terminalSide": "internal"
@@ -314,7 +314,7 @@
           "label": "6",
           "pinNumber": "6",
           "side": "bottom",
-          "offset": 0.4125,
+          "offset": 0.6183,
           "electricalType": "terminal",
           "terminalKind": "feed_through",
           "terminalSide": "external"
@@ -324,7 +324,7 @@
           "label": "5",
           "pinNumber": "5",
           "side": "top",
-          "offset": 0.5160714285714286,
+          "offset": 0.5135,
           "electricalType": "terminal",
           "terminalKind": "feed_through",
           "terminalSide": "internal"
@@ -334,7 +334,7 @@
           "label": "5",
           "pinNumber": "5",
           "side": "bottom",
-          "offset": 0.5160714285714286,
+          "offset": 0.5135,
           "electricalType": "terminal",
           "terminalKind": "feed_through",
           "terminalSide": "external"
@@ -344,7 +344,7 @@
           "label": "4",
           "pinNumber": "4",
           "side": "top",
-          "offset": 0.6196428571428572,
+          "offset": 0.4087,
           "electricalType": "terminal",
           "terminalKind": "feed_through",
           "terminalSide": "internal"
@@ -354,7 +354,7 @@
           "label": "4",
           "pinNumber": "4",
           "side": "bottom",
-          "offset": 0.6196428571428572,
+          "offset": 0.4087,
           "electricalType": "terminal",
           "terminalKind": "feed_through",
           "terminalSide": "external"
@@ -364,7 +364,7 @@
           "label": "3",
           "pinNumber": "3",
           "side": "top",
-          "offset": 0.7232142857142857,
+          "offset": 0.3039,
           "electricalType": "terminal",
           "terminalKind": "feed_through",
           "terminalSide": "internal"
@@ -374,7 +374,7 @@
           "label": "3",
           "pinNumber": "3",
           "side": "bottom",
-          "offset": 0.7232142857142857,
+          "offset": 0.3039,
           "electricalType": "terminal",
           "terminalKind": "feed_through",
           "terminalSide": "external"
@@ -384,7 +384,7 @@
           "label": "2",
           "pinNumber": "2",
           "side": "top",
-          "offset": 0.8267857142857142,
+          "offset": 0.1991,
           "electricalType": "terminal",
           "terminalKind": "feed_through",
           "terminalSide": "internal"
@@ -394,7 +394,7 @@
           "label": "2",
           "pinNumber": "2",
           "side": "bottom",
-          "offset": 0.8267857142857142,
+          "offset": 0.1991,
           "electricalType": "terminal",
           "terminalKind": "feed_through",
           "terminalSide": "external"
@@ -404,7 +404,7 @@
           "label": "1",
           "pinNumber": "1",
           "side": "top",
-          "offset": 0.9303571428571429,
+          "offset": 0.0943,
           "electricalType": "terminal",
           "terminalKind": "feed_through",
           "terminalSide": "internal"
@@ -414,7 +414,7 @@
           "label": "1",
           "pinNumber": "1",
           "side": "bottom",
-          "offset": 0.9303571428571429,
+          "offset": 0.0943,
           "electricalType": "terminal",
           "terminalKind": "feed_through",
           "terminalSide": "external"

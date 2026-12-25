@@ -1,6 +1,6 @@
 # 外部符号批量导入
 
-elecanvs 内置 94 个 IEC 60617 / GB/T 4728 与机器人线束符号，但真实项目常常还要用到企业自有符号或其他开源符号库。本功能把 **QElectroTech `.elmt` 元件、独立 SVG 文件、symblr v1 JSON 符号包、KiCad `.kicad_sym` / `.kicad_symdir` 符号库** 转换成 elecanvs 的自定义符号格式，并打包成一个 `elecanvs-symbol-pack` JSON，可直接在编辑器「符号库 → 导入自定义符号」中加载。
+elecanvs 内置 94 个 IEC 60617 / GB/T 4728 与机器人线束符号，并附带 2 个一键安装扩展符号包（通用电气补充 28 个、工业控制与仪表 22 个，共 50 个，可在左侧符号库顶部直接安装），但真实项目常常还要用到企业自有符号或其他开源符号库。本功能把 **QElectroTech `.elmt` 元件、独立 SVG 文件、symblr v1 JSON 符号包、KiCad `.kicad_sym` / `.kicad_symdir` 符号库** 转换成 elecanvs 的自定义符号格式，并打包成一个 `elecanvs-symbol-pack` JSON；除了在「符号库 → 导入自定义符号」中加载打包后的 JSON，编辑器现在也**直接接受 `.kicad_sym`、`.elmt`、`.svg` 单文件**（在浏览器内即时转换，无需先跑 CLI）。
 
 - 纯离线：CLI 只读本地文件，不访问网络。
 - 纯开源：仅使用 Node 标准库与 `@elecanvs/symbols` 自身的校验逻辑。
@@ -33,7 +33,7 @@ node scripts/import-symbols.mjs ~/kicad-symbols/Device.kicad_sym \
 node scripts/import-symbols.mjs ./my-svg-dir --out qet-iec60617.elecanvs-symbols.json --merge qet-iec60617.elecanvs-symbols.json
 ```
 
-然后在编辑器左侧符号库底部点击 **导入自定义符号**（英文界面为 Import custom symbols），选择输出的 JSON。导入的符号出现在「自定义符号 / Custom symbols」分类下，可搜索、拖到画布、连线并随 `.elecanvs` 项目包一起保存。
+然后在编辑器左侧符号库底部点击 **导入符号文件**（英文界面为 Import symbol file），选择输出的 JSON，或直接选择 KiCad `.kicad_sym`、QElectroTech `.elmt`、独立 `.svg` 文件。导入的符号统一收在「自定义与扩展 / Custom & extensions」分组下（按规范分类分小节），可搜索、拖到画布、连线；自定义符号保存在浏览器 IndexedDB 并随 `.elecanvs` 项目包一起保存。仍被画布设备使用的自定义符号不能移除。
 
 ### CLI 选项
 

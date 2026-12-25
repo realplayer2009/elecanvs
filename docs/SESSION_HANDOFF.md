@@ -8,13 +8,23 @@
 
 ---
 
+## 本次会话补充（2026-12-25）：元件体验与继电器组
+
+- **元件库整改**：94 个内置符号完成 13 分类 / 6 大组规范化（`taxonomy.ts`），新增 2 个一键安装扩展包共 50 个符号（`extensionPacks.ts`，合计可安装 144 个）；指示灯等紧凑符号去掉装饰外框；元件库搜索/分组/角标与导入流程整理。
+- **元件锁定与删除保护**：锁定元件在属性面板、右键菜单与 Delete/Backspace 删除路径上均受保护。
+- **导线与端子体验**：拖动已接线元件时按对端端口磁吸对齐（横线保持 y、竖线保持 x）；双击导线新增折点并保持平直；参数化端子排点击画布端子排后才显示参数/短接/校核。
+- **多路继电器组**：新增「继电器组」标签页与 `relay_strip` 设备（1–12 路，NO/COM/NC 端口，横向/竖向，自动落点避让，已接线通道删除保护）；新增 `relayStrip.test.ts`（11 项）、`x6Adapter.test.ts` 中“仅当前选中端子排绘制短接叠加”单测，以及 `e2e/relay-strip.spec.ts`（3 项，含草稿刷新恢复的持久化验证）。
+- 文档：`docs/USER_GUIDE.md` 8.7 与 `docs/USER_GUIDE.en.md` 9.7；CHANGELOG Unreleased 已记录。
+
+---
+
 ## 最近更新（2026-12-25）：工程质量优化快照
 
 - 审查结论与风险矩阵：[CODE_REVIEW.md](CODE_REVIEW.md)；分阶段路线与验收：[OPTIMIZATION_PLAN.md](OPTIMIZATION_PLAN.md)；可勾选整改项：[REVIEW_BACKLOG.md](REVIEW_BACKLOG.md)。
 - 新增第 8 个 workspace 包 `@elecanvs/bridge-protocol`（零依赖 postMessage 协议）；新增 `scripts/check-architecture.mjs`、`scripts/performance-gate.mjs`，CI 接入 `arch:test`、`arch:check`、`test:coverage`、`perf:gate`。
 - 核心变化：IR `validateDocumentIntegrity` + `applyPatchAtomic` 闭环；`WriteGateway` 统一 CAS/审批/锁/备份；唯一连通性内核与端子排导出统一；KiCad/QET 导入保真；历史精确回退与跨页过滤；`editorStore`/`graphCellDiff`/preview 只读 guard/undo 状态 reconcile；草稿与版本历史预算；真实 DSH Client 入口、动态提示词、per-session workspace、写审批与 bridge 协议共享；terminal-plugin 浏览器/Node 双 tsconfig。
 - 当前验证基线（2026-12-25）：`pnpm run test` **588/588**（bridge-protocol 10、dsh-utils 44、symbols 67、ir 232、importers 43、terminal-plugin 39、dsh-plugin 84、editor 69）；`pnpm run build`、`typecheck`、`format:check`、`docs:verify`、`release:check` 通过；`arch:test` 9/9、`arch:check` 通过；`perf:gate` PASS；Playwright E2E 完整结果 **58/58**（含新增 `interaction-performance.spec.ts`：edit 71ms / undo 58ms / preview 66ms / cancel 63ms / 切页 230ms，预算 1.5s–2.5s）。
-- 已知残余：本机 swap 压力下偶发 Vitest worker / Playwright `page.goto` 超时（非业务断言）；`lint` 为 0 error + 0 warnings（R-20C 清 9 条、R-20D 迁 ref 赋值到 useEffect 32→17、R-20E 补齐 8 个 useCallback 的 setter 依赖并保留 3 处带说明的豁免）；DSH 真实 Web 会话闭环、orchestrator 运行时强制、R-19 覆盖率扩展仍在清单中。可移植 patch 与兼容矩阵已由 R-20F 补齐，见 [DSH_INTEGRATION.md](DSH_INTEGRATION.md)。以下历史章节保留 Sprint 9 当时的状态与数字。
+- 已知残余：本机 swap 压力下偶发 Vitest worker / Playwright `page.goto` 超时（非业务断言）；`lint` 为 0 error + 0 warnings（R-20C 清 9 条、R-20D 迁 ref 赋值到 useEffect 32→17、R-20E 补齐 8 个 useCallback 的 setter 依赖并保留 3 处带说明的豁免）；DSH 0.3.0-rc.5 真实 Web 侧栏握手与模型预览/批准/拒绝写闭环已由 R-21/R-22 完成，orchestrator 运行时强制、其他 DSH 版本矩阵、R-16/R-17、App.tsx 拆分与 R-19 覆盖率扩展仍在清单中。可移植 patch 与兼容矩阵已由 R-20F 补齐，见 [DSH_INTEGRATION.md](DSH_INTEGRATION.md)。以下历史章节保留 Sprint 9 当时的状态与数字。
 - R-20F：新增 `scripts/generate-dsh-patch.mjs` + `pnpm run dsh:patch`，从当前仓库路径生成 gitignored 的 `cordis.patch.generated.yml`（校验两个插件入口与 `rootDir`，转义路径）；生成 patch 经 DSH 0.3.0-rc.5 `--dump-config` 验证通过。新增 [DSH_INTEGRATION.md](DSH_INTEGRATION.md)，记录当前兼容矩阵、安全边界与未验证项（真实 Web 侧栏闭环、其他 DSH 版本、orchestrator 强制）。
 
 ---
@@ -104,3 +114,26 @@ Phase 0/1/2/5/6 已交付，Sprint 7（6.1/6.2/6.4/6.5）已完成，6.3 云同�
 3. **AI 评测扩展**：真实模型写路径已跑通单条 `rename_wire_label`（write 21.58 s PASS / preview 7.27 s PASS），可扩展多步、多页、端子排自然语言指令评测。
 4. **发布与依赖**：npm 公开发布待维护者确认；GitHub Release 由 `v*` tag 触发（版本已升至 0.3.0）；Dependabot PR（`dev-tooling` 组升级后 E2E 失败）待排查。
 5. **已知边界**：`lint` 25 条 react-hooks 警告；并行会话未跟踪的 `generic-port-layout.spec.ts`（失败）与 `wire-routing.spec.ts`（通过）不在 Sprint 7 提交范围；工作区中 6.1/6.2/6.4/6.5 改动待提交推送。
+
+---
+
+## 六、Sprint 10：元件库与元件体验整改（2026-12-25）
+
+- **符号分类体系**：新增 `packages/symbols/src/taxonomy.ts`（13 个规范分类 + 6 大组 + 旧分类别名归并）；`builtinSymbols.ts` / `expansionSymbols.ts` 分类已统一到规范分类；`symbolDocs.ts` 的 `SYMBOL_CATEGORY_LABELS` 由 taxonomy 生成；`search.ts` 分类列表按 taxonomy 排序；编辑器符号库按 6 个可折叠大组渲染。
+- **扩展符号包**：新增 `packages/symbols/src/extensionPacks.ts`（`EXTENSION_SYMBOL_PACKS` / `EXTENSION_SYMBOL_IDS`）与 `extensionPacks.test.ts`：`general-electrical` 28 个（RCD/OVP、熔断器式隔离开关、刀开关、负荷开关、带灯/复位按钮、旋钮、报警器、整流桥、稳压管、PNP/PMOS/IGBT/SCR/光耦/双向晶闸管、单相/直流/步进/永磁同步电机、发电机、蓄电池、UPS、插座、插头等）与 `industrial-control` 22 个（PLC CPU/DI/DO/AI/AO/通信、HMI、工业交换机、安全光幕、安全门锁、三色灯、流量计、液位/压力变送器、称重传感器、伺服电机、制动单元、EMI 滤波器、视觉相机、IO-Link 主站、电机保护器、相序继电器）。编辑器符号库顶部「扩展符号包」一键安装缺失符号，安装后作为自定义符号持久化到 IndexedDB 并随 `.elecanvs` 项目包保存/恢复。
+- **直接文件导入**：符号库导入按钮除 JSON 外直接接受 `.kicad_sym`、`.elmt`、`.svg`（浏览器内通过 `@elecanvs/symbols/bulk-import` 转换）。
+- **锁定防误删**：`useCanvasCommands.ts` 的 `handleDeleteSelected` 拦截锁定设备；`useElecanvsGraph.ts` 的 `Delete`/`Backspace` 键处理跳过锁定设备及其导线并提示；`PropsPanel.tsx` 设备删除按钮禁用并显示「已锁定」；`CanvasContextMenu.tsx` / `App.tsx` 右键菜单对锁定设备显示「删除（已锁定）」并禁用。
+- **紧凑指示灯与去外框**：`indicator_lamp` / `indicator_lamp_hl` 由 84×68 缩为 40×48 并删除外围装饰框，同步更新 `ir/src/samples.ts`、`ir/src/domainTemplates.ts`、`editor/src/templates.ts` 与 3 个示例 JSON 中的坐标；31 个简单基础符号（触点、线圈、熔断器、电阻、电容、按钮、开关、电机等）移除整幅圆角装饰外框（保留模块机身与全部端口）。符号目录已重新生成，含 2 个扩展包明细。
+- **验证（2026-12-25）**：`symbols` 8 文件 94 测试通过；`ir` 15 文件 235 测试通过；`editor` 16 文件 91 测试通过；`editor` `tsc --noEmit` 与 `vite build` 通过；Playwright 全量 **62/62** 通过（`device-lock.spec.ts` 2 项 + `symbol-library-upgrade.spec.ts` 3 项 + 既有 57 项；`undo-state.spec.ts` 由点第一张卡改为按 id 选 `fuse_fu`，因为新分类顺序下第一张卡是电源母线 `power_bus`，无位号字段）；`verify-kicad.mjs` 无头 Chrome **23/23** 通过；`verify-docs.mjs` 通过。`verify-phase2-ui.mjs` 为旧脚本，因既有 UI 变化（x6-node 计数含标签/锁节点、英文属性面板样本数据中文、1024px 顶栏、图纸属性输入框已迁出）未通过，与本轮改动无关。环境注意：并行会话更新依赖后根 `pnpm` 可能报 `ERR_PNPM_ABORTED_REMOVE_MODULES_DIR_NO_TTY`，可直接使用 `packages/<pkg>/node_modules/.bin/{tsc,vitest,vite,playwright}` 或 `pnpm --config.verify-deps-before-run=false`。
+
+---
+
+## 七、导线完美直线修复（2026-12-25）
+
+- **根因**：端口在元件内部按「尺寸 × 比例」取整定位（如 92 px 高的 M1 端口偏移 23 px），而拖动按 10 px 网格取整，端口坐标往往落在网格外，导线末端必然出现 2–8 px 折弯；样本数据自身也有未对齐（`m1` y=300 应为 305，10 kV 的 `dev_yc`/`dev_hg`/`dev_lp1`/`dev_k1`/`dev_yt` 有 2–4 px 偏差）。
+- **新增 `packages/editor/src/snapping.ts`**：`toAbsolutePort` / `collectPortAnchors` / `snapPortsToAlignment`（阈值 8 px、最小间距 12 px，横线对齐 y、竖线对齐 x，两轴独立取最小调整）/ `projectPointOnSegment` / `snapVertexToRoute`（双击折点投影到现有走线，沿轴按网格取整且垂直坐标保持在线上）。`snapping.test.ts` 16 项单测。
+- **`useElecanvsGraph.ts`**：`node:moved` 在网格取整后做端口磁吸，且**只使用当前元件实际连线的对端端口**（无连线的元件才退化为对附近任意端口磁吸，避免被无关端口拉走破坏已直的导线）；单选拖动才触发，多选保持网格移动；命中时状态栏提示「已吸附对齐端口，连线保持平直」（中英文）。`edge:dblclick` 用 `snapVertexToRoute`；manhattan 走线没有 `routePoints` 时从渲染路径采样（`sampleRenderedRoute`）。
+- **导线可点击修复**：`styles/inspector.css` 中 `.x6-edge path[stroke='transparent']` 由 `pointer-events: none` 改为 `stroke`，恢复 X6 10 px 透明命中带（此前导线本体无法选中/双击，只有标签可点）。
+- **样本数据**：`packages/ir/src/cabinetSample.ts` m1 y=305；`packages/ir/src/samples.ts` dev_yc x=168、dev_hg x=196、dev_lp1 x=360、dev_k1 x=360、dev_yt x=358。10 kV 的 w12/w13（TA1↔X1）端口间距 30 vs 36 无法同时平移对齐，保留 3 px 折弯，拖动 X1 可对齐其中一根。
+- **验证**：`editor` 单测 18 文件 **120/120**；Playwright 全量 **68/68**（新增 `e2e/port-snapping.spec.ts` 3 项：水平磁吸、竖直磁吸、双击加折点不弯）；`ir` **235/235**；`editor` `vite build` 通过。`editor` `tsc --noEmit` 中仅剩并行会话正在改的 `useDshBridge.ts` / `useProjectIO.ts` / `localProject.ts` 类型错误（bridge-protocol 新增 `local-project` 导出后需先构建），本轮文件无类型错误。
+

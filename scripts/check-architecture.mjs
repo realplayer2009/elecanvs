@@ -22,7 +22,7 @@ const IMPORT_SPECIFIER = /(?:from\s*|import\s*\(\s*)['"]([^'"]+)['"]/g
 // Hard line budgets (complexity proxy) for the known God components and
 // domain engines. Raising a budget must be an explicit review decision.
 const FILE_LINE_BUDGETS = new Map([
-  ['packages/editor/src/App.tsx', 3400],
+  ['packages/editor/src/App.tsx', 2400],
   ['packages/editor/src/i18n.tsx', 1150],
   ['packages/editor/src/x6Adapter.ts', 1150],
   ['packages/terminal-plugin/src/engine.ts', 1600],

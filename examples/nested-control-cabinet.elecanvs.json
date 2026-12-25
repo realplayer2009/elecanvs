@@ -165,10 +165,10 @@
       "sheetId": "S1",
       "location": "=S1+FIELD",
       "spec": "DC24V LED 红色",
-      "x": 760,
-      "y": 222,
-      "width": 84,
-      "height": 68,
+      "x": 782,
+      "y": 232,
+      "width": 40,
+      "height": 48,
       "ports": [
         {
           "id": "X1",

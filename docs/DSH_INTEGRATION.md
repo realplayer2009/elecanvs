@@ -58,6 +58,6 @@ pnpm dsh --profile web --patch /path/to/elecanvs/cordis.patch.generated.yml
 
 ## 4. 待办（发布前）
 
-1. ~~在 DSH Web 会话中用真实模型验证 AI 预览、批准写回与取消~~（R-21 已完成；临时文件与 `.elecanvs` 审计/备份已清理）。
+1. ~~在 DSH Web 会话中用真实模型验证 AI 预览、批准写回与取消~~（R-21/R-22 已完成；临时文件与 `.elecanvs` 审计/备份已清理）。
 2. 为 DSH 0.3.0-rc.5 之外的候选版本建立兼容性矩阵（至少前一个稳定版）。
 3. 决定 orchestrator 是否需要在 host 侧强制接管复合意图与未知 mutation；若需要，补工具级测试。

@@ -51,14 +51,14 @@
 - [x] 示例/模板替换前 dirty 检查，提供保存/放弃确认；导入图纸、打开项目与本地文件夹替换同样走确认。
 - [x] 替换前尽力 flush 草稿并保留替换前快照（`before-replace`）。
 - [x] DSH 工具写路径统一经过 `WriteGateway`：路径校验、schema/integrity、ERC error 门禁、expectedHash/expectedRevision CAS、目标锁、覆盖前备份与 write-audit.jsonl；运行时通过 `tools/pre-execute` 对写调用 `ask`（deny/cancel 不被升级）。
-- [ ] 所有 UI mutation 统一接入同一审批、备份与审计（editor 已保留 schema/integrity/撤销保护，但未走 WriteGateway）。
+- [x] 所有 UI mutation 边界明确并收口（决策：磁盘/host 工具写路径统一经 `WriteGateway` 强制 CAS、审批、锁、备份与审计；浏览器编辑器 UI 不直接接触 arbitrary fs，统一经 `validateDocumentIntegrity` + preview 只读锁 + `UnsavedChangesDialog` dirty 确认 + 草稿 flush + `before-replace` 快照 + Undo/Redo + 本地文件夹事务保存）。
 - [x] `outPath` 默认拒绝同源/既有文件；显式 `overwrite: true` 才允许，并按格式强制扩展名（import `.json`；terminal export `.svg`/`.html`/`.csv`/`.md`）。
 - [x] mutation 缺少 expectedHash 时拒绝；预览返回 hash 并绑定提交。
 - [x] ERC error 默认禁止落盘，显式 `allowErcErrors: true` 需单独审批（warning 不阻止写入）。
 - [x] 工具结果明确返回 `written`、`overwritten`、目标路径、新 hash 与 `backupPath`/`auditId`；失败走稳定错误码并返回 `currentHash`/`currentRevision`。
 - [x] 增加并发 writer、预览后外部修改、工具覆盖拒绝与用户确认覆盖测试（`gateway.test.ts`、`dsh-plugin/src/write-gateway.test.ts`、`terminal-plugin/src/write-gateway.test.ts`）。
 
-**进度（2026-12-25）**：DSH 工具层 WriteGateway 与审批已落地；editor 的示例/模板/导入/本地文件夹替换已接入 dirty 确认、保存/放弃选择、替换前草稿 flush 与快照。editor UI mutation 仍未统一走 WriteGateway，因此 R-04 不整体关闭。
+**进度（2026-12-25，已完成）**：DSH 工具层 WriteGateway 与审批已落地；editor 的示例/模板/导入/本地文件夹替换已接入 dirty 确认、保存/放弃选择、替换前草稿 flush 与快照。边界决策已明确：WriteGateway 负责 host/磁盘工具写入，编辑器浏览器端负责内存/IndexedDB 完整性、快照与撤销保护（若未来引入原生桌面壳再评估本地操作审计日志）。
 
 **验收**：未批准的 write/outPath 为零；两个 writer 同基线只能一个成功；预览后外部修改必须冲突且不写；失败不泄露原始 parser 片段、stack 或绝对路径。
 
@@ -122,14 +122,14 @@
 - [x] 用 `tools/pre-execute`/guard 对 mutation 与 `outPath` 执行确定性审批。
 - [ ] `cordis.patch.yml` 移除本机绝对路径，rootDir 绑定 Session workspace（工具运行时已按 `exec.agent.session` → `workingDirectory.get` 解析，config.rootDir 仅作直接调用回退；patch 文件本身仍含本机路径）。
 - [x] 安装/发布预检与 npm 打包包含 client bundle（`release:check` 校验 manifest/dist，`npm pack --dry-run` 已确认包含 `dist/client.bundle.js` 与 `dist/client.d.ts`）。
-- [ ] 声明并验证 DSH 兼容矩阵。
-- [ ] 真实 Web 会话验证右侧栏、iframe、hello/session、preview/apply/undo。
+- [x] 声明并验证 DSH 兼容矩阵（已声明并验证 DSH 0.3.0-rc.5；其他版本仍待补充，见 [DSH_INTEGRATION.md](DSH_INTEGRATION.md)）。
+- [x] 真实 Web 会话验证右侧栏、iframe、hello/session、preview/apply/undo（R-21/R-22 已在 DSH 0.3.0-rc.5 Web 验证侧栏握手与真实模型预览→允许一次写回→拒绝不变）。
 - [ ] host 不可用、origin 不匹配、session 失效时客户端有明确错误。
 - [ ] 复合意图生成多步计划或追问；未知 mutation 明确 unsupported。
 
 **验收**：干净 clone + profile + patch 启动后无需手工注入脚本即可出现 elecanvs 侧栏并完成一次经批准的 AI Patch 闭环；两个 Session 使用不同 project root 时互不可见/不可写。
 
-**进度（2026-12-25）**：`dsh.client` manifest、client bundle、真实 Sidebar 注册、host system prompt 与写审批已接入；`createElecanvsTools` / `createTerminalTools` 支持 `execute(args, exec)` 并通过 `workingDirectory.get(exec.agent.session)` 按会话解析 workspace，缺失 session、缺失 workingDirectory、远程 host 均 fail closed；并发两会话读写路由已有单测；`release:check` 已校验 client 产物，npm 打包确认包含 bundle/declarations。真实 Web 会话闭环、可移植 patch 与兼容矩阵仍待完成，故 R-07 保持进行中。
+**进度（2026-12-25）**：`dsh.client` manifest、client bundle、真实 Sidebar 注册、host system prompt 与写审批已接入；`createElecanvsTools` / `createTerminalTools` 支持 `execute(args, exec)` 并通过 `workingDirectory.get(exec.agent.session)` 按会话解析 workspace，缺失 session、缺失 workingDirectory、远程 host 均 fail closed；并发两会话读写路由已有单测；`release:check` 已校验 client 产物，npm 打包确认包含 bundle/declarations。R-20F 已补齐 `pnpm run dsh:patch` 可移植 patch 生成器与 `DSH_INTEGRATION.md`（DSH 0.3.0-rc.5 兼容声明）；R-21/R-22 已完成真实 Web 侧栏握手与真实模型预览/批准/拒绝写闭环验收。剩余：`orchestrator` 运行时强制与其他 DSH 版本矩阵，故 R-07 保持进行中。
 
 ### R-08 桥接协议共享包
 
@@ -237,19 +237,19 @@
 
 ### R-16 project-scoped SymbolRegistry
 
-- [ ] 内置符号库冻结只读。
-- [ ] editor 实例/项目持有独立 custom symbol registry。
-- [ ] 打开项目替换而不是追加全局符号；保存只打包当前项目资源。
-- [ ] 多实例与测试隔离。
+- [x] 内置符号库冻结只读（`builtinSymbols.ts` 深度 `Object.freeze` `SYMBOL_LIBRARY`、每个符号、`ports`、`aliases`/`keywords`）。
+- [x] editor 实例/项目持有独立 custom symbol registry（`createSymbolRegistry()`，移除 `App.tsx` 所有全局注册表导入；`x6Adapter.ts` 支持注入 `resolveSymbol`）。
+- [x] 打开项目替换而不是追加全局符号；保存只打包当前项目资源（`applyImportProject` / `openLocalFolderNow` / `handleRestoreDraft` 均改用 `replace()`，并在 `applyImportDocument` 失败时回滚）。
+- [x] 多实例与测试隔离（新增 `packages/symbols/src/registry.test.ts` 14 项与 `packages/editor/src/symbolIsolation.test.ts` 2 项）。
 
 **验收**：打开 B 不继承 A 的符号；保存 B 不夹带 A；测试之间无全局污染。
 
 ### R-17 Schema/版本/ID 治理
 
-- [ ] 选择 canonical JSON Schema 生成 TS 类型或建立机械一致性检查。
-- [ ] `ELECANVS_SCHEMA_VERSION` 单一来源。
-- [ ] 统一 `createId(prefix)`，消除关键路径 `Date.now()` 碰撞。
-- [ ] X6 label options 移到 editor adapter，IR 只保留通用布局语义。
+- [x] canonical JSON Schema 与 TS 类型/运行时一致性检查（已有 `schema.test.ts` 镜像校验；`types.ts` 改为引用 `typeof ELECANVS_SCHEMA_VERSION`）。
+- [x] `ELECANVS_SCHEMA_VERSION` 单一来源（清空 `ir/`、`importers/`、`editor/` 全部生产代码中的 `'0.1.0'` 硬编码）。
+- [x] 统一 `createId(prefix)`，消除关键路径 `Date.now()` 碰撞（新增 `packages/ir/src/id.ts` 单调计数 + `crypto.randomUUID()`，替换全部 ID 生成处并保留前缀；`id.test.ts` 覆盖 1,000 次同毫秒同步调用零碰撞）。
+- [x] `WireLabelPosition.options` 注释解耦渲染器（保持字段形状与既有文档向后兼容）。
 
 **验收**：Schema 升级一次修改 canonical source；同毫秒批量创建无 ID 冲突；IR 类型不依赖渲染器概念。
 

@@ -25,7 +25,7 @@
 
 ## 1. What is elecanvs
 
-**elecanvs** is an open-source (MIT) AI-assisted electrical wiring diagram and terminal-strip plugin suite for **DeepSeek Harness (dsh)**. It includes a browser-based editor, a typed Intermediate Representation (IR), a 67-symbol library, an ERC/tracing engine and 22 `dsh` tools (12 `elecanvs_*` + 10 `terminal_*`).
+**elecanvs** is an open-source (MIT) AI-assisted electrical wiring diagram and terminal-strip plugin suite for **DeepSeek Harness (dsh)**. It includes a browser-based editor, a typed Intermediate Representation (IR), a 94-symbol built-in library with installable symbol packs, an ERC/tracing engine and 22 `dsh` tools (12 `elecanvs_*` + 10 `terminal_*`).
 
 Core ideas:
 
@@ -35,26 +35,26 @@ Core ideas:
 
 ### Monorepo layout
 
-| Package | Purpose |
-| --- | --- |
-| `packages/ir` | Types, validation, wire tracing, ERC, Patch/Diff, BOM / wire list / terminal CSV / WireViz YAML export, samples |
-| `packages/symbols` | 67 IEC 60617 / GB/T 4728 and robotics SVG symbols with port anchors, bilingual docs and search |
-| `packages/importers` | WireViz YAML import, QElectroTech `.qet` import, AutoCAD DXF R12 export |
-| `packages/terminal-plugin` | Standalone terminal-strip engine (isomorphic core + `./dsh` tools) |
-| `packages/dsh-plugin` | Main `dsh` plugin: 12 `elecanvs_*` tools, prompts, client tab bridge |
-| `packages/editor` | React 19 + AntV X6 + ELK interactive editor with Chinese/English UI |
-| `packages/dsh-utils` | Shared `dsh` helpers (root-dir guard, error normalization, schema helpers) |
+| Package                    | Purpose                                                                                                         |
+| -------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `packages/ir`              | Types, validation, wire tracing, ERC, Patch/Diff, BOM / wire list / terminal CSV / WireViz YAML export, samples |
+| `packages/symbols`         | 67 IEC 60617 / GB/T 4728 and robotics SVG symbols with port anchors, bilingual docs and search                  |
+| `packages/importers`       | WireViz YAML import, QElectroTech `.qet` import, AutoCAD DXF R12 export                                         |
+| `packages/terminal-plugin` | Standalone terminal-strip engine (isomorphic core + `./dsh` tools)                                              |
+| `packages/dsh-plugin`      | Main `dsh` plugin: 12 `elecanvs_*` tools, prompts, client tab bridge                                            |
+| `packages/editor`          | React 19 + AntV X6 + ELK interactive editor with Chinese/English UI                                             |
+| `packages/dsh-utils`       | Shared `dsh` helpers (root-dir guard, error normalization, schema helpers)                                      |
 
 ### Documentation map
 
-| Document | Contents |
-| --- | --- |
-| [README](../README.md) | Project overview and quick start |
+| Document                              | Contents                                   |
+| ------------------------------------- | ------------------------------------------ |
+| [README](../README.md)                | Project overview and quick start           |
 | [Symbol catalogue](symbol-catalog.md) | All 94 symbols with ports and descriptions |
-| [Performance report](PERFORMANCE.md) | Benchmark method and results |
-| [Model E2E](MODEL_E2E.md) | Real `dsh` headless model test |
-| [Plan](PLAN.md) | Roadmap and design notes |
-| [Session handoff](SESSION_HANDOFF.md) | Engineering handoff notes |
+| [Performance report](PERFORMANCE.md)  | Benchmark method and results               |
+| [Model E2E](MODEL_E2E.md)             | Real `dsh` headless model test             |
+| [Plan](PLAN.md)                       | Roadmap and design notes                   |
+| [Session handoff](SESSION_HANDOFF.md) | Engineering handoff notes                  |
 
 ---
 
@@ -122,13 +122,13 @@ pnpm dsh --profile web --patch /path/to/elecanvs/cordis.patch.generated.yml
 
 ## 3. Interface overview
 
-| Region | What it does |
-| --- | --- |
-| Top toolbar | New drawing, sample selector, undo/redo, layout, command palette, focus mode, zoom, grid, language switch, save, SVG/PNG/PDF export |
-| Left sidebar | Symbol library (search, grouped categories, advanced standard/domain filters, favourites, recents, custom JSON import) |
-| Center canvas | Draw, select, move, rotate, wire; multi-sheet tabs on top |
-| Right inspector | Six tabs: **Properties**, **Trace**, **ERC**, **Terminal strip**, **AI patch**, **Import/Export** |
-| Bottom status bar | Hints, status messages and the active sheet |
+| Region            | What it does                                                                                                                                               |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Top toolbar       | New drawing, sample selector, undo/redo, layout, command palette, focus mode, zoom, grid, language switch, save, SVG/PNG/PDF export                        |
+| Left sidebar      | Symbol library (search, grouped categories, advanced standard/domain filters, favourites, recents, custom JSON import)                                     |
+| Center canvas     | Draw, select, move, rotate, wire; multi-sheet tabs on top                                                                                                  |
+| Right inspector   | Seven tabs: **Properties**, **Trace**, **ERC**, **Terminal strip**, **Relay banks**, **AI patch**, **Import/Export** (counts show as a small corner badge) |
+| Bottom status bar | Hints, status messages and the active sheet                                                                                                                |
 
 ![Editor overview](screenshots/elecanvs-10kv.png)
 
@@ -156,12 +156,12 @@ pnpm dsh --profile web --patch /path/to/elecanvs/cordis.patch.generated.yml
 
 ### Try the sample files
 
-| Sample | Contents |
-| --- | --- |
-| `examples/10kv-secondary.elecanvs.json` | 10 kV secondary circuit, 13 devices, 15 wires |
-| `examples/cabinet-wiring.elecanvs.json` | Control cabinet with terminal strips, 2 sheets |
+| Sample                                    | Contents                                              |
+| ----------------------------------------- | ----------------------------------------------------- |
+| `examples/10kv-secondary.elecanvs.json`   | 10 kV secondary circuit, 13 devices, 15 wires         |
+| `examples/cabinet-wiring.elecanvs.json`   | Control cabinet with terminal strips, 2 sheets        |
 | `examples/robotics-harness.elecanvs.json` | Robotics harness with CAN labels, 8 devices, 19 wires |
-| `examples/dsh-drawing-test.elecanvs.json` | Small test drawing for AI patches |
+| `examples/dsh-drawing-test.elecanvs.json` | Small test drawing for AI patches                     |
 
 You can open a sample from the toolbar, or import it from a file.
 
@@ -246,17 +246,20 @@ Every device has a small lock button at its top-right corner to prevent accident
 - A locked device cannot be dragged, nudged with arrow keys, moved by align/distribute, rotated or scaled. ELK auto-layout also preserves its position;
 - The **Component lock** area in Properties provides the same action and disables rotation / scaling controls while locked;
 - The state is stored in `Device.meta.locked` in the IR, so it survives save/import and supports undo / redo;
-- Locking only restricts position and size. Tag, name, specification and port configuration remain editable.
+- A locked device is also **protected from deletion**: the Properties delete button is disabled and shows "Locked", the context-menu entry reads "Delete (locked)" and is disabled, and `Delete` / `Backspace` skips locked devices (and their wires) with a status-bar notice. Unlock the device first to delete it;
+- Locking restricts position, size and deletion. Tag, name, specification and port configuration remain editable.
 
 ---
 
 ## 6. Symbol library
 
-- **94 symbols**: 68 base symbols (breakers, contactors, relays, fuses, transformers, motors, switches, lamps, grounds, terminal blocks, etc., including 8 monochrome terminal-wiring symbols and the generic configurable component) plus 26 expansion symbols (power primary equipment, process instrumentation & control, electronic components, robot safety & HMI).
+- **94 built-in symbols**: 68 base symbols (breakers, contactors, relays, fuses, transformers, motors, switches, lamps, grounds, terminal blocks, etc., including 8 monochrome terminal-wiring symbols and the generic configurable component) plus 26 expansion symbols.
+- **2 one-click extension packs (50 more symbols)**: General Electrical (28: RCD/OVP protectors, fuse-switches, pushbuttons with lamp, alarm devices, rectifier bridge, Zener/PNP/PMOS/IGBT/SCR/optocoupler/triac, motors, generator, battery, UPS, socket, plug …) and Industrial Control & Instrumentation (22: PLC CPU/DI/DO/AI/AO/comm, HMI, industrial switch, safety light curtain, guard locking switch, stack light, flow/level/pressure transmitters, load cell, servo motor, braking unit, EMI filter, vision camera, IO-Link master, motor protector, phase-sequence relay). Installed packs become custom symbols persisted in IndexedDB and travel with `.elecanvs` project packages — **144 symbols in total**.
 - Each symbol carries Chinese and English names, a bilingual description (`descriptionZh` / `descriptionEn`), usage notes, keywords and aliases, and port anchor metadata.
+- Symbols are organised into **13 canonical categories** folded into 4 built-in groups (**Power & distribution**, **Control & protection**, **Electronics & robotics**, **Cabinet & wiring**), plus **Custom & extensions** and **Recently used** — six collapsible groups. Legacy 10 kV, robotics sub-category and process-instrumentation names are folded automatically; custom symbols and installed packs live under Custom & extensions.
 - **Search** supports weighted Chinese/English matching. Use the category / standard / domain filters to narrow results.
 - **Favourites and recents** are stored locally in the browser.
-- **Custom symbols**: import a JSON file from the sidebar. A custom symbol must pass validation (ports, bounds, metadata).
+- **Custom symbols**: the import button accepts custom JSON files and also KiCad `.kicad_sym`, QElectroTech `.elmt` and standalone `.svg` files directly (converted automatically). A custom symbol must pass validation (ports, bounds, metadata) and persists in IndexedDB; symbols still used by a device cannot be removed.
 - Selecting a symbol shows a **bilingual info card** with its description, usage and port list.
 
 ### 6.1 Configurable custom component
@@ -290,20 +293,23 @@ For the full catalogue, see [docs/symbol-catalog.md](symbol-catalog.md).
 - **Drag a segment** to move it: the wire switches to manual routing and stores its polyline points.
 - **Drag a bend point** to reshape the polyline.
 - **Drag a label** to move the wire label; the offset is persisted.
+- **Magnetic port snap**: with grid snap on, dragging a single wired device within 8 px of alignment nudges it (at most 8 px) so its port lines up exactly with the port it is wired to. The wire stays a single straight segment and the status bar reports the snap. Only ports actually wired to the moving device participate; multi-selection drags and grid-off mode keep plain movement.
+- **Double-click a wire body** (not its label or a vertex handle) to insert a vertex. The vertex is projected onto the existing route instead of being rounded to the 10 px grid, so a straight wire stays straight.
 - Moving a device or a port recomputes automatic routes; manual points are kept.
 - The router is a lightweight built-in orthogonal router, not a full electrical auto-router. Use manual bends for critical routes.
 
 ### 7.3 Wire properties
 
-| Field | Meaning |
-| --- | --- |
-| Label | Wire number (e.g. `L1`, `24V+`, `A601`) |
-| Signal type | `dc_control`, `ac_power`, `ct_current`, `vt_voltage`, `power_24v`, `power_gnd`, `can_bus`, `ethercat`, `rs485`, `pwm`, `io_signal`, `safety` |
-| Gauge | Cross-section, e.g. `1.5mm²`, `20AWG`; missing triggers an ERC warning |
-| Colour | IEC colour code, e.g. `RD`, `BU`, `GNYE`, `BK` |
-| Shielded | Renders the wire dashed |
-| Route mode | `auto` / `manual` |
-| Label position | Numeric; use **Reset label position** to restore the default |
+| Field          | Meaning                                                                                                                                      |
+| -------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| Label          | Wire number (e.g. `L1`, `24V+`, `A601`)                                                                                                      |
+| Show label     | Uncheck to hide the label on the canvas while keeping the wire number data and electrical connectivity; check again to show it               |
+| Signal type    | `dc_control`, `ac_power`, `ct_current`, `vt_voltage`, `power_24v`, `power_gnd`, `can_bus`, `ethercat`, `rs485`, `pwm`, `io_signal`, `safety` |
+| Gauge          | Cross-section, e.g. `1.5mm²`, `20AWG`; missing triggers an ERC warning                                                                       |
+| Colour         | IEC colour code, e.g. `RD`, `BU`, `GNYE`, `BK`                                                                                               |
+| Shielded       | Renders the wire dashed                                                                                                                      |
+| Route mode     | `auto` / `manual`                                                                                                                            |
+| Label position | Numeric; use **Reset label position** to restore the default                                                                                 |
 
 The Properties panel also offers **Reset auto-route** (clears manual bend points and returns to automatic orthogonal routing).
 
@@ -321,15 +327,15 @@ The Properties panel also offers **Reset auto-route** (clears manual bend points
 
 With nothing selected, the **Properties** tab shows the current sheet's properties:
 
-| Field | Notes |
-| --- | --- |
-| Sheet name | Non-empty |
-| Folio number | Free text, e.g. `1` or `A-01` |
-| Description | Free text |
-| Scale | Must look like `1:1`, `1:50`, `2.5:1` |
-| Paper size | One of the standard sizes (`SHEET_PAPER_SIZES`) |
-| Standard | Drawing standard (`SHEET_STANDARDS`, e.g. GB/T, IEC) |
-| Revision | Free text |
+| Field        | Notes                                                |
+| ------------ | ---------------------------------------------------- |
+| Sheet name   | Non-empty                                            |
+| Folio number | Free text, e.g. `1` or `A-01`                        |
+| Description  | Free text                                            |
+| Scale        | Must look like `1:1`, `1:50`, `2.5:1`                |
+| Paper size   | One of the standard sizes (`SHEET_PAPER_SIZES`)      |
+| Standard     | Drawing standard (`SHEET_STANDARDS`, e.g. GB/T, IEC) |
+| Revision     | Free text                                            |
 
 When the sheet is part of a project, document-level fields (drawing title, project name, revision) are shown as well.
 
@@ -358,21 +364,22 @@ The terminal strip is a standalone plugin capability. You can use it in the edit
 - In the **Terminal strip** tab, click **New terminal strip**: creates a 4-unit strip with tag `XT{n}`. In the 10 kV secondary domain the default kind is **test**; in other domains **feed-through**.
 - You can also drag the **Terminal strip (X/1D)** symbol from the library.
 - The **Current strip** dropdown lists `XT1 — name (used/total in use)` and switches the panel to that strip.
+- **Click a terminal strip on the canvas** to make it the current strip; the panel then shows its parameters, shorting settings and checks. Opening the **Terminal strip** tab alone does not select a strip (a placeholder is shown). Clicking another device or empty canvas clears the current strip.
 
 ### 9.2 Parameter configuration
 
 Set the following in **Terminal strip parameters** and click **Apply parameters**:
 
-| Parameter | Range | Meaning |
-| --- | --- | --- |
-| Units | 1–128 | Number of terminal units (`unitCount`) |
-| Inbound holes | 1–4 | Cabinet-side ports per unit |
-| Outbound holes | 1–4 | Field-side ports per unit |
-| Orientation | Vertical / Horizontal | Canvas and SVG layout |
-| Kind | Feed-through / Test / Ground | `feed_through` / `test` / `ground` |
-| Number prefix | Text, e.g. `U` | Terminal number prefix |
-| Start number | ≥ 0 | First number |
-| Step | ≥ 1 | Number increment |
+| Parameter      | Range                        | Meaning                                |
+| -------------- | ---------------------------- | -------------------------------------- |
+| Units          | 1–128                        | Number of terminal units (`unitCount`) |
+| Inbound holes  | 1–4                          | Cabinet-side ports per unit            |
+| Outbound holes | 1–4                          | Field-side ports per unit              |
+| Orientation    | Vertical / Horizontal        | Canvas and SVG layout                  |
+| Kind           | Feed-through / Test / Ground | `feed_through` / `test` / `ground`     |
+| Number prefix  | Text, e.g. `U`               | Terminal number prefix                 |
+| Start number   | ≥ 0                          | First number                           |
+| Step           | ≥ 1                          | Number increment                       |
 
 **Protection rule**: shrinking the strip, changing hole counts or renumbering is **rejected** if it would break an already-wired port. The response lists the blocked ports and their wire numbers (`blockedPorts`) and the document is left unchanged. Disconnect or migrate those wires first.
 
@@ -382,6 +389,9 @@ Quick buttons:
 
 - **+1 unit**: append one unit at the end (same kind as unit 1).
 - **Renumber**: renumber all units according to the current rule and update port references.
+- **Reset standard unit pitch (70)**: restore the center-to-center pitch between adjacent terminal units. For vertical strips this is the vertical distance between neighboring rows; for horizontal strips it is the horizontal distance between neighboring columns. It matches the common relay contact 13/14 height while leaving the same unit's left/right `L/R` distance unchanged and preserving port IDs, wires and shorting groups.
+
+New parameterized strips use the standard 70-unit pitch by default. Existing drawings are not silently resized on open; select a strip and click **Reset standard unit pitch (70)** when alignment is needed. Single terminals and diagram interfaces are not affected.
 
 Shorting is configured in the separate **Shorting** section below — see [9.4](#94-shorting-multi-terminal-groups).
 
@@ -423,7 +433,7 @@ Rules and validation:
   "strip": "XT1",
   "action": "set",
   "text": "3 4 5; 20 21 22",
-  "write": true
+  "write": true,
 }
 ```
 
@@ -438,13 +448,13 @@ Rules and validation:
 
 The **Terminal checks** button runs the terminal-specific ERC. Codes:
 
-| Code | Meaning |
-| --- | --- |
-| `TERM_INVALID_BRIDGE` | A bridge points at a missing port or a port of another strip |
-| `TERM_SINGLE_SIDED` | One side of a unit is wired while the other side is not |
-| `TERM_OVER_CRIMPED` | More than two conductors crimped into one hole |
-| `TERM_CT_NOT_TEST_TYPE` | Current-transformer circuit on a non-test terminal |
-| `TERM_MIXED_NETS` | Both sides of one unit carry different nets (through-feed violated) |
+| Code                    | Meaning                                                             |
+| ----------------------- | ------------------------------------------------------------------- |
+| `TERM_INVALID_BRIDGE`   | A bridge points at a missing port or a port of another strip        |
+| `TERM_SINGLE_SIDED`     | One side of a unit is wired while the other side is not             |
+| `TERM_OVER_CRIMPED`     | More than two conductors crimped into one hole                      |
+| `TERM_CT_NOT_TEST_TYPE` | Current-transformer circuit on a non-test terminal                  |
+| `TERM_MIXED_NETS`       | Both sides of one unit carry different nets (through-feed violated) |
 
 ### 9.6 Exporting
 
@@ -452,6 +462,30 @@ The **Terminal checks** button runs the terminal-specific ERC. Codes:
 - **Print card HTML** – printable terminal card.
 - **CSV table** – terminal table.
 - Also available from `terminal_export` (`svg` / `html` / `md` / `csv`).
+
+### 9.7 Multi-channel relay banks (`relay_strip`)
+
+Use the **Relay banks** tab on the right to create and configure multi-channel relay banks:
+
+- Click **New relay bank**: creates a default **4-channel horizontal** bank in free canvas space (tag `KA1`, name `多路继电器组`) and scrolls it into view. The spawn point automatically avoids existing devices, groups and reference boxes. The bank can then be moved, rotated, scaled and locked like any device, and its tag/name labels can be dragged independently.
+- Each channel is an independent contact unit with a coil box and NO / COM / NC contacts. Port IDs are `U{channel}_NO`, `U{channel}_COM`, `U{channel}_NC` (for example `U1_COM`).
+  - **Horizontal**: channels are numbered left to right; ports of each channel are NO / COM / NC from left to right, with COM centred;
+  - **Vertical**: channels are stacked top to bottom; ports sit on the right side of each unit, NO / COM / NC from top to bottom.
+- **Parameters** (shown when a bank is selected; click **Apply parameters** to commit):
+
+| Parameter    | Range / default       | Meaning                                                    |
+| ------------ | --------------------- | ---------------------------------------------------------- |
+| Channels     | 1–12, default 4       | Number of contact units                                    |
+| Tag prefix   | text, default `K`     | Tag prefix of each channel unit (the bank tag stays `KA…`) |
+| Start number | ≥ 0, default 1        | First channel number                                       |
+| Orientation  | horizontal / vertical | Changes the footprint and port positions                   |
+
+- **Stable port IDs**: changing channel count, prefix, start number or orientation keeps port IDs of retained channels unchanged (`U1_COM`, …), so existing wires and net tracing stay connected. Tags and the name update automatically (for example `KA5`, `KA6`, …).
+- **Wired-channel protection**: if reducing the channel count would remove a channel that has wires, the change is rejected; the panel shows an error mentioning `已接线` and `第 N 路`, and the bank and wires remain untouched. Disconnect or migrate that channel first. Invalid input such as 0 channels is also rejected.
+- **Terminal status**: the panel lists NO / COM / NC for every channel; terminals with wires are highlighted in green.
+- **Canvas linkage**: clicking a relay bank on the canvas switches the inspector to the **Relay banks** tab and selects that bank; clicking another device switches back to **Properties**. Relay ports accept wires like any other device port.
+- **Persistence**: relay banks are stored in the IR document as ordinary devices and ports. Channel count, tag prefix/start number, orientation, ports and wires persist through the IndexedDB draft autosave, `.elecanvs` project packages and IR export; after a refresh, restore the draft to continue editing.
+- **Scope**: relay banks are created and configured in the editor only. They are not part of the built-in IR symbol table and have no `dsh` tool; they are stored as ordinary devices and ports, so ERC, tracing, BOM and import/export treat them by their actual ports and wires.
 
 ---
 
@@ -472,20 +506,20 @@ Tracing runs on the IR's nets/connectivity and crosses terminal shorting, bus pi
 
 The **ERC** tab shows live counts (red errors, yellow warnings) and a list. Each finding has a code, a message and a suggestion; clicking one locates the entity.
 
-| Code | Severity | Rule |
-| --- | --- | --- |
-| `ERR_INVALID_ENDPOINT` | error | A wire endpoint or cross-sheet reference points to a missing device / pin / sheet, or a reference lacks a signal identifier |
-| `ERR_DC_SHORT` | error | Risk of a direct positive-to-negative supply short |
-| `WARN_MISSING_GAUGE` | warning | Wire has no gauge / cross-section |
-| `INFO_UNASSIGNED_NET` | info | Wire is not bound to a logical net (`netId`) |
-| `WARN_DUPLICATE_WIRE_LABEL` | warning | The same wire label appears in more than one distinct net |
-| `WARN_CT_OPEN_CIRCUIT` | warning | Open-circuit risk on a 10 kV CT secondary |
-| `WARN_DANGLING_PIN` | warning | A pin (including bus pins) is not connected to any wire |
-| `WARN_CT_UNGROUNDED` | warning | No reliable single-point ground path found for the CT secondary |
-| `WARN_CAN_NO_TERMINATION` | warning | CAN net has no 120 Ω termination |
-| `INFO_CAN_SINGLE_TERMINATION` | info | CAN net has only one 120 Ω termination; the second is recommended |
-| `WARN_CAN_EXCESS_TERMINATION` | warning | More than two 120 Ω terminations on a CAN net; equivalent impedance too low |
-| `WARN_REFERENCE_TARGET_SHEET` | warning | Cross-sheet reference points to a non-existent target sheet |
+| Code                          | Severity | Rule                                                                                                                        |
+| ----------------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `ERR_INVALID_ENDPOINT`        | error    | A wire endpoint or cross-sheet reference points to a missing device / pin / sheet, or a reference lacks a signal identifier |
+| `ERR_DC_SHORT`                | error    | Risk of a direct positive-to-negative supply short                                                                          |
+| `WARN_MISSING_GAUGE`          | warning  | Wire has no gauge / cross-section                                                                                           |
+| `INFO_UNASSIGNED_NET`         | info     | Wire is not bound to a logical net (`netId`)                                                                                |
+| `WARN_DUPLICATE_WIRE_LABEL`   | warning  | The same wire label appears in more than one distinct net                                                                   |
+| `WARN_CT_OPEN_CIRCUIT`        | warning  | Open-circuit risk on a 10 kV CT secondary                                                                                   |
+| `WARN_DANGLING_PIN`           | warning  | A pin (including bus pins) is not connected to any wire                                                                     |
+| `WARN_CT_UNGROUNDED`          | warning  | No reliable single-point ground path found for the CT secondary                                                             |
+| `WARN_CAN_NO_TERMINATION`     | warning  | CAN net has no 120 Ω termination                                                                                            |
+| `INFO_CAN_SINGLE_TERMINATION` | info     | CAN net has only one 120 Ω termination; the second is recommended                                                           |
+| `WARN_CAN_EXCESS_TERMINATION` | warning  | More than two 120 Ω terminations on a CAN net; equivalent impedance too low                                                 |
+| `WARN_REFERENCE_TARGET_SHEET` | warning  | Cross-sheet reference points to a non-existent target sheet                                                                 |
 
 ERC only **reports and locates** — it never edits the drawing. Rules are pluggable and can be enabled/disabled per rule set (`default`, `power-secondary`, `robotics-harness` in `@elecanvs/ir`'s registry).
 
@@ -501,35 +535,35 @@ The `dsh-plugin` registers 12 `elecanvs_*` tools; the `terminal-plugin` register
 
 **Drawing (`elecanvs_*`, 12 tools)**
 
-| Tool | Purpose |
-| --- | --- |
-| `elecanvs_summary` | Document summary (devices, wires, sheets, ERC stats) |
-| `elecanvs_explain_device` | Explain a device's pin connections and meaning |
-| `elecanvs_trace` | Trace a net (connected component / shortest path) |
-| `elecanvs_erc` | Run ERC and return findings |
-| `elecanvs_apply_patch` | Atomically patch the IR (diff + validation) |
-| `elecanvs_export_bom` | Export BOM CSV |
-| `elecanvs_export_wirelist` | Export wire-list CSV |
-| `elecanvs_export_wireviz` | Export WireViz YAML |
-| `elecanvs_export_dxf` | Export DXF R12 |
-| `elecanvs_import_wireviz` | Import WireViz YAML |
-| `elecanvs_import_qet` | Import QElectroTech `.qet` XML |
-| `elecanvs_terminal_strip` | Terminal-strip query / export |
+| Tool                       | Purpose                                              |
+| -------------------------- | ---------------------------------------------------- |
+| `elecanvs_summary`         | Document summary (devices, wires, sheets, ERC stats) |
+| `elecanvs_explain_device`  | Explain a device's pin connections and meaning       |
+| `elecanvs_trace`           | Trace a net (connected component / shortest path)    |
+| `elecanvs_erc`             | Run ERC and return findings                          |
+| `elecanvs_apply_patch`     | Atomically patch the IR (diff + validation)          |
+| `elecanvs_export_bom`      | Export BOM CSV                                       |
+| `elecanvs_export_wirelist` | Export wire-list CSV                                 |
+| `elecanvs_export_wireviz`  | Export WireViz YAML                                  |
+| `elecanvs_export_dxf`      | Export DXF R12                                       |
+| `elecanvs_import_wireviz`  | Import WireViz YAML                                  |
+| `elecanvs_import_qet`      | Import QElectroTech `.qet` XML                       |
+| `elecanvs_terminal_strip`  | Terminal-strip query / export                        |
 
 **Terminal strips (`terminal_*`, 10 tools)**
 
-| Tool | Purpose |
-| --- | --- |
-| `terminal_list` | List strips and summaries |
-| `terminal_inspect` | Inspect a strip's cabinet/field view and shorting groups |
-| `terminal_check` | Terminal-specific checks |
-| `terminal_create` | Create a parameterized strip (optionally with `shorting`) |
-| `terminal_configure` | Change unit count / holes / orientation / kind / numbering (and `shorting`) |
-| `terminal_append` | Append units |
-| `terminal_bridge` | Add / remove a single `jumper` / `shorting_bar` bridge |
-| `terminal_shorting` | Multi-terminal shorting groups: set / add / remove / clear |
-| `terminal_auto_renumber` | Renumber terminals sequentially |
-| `terminal_export` | Export SVG / HTML / CSV / Markdown |
+| Tool                     | Purpose                                                                     |
+| ------------------------ | --------------------------------------------------------------------------- |
+| `terminal_list`          | List strips and summaries                                                   |
+| `terminal_inspect`       | Inspect a strip's cabinet/field view and shorting groups                    |
+| `terminal_check`         | Terminal-specific checks                                                    |
+| `terminal_create`        | Create a parameterized strip (optionally with `shorting`)                   |
+| `terminal_configure`     | Change unit count / holes / orientation / kind / numbering (and `shorting`) |
+| `terminal_append`        | Append units                                                                |
+| `terminal_bridge`        | Add / remove a single `jumper` / `shorting_bar` bridge                      |
+| `terminal_shorting`      | Multi-terminal shorting groups: set / add / remove / clear                  |
+| `terminal_auto_renumber` | Renumber terminals sequentially                                             |
+| `terminal_export`        | Export SVG / HTML / CSV / Markdown                                          |
 
 Every tool takes `path` (relative to the current session workspace, or `rootDir` for direct calls; a `.elecanvs.json` file) and optionally `write`, `expectedHash` / `expectedRevision` for optimistic concurrency. **Read-only tools never modify files; write operations should pass `write: true` together with a hash / revision guard.**
 
@@ -563,18 +597,18 @@ The `dsh-plugin` also exposes `src/client.ts`, which registers the editor as a r
 
 ### 12.1 Formats
 
-| Format | Direction | Notes |
-| --- | --- | --- |
-| IR JSON (`*.elecanvs.json`) | read / write | Canonical format; validated on import |
-| WireViz YAML | read / write | Connector and cable list; import maps to IR |
-| QElectroTech `.qet` XML | read | Best-effort import of elements and wires |
-| AutoCAD DXF R12 | write | Wire geometry export |
-| BOM CSV | write | Device bill of materials |
-| Wire list CSV | write | From / to / signal / gauge |
-| Terminal CSV | write | Terminal-strip table |
-| Terminal SVG / HTML / Markdown | write | Terminal-strip rendering |
-| PDF | write | Vector canvas export with embedded Simplified Chinese font |
-| XLSX | write | Four sheets: document info, BOM, wire list, terminal strips |
+| Format                         | Direction    | Notes                                                       |
+| ------------------------------ | ------------ | ----------------------------------------------------------- |
+| IR JSON (`*.elecanvs.json`)    | read / write | Canonical format; validated on import                       |
+| WireViz YAML                   | read / write | Connector and cable list; import maps to IR                 |
+| QElectroTech `.qet` XML        | read         | Best-effort import of elements and wires                    |
+| AutoCAD DXF R12                | write        | Wire geometry export                                        |
+| BOM CSV                        | write        | Device bill of materials                                    |
+| Wire list CSV                  | write        | From / to / signal / gauge                                  |
+| Terminal CSV                   | write        | Terminal-strip table                                        |
+| Terminal SVG / HTML / Markdown | write        | Terminal-strip rendering                                    |
+| PDF                            | write        | Vector canvas export with embedded Simplified Chinese font  |
+| XLSX                           | write        | Four sheets: document info, BOM, wire list, terminal strips |
 
 ### 12.2 Importing
 
@@ -600,26 +634,26 @@ In **Import / Export**, choose a file with **Import JSON / YAML / QET**. The doc
 
 ## 13. Keyboard shortcuts
 
-| Shortcut | Action |
-| --- | --- |
-| `Ctrl/⌘+Z` | Undo |
-| `Ctrl/⌘+Shift+Z` | Redo |
-| `Delete` / `Backspace` | Delete selection |
-| `Ctrl/⌘+S` | Download IR JSON |
-| `Ctrl/⌘+Shift+S` | Save an `.elecanvs` project package |
-| `Ctrl/⌘+K` | Open / close the command palette |
-| `Ctrl/⌘+\` | Toggle focus mode |
-| `Esc` | Cancel selection / close dialogs |
-| Arrow keys | Move selection 10 px (hold `Shift` to keep moving) |
-| `Ctrl/⌘+` `+` / `-` / `0` | Zoom in / out / reset |
-| `Ctrl/⌘+F` | Focus the symbol search |
-| `G` | Toggle grid snap |
-| `?` | Open the shortcuts panel |
-| `Space` + drag | Pan the canvas |
-| `Shift` / `⌘` + click | Add to selection |
-| Drag on empty canvas | Rubber-band select |
-| `Alt+A` | Align left |
-| Mouse wheel + `Ctrl/⌘` | Zoom (0.35–2.5) |
+| Shortcut                  | Action                                             |
+| ------------------------- | -------------------------------------------------- |
+| `Ctrl/⌘+Z`                | Undo                                               |
+| `Ctrl/⌘+Shift+Z`          | Redo                                               |
+| `Delete` / `Backspace`    | Delete selection                                   |
+| `Ctrl/⌘+S`                | Download IR JSON                                   |
+| `Ctrl/⌘+Shift+S`          | Save an `.elecanvs` project package                |
+| `Ctrl/⌘+K`                | Open / close the command palette                   |
+| `Ctrl/⌘+\`                | Toggle focus mode                                  |
+| `Esc`                     | Cancel selection / close dialogs                   |
+| Arrow keys                | Move selection 10 px (hold `Shift` to keep moving) |
+| `Ctrl/⌘+` `+` / `-` / `0` | Zoom in / out / reset                              |
+| `Ctrl/⌘+F`                | Focus the symbol search                            |
+| `G`                       | Toggle grid snap                                   |
+| `?`                       | Open the shortcuts panel                           |
+| `Space` + drag            | Pan the canvas                                     |
+| `Shift` / `⌘` + click     | Add to selection                                   |
+| Drag on empty canvas      | Rubber-band select                                 |
+| `Alt+A`                   | Align left                                         |
+| Mouse wheel + `Ctrl/⌘`    | Zoom (0.35–2.5)                                    |
 
 ---
 
@@ -662,4 +696,4 @@ A: The UI language only affects the editor chrome. The AI answers in the convers
 
 ---
 
-*Last updated: 2026-12. See [README](../README.md) for the project overview and quick start.*
+_Last updated: 2026-12. See [README](../README.md) for the project overview and quick start._

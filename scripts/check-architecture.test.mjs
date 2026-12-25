@@ -147,11 +147,11 @@ test('terminal-plugin browser tsconfig must not include Node types', () => {
 test('God component line budget is enforced', () => {
   withFixture(
     {
-      'packages/editor/src/App.tsx': `${'// filler\n'.repeat(3401)}`,
+      'packages/editor/src/App.tsx': `${'// filler\n'.repeat(2401)}`,
     },
     (root) => {
       const issues = checkArchitecture(root)
-      assert.ok(issues.some((issue) => /App\.tsx: 3402 lines exceeds line budget 3400/.test(issue)))
+      assert.ok(issues.some((issue) => /App\.tsx: 2402 lines exceeds line budget 2400/.test(issue)))
     },
   )
 })

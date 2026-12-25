@@ -430,10 +430,10 @@
       "category": "信号与报警",
       "location": "柜内",
       "spec": "LED AC220V",
-      "x": 900,
-      "y": 150,
-      "width": 84,
-      "height": 68,
+      "x": 922,
+      "y": 160,
+      "width": 40,
+      "height": 48,
       "ports": [
         {
           "id": "X1",
