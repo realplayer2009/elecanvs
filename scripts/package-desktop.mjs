@@ -11,10 +11,27 @@
  * Usage:
  *   node scripts/package-desktop.mjs [--platform all|mac|win] [--out release-artifacts]
  *                                    [--dist packages/editor/dist] [--version X.Y.Z] [--commit SHA]
+ *                                    [--no-dmg]
+ *
+ * On a macOS host with hdiutil the mac target additionally produces a UDZO
+ * disk image (`elecanvs-<version>-macos-arm64.dmg`). Other hosts skip the dmg
+ * with a note; pass --no-dmg to skip it everywhere.
  */
 import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  statSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs'
+import { tmpdir } from 'node:os'
 import { dirname, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { deflateRawSync } from 'node:zlib'
@@ -263,8 +280,7 @@ export function buildDesktopEntries({
   }
 
   const root = archiveBaseName(target, version)
-  const appPrefix =
-    target === 'mac' ? `${root}/Elecanvs.app/Contents/Resources/app` : `${root}/app`
+  const appPrefix = target === 'mac' ? `${root}/Elecanvs.app/Contents/Resources/app` : `${root}/app`
   const entries = []
   const add = (path, data, mode = 0o644) =>
     entries.push({ path, data: Buffer.isBuffer(data) ? data : Buffer.from(data, 'utf8'), mode })
@@ -334,12 +350,58 @@ export function sha256Hex(buffer) {
 }
 
 // ---------------------------------------------------------------------------
+// Optional macOS disk image (hdiutil on macOS hosts only)
+// ---------------------------------------------------------------------------
+
+export function dmgFileName(target, version) {
+  if (target !== 'mac') throw new Error(`dmg is only produced for the mac target: ${target}`)
+  return `${archiveBaseName(target, version)}.dmg`
+}
+
+/** Write archive entries (paths include the top-level folder) into a plain directory. */
+export function stageDesktopEntries(entries, dir) {
+  for (const entry of entries) {
+    const target = join(dir, ...entry.path.split('/'))
+    mkdirSync(dirname(target), { recursive: true })
+    writeFileSync(target, entry.data)
+    chmodSync(target, entry.mode ?? 0o644)
+  }
+  return dir
+}
+
+export function hasHdiutil() {
+  if (process.platform !== 'darwin') return false
+  const probe = spawnSync('hdiutil', ['help'], { encoding: 'utf8' })
+  return probe.status === 0
+}
+
+export function createDmg({ stagingDir, outPath, volumeName = 'Elecanvs' }) {
+  const result = spawnSync(
+    'hdiutil',
+    ['create', '-volname', volumeName, '-srcfolder', stagingDir, '-ov', '-format', 'UDZO', outPath],
+    { encoding: 'utf8' },
+  )
+  return {
+    ok: result.status === 0,
+    status: result.status,
+    output: `${result.stdout ?? ''}${result.stderr ?? ''}`.trim(),
+  }
+}
+
+// ---------------------------------------------------------------------------
 // CLI
 // ---------------------------------------------------------------------------
 
 function parseTargets(value) {
   if (!value || value === 'all') return ['mac', 'win']
-  const aliases = { macos: 'mac', darwin: 'mac', mac: 'mac', windows: 'win', win32: 'win', win: 'win' }
+  const aliases = {
+    macos: 'mac',
+    darwin: 'mac',
+    mac: 'mac',
+    windows: 'win',
+    win32: 'win',
+    win: 'win',
+  }
   const targets = value.split(',').map((part) => aliases[part.trim().toLowerCase()])
   if (targets.some((target) => !target)) {
     throw new Error(`unknown --platform value: ${value} (expected all, mac, win or a comma list)`)
@@ -354,6 +416,7 @@ export function parseCliArgs(argv) {
     dist: resolve(repoRoot, 'packages/editor/dist'),
     version: undefined,
     commit: undefined,
+    dmg: true,
     help: false,
   }
   for (let i = 0; i < argv.length; i += 1) {
@@ -370,6 +433,7 @@ export function parseCliArgs(argv) {
     else if (arg === '--dist') args.dist = resolve(next())
     else if (arg === '--version') args.version = next()
     else if (arg === '--commit') args.commit = next()
+    else if (arg === '--no-dmg') args.dmg = false
     else throw new Error(`unknown argument: ${arg}`)
   }
   return args
@@ -393,7 +457,7 @@ export function main(argv = process.argv.slice(2)) {
   }
   if (args.help) {
     console.log(
-      'Usage: node scripts/package-desktop.mjs [--platform all|mac|win] [--out DIR] [--dist DIR] [--version X.Y.Z] [--commit SHA]',
+      'Usage: node scripts/package-desktop.mjs [--platform all|mac|win] [--out DIR] [--dist DIR] [--version X.Y.Z] [--commit SHA] [--no-dmg]',
     )
     return 0
   }
@@ -418,6 +482,7 @@ export function main(argv = process.argv.slice(2)) {
 
   mkdirSync(args.out, { recursive: true })
   const artifacts = []
+  const entriesByTarget = new Map()
   for (const target of targets) {
     let entries
     try {
@@ -433,6 +498,7 @@ export function main(argv = process.argv.slice(2)) {
       console.error(`[elecanvs-desktop] ${error.message}`)
       return 1
     }
+    entriesByTarget.set(target, entries)
     const zip = createZip(entries)
     const base = archiveBaseName(target, version)
     const file = `${base}.zip`
@@ -452,6 +518,59 @@ export function main(argv = process.argv.slice(2)) {
     console.log(
       `[elecanvs-desktop] ${file}: ${(zip.length / 1024).toFixed(1)} kB, sha256 ${digest.slice(0, 16)}… (${entries.length} files)`,
     )
+  }
+
+  // macOS disk image: only on a macOS host with hdiutil. Other hosts (e.g. the
+  // ubuntu release runner) keep the zip only and print a note instead of failing.
+  if (args.dmg && entriesByTarget.has('mac')) {
+    if (!hasHdiutil()) {
+      console.log(
+        '[elecanvs-desktop] skipping dmg: hdiutil is only available on macOS (zip bundles are unaffected)',
+      )
+    } else {
+      const staging = mkdtempSync(join(tmpdir(), 'elecanvs-dmg-'))
+      try {
+        // Present the bundle at the volume root (no outer folder) plus the usual
+        // drag-to-Applications shortcut.
+        const macRoot = `${archiveBaseName('mac', version)}/`
+        const dmgEntries = entriesByTarget.get('mac').map((entry) => ({
+          ...entry,
+          path: entry.path.startsWith(macRoot) ? entry.path.slice(macRoot.length) : entry.path,
+        }))
+        stageDesktopEntries(dmgEntries, staging)
+        try {
+          symlinkSync('/Applications', join(staging, 'Applications'))
+        } catch {
+          // The image still works without the shortcut.
+        }
+        const file = dmgFileName('mac', version)
+        const dmgPath = join(args.out, file)
+        const result = createDmg({ stagingDir: staging, outPath: dmgPath })
+        if (!result.ok) {
+          console.warn(
+            `[elecanvs-desktop] warning: hdiutil failed, keeping the zip bundle only: ${result.output}`,
+          )
+        } else {
+          const data = readFileSync(dmgPath)
+          const digest = sha256Hex(data)
+          writeFileSync(join(args.out, `${file}.sha256`), `${digest}  ${file}\n`)
+          artifacts.push({
+            target: 'mac',
+            platform: 'darwin',
+            arch: 'arm64',
+            format: 'dmg',
+            file,
+            sha256: digest,
+            bytes: data.length,
+          })
+          console.log(
+            `[elecanvs-desktop] ${file}: ${(data.length / 1024).toFixed(1)} kB, sha256 ${digest.slice(0, 16)}…`,
+          )
+        }
+      } finally {
+        rmSync(staging, { recursive: true, force: true })
+      }
+    }
   }
 
   const manifest = {

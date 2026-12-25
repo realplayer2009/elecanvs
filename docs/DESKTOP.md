@@ -5,12 +5,13 @@
 
 ## 产物
 
-| 平台              | 文件                                    | 启动方式                                   |
-| ----------------- | --------------------------------------- | ------------------------------------------ |
-| macOS（arm64）    | `elecanvs-<version>-macos-arm64.zip`    | 解压后双击 `Elecanvs.app`                  |
-| Windows（x64）    | `elecanvs-<version>-windows-x64.zip`    | 解压后双击 `Elecanvs.cmd`                  |
-| 校验              | 同名 `.sha256`、包内 `SHA256SUMS.txt`   | 见下方「校验」                             |
-| 机器可读清单      | `desktop-manifest.json`                 | 版本、commit、各产物文件名 / 大小 / SHA-256 |
+| 平台           | 文件                                  | 启动方式                                                     |
+| -------------- | ------------------------------------- | ------------------------------------------------------------ |
+| macOS（arm64） | `elecanvs-<version>-macos-arm64.zip`  | 解压后双击 `Elecanvs.app`                                    |
+| macOS（arm64） | `elecanvs-<version>-macos-arm64.dmg`  | macOS 主机额外生成；打开后把 `Elecanvs.app` 拖入「应用程序」 |
+| Windows（x64） | `elecanvs-<version>-windows-x64.zip`  | 解压后双击 `Elecanvs.cmd`                                    |
+| 校验           | 同名 `.sha256`、包内 `SHA256SUMS.txt` | 见下方「校验」                                               |
+| 机器可读清单   | `desktop-manifest.json`               | 版本、commit、各产物文件名 / 大小 / SHA-256                  |
 
 每个 zip 的顶层目录为 `elecanvs-<version>-<os>-<arch>/`，包含：
 
@@ -23,7 +24,7 @@
 ## 使用
 
 1. 安装 [Node.js](https://nodejs.org) 22.13 或更高版本（桌面包不内置运行时，体积约 19 MB 而不是 100+ MB）。
-2. macOS：解压后双击 `Elecanvs.app`。首次打开若被 Gatekeeper 拦住，右键 → 打开，或在
+2. macOS：解压后双击 `Elecanvs.app`（或打开 `elecanvs-<version>-macos-arm64.dmg`，把 `Elecanvs.app` 拖入「应用程序」）。首次打开若被 Gatekeeper 拦住，右键 → 打开，或在
    「系统设置 → 隐私与安全性」中允许。
 3. Windows：解压后双击 `Elecanvs.cmd`（SmartScreen 可能提示，选择「更多信息 → 仍要运行」）。
 4. 启动器运行 `node server.mjs`，监听 `127.0.0.1:5190` 并在默认浏览器打开编辑器。
@@ -42,8 +43,20 @@ pnpm run desktop:package       # → release-artifacts/ 两个 zip + .sha256 + d
 pnpm run desktop:test          # node --test：CRC32、zip 结构/权限、bundle 布局、CLI 端到端
 ```
 
-可选参数：`--platform all|mac|win|mac,win`、`--out DIR`、`--dist DIR`、`--version X.Y.Z`、`--commit SHA`。
+可选参数：`--platform all|mac|win|mac,win`、`--out DIR`、`--dist DIR`、`--version X.Y.Z`、`--commit SHA`、`--no-dmg`。
 `desktop:package` 默认读根 `package.json` 版本与当前 git 短 commit。
+
+### macOS dmg（可选）
+
+在 macOS 主机（有 `hdiutil`）上打包 mac 目标时，会额外生成 `elecanvs-<version>-macos-arm64.dmg`（UDZO 压缩）：
+卷名 `Elecanvs`，根目录直接是 `Elecanvs.app`、`README.md`、`LICENSE`、`manifest.json`、`SHA256SUMS.txt`，
+并带一个指向 `/Applications` 的快捷方式（拖拽安装）。SHA-256 写入 `desktop-manifest.json`（`format: "dmg"`）
+与同名 `.sha256` sidecar。
+
+- 非 macOS 主机或没有 `hdiutil`：打印 `skipping dmg…` 提示，只产出 zip，不会失败（ubuntu Release runner 即如此）。
+- `--no-dmg`：任意平台关闭 dmg 生成。
+- dmg 与 zip 一样**不签名、不公证**；首次打开需右键 → 打开，或在「系统设置 → 隐私与安全性」中允许。
+- 生成的 dmg 不进 GitHub Release（Release 在 ubuntu 上跑，只有 zip）；需要在 macOS 上本地打包并手动附加。
 
 打包脚本：`scripts/package-desktop.mjs`。它自带确定性 zip 写入器（`deflateRaw` + CRC32，固定
 1980-01-01 时间戳，UTF-8 文件名，UNIX 权限位），同样的输入得到逐字节一致的 zip 与 SHA-256。
@@ -74,8 +87,8 @@ Get-FileHash .\elecanvs-0.4.2-windows-x64.zip -Algorithm SHA256
 ## 设计取舍与已知限制
 
 - **不内置 Node.js**：复用系统 Node（`>=22.13`），体积小、无新依赖；代价是用户需先装 Node。
-- **不做 dmg / nsis 安装器**：`dmg` 与 `nsis` 需要 macOS / Windows 上的签名与打包工具，当前
-  ubuntu CI 无法产出并验证；zip 直接可用，未签名/未公证，Gatekeeper / SmartScreen 需要用户确认。
+- **dmg 仅在 macOS 主机本地生成**：用系统 `hdiutil` 打包，不签名/不公证；ubuntu CI 自动跳过（只产 zip）。
+  `nsis` 安装器仍未做；zip 与 dmg 都未签名，Gatekeeper / SmartScreen 需要用户确认。
 - **无自动更新 / 卸载器**：升级即下载新 zip；删除解压目录即可卸载。
 - **Windows 启动器未在真实 Windows 机器上跑过**：`desktop:test` 验证了 `.cmd` 内容、CRLF 与 zip 内
   目录结构；本机（macOS）只对 macOS 包做了真实启动 + `curl` 200 的冒烟验证。

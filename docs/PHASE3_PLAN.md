@@ -31,7 +31,7 @@
 | P3-1 | 编辑器 KiCad 多文件导入   | P1     | IoPanel 可多选 `.kicad_sch`（含子图纸），自动识别根图并传 `sheetFiles`；状态栏显示层次化统计/警告；E2E 通过                | 完成 |
 | P3-2 | KiCad `bus` / `bus_entry` | P1     | 解析 bus / bus_entry；bus entry 作为两段导线进入连通性；bus 标签网络正确；单测 + `KICAD_INTEROP.md` 边界更新               | 完成 |
 | P3-3 | 多 sheet KiCad 网表导出   | P1     | 按 `doc.sheets` 层级输出多个 `(sheet ...)`，每个元件带正确 sheetname/sheetfile/sheetpath；网络与 `buildNetlist` 一致；单测 | 完成 |
-| P3-4 | macOS dmg 桌面打包        | P2     | `desktop:package` 在 macOS 上额外产出 dmg（`hdiutil`，可用 `--no-dmg` 关闭）；更新 DESKTOP/RELEASE/测试                    | 待办 |
+| P3-4 | macOS dmg 桌面打包        | P2     | `desktop:package` 在 macOS 上额外产出 dmg（`hdiutil`，可用 `--no-dmg` 关闭）；更新 DESKTOP/RELEASE/测试                    | 完成 |
 | P3-5 | 0.5.0 版本收口与发布      | P0     | 9 个 manifest 升 0.5.0；CHANGELOG `[0.5.0]` 定稿；文档/计数刷新；全部门禁通过；commit + tag `v0.5.0` + push                | 待办 |
 
 ## 3. 各项要点
@@ -99,3 +99,8 @@
 
 - `packages/ir/src/kicadNetlist.ts`：新增 `KicadSheetRef` / `SheetPlan` 与 `buildSheetPlan(doc)`。`doc.sheets` 多于 1 张时用 `getSheetTree` 前序遍历：首个根 `name "/"`、`tstamps "/"`；子层 `name = 父路径 + sheet.name + "/"`、`tstamps = 父 tstamps + <stableTstamp(sheet.id)> + "/"`；其余根 `/<name>/` 与 `/<uuid>/`；`number` 取 `folioNumber`，缺省用前序序号。design 段输出多行 `(sheet (number …) (name …) (tstamps …))`；`renderComponent` 按元件 `sheetId` 写 `Sheetname` / `Sheetfile` / `sheetpath`，`Sheetfile` 优先取父块设备的 `meta.kicadSheetFile`，否则 `<sheet.id>.kicad_sch`。`doc.sheets` 为空或仅 1 张时输出与旧版逐字节一致。
 - 验证：`kicadNetlist.test.ts` 新增 3 项（3 层 `Root → Power → Driver` 的 sheet 表/编号/嵌套 tstamps/各元件 sheetpath 与 sheetfile、额外根与 `sheetId` 回退、单 sheet 旧输出），`pnpm --filter @elecanvs/ir test` 242/242 通过；`KICAD_INTEROP(.en).md`、`CHANGELOG.md`、`AGENTS.md` 已同步。
+
+### P3-4 macOS dmg 桌面打包（2026-12-25，完成）
+
+- `scripts/package-desktop.mjs`：`parseCliArgs` 新增 `--no-dmg`；新增导出 `dmgFileName`、`stageDesktopEntries`（按条目写文件并保留权限）、`hasHdiutil`（`process.platform === 'darwin'` 且 `hdiutil help` 返回 0）、`createDmg`（`hdiutil create -volname Elecanvs -srcfolder … -ov -format UDZO`）。`main` 在 mac 目标打包后、`process.platform === 'darwin'` 且有 `hdiutil` 时，把 mac 条目去掉顶层目录（`Elecanvs.app` 直接在卷根）暂存到临时目录、加 `/Applications` 符号链接后生成 `elecanvs-<version>-macos-arm64.dmg`，写 `.sha256` 并在 `desktop-manifest.json` 追加 `format: "dmg"` 的 artifact；其他平台打印 `skipping dmg…` 继续，hdiutil 失败只警告不失败。
+- 验证：`node --test scripts/package-desktop.test.mjs` 9/9 通过（新增 dmg 命名/暂存 helpers、darwin 端到端 dmg 生成 + `hdiutil imageinfo` 验 UDZO + `--no-dmg` 跳过）；本机实跑 `--platform mac` 产出 21 MB dmg，`hdiutil attach` 确认卷根有 `Elecanvs.app`、README/LICENSE/SHA256SUMS、`Applications -> /Applications`；`docs/DESKTOP.md`、`CHANGELOG.md`、`AGENTS.md` 已同步。

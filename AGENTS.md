@@ -36,7 +36,7 @@ node scripts/verify-model-e2e-write.mjs --mode write   # 真实模型写路径 E
 pnpm run docs:verify   # 教程/文档链接、命令、示例与工具名校验
 pnpm run dsh:patch     # 按当前仓库路径生成 cordis.patch.generated.yml（换机器/换目录后先 build 再运行）
 pnpm run dsh:patch:test # 可移植 patch 生成器测试（CI 执行）
-pnpm run desktop:package # 打桌面分发包 zip（macOS arm64 + Windows x64，复用系统 Node ≥22.13）到 release-artifacts/
+pnpm run desktop:package # 打桌面分发包 zip（macOS arm64 + Windows x64，复用系统 Node ≥22.13）+ macOS 主机额外产 dmg 到 release-artifacts/
 pnpm run desktop:test  # 桌面打包脚本测试（CRC32 / zip / bundle 布局 / CLI 端到端）
 pnpm run release:check   # 版本一致性、CHANGELOG、依赖范围、必备文档、dist 产物预检
 env -u CI pnpm run test:e2e   # Playwright E2E（98 项，含项目包/版本历史/草稿含自定义符号/KiCad 导入与网表/7 模板/102 内置符号/继电器组触点形式、停用端口与节距/说明点标注/元件参数/标签显隐/动态视口 LOD/交互性能预算；本地 shell 设置了 CI=1 需取消以使用系统 Chrome）
