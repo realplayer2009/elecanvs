@@ -9,7 +9,7 @@
 | ----------------------------------------- | ---------------------------------------- | ----------------------------------------------------- |
 | 单元测试                                  | 814 / 814（83 文件，8 包）               | `pnpm run test`                                       |
 | Playwright E2E                            | 98 / 98（38 文件）                       | `env -u CI pnpm run test:e2e`                         |
-| 发布 E2E 门禁                             | 28 / 28（9 文件）                        | `pnpm run test:e2e:gate`                              |
+| 发布 E2E 门禁                             | 32 / 32（10 文件）                       | `pnpm run test:e2e:gate`                              |
 | 核心算法 + X6 首屏                        | PASS（X6 中位 3154 / 5253 / 4797 ms）    | `pnpm run perf:gate`                                  |
 | 交互墙钟（edit/undo/preview/cancel/切页） | 68 / 65 / 72 / 62 / 305 ms               | `packages/editor/e2e/interaction-performance.spec.ts` |
 | 架构检查                                  | PASS（9 项自测）                         | `pnpm run arch:test && pnpm run arch:check`           |
@@ -38,6 +38,7 @@
 | 2026-12-25 | v0.4.2 发布 | **793/793**（8 包）+ 14 node:test | **98/98**（38 文件） | 未重采 | `perf:gate` PASS | 全绿（PASS / PASS / PASS） | 0 / 0 | 0.4.2 版本：导线方向箭头与颜色、线号标签默认隐藏、动态视口 LOD、发布 E2E 门禁 `test:e2e:gate`（28 项）；tag v0.4.2 |
 | 2026-12-25 | 第二阶段 P2-1–P2-3（大图首屏 LOD + 滞后带 + 门禁阈值） | **800/800**（83 文件，8 包） | **98/98**（38 文件，未改动） | 未重采 | `perf:gate` PASS：X6 中位 **3154 / 5253 / 4797 ms**（预算 6000 / 11000 / 10000） | 全绿（PASS / PASS / PASS） | 0 / 0 | 首屏 LOD 预判 `estimateFitScale`；overview 端口标签 no-op 布局（跳过 X6 每端口 `defaultsDeep`，profile 约 7 s）；>400 设备需 scale ≥100% 才回 full；滞后带 45%→overview / 50%→full；X6 2000 档 12464 → 4797 ms |
 | 2026-12-25 | 第二阶段 P2-5（DSH 集成可靠性：可移植 patch + orchestrator 边界 + eval） | **814/814**（83 文件，8 包） | **98/98**（38 文件，未改动） | 未重采 | 未重采（沿用 X6 中位 3154 / 5253 / 4797 ms） | 全绿（PASS / PASS / PASS） | 0 / 0 | `cordis.patch.yml` 相对入口 + `!!js` rootDir（两版 DSH `--dump-config` 通过）；`planWorkflow` 未知 mutation → `unsupported`、复合意图 → `clarify`；`orchestrator.test.ts` 45→59，`eval/instructions.json` 14→18 条 |
+| 2026-12-25 | 第二阶段 P2-6（画布 DOM 集成 Harness） | **814/814**（83 文件，8 包） | **98/98**（38 文件，未改动） | 未重采 | 未重采 | 全绿（PASS / PASS / PASS） | 0 / 0 | 新增 `harness.html` + `src/testHarness.tsx` 真实 X6 画布入口与 `e2e/graph-harness.spec.ts` 4 项（DOM 契约 / 原地重渲染 / 删除清理 / LOD 切换 / 卸载重挂）；发布门禁 28 项 → **32 项 / 10 文件（19.0 s）** |
 
 ## 复采命令
 

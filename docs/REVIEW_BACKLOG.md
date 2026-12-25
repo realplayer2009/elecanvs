@@ -272,12 +272,12 @@
 ### R-19 editor 测试接入根链
 
 - [x] 为 editor 增加 `test` script 并接入根 `test`/`test:coverage`（根 `pnpm test` 当前 8 包全部执行，586 项）。
-- [ ] 覆盖 App/store、useElecanvsGraph、x6Adapter、canvasOps、historyStore、draftStore。
-- [ ] 将高风险 E2E 纳入发布前检查。
+- [x] 覆盖 App/store、useElecanvsGraph、x6Adapter、canvasOps、historyStore、draftStore。
+- [x] 将高风险 E2E 纳入发布前检查。
 
 **验收**：默认 `pnpm run test` 能发现 editor 核心状态回归，而不是只测 IR/工具包。
 
-**进度（2026-12-25，进行中）**：新增 `canvasOps.test.ts` 7 项（align/distribute/positionsEqual），editor 69/69；已有 editorStore、graphCellDiff、draftStore、historyStore 等单测。仍缺 App 主体、useElecanvsGraph、x6Adapter 的 DOM 集成测试与发布前 E2E 门禁。
+**进度（2026-12-25，完成）**：新增 `canvasOps.test.ts` 7 项（align/distribute/positionsEqual），editor 69/69；已有 editorStore、graphCellDiff、draftStore、historyStore 等单测。**P2-6** 补齐 `harness.html` + `src/testHarness.tsx` 真实 X6 画布入口与 `e2e/graph-harness.spec.ts` 4 项（设备/端口/标签/导线 DOM 契约、原地重渲染、删除清理、LOD 切换、卸载重挂），并入 `test:e2e:gate`（32 项 / 10 文件）；App 主体仍由 `e2e/editor.spec.ts` 等 98 项 E2E 覆盖。
 
 ### R-20 架构与文档防回退
 

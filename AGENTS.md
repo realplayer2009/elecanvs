@@ -38,7 +38,7 @@ pnpm run dsh:patch     # 按当前仓库路径生成 cordis.patch.generated.yml�
 pnpm run dsh:patch:test # 可移植 patch 生成器测试（CI 执行）
 pnpm run release:check   # 版本一致性、CHANGELOG、依赖范围、必备文档、dist 产物预检
 env -u CI pnpm run test:e2e   # Playwright E2E（98 项，含项目包/版本历史/草稿含自定义符号/KiCad 导入与网表/7 模板/102 内置符号/继电器组触点形式、停用端口与节距/说明点标注/元件参数/标签显隐/动态视口 LOD/交互性能预算；本地 shell 设置了 CI=1 需取消以使用系统 Chrome）
-pnpm run test:e2e:gate  # 发布前高风险 E2E 门禁（28 项，Release 工作流自动执行）
+pnpm run test:e2e:gate  # 发布前高风险 E2E 门禁（32 项，Release 工作流自动执行）
 node packages/editor/scripts/benchmark.mjs  # Node 侧算法基准（500/1000/2000 图元）
 node packages/editor/scripts/benchmark-x6.mjs  # X6 整图 DOM 渲染基准（无头 Chrome）
 node packages/editor/scripts/verify-phase2-ui.mjs  # 无头 Chrome 53 项交互核验（需 preview 在 4173 运行）

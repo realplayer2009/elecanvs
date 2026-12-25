@@ -10,7 +10,7 @@
 | ---------------------------- | ------------------------------------------------------------ | ---------------------------------------- |
 | 单元测试                     | 793 / 793（8 包）+ 14 node:test                              | `pnpm run test`                          |
 | Playwright E2E               | 98 项 / 38 文件                                              | `pnpm run test:e2e`                      |
-| 发布 E2E 门禁                | 28 项 / 9 文件                                               | `pnpm run test:e2e:gate`                 |
+| 发布 E2E 门禁                | 32 项 / 10 文件                                              | `pnpm run test:e2e:gate`                 |
 | X6 首屏（500 / 1000 / 2000） | 未复采（旧值 2000 档约 14.5 s，当时无动态 LOD）              | `docs/benchmark-x6.json`                 |
 | 动态 LOD                     | 大图（>120 设备）在缩放 <45% 时走 overview；缩放进回切 full  | `viewportLod.ts` / `dynamic-lod.spec.ts` |
 | 线号标签                     | 默认隐藏，属性面板勾选显示                                   | `07ba937`                                |
@@ -35,7 +35,7 @@
 | P2-3 | 基准复采与门禁阈值              | P0     | 重跑 500/1000/2000 三档写入 `docs/benchmark-x6.json`；`perf:gate` 阈值同步；`PERFORMANCE.md` 更新       | 完成   |
 | P2-4 | 指标基线刷新                    | P1     | `SPRINT_METRICS.md` 当前基线表更新到 0.4.2 实测并追加一行记录                                           | 完成   |
 | P2-5 | DSH 集成可靠性                  | P1     | `cordis.patch.yml` 去本机绝对路径；orchestrator 对未知 mutation / 复合意图有运行时行为与测试；eval 扩展 | 完成   |
-| P2-6 | 编辑器集成测试补齐（R-19 余项） | P1     | `useElecanvsGraph` / `x6Adapter` DOM 集成用例入 `test:e2e:gate`；覆盖率门禁保持                         | 待办   |
+| P2-6 | 编辑器集成测试补齐（R-19 余项） | P1     | `useElecanvsGraph` / `x6Adapter` DOM 集成用例入 `test:e2e:gate`；覆盖率门禁保持                         | 完成   |
 | P2-7 | KiCad 层次化导入                | P2     | 递归子图、sheet pin、bus entry；多 sheet 网表导出                                                       | 待办   |
 | P2-8 | 桌面分发（macOS / Windows）     | P2     | 打包脚本 + 产物校验（此前延后）                                                                         | 待办   |
 
@@ -121,6 +121,12 @@
 
 - 为 `useElecanvsGraph`（渲染/重渲染/清理）、`x6Adapter`（节点/端口/标签 DOM 契约）补 DOM 级集成用例，
   并入 `test:e2e:gate`（控制数量，保持 30 s 级）。
+
+**落地记录（2026-12-25）**
+
+- 新增 `packages/editor/harness.html` + `src/testHarness.tsx`（第二个 Vite 入口，`vite.config.ts` 多入口）：用真实 AntV X6 图挂载 `useElecanvsGraph`，通过 `window.__elecanvsHarness` 暴露 `render(doc,{lod})` / `unmount()` / `mount()` / `graphId()` / `counts()` / `syncCount()`。
+- 新增 `e2e/graph-harness.spec.ts` 4 项（约 2 s）：设备/端口/标签/导线 DOM 契约（6 节点、11 端口与标签、w8 边）；同图原地重渲染（`graphId` 不变、`sb1` 节点仍是同一 DOM 元素、改位号只更新标签文本）；删除设备后节点/标签/边同步移除（6→3 节点、9 端口）；`overview` 隐藏端口标签、`full` 恢复；卸载后 `graphId` 为 null、`.x6-graph` 清零、迟到 `elecanvs-theme-change` 不抛错，重挂载得到新 graph 实例。
+- `packages/editor/package.json` 的 `test:e2e:gate` 加入该 spec：**32 项 / 10 文件，实测 19.0 s**（原 28 项 / 9 文件 21.5 s）。`docs/RELEASE.md`、`AGENTS.md`、`docs/SPRINT_METRICS.md`、`docs/REVIEW_BACKLOG.md` R-19 同步。
 
 ### P2-7 KiCad 层次化导入（P2）
 

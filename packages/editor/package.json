@@ -12,7 +12,7 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:e2e": "playwright test",
-    "test:e2e:gate": "playwright test --workers=2 e2e/editor.spec.ts e2e/persistence.spec.ts e2e/undo-state.spec.ts e2e/dsh-bridge.spec.ts e2e/project-history.spec.ts e2e/unsaved-changes.spec.ts e2e/wire-style.spec.ts e2e/dynamic-lod.spec.ts e2e/device-lock.spec.ts"
+    "test:e2e:gate": "playwright test --workers=2 e2e/editor.spec.ts e2e/persistence.spec.ts e2e/undo-state.spec.ts e2e/dsh-bridge.spec.ts e2e/project-history.spec.ts e2e/unsaved-changes.spec.ts e2e/wire-style.spec.ts e2e/dynamic-lod.spec.ts e2e/device-lock.spec.ts e2e/graph-harness.spec.ts"
   },
   "dependencies": {
     "@antv/x6": "^3.1.8",
