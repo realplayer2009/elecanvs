@@ -32,7 +32,7 @@
 | ---- | ---------------------------------- | ------ | ------------------------------------------------------------------------------------------------------------- | ------ |
 | P4-0 | 第四阶段计划文档                   | P0     | 本文件落库，README 索引更新                                                                                    | 完成   |
 | P4-1 | 面板 command 化（R-10 遗留）        | P1     | 4 个面板的 `onCommitDoc(nextDoc)` 改为 `editorCommands` 领域 command；面板不再拼整份文档；单测覆盖             | 完成   |
-| P4-2 | orchestrator 运行时强制             | P1     | `tools/pre-execute` 校验 `planWorkflow`：`clarify` / `unsupported` 状态禁止 mutation；单测 + eval 覆盖         | 待办   |
+| P4-2 | orchestrator 运行时强制             | P1     | `tools/pre-execute` 校验 `planWorkflow`：`clarify` / `unsupported` 状态禁止 mutation；单测 + eval 覆盖         | 完成   |
 | P4-3 | DSH 版本兼容矩阵 + 运行时版本提示   | P1     | 插件 apply 读取 DSH 版本，不兼容时明确警告；至少再验证一个版本；`DSH_INTEGRATION.md` 矩阵更新                  | 待办   |
 | P4-4 | KiCad 总线成员展开                  | P2     | `D[0..7]` 总线标签展开为成员网络；bus_entry 归属成员；golden fixture 与文档更新                                | 待办   |
 | P4-5 | 增量编辑性能预算                    | P1     | `benchmark-x6` 或独立脚本覆盖 edit / undo / preview / 切页墙钟与 p95，阈值接入 `perf:gate`                     | 待办   |
@@ -59,6 +59,8 @@
   - 结论为 `clarify` 或 `unsupported` 时拒绝 mutation 工具（`elecanvs_apply_patch`、`elecanvs_import_*` 等），返回结构化错误与下一步建议；
   - 用户补充信息后重新规划，放行。
 - 验证：`orchestrator.test.ts` + guard 单测；`eval/instructions.json` 增补对应条目；真实模型 E2E 预演（dry-run）。
+
+**进度（2026-12-26，完成）**：新增 `packages/dsh-plugin/src/workflowGuard.ts`：`latestHumanInstruction(session)` 从 `exec.agent.session.snapshotEvents()`（fallback `ownEvents()`）取最后一条 `type === 'user/message'` 且 `data.source.kind === 'user'` 的文本（runtime-context / time-context / tool 结果不算）；`evaluateWorkflowGuard(name, args, instruction)` 只对 `classifyElecanvsWrite` 判定为写的调用检查，`planWorkflow(instruction).id` 为 `clarify` / `unsupported` 时返回 `{ blocked: true, reason }`（以 `[WORKFLOW_BLOCKED]` 开头，带追问建议），否则放行；`createWorkflowGuardListener` 作为 `tools/pre-execute` 监听：先 guard 再调 `next()`，deny 短路不进入写审批。`index.ts` 的 `apply()` 把 guard 与 `createWriteApprovalListener()` 组合为一个 pre-execute 监听（`workflowGuard(exec, () => approval(exec, next))`），保持「1 条监听」契约；`dsh-utils/src/writeApproval.ts` 的 `ELCANVS_WRITE_TOOLS` 补上 `elecanvs_import_kicad`（此前带 `outPath` 的 KiCad 导入不触发写审批）。用户补充明确指令后每次写调用都会重新 `planWorkflow`，自动放行。测试：`workflowGuard.test.ts` 11 项（人类指令过滤、clarify/unsupported 拒绝、只读/预览/无指令放行、重新规划后放行、listener deny 短路、apply 组合先 deny 后 ask）；`gateway.test.ts` +2（import_kicad 无 outPath 不拦、有 outPath 拦）；`eval/instructions.json` 18 → 20（eval-19 模糊指令 → clarify，eval-20 澄清后 patch）；`orchestrator.test.ts` 计数断言更新。`pnpm run test` **888/888**（88 文件）。
 
 ### P4-3 DSH 版本兼容矩阵
 

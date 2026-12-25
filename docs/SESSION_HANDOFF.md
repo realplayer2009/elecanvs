@@ -8,10 +8,11 @@
 
 ---
 
-## v0.7.0 开发中（2026-12-26）：第四阶段 P4-1 完成
+## v0.7.0 开发中（2026-12-26）：第四阶段 P4-1、P4-2 完成
 
 - **P4-1 面板 command 化**：`editorCommands.ts` 扩到 22 种 command（新增 patch-device / patch-device-meta / patch-group / patch-reference / patch-wire / patch-power-bus / patch-sheet / patch-document 与 terminal-* / relay-configure），`applyEditorDocumentCommand` 纯函数；`PropsPanel` / `TerminalPanel` / `RelayStripPanel` / `SheetPropsCard` 去掉全部 `onCommitDoc(nextDoc)`（48 / 10 / 4 / 5 处）改发 `onCommand`；`App.tsx` 的 `commitCommand` 统一走 `commitDoc(applyEditorDocumentCommand(baseDocRef.current, command))`；`Inspector.tsx` 合并 `onCommand`。
-- **验证**：`editorCommands.test.ts` 5→12 项，`pnpm run test` **875/875**（87 文件），lint 0/0，typecheck 通过；E2E 门禁见下方补记。
+- **P4-2 orchestrator 运行时强制**：新增 `dsh-plugin/src/workflowGuard.ts` —— `latestHumanInstruction(session)` 取会话最后一条 `source.kind === 'user'` 的 `user/message` 文本（`snapshotEvents()` → `ownEvents()`，runtime-context 不算）；`evaluateWorkflowGuard` 只对 `classifyElecanvsWrite` 的写调用检查，`planWorkflow` 结论为 `clarify` / `unsupported` 时返回 `[WORKFLOW_BLOCKED]` deny，其余放行；`apply()` 用一个 pre-execute 监听组合 guard → 写审批（deny 短路）。`dsh-utils/src/writeApproval.ts` 的 `ELCANVS_WRITE_TOOLS` 补上 `elecanvs_import_kicad`。`workflowGuard.test.ts` 11 项，`gateway.test.ts` +2，`eval/instructions.json` 18 → 20。
+- **验证**：`editorCommands.test.ts` 5→12 项，`workflowGuard.test.ts` 11 项，`pnpm run test` **888/888**（88 文件），lint 0/0，typecheck 通过；E2E 门禁见下方补记。
 
 ---
 

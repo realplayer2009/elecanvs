@@ -36,6 +36,7 @@ const ELCANVS_WRITE_TOOLS = new Set([
   'elecanvs_apply_patch',
   'elecanvs_import_wireviz',
   'elecanvs_import_qet',
+  'elecanvs_import_kicad',
 ])
 
 const TERMINAL_WRITE_TOOLS = new Set([

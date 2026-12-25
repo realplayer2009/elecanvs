@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Runtime workflow guard (P4-2, 2026-12-26)**: `tools/pre-execute` now enforces the orchestrator planner at runtime. `workflowGuard.ts` reads the latest direct human prompt from the session log (`snapshotEvents()` / `ownEvents()`, only `user/message` events with `source.kind === 'user'`; injected runtime-context / time-context are ignored), runs `planWorkflow`, and when the conclusion is `clarify` or `unsupported` denies write-classified calls (`classifyElecanvsWrite` — `elecanvs_apply_patch` with `write: true`, `elecanvs_import_*` with `outPath`, terminal write tools) with a `[WORKFLOW_BLOCKED]` reason and a clarification hint. Read-only calls, previews and sessions without a human prompt are untouched; once the user supplies a clear instruction the next call is re-planned and allowed. `apply()` composes the workflow gate ahead of the existing write-approval listener in one pre-execute listener. `elecanvs_import_kicad` is now also classified as an approval-required write (`ELCANVS_WRITE_TOOLS`). Tests: `workflowGuard.test.ts` (11), `gateway.test.ts` (+2), eval instructions 18 → 20 (vague mutation → clarify, clarified patch → patch); `pnpm run test` 888/888.
+
 ### Changed
 
 - **Panel writes go through domain commands (P4-1, 2026-12-26)**: `editorCommands.ts` grows to 22 pure commands covering devices, groups, references, power buses, wires, sheets, the document itself and terminal / relay strips (`patch-document` merges metadata and refreshes `updatedAt`, `patch-wire` / `patch-device-meta` remove keys set to `undefined`, `patch-sheet` can clear optional fields). `PropsPanel` (48 sites), `TerminalPanel` (10), `RelayStripPanel` (4) and `SheetPropsCard` (5) no longer assemble whole documents with `onCommitDoc`; they dispatch `onCommand(command)` which `App.tsx` applies through `applyEditorDocumentCommand` → `commitDoc`, keeping the preview guard and history. `Inspector.tsx` now forwards one `onCommand`. `editorCommands.test.ts` 5 → 12 tests; `pnpm run test` 875/875.

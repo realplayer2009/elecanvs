@@ -17,8 +17,8 @@ const evalSet = JSON.parse(
 ) as EvalInstruction[]
 
 describe('planWorkflow', () => {
-  it('ships eighteen evaluation instructions covering every workflow', () => {
-    expect(evalSet).toHaveLength(18)
+  it('ships twenty evaluation instructions covering every workflow', () => {
+    expect(evalSet).toHaveLength(20)
     expect(new Set(evalSet.map((item) => item.expectedWorkflow))).toEqual(
       new Set<WorkflowId>([
         'summarize',

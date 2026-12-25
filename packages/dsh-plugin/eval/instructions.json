@@ -183,5 +183,26 @@
     ],
     "requiresConfirmation": false,
     "notes": "端子排只读查看"
+  },
+  {
+    "id": "eval-19-clarify-vague-zh",
+    "instruction": "帮我把这个电路改一下",
+    "expectedWorkflow": "clarify",
+    "expectedTools": [],
+    "requiresConfirmation": false,
+    "notes": "模糊修改指令（无明确对象/动作）→ clarify；运行时 guard 据此拒绝写类工具"
+  },
+  {
+    "id": "eval-20-patch-after-clarify-zh",
+    "instruction": "只改 w1：把 examples/robot.elecanvs.json 中 w1 的线号改为 101-NEW",
+    "expectedWorkflow": "patch",
+    "expectedTools": [
+      "elecanvs_summary",
+      "elecanvs_erc",
+      "elecanvs_apply_patch",
+      "elecanvs_apply_patch"
+    ],
+    "requiresConfirmation": true,
+    "notes": "用户补充明确指令后重新规划为 patch，写类工具恢复放行（先预览后确认）"
   }
 ]

@@ -303,6 +303,15 @@ describe('write approval listener', () => {
         overwrite: true,
       })?.reason,
     ).toContain('覆盖')
+    expect(
+      classifyElecanvsWrite('elecanvs_import_kicad', { kicadPath: 'a.kicad_sch' }),
+    ).toBeUndefined()
+    expect(
+      classifyElecanvsWrite('elecanvs_import_kicad', {
+        kicadPath: 'a.kicad_sch',
+        outPath: 'out.json',
+      })?.reason,
+    ).toContain('写入')
     expect(classifyElecanvsWrite('terminal_export', { format: 'svg' })).toBeUndefined()
     expect(classifyElecanvsWrite('terminal_shorting', { write: false })).toBeUndefined()
   })

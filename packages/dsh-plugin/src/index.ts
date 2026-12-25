@@ -55,6 +55,7 @@ import {
 } from '@elecanvs/importers'
 import { buildTerminalSchedule, renderTerminalScheduleCsv } from '@elecanvs/terminal-plugin'
 import { ELECANVS_SYSTEM_PROMPT } from './prompts.js'
+import { createWorkflowGuardListener } from './workflowGuard.js'
 
 export interface ElecanvsPluginConfig {
   /** Workspace root every file argument is confined to. */
@@ -1176,7 +1177,11 @@ export type {
 
 export function apply(ctx: DshContextLike, config: ElecanvsPluginConfig): void {
   if (typeof ctx.on === 'function') {
-    ctx.on('tools/pre-execute', createWriteApprovalListener())
+    const approval = createWriteApprovalListener()
+    const workflowGuard = createWorkflowGuardListener()
+    // One listener: the workflow gate runs first (deny short-circuits), then the
+    // write approval gate upgrades allowed writes to `ask`.
+    ctx.on('tools/pre-execute', (exec, next) => workflowGuard(exec, () => approval(exec, next)))
   }
   if (ctx.systemPrompt !== undefined) {
     ctx.systemPrompt.section({
