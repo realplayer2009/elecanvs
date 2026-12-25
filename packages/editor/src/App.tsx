@@ -1772,6 +1772,7 @@ function EditorApp() {
         canRedo={future.length > 0}
         onUndo={handleUndo}
         onRedo={handleRedo}
+        onAddText={handleAddText}
         onLayout={handleAutoLayout}
         layoutBusy={layoutBusy}
         onNewCanvas={() => setTemplatesOpen(true)}

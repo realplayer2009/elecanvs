@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { EXTENSION_SYMBOL_PACKS } from '@elecanvs/symbols'
 
 async function addSymbol(page: import('@playwright/test').Page, symbolId: string) {
   await page.goto('/')
@@ -11,7 +12,7 @@ async function addSymbol(page: import('@playwright/test').Page, symbolId: string
   return { graph, device }
 }
 
-test('keeps left and right port labels inside and offset toward the centre', async ({ page }) => {
+test('keeps left and right port labels outside the symbol image', async ({ page }) => {
   const { device } = await addSymbol(page, 'dcdc_converter')
   const deviceBox = await device.locator('image').first().boundingBox()
   expect(deviceBox).not.toBeNull()
@@ -27,20 +28,15 @@ test('keeps left and right port labels inside and offset toward the centre', asy
     expect(labelBox).not.toBeNull()
     if (!portBox || !labelBox) continue
 
-    expect(labelBox.x).toBeGreaterThanOrEqual(deviceBox.x - 1)
-    expect(labelBox.x + labelBox.width).toBeLessThanOrEqual(deviceBox.x + deviceBox.width + 1)
-    expect(labelBox.y).toBeGreaterThanOrEqual(deviceBox.y - 1)
-    expect(labelBox.y + labelBox.height).toBeLessThanOrEqual(deviceBox.y + deviceBox.height + 1)
-
     if (portId.startsWith('VIN')) {
-      expect(labelBox.x).toBeGreaterThan(portBox.x + portBox.width / 2)
+      expect(labelBox.x + labelBox.width).toBeLessThanOrEqual(deviceBox.x - 1)
     } else {
-      expect(labelBox.x + labelBox.width).toBeLessThan(portBox.x + portBox.width / 2)
+      expect(labelBox.x).toBeGreaterThanOrEqual(deviceBox.x + deviceBox.width + 1)
     }
   }
 })
 
-test('keeps top and bottom port labels inside and offset toward the centre', async ({ page }) => {
+test('keeps top and bottom port labels outside the symbol image', async ({ page }) => {
   const { device } = await addSymbol(page, 'electric_lock')
   const deviceBox = await device.locator('image').first().boundingBox()
   expect(deviceBox).not.toBeNull()
@@ -56,15 +52,42 @@ test('keeps top and bottom port labels inside and offset toward the centre', asy
     expect(labelBox).not.toBeNull()
     if (!portBox || !labelBox) continue
 
-    expect(labelBox.x).toBeGreaterThanOrEqual(deviceBox.x - 1)
-    expect(labelBox.x + labelBox.width).toBeLessThanOrEqual(deviceBox.x + deviceBox.width + 1)
-    expect(labelBox.y).toBeGreaterThanOrEqual(deviceBox.y - 1)
-    expect(labelBox.y + labelBox.height).toBeLessThanOrEqual(deviceBox.y + deviceBox.height + 1)
-
     if (portId === '1') {
-      expect(labelBox.y).toBeGreaterThan(portBox.y + portBox.height / 2)
+      expect(labelBox.y + labelBox.height).toBeLessThanOrEqual(deviceBox.y - 1)
     } else {
-      expect(labelBox.y + labelBox.height).toBeLessThan(portBox.y + portBox.height / 2)
+      expect(labelBox.y).toBeGreaterThanOrEqual(deviceBox.y + deviceBox.height + 1)
+    }
+  }
+})
+
+test('keeps industrial control port labels outside IO-Link and PLC module images', async ({
+  page,
+}) => {
+  const symbols = EXTENSION_SYMBOL_PACKS.find(
+    (pack) => pack.id === 'industrial-control',
+  )!.symbols.filter((symbol) => symbol.id === 'io_link_master' || symbol.id === 'plc_comm')
+  await page.addInitScript((customSymbols) => {
+    window.localStorage.setItem('elecanvs.customSymbols', JSON.stringify(customSymbols))
+  }, symbols)
+
+  for (const symbolId of ['io_link_master', 'plc_comm']) {
+    const { device } = await addSymbol(page, symbolId)
+    const deviceBox = await device.locator('image').first().boundingBox()
+    expect(deviceBox).not.toBeNull()
+    if (!deviceBox) continue
+
+    const labels = device.locator('.x6-port-label')
+    expect(await labels.count()).toBeGreaterThan(0)
+    for (let index = 0; index < (await labels.count()); index += 1) {
+      const labelBox = await labels.nth(index).boundingBox()
+      expect(labelBox).not.toBeNull()
+      if (!labelBox) continue
+      const overlaps =
+        labelBox.x < deviceBox.x + deviceBox.width &&
+        labelBox.x + labelBox.width > deviceBox.x &&
+        labelBox.y < deviceBox.y + deviceBox.height &&
+        labelBox.y + labelBox.height > deviceBox.y
+      expect(overlaps).toBe(false)
     }
   }
 })

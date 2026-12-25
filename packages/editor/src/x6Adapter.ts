@@ -11,7 +11,13 @@ import type {
   Wire,
   WireLabelPosition,
 } from '@elecanvs/ir'
-import { buildDeviceSvgDataUrl, resolveSymbol, type SymbolDefinition } from '@elecanvs/symbols'
+import {
+  buildDeviceSvgDataUrl,
+  buildPowerFlagSvgDataUrl,
+  isPowerFlagSymbolId,
+  resolveSymbol,
+  type SymbolDefinition,
+} from '@elecanvs/symbols'
 import { buildTerminalStripSvgDataUrl, getTerminalStripSpec } from '@elecanvs/terminal-plugin'
 import { buildGenericComponentSvgDataUrl, isGenericComponent } from './genericComponent.js'
 import { deviceLockToX6Node, getDeviceLockId, isDeviceLocked } from './deviceLock.js'
@@ -20,6 +26,7 @@ import { localize } from './i18n.js'
 import { Model, type Graph } from '@antv/x6'
 import { planGraphCellUpdate, type GraphCellJson } from './graphCellDiff.js'
 import {
+  PORT_LABEL_GAP,
   PORT_LABEL_MARKUP,
   buildDevicePortGroups,
   buildDevicePortItems,
@@ -183,7 +190,10 @@ export function getDeviceLabelId(deviceId: string, kind: DeviceLabelKind): strin
 }
 
 export function shouldRenderDeviceLabels(device: Device): boolean {
-  return !['text_annotation', 'group_box', 'cross_sheet_reference'].includes(device.symbolId)
+  return (
+    !['text_annotation', 'group_box', 'cross_sheet_reference'].includes(device.symbolId) &&
+    !isPowerFlagSymbolId(device.symbolId)
+  )
 }
 
 export function getDeviceLabelOffset(
@@ -297,6 +307,7 @@ export function deviceToX6Node(
     device.symbolId === 'terminal_block' || device.symbolId === 'terminal_strip'
   const isGeneric = isGenericComponent(device)
   const isRelayStrip = isRelayStripDevice(device)
+  const isPowerFlag = isPowerFlagSymbolId(device.symbolId)
   const terminalSpec = isTerminalStrip ? getTerminalStripSpec(device) : undefined
   const isHorizontalStrip = terminalSpec?.orientation === 'horizontal'
   const resolve = options?.resolveSymbol ?? resolveSymbol
@@ -309,9 +320,11 @@ export function deviceToX6Node(
       ? buildRelayStripSvgDataUrl(device)
       : isGeneric
         ? buildGenericComponentSvgDataUrl(device)
-        : sym
-          ? getDeviceSvgDataUrl(sym, device.tag, device.name)
-          : ''
+        : isPowerFlag
+          ? buildPowerFlagSvgDataUrl(device)
+          : sym
+            ? getDeviceSvgDataUrl(sym, device.tag, device.name)
+            : ''
 
   const overview = options?.lod === 'overview'
   const portGroups = buildDevicePortGroups(
@@ -320,7 +333,14 @@ export function deviceToX6Node(
     isHorizontalStrip || isRelayStrip,
     overview,
   )
-  const items = buildDevicePortItems(device, isGeneric, isHorizontalStrip, overview)
+  if (isPowerFlag) {
+    // Power flags draw their own text; drop the boxed port-label markup from
+    // every group so no label node can appear around the single port.
+    for (const group of Object.values(portGroups)) {
+      if (group && typeof group === 'object') delete (group as Record<string, unknown>).label
+    }
+  }
+  const items = buildDevicePortItems(device, isGeneric, isHorizontalStrip, overview, isPowerFlag)
 
   const hasSubdiagram = Boolean(device.childSheetId && !isTerminalStrip && !isRelayStrip)
   const badgeX = device.width - 10
@@ -423,6 +443,7 @@ export function deviceToX6Node(
 export function textAnnotationToX6Node(device: Device): Record<string, unknown> {
   const fontSize = Number(device.meta?.fontSize ?? 14)
   const color = String(device.meta?.color ?? '#334155')
+  const showBackground = device.meta?.showBackground === true
   return {
     id: device.id,
     shape: 'rect',
@@ -432,10 +453,19 @@ export function textAnnotationToX6Node(device: Device): Record<string, unknown> 
     height: device.height,
     zIndex: 3,
     attrs: {
-      body: {
-        fill: 'transparent',
-        stroke: 'none',
-      },
+      body: showBackground
+        ? {
+            fill: '#ffffff',
+            fillOpacity: 0.96,
+            stroke: '#cbd5e1',
+            strokeWidth: 1,
+            rx: 6,
+            ry: 6,
+          }
+        : {
+            fill: 'transparent',
+            stroke: 'none',
+          },
       label: {
         text: device.name,
         fill: color,
@@ -775,50 +805,66 @@ export function crossSheetReferenceToX6Node(ref: CrossSheetReference): Record<st
 }
 
 export function powerBusToX6Node(bus: PowerBus): Record<string, unknown> {
-  const portGroups = {
-    top: {
-      position: { name: 'absolute' },
-      label: { markup: PORT_LABEL_MARKUP, position: { name: 'inside', args: { offset: 14 } } },
-      attrs: {
-        circle: { r: 4, magnet: true, stroke: '#b45309', fill: '#fff' },
-        text: { fontSize: 9, fill: '#92400e' },
-      },
-    },
-    bottom: {
-      position: { name: 'absolute' },
-      label: { markup: PORT_LABEL_MARKUP, position: { name: 'inside', args: { offset: 14 } } },
-      attrs: {
-        circle: { r: 4, magnet: true, stroke: '#b45309', fill: '#fff' },
-        text: { fontSize: 9, fill: '#92400e' },
-      },
-    },
-    left: {
-      position: { name: 'absolute' },
-      label: { markup: PORT_LABEL_MARKUP, position: { name: 'inside', args: { offset: 14 } } },
-      attrs: {
-        circle: { r: 4, magnet: true, stroke: '#b45309', fill: '#fff' },
-        text: { fontSize: 9, fill: '#92400e' },
-      },
-    },
-    right: {
-      position: { name: 'absolute' },
-      label: { markup: PORT_LABEL_MARKUP, position: { name: 'inside', args: { offset: 14 } } },
-      attrs: {
-        circle: { r: 4, magnet: true, stroke: '#b45309', fill: '#fff' },
-        text: { fontSize: 9, fill: '#92400e' },
-      },
-    },
+  const portLabel = {
+    markup: PORT_LABEL_MARKUP,
+    position: { name: 'outside', args: { offset: PORT_LABEL_GAP } },
   }
-  const items = (bus.ports ?? []).map((p) => ({
-    id: p.id,
-    group: p.side,
-    args: {
-      x: p.side === 'left' ? 0 : p.side === 'right' ? bus.width : Math.round(bus.width * p.offset),
-      y:
-        p.side === 'top' ? 0 : p.side === 'bottom' ? bus.height : Math.round(bus.height * p.offset),
+  const busPortGroup = (textAnchor: string) => ({
+    position: { name: 'absolute' },
+    label: portLabel,
+    attrs: {
+      circle: { r: 4, magnet: true, stroke: '#b45309', fill: '#fff' },
+      text: { fontSize: 9, fill: '#92400e', textAnchor },
     },
-    attrs: { text: { text: p.label }, labelBg: getPortLabelBgAttrs(p.label, p.side, 9) },
-  }))
+  })
+  const portGroups = {
+    top: busPortGroup('middle'),
+    bottom: busPortGroup('middle'),
+    left: busPortGroup('end'),
+    right: busPortGroup('start'),
+  }
+  const items = (bus.ports ?? []).map((p) => {
+    const horizontal = p.side === 'top' || p.side === 'bottom'
+    return {
+      id: p.id,
+      group: p.side,
+      args: {
+        x:
+          p.side === 'left' ? 0 : p.side === 'right' ? bus.width : Math.round(bus.width * p.offset),
+        y:
+          p.side === 'top'
+            ? 0
+            : p.side === 'bottom'
+              ? bus.height
+              : Math.round(bus.height * p.offset),
+      },
+      label: {
+        position: {
+          name: 'outside',
+          args: horizontal
+            ? {
+                x: 0,
+                y: p.side === 'top' ? -PORT_LABEL_GAP : PORT_LABEL_GAP,
+                attrs: { '.': { y: 0 } },
+              }
+            : {
+                x: p.side === 'left' ? -PORT_LABEL_GAP : PORT_LABEL_GAP,
+                y: 0,
+                attrs: { '.': { y: 0 } },
+              },
+        },
+      },
+      attrs: {
+        text: {
+          text: p.label,
+          y: 0,
+          textAnchor: horizontal ? 'middle' : p.side === 'left' ? 'end' : 'start',
+          dominantBaseline: 'middle',
+        },
+        labelBg: getPortLabelBgAttrs(p.label, p.side, 9),
+      },
+    }
+  })
   return {
     id: bus.id,
     shape: 'rect',

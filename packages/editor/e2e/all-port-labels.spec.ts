@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 
-test('keeps every built-in port label readable inside its component', async ({ page }) => {
+test('keeps every built-in port label readable outside its component', async ({ page }) => {
   test.setTimeout(120_000)
   const pageErrors: string[] = []
   page.on('pageerror', (error) => pageErrors.push(error.message))
@@ -25,7 +25,7 @@ test('keeps every built-in port label readable inside its component', async ({ p
     await device.waitFor({ state: 'visible' })
 
     const result = await device.evaluate((node) => {
-      const image = node.querySelector('image')
+      const image = node.querySelector('image') ?? node.querySelector('rect')
       const deviceBox = (image ?? node).getBoundingClientRect()
       const labels = [...node.querySelectorAll('.x6-port')]
         .map((port) => {
@@ -77,12 +77,18 @@ test('keeps every built-in port label readable inside its component', async ({ p
       a.y + a.height > b.y + 1
 
     for (const label of result.labels) {
-      if (!contains(result.device, label.label))
-        failures.push(`${symbolId}/${label.id}: label outside`)
-      if (!contains(result.device, label.background))
-        failures.push(`${symbolId}/${label.id}: background outside`)
+      if (overlaps(result.device, label.label))
+        failures.push(
+          `${symbolId}/${label.id}: label overlaps image ${JSON.stringify({ device: result.device, label: label.label })}`,
+        )
+      if (overlaps(result.device, label.background))
+        failures.push(
+          `${symbolId}/${label.id}: background overlaps image ${JSON.stringify({ device: result.device, background: label.background })}`,
+        )
       if (!contains(label.background, label.label))
-        failures.push(`${symbolId}/${label.id}: background too small`)
+        failures.push(
+          `${symbolId}/${label.id}: background too small ${JSON.stringify({ background: label.background, label: label.label })}`,
+        )
       if (overlaps(label.background, label.circle))
         failures.push(`${symbolId}/${label.id}: background covers port`)
     }

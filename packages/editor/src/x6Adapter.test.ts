@@ -10,10 +10,12 @@ import type { Graph } from '@antv/x6'
 import {
   clearDeviceSvgDataUrlCache,
   deviceToX6Node,
+  getDeviceLabelNodes,
   getLargeDiagramEdgeOptions,
   hashStringList,
   powerBusToX6Node,
   renderDocumentToGraph,
+  shouldRenderDeviceLabels,
   shouldUseOverviewLod,
   wireToX6Edge,
 } from './x6Adapter'
@@ -1212,5 +1214,55 @@ describe('relay strip X6 node', () => {
     expect(items.every((item) => item.group === 'right')).toBe(true)
     // The image is the relay SVG, not a generic fallback.
     expect(decodeURIComponent(String(node.imageUrl))).toContain('data-orientation="vertical"')
+  })
+})
+
+describe('single-terminal power flag X6 node', () => {
+  it('renders a frameless compact image with one bottom port and no boxed labels', () => {
+    const device = symbolDevice('power_flag_l1')
+    const node = json(deviceToX6Node(device))
+    expect(node.shape).toBe('image')
+    expect(node.width).toBe(56)
+    expect(node.height).toBe(46)
+    const svg = decodeURIComponent(String(node.imageUrl))
+    expect(svg).toContain('>L1</text>')
+    expect(svg).not.toContain('<rect')
+
+    const ports = json(node.ports)
+    const items = ports.items as JsonRecord[]
+    expect(items).toHaveLength(1)
+    expect(items[0].group).toBe('bottom')
+    expect(items[0].args).toEqual({ x: 28, y: 46 })
+    expect(items[0]).not.toHaveProperty('label')
+    expect(json(json(items[0].attrs).circle)).toEqual({ title: '1 (ac_phase)' })
+    expect(JSON.stringify(ports)).not.toContain('labelBg')
+
+    expect(shouldRenderDeviceLabels(device)).toBe(false)
+    expect(getDeviceLabelNodes(device)).toEqual([])
+  })
+
+  it('updates the live image URL when meta.powerText changes', () => {
+    const base = symbolDevice('power_flag_l')
+    const first = json(deviceToX6Node({ ...base, meta: { powerText: 'L11' } }))
+    const second = json(deviceToX6Node({ ...base, meta: { powerText: 'N-2' } }))
+    expect(decodeURIComponent(String(first.imageUrl))).toContain('>L11</text>')
+    expect(decodeURIComponent(String(second.imageUrl))).toContain('>N-2</text>')
+    expect(String(first.imageUrl)).not.toBe(String(second.imageUrl))
+  })
+
+  it('renders no extra tag/name cells in the graph and keeps overview LOD label-free', () => {
+    const device = symbolDevice('power_flag_n', { id: 'pf1', tag: 'PW1' })
+    const doc = makeDoc({ devices: [device] })
+    const { graph, fake } = fakeGraph()
+    renderDocumentToGraph(graph, doc)
+    expect(fake.cells.has(getDeviceLabelId('pf1', 'tag'))).toBe(false)
+    expect(fake.cells.has(getDeviceLabelId('pf1', 'name'))).toBe(false)
+    expect(fake.cells.has(getDeviceLockId('pf1'))).toBe(true)
+    expect(fake.cells.size).toBe(2)
+
+    const overview = json(deviceToX6Node(device, { lod: 'overview' }))
+    const overviewItems = json(overview.ports).items as JsonRecord[]
+    expect(overviewItems).toHaveLength(1)
+    expect(overviewItems[0]).not.toHaveProperty('label')
   })
 })

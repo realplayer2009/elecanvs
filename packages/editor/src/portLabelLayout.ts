@@ -6,6 +6,8 @@ export const PORT_LABEL_MARKUP = [
   { tagName: 'text', selector: 'text', attrs: { fill: '#334155' } },
 ]
 
+export const PORT_LABEL_GAP = 15
+
 export function getPortLabelSize(label: string, fontSize: number) {
   const width = Math.max(
     14,
@@ -23,10 +25,10 @@ export function getPortLabelBgAttrs(
   fontSize: number,
 ) {
   const { width, height } = getPortLabelSize(label, fontSize)
-  const x = side === 'left' ? -3 : side === 'right' ? -width + 3 : -width / 2
+  const x = side === 'left' ? -width + 4 : side === 'right' ? -4 : -width / 2
   return {
     x,
-    y: -8,
+    y: -height / 2,
     width,
     height,
     rx: 2,
@@ -56,39 +58,22 @@ export function getPortLabelShifts(
     const horizontal = side === 'top' || side === 'bottom'
     const axis = horizontal ? 'x' : 'y'
     const sizeAxis = horizontal ? 'labelWidth' : 'labelHeight'
-    const dimension = horizontal ? device.width : device.height
     const sideLayouts = layouts
       .filter((layout) => layout.side === side)
       .sort((a, b) => a[axis] - b[axis])
     if (sideLayouts.length < 2) continue
 
-    const positions = sideLayouts.map((layout) => {
-      const half = layout[sizeAxis] / 2
-      return Math.min(dimension - half - 3, Math.max(half + 3, layout[axis]))
-    })
+    const positions = sideLayouts.map((layout) => layout[axis])
     const requiredGap = (index: number) =>
       (sideLayouts[index][sizeAxis] + sideLayouts[index + 1][sizeAxis]) / 2 + 2
-
-    for (let pass = 0; pass < 12; pass += 1) {
-      for (let index = 0; index < positions.length - 1; index += 1) {
-        const deficit = requiredGap(index) - (positions[index + 1] - positions[index])
-        if (deficit <= 0) continue
-        const leftMin = sideLayouts[index][sizeAxis] / 2 + 3
-        const rightMax = dimension - sideLayouts[index + 1][sizeAxis] / 2 - 3
-        const leftMove = Math.min(deficit / 2, positions[index] - leftMin)
-        const rightMove = Math.min(deficit / 2, rightMax - positions[index + 1])
-        positions[index] -= leftMove
-        positions[index + 1] += rightMove
-      }
-    }
 
     for (let index = 1; index < positions.length; index += 1) {
       positions[index] = Math.max(positions[index], positions[index - 1] + requiredGap(index - 1))
     }
     const last = positions.length - 1
-    const overflow = positions[last] - (dimension - sideLayouts[last][sizeAxis] / 2 - 3)
+    const overflow = positions[last] - sideLayouts[last][axis]
     if (overflow > 0) {
-      for (let index = 0; index < positions.length; index += 1) positions[index] -= overflow
+      for (let index = 0; index < positions.length; index += 1) positions[index] -= overflow / 2
     }
 
     sideLayouts.forEach((layout, index) => {
@@ -111,12 +96,12 @@ export function getPortLabelShifts(
     const centerX = horizontal
       ? layout.x + shift.x
       : layout.side === 'left'
-        ? 14 + layout.labelWidth / 2 - 3
-        : device.width - 14 - layout.labelWidth / 2 + 3
+        ? -PORT_LABEL_GAP + 4 - layout.labelWidth / 2
+        : device.width + PORT_LABEL_GAP - 4 + layout.labelWidth / 2
     const centerY = horizontal
       ? layout.side === 'top'
-        ? 14
-        : device.height - 14
+        ? -PORT_LABEL_GAP
+        : device.height + PORT_LABEL_GAP
       : layout.y + shift.y
     return {
       x: centerX - layout.labelWidth / 2,
@@ -139,9 +124,7 @@ export function getPortLabelShifts(
         const half = vertical.labelHeight / 2
         const down = horizontalRect.y + horizontalRect.height + 2 + half
         const up = horizontalRect.y - 2 - half
-        const min = half + 3
-        const max = device.height - half - 3
-        const candidates = [down, up].filter((value) => value >= min && value <= max)
+        const candidates = [down, up]
         candidates.sort((a, b) => Math.abs(a - currentCenter) - Math.abs(b - currentCenter))
         if (candidates.length > 0) {
           shifts.set(vertical.id, { x: 0, y: candidates[0] - vertical.y })
@@ -187,6 +170,7 @@ export function buildDevicePortItems(
   isGeneric: boolean,
   isHorizontalStrip: boolean,
   overview = false,
+  hidePortLabels = false,
 ): Record<string, unknown>[] {
   const fontSize = isHorizontalStrip ? 7.5 : 8.5
   const baseLayouts = device.ports.map((p) => {
@@ -207,6 +191,16 @@ export function buildDevicePortItems(
   if (overview) {
     return baseLayouts.map(({ id, side, x, y }) => ({ id, group: side, args: { x, y } }))
   }
+  if (hidePortLabels) {
+    // Compact glyphs such as power flags draw their own label inside the SVG;
+    // an extra boxed port label would cover the stem.
+    return baseLayouts.map(({ port: p, id, side, x, y }) => ({
+      id,
+      group: side,
+      args: { x, y },
+      attrs: { circle: { title: `${p.id} (${p.electricalType})` } },
+    }))
+  }
   const portLayouts = baseLayouts.map((layout) => {
     const labelSize = getPortLabelSize(layout.displayLabel, fontSize)
     return {
@@ -226,14 +220,27 @@ export function buildDevicePortItems(
       args: { x, y },
       label: {
         position: {
-          name: 'inside',
+          name: 'outside',
           args: horizontal
-            ? { x: shift.x, y: p.side === 'top' ? 14 : -14 }
-            : { x: p.side === 'left' ? 14 : -14, y: shift.y },
+            ? {
+                x: shift.x,
+                y: p.side === 'top' ? -PORT_LABEL_GAP : PORT_LABEL_GAP,
+                attrs: { '.': { y: 0 } },
+              }
+            : {
+                x: p.side === 'left' ? -PORT_LABEL_GAP : PORT_LABEL_GAP,
+                y: shift.y,
+                attrs: { '.': { y: 0 } },
+              },
         },
       },
       attrs: {
-        text: { text: displayLabel },
+        text: {
+          text: displayLabel,
+          y: 0,
+          textAnchor: horizontal ? 'middle' : p.side === 'left' ? 'end' : 'start',
+          dominantBaseline: 'middle',
+        },
         labelBg: getPortLabelBgAttrs(displayLabel, p.side, fontSize),
         circle: {
           title: `${p.id} (${p.electricalType})`,
@@ -270,9 +277,9 @@ export function buildDevicePortGroups(
       right: minimalGroup(),
     }
   }
-  const insideLabel = {
+  const portLabel = {
     markup: PORT_LABEL_MARKUP,
-    position: { name: 'inside', args: { offset: 14 } },
+    position: { name: 'outside', args: { offset: PORT_LABEL_GAP } },
   }
   if (isTerminalStrip || isGeneric) {
     const hFont = isHorizontalStrip ? 7.5 : 8.5
@@ -283,7 +290,7 @@ export function buildDevicePortGroups(
           circle: { r: 4, magnet: true, stroke: '#2563eb', strokeWidth: 1.5, fill: '#fff' },
           text: { fontSize: hFont, fill: '#475569', textAnchor: 'middle' },
         },
-        label: insideLabel,
+        label: portLabel,
       },
       bottom: {
         position: { name: 'absolute' },
@@ -291,23 +298,23 @@ export function buildDevicePortGroups(
           circle: { r: 4, magnet: true, stroke: '#2563eb', strokeWidth: 1.5, fill: '#fff' },
           text: { fontSize: hFont, fill: '#475569', textAnchor: 'middle' },
         },
-        label: insideLabel,
+        label: portLabel,
       },
       left: {
         position: { name: 'absolute' },
         attrs: {
           circle: { r: 4, magnet: true, stroke: '#2563eb', strokeWidth: 1.5, fill: '#fff' },
-          text: { fontSize: 8.5, fill: '#334155', textAnchor: 'start' },
+          text: { fontSize: 8.5, fill: '#334155', textAnchor: 'end' },
         },
-        label: insideLabel,
+        label: portLabel,
       },
       right: {
         position: { name: 'absolute' },
         attrs: {
           circle: { r: 4, magnet: true, stroke: '#2563eb', strokeWidth: 1.5, fill: '#fff' },
-          text: { fontSize: 8.5, fill: '#334155', textAnchor: 'end' },
+          text: { fontSize: 8.5, fill: '#334155', textAnchor: 'start' },
         },
-        label: insideLabel,
+        label: portLabel,
       },
     }
   }
@@ -318,7 +325,7 @@ export function buildDevicePortGroups(
         circle: { r: 4, magnet: true, stroke: '#2563eb', strokeWidth: 1.5, fill: '#fff' },
         text: { fontSize: 9, fill: '#475569', textAnchor: 'middle' },
       },
-      label: insideLabel,
+      label: portLabel,
     },
     bottom: {
       position: { name: 'absolute' },
@@ -326,23 +333,23 @@ export function buildDevicePortGroups(
         circle: { r: 4, magnet: true, stroke: '#2563eb', strokeWidth: 1.5, fill: '#fff' },
         text: { fontSize: 9, fill: '#475569', textAnchor: 'middle' },
       },
-      label: insideLabel,
+      label: portLabel,
     },
     left: {
       position: { name: 'absolute' },
       attrs: {
         circle: { r: 4, magnet: true, stroke: '#2563eb', strokeWidth: 1.5, fill: '#fff' },
-        text: { fontSize: 8.5, fill: '#334155', textAnchor: 'start' },
+        text: { fontSize: 8.5, fill: '#334155', textAnchor: 'end' },
       },
-      label: insideLabel,
+      label: portLabel,
     },
     right: {
       position: { name: 'absolute' },
       attrs: {
         circle: { r: 4, magnet: true, stroke: '#2563eb', strokeWidth: 1.5, fill: '#fff' },
-        text: { fontSize: 8.5, fill: '#334155', textAnchor: 'end' },
+        text: { fontSize: 8.5, fill: '#334155', textAnchor: 'start' },
       },
-      label: insideLabel,
+      label: portLabel,
     },
   }
 }

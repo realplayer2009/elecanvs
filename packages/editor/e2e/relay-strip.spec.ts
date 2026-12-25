@@ -191,9 +191,9 @@ test.describe('multi-channel relay banks', () => {
     await expect.poll(() => graph.locator('.x6-edge').count()).toBe(edgeCountBefore + 1)
 
     // Clicking another device leaves the relay panel; clicking the bank brings it back.
-    await page.locator('.x6-node[data-cell-id="sb1"]').first().click({ position: { x: 20, y: 20 } })
+    await page.locator('.x6-node[data-cell-id="sb1"] image').first().click()
     await expect(page.locator('.tab-btn', { hasText: '属性' })).toHaveClass(/active/)
-    await node.click({ position: { x: 30, y: 30 } })
+    await node.locator('image').first().click()
     await expect(page.locator('.tab-btn', { hasText: '继电器组' })).toHaveClass(/active/)
     expect(errors).toEqual([])
   })

@@ -27,11 +27,13 @@ describe('portLabelLayout', () => {
     const ascii = getPortLabelSize('A1', 8.5)
     const cjk = getPortLabelSize('电源', 8.5)
     expect(cjk.width).toBeGreaterThan(ascii.width)
-    expect(getPortLabelBgAttrs('A1', 'left', 8.5).x).toBe(-3)
-    expect(getPortLabelBgAttrs('A1', 'right', 8.5).x).toBe(-ascii.width + 3)
+    expect(getPortLabelBgAttrs('A1', 'left', 8.5).x).toBe(-ascii.width + 4)
+    expect(getPortLabelBgAttrs('A1', 'right', 8.5).x).toBe(-4)
+    expect(getPortLabelBgAttrs('A1', 'top', 8.5).y).toBe(-ascii.height / 2)
+    expect(getPortLabelBgAttrs('A1', 'bottom', 8.5).y).toBe(-ascii.height / 2)
   })
 
-  it('shifts overlapping same-side port labels apart inside the component bounds', () => {
+  it('shifts overlapping same-side port labels apart outside the component bounds', () => {
     const shifts = getPortLabelShifts(
       [
         { id: 'p1', side: 'top', x: 58, y: 0, labelWidth: 26, labelHeight: 16 },
@@ -43,6 +45,30 @@ describe('portLabelLayout', () => {
     const s2 = shifts.get('p2') ?? { x: 0, y: 0 }
     expect(58 + s1.x).toBeLessThan(62 + s2.x)
     expect(62 + s2.x - (58 + s1.x)).toBeGreaterThanOrEqual(27.9)
+  })
+
+  it('places port labels outside the symbol on all four sides', () => {
+    const dev = sampleDevice([
+      { id: 'L', label: 'IN', side: 'left', offset: 0.5, electricalType: 'generic' },
+      { id: 'R', label: 'OUT', side: 'right', offset: 0.5, electricalType: 'generic' },
+      { id: 'T', label: 'TOP', side: 'top', offset: 0.5, electricalType: 'generic' },
+      { id: 'B', label: 'BOTTOM', side: 'bottom', offset: 0.5, electricalType: 'generic' },
+    ])
+    const items = buildDevicePortItems(dev, false, false, false) as Array<{
+      id: string
+      label: { position: { args: { x: number; y: number } } }
+      attrs: { text: { textAnchor: string } }
+    }>
+    const byId = new Map(items.map((item) => [item.id, item]))
+
+    expect(byId.get('L')!.label.position.args).toEqual({ x: -15, y: 0, attrs: { '.': { y: 0 } } })
+    expect(byId.get('R')!.label.position.args).toEqual({ x: 15, y: 0, attrs: { '.': { y: 0 } } })
+    expect(byId.get('T')!.label.position.args).toEqual({ x: 0, y: -15, attrs: { '.': { y: 0 } } })
+    expect(byId.get('B')!.label.position.args).toEqual({ x: 0, y: 15, attrs: { '.': { y: 0 } } })
+    expect(byId.get('L')!.attrs.text.textAnchor).toBe('end')
+    expect(byId.get('R')!.attrs.text.textAnchor).toBe('start')
+    expect(byId.get('T')!.attrs.text.textAnchor).toBe('middle')
+    expect(byId.get('B')!.attrs.text.textAnchor).toBe('middle')
   })
 
   it('aligns paired vertical ports horizontally when their offsets are nearly identical', () => {

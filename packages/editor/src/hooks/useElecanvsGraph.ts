@@ -739,6 +739,21 @@ export function useElecanvsGraph({
         return
       }
       const dev = docRef.current.devices.find((d) => d.id === node.id)
+      if (dev?.symbolId === 'text_annotation') {
+        setSelectedId(dev.id)
+        setActiveTab('props')
+        // Focus the description textarea on the next paint so double-clicking any
+        // text box lets the user start typing immediately.
+        requestAnimationFrame(() => {
+          setTimeout(() => {
+            const input = document.querySelector<HTMLTextAreaElement>(
+              '[data-testid="text-annotation-input"]',
+            )
+            input?.focus()
+          }, 0)
+        })
+        return
+      }
       if (dev?.childSheetId) {
         jumpToSheetRef.current?.(dev.childSheetId, {
           status: localize('已下钻进入模块 {tag} 的内部子图 {id}', {

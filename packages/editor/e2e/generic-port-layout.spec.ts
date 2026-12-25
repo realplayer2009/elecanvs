@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 
-test('renders generic port labels inside the component body', async ({ page }) => {
+test('renders generic port labels outside the component body', async ({ page }) => {
   await page.goto('/')
   await page.locator('[data-symbol-id="generic_component"] .symbol-card').click()
 
@@ -18,10 +18,12 @@ test('renders generic port labels inside the component body', async ({ page }) =
     const labelBox = await labels.nth(index).boundingBox()
     expect(labelBox).not.toBeNull()
     if (!labelBox) continue
-    expect(labelBox.x).toBeGreaterThanOrEqual(deviceBox.x - 1)
-    expect(labelBox.x + labelBox.width).toBeLessThanOrEqual(deviceBox.x + deviceBox.width + 1)
-    expect(labelBox.y).toBeGreaterThanOrEqual(deviceBox.y - 1)
-    expect(labelBox.y + labelBox.height).toBeLessThanOrEqual(deviceBox.y + deviceBox.height + 1)
+    const overlaps =
+      labelBox.x < deviceBox.x + deviceBox.width &&
+      labelBox.x + labelBox.width > deviceBox.x &&
+      labelBox.y < deviceBox.y + deviceBox.height &&
+      labelBox.y + labelBox.height > deviceBox.y
+    expect(overlaps).toBe(false)
   }
 })
 

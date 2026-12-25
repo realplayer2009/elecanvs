@@ -20,6 +20,13 @@ import type {
   Wire,
 } from '@elecanvs/ir'
 import {
+  POWER_FLAG_MAX_TEXT_LENGTH,
+  POWER_FLAG_TEXT_META_KEY,
+  getPowerFlagPreset,
+  isPowerFlagSymbolId,
+  resolvePowerFlagText,
+} from '@elecanvs/symbols'
+import {
   ArrowRight,
   Lock,
   LockOpen,
@@ -40,6 +47,9 @@ import { isGenericComponent } from '../../genericComponent.js'
 import { localize, useI18n } from '../../i18n.js'
 import { GenericComponentPanel } from './GenericComponentPanel.js'
 import { SheetPropsCard } from './SheetPropsCard.js'
+
+/** Quick-pick font sizes offered for text annotations (px). */
+const TEXT_FONT_SIZE_PRESETS = [12, 14, 18, 24, 32] as const
 
 interface PropsPanelProps {
   doc: ElecanvsDocument
@@ -323,6 +333,15 @@ export function PropsPanel({
   }
 
   const deviceLocked = isDeviceLocked(selectedDevice)
+  const updateSelectedDeviceMeta = (changes: Record<string, string | number | boolean>) => {
+    if (!selectedDevice) return
+    onCommitDoc({
+      ...doc,
+      devices: doc.devices.map((d) =>
+        d.id === selectedDevice.id ? { ...d, meta: { ...d.meta, ...changes } } : d,
+      ),
+    })
+  }
   const toggleDeviceLock = () => {
     if (!selectedDevice) return
     const locked = !deviceLocked
@@ -372,6 +391,34 @@ export function PropsPanel({
               }
             />
           </div>
+          {isPowerFlagSymbolId(selectedDevice.symbolId) && (
+            <div className="field">
+              <label>{lt('电源文字')}</label>
+              <input
+                data-testid="power-flag-text"
+                aria-label={lt('电源文字')}
+                value={resolvePowerFlagText(selectedDevice)}
+                maxLength={POWER_FLAG_MAX_TEXT_LENGTH}
+                placeholder={getPowerFlagPreset(selectedDevice.symbolId)?.label ?? ''}
+                onChange={(e) => {
+                  const text = e.target.value
+                  onCommitDoc({
+                    ...doc,
+                    devices: doc.devices.map((d) =>
+                      d.id === selectedDevice.id
+                        ? { ...d, meta: { ...d.meta, [POWER_FLAG_TEXT_META_KEY]: text } }
+                        : d,
+                    ),
+                  })
+                }}
+              />
+              <div className="hint-box hint-spaced">
+                {lt('显示在符号内的文字，最多 {n} 个字符；留空则不显示文字。', {
+                  n: POWER_FLAG_MAX_TEXT_LENGTH,
+                })}
+              </div>
+            </div>
+          )}
           <div className="field">
             <label>{lt('元件锁定')}</label>
             <button
@@ -461,6 +508,8 @@ export function PropsPanel({
                 <label>{lt('文字内容')}</label>
                 <textarea
                   rows={4}
+                  data-testid="text-annotation-input"
+                  placeholder={lt('输入图纸说明或备注（支持多行）')}
                   value={selectedDevice.name}
                   onChange={(e) =>
                     onCommitDoc({
@@ -476,20 +525,46 @@ export function PropsPanel({
                 <label>{lt('字号')}</label>
                 <input
                   type="number"
+                  data-testid="text-annotation-font-size"
                   min={8}
                   max={72}
                   value={Number(selectedDevice.meta?.fontSize ?? 14)}
-                  onChange={(e) =>
-                    onCommitDoc({
-                      ...doc,
-                      devices: doc.devices.map((d) =>
-                        d.id === selectedDevice.id
-                          ? { ...d, meta: { ...d.meta, fontSize: Number(e.target.value) } }
-                          : d,
-                      ),
+                  onChange={(e) => {
+                    const value = Number(e.target.value)
+                    if (!Number.isFinite(value)) return
+                    updateSelectedDeviceMeta({
+                      fontSize: Math.min(72, Math.max(8, value)),
                     })
-                  }
+                  }}
                 />
+                <div className="btn-row text-annotation-presets">
+                  {TEXT_FONT_SIZE_PRESETS.map((size) => (
+                    <button
+                      key={size}
+                      type="button"
+                      className={`btn ${
+                        Number(selectedDevice.meta?.fontSize ?? 14) === size ? 'primary' : 'ghost'
+                      }`}
+                      data-testid={`text-annotation-font-size-preset-${size}`}
+                      aria-pressed={Number(selectedDevice.meta?.fontSize ?? 14) === size}
+                      onClick={() => updateSelectedDeviceMeta({ fontSize: size })}
+                    >
+                      {size}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div className="field">
+                <label>
+                  <input
+                    type="checkbox"
+                    className="checkbox-input"
+                    data-testid="text-annotation-bg"
+                    checked={selectedDevice.meta?.showBackground === true}
+                    onChange={(e) => updateSelectedDeviceMeta({ showBackground: e.target.checked })}
+                  />
+                  {lt('显示底色与边框')}
+                </label>
               </div>
               <div className="field">
                 <label>{lt('文字颜色')}</label>

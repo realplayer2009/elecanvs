@@ -19,6 +19,7 @@ import {
   Redo2,
   Search,
   Sun,
+  Type,
   Undo2,
   Zap,
 } from 'lucide-react'
@@ -38,6 +39,7 @@ interface TopBarProps {
   canRedo: boolean
   onUndo: () => void
   onRedo: () => void
+  onAddText: () => void
   onLayout: () => void
   layoutBusy: boolean
   onExportSvg: () => void
@@ -69,6 +71,7 @@ export function TopBar({
   canRedo,
   onUndo,
   onRedo,
+  onAddText,
   onLayout,
   layoutBusy,
   onExportSvg,
@@ -250,6 +253,18 @@ export function TopBar({
           aria-label={t('topbar.redo')}
         >
           <Redo2 size={15} aria-hidden="true" />
+        </button>
+
+        <button
+          type="button"
+          className="tb-btn add-text-btn"
+          data-testid="topbar-add-text"
+          onClick={onAddText}
+          title={t('palette.textToolTitle')}
+          aria-label={t('palette.textToolTitle')}
+        >
+          <Type size={14} aria-hidden="true" />
+          <span>{t('topbar.addText')}</span>
         </button>
 
         <button

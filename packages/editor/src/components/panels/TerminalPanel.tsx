@@ -13,8 +13,11 @@ import {
   renderTerminalStripCsv,
   renderTerminalStripHtml,
   renderTerminalStripSvg,
+  resolveTerminalStripFontSize,
   setTerminalShortings,
+  TERMINAL_STRIP_MAX_FONT_SIZE,
   TERMINAL_STRIP_MAX_UNIT_PITCH,
+  TERMINAL_STRIP_MIN_FONT_SIZE,
   TERMINAL_STRIP_MIN_UNIT_PITCH,
   TERMINAL_STRIP_UNIT_PITCH,
 } from '@elecanvs/terminal-plugin'
@@ -200,6 +203,11 @@ export function TerminalPanel({
     setSpecDraft(activeStripDevice ? getTerminalStripSpec(activeStripDevice) : null)
     setSpecError(null)
   }
+
+  // Auto font size shown as the placeholder while the field is left blank.
+  const autoFontSize = resolveTerminalStripFontSize({
+    unitPitch: specDraft?.unitPitch ?? TERMINAL_STRIP_UNIT_PITCH,
+  })
 
   // Auto-scroll highlighted terminal row into view in the right panel
   useEffect(() => {
@@ -462,6 +470,38 @@ export function TerminalPanel({
                       />
                     </div>
                     <div className="field">
+                      <label htmlFor="terminal-font-size">{lt('字体大小')}</label>
+                      <input
+                        id="terminal-font-size"
+                        data-testid="terminal-font-size"
+                        type="number"
+                        min={TERMINAL_STRIP_MIN_FONT_SIZE}
+                        max={TERMINAL_STRIP_MAX_FONT_SIZE}
+                        step={0.5}
+                        placeholder={lt('自动 ({n}px)', { n: autoFontSize })}
+                        value={specDraft.fontSize ?? ''}
+                        onChange={(e) => {
+                          setSpecOkMsg('')
+                          const raw = e.target.value.trim()
+                          if (!raw) {
+                            // Explicit `undefined` so applying clears `meta.term_fontSize`
+                            // and the labels fall back to pitch-based auto scaling.
+                            setSpecDraft({ ...specDraft, fontSize: undefined })
+                            return
+                          }
+                          const parsed = Number(raw)
+                          if (!Number.isFinite(parsed)) return
+                          setSpecDraft({
+                            ...specDraft,
+                            fontSize: Math.max(
+                              TERMINAL_STRIP_MIN_FONT_SIZE,
+                              Math.min(TERMINAL_STRIP_MAX_FONT_SIZE, parsed),
+                            ),
+                          })
+                        }}
+                      />
+                    </div>
+                    <div className="field">
                       <label>{lt('进线孔')}</label>
                       <select
                         value={specDraft.inCount}
@@ -587,7 +627,10 @@ export function TerminalPanel({
                       className="btn secondary"
                       onClick={() => {
                         const targetDeviceId = activeStripView.deviceId
-                        const res = configureTerminalStrip(doc, activeStripView.tag, specDraft)
+                        const res = configureTerminalStrip(doc, activeStripView.tag, {
+                          ...specDraft,
+                          fontSize: specDraft.fontSize,
+                        })
                         if (res.ok) {
                           onCommitDoc(res.document)
                           setSpecError(null)

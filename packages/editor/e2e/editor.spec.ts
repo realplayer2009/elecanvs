@@ -60,6 +60,13 @@ async function setTerminalField(page: Page, label: string, value: string): Promi
 async function clickCanvasNode(page: Page, id: string): Promise<void> {
   const node = page.locator(`.canvas-host .x6-node[data-cell-id="${id}"]`).first()
   await expect(node).toBeVisible()
+  // Click the node's own image body rather than the outer <g> box, which
+  // expands to include outside port labels (leaving empty transparent corners).
+  const target = node.locator('image').first()
+  if ((await target.count()) > 0) {
+    await target.click()
+    return
+  }
   await node.click({ position: { x: 24, y: 24 } })
 }
 
@@ -80,12 +87,12 @@ test.describe('elecanvs editor E2E', () => {
     expect(collectors.pageErrors, `page errors: ${collectors.pageErrors.join('\n')}`).toEqual([])
   })
 
-  test('loads cabinet sample by default with 94 symbols, S1/S2 sheets, and X1 strip', async ({
+  test('loads cabinet sample by default with 102 symbols, S1/S2 sheets, and X1 strip', async ({
     page,
   }) => {
     await expect(page.locator('.toolbar-select').first()).toHaveValue('cabinet')
-    await expect(page.locator('.sidebar-header .badge')).toHaveText('94')
-    await expect(page.locator('.symbol-card')).toHaveCount(94)
+    await expect(page.locator('.sidebar-header .badge')).toHaveText('102')
+    await expect(page.locator('.symbol-card')).toHaveCount(102)
 
     const sheetTabs = page.locator('.sheet-bar .sheet-tab')
     await expect(sheetTabs).toHaveCount(2)
