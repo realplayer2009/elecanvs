@@ -63,14 +63,14 @@ jobs:
       - name: Architecture guardrails self-test
         run: pnpm run arch:test
 
-      - name: DSH patch generator test
-        run: pnpm run dsh:patch:test
-
       - name: Architecture guardrails
         run: pnpm run arch:check
 
       - name: Build
         run: pnpm run build
+
+      - name: DSH patch generator test
+        run: pnpm run dsh:patch:test
 
       - name: Typecheck
         run: pnpm run typecheck

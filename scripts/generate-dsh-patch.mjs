@@ -44,10 +44,12 @@ const outPath = resolve(readOption(args, '--out', resolve(repoRoot, 'cordis.patc
 const pluginEntry = resolve(repoRoot, 'packages/dsh-plugin/dist/index.js')
 const terminalEntry = resolve(repoRoot, 'packages/terminal-plugin/dist/dsh.js')
 
+// Validate the user-supplied rootDir first so a bad --root is reported
+// even before the workspace has been built (dist/ is git-ignored).
 for (const [label, path, kind] of [
+  ['rootDir', rootDir, 'dir'],
   ['dsh-plugin entry', pluginEntry, 'file'],
   ['terminal-plugin entry', terminalEntry, 'file'],
-  ['rootDir', rootDir, 'dir'],
 ]) {
   if (!existsSync(path)) {
     fail(
