@@ -16,7 +16,7 @@ const TARGETS = [500, 1000, 2000]
 // Budgets are deliberately generous: this is a regression gate, not a hardware
 // ranking. Values are milliseconds and apply to the 500/1000/2000 fixture set.
 const CORE_BUDGETS = { validateMs: 150, summarizeMs: 100, ercMs: 250, elkMs: 1200 }
-const X6_BUDGETS = { 500: 8000, 1000: 20000, 2000: 60000 }
+const X6_BUDGETS = { 500: 6000, 1000: 11000, 2000: 10000 }
 
 function parseArgs(argv) {
   const options = {

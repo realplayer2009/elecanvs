@@ -32,7 +32,7 @@
 | P2-0 | 第二阶段计划文档                | P0     | 本文件落库，AGENTS/README 索引更新                                                                      | 完成   |
 | P2-1 | 大图首屏 LOD 预判               | P0     | 载入大图时按预估适配比例直接选 overview；2000 档 X6 首屏 renderMs 中位 ≤ 8000 ms（原约 14.5 s）         | 完成   |
 | P2-2 | LOD 阈值滞后与切换稳定性        | P1     | 45% 进 overview、50% 回 full 的滞后带；临界缩放不抖动；dynamic-lod E2E 通过                             | 完成   |
-| P2-3 | 基准复采与门禁阈值              | P0     | 重跑 500/1000/2000 三档写入 `docs/benchmark-x6.json`；`perf:gate` 阈值同步；`PERFORMANCE.md` 更新       | 待办   |
+| P2-3 | 基准复采与门禁阈值              | P0     | 重跑 500/1000/2000 三档写入 `docs/benchmark-x6.json`；`perf:gate` 阈值同步；`PERFORMANCE.md` 更新       | 完成   |
 | P2-4 | 指标基线刷新                    | P1     | `SPRINT_METRICS.md` 当前基线表更新到 0.4.2 实测并追加一行记录                                           | 待办   |
 | P2-5 | DSH 集成可靠性                  | P1     | `cordis.patch.yml` 去本机绝对路径；orchestrator 对未知 mutation / 复合意图有运行时行为与测试；eval 扩展 | 待办   |
 | P2-6 | 编辑器集成测试补齐（R-19 余项） | P1     | `useElecanvsGraph` / `x6Adapter` DOM 集成用例入 `test:e2e:gate`；覆盖率门禁保持                         | 待办   |
@@ -86,6 +86,13 @@
 - `node packages/editor/scripts/benchmark-x6.mjs --sizes 500,1000,2000 --runs 2 --build --json docs/benchmark-x6.json`。
 - 用新中位更新 `scripts/performance-gate.mjs` 的 X6 阈值（留 ~2x 余量，不设不可达阈值）。
 - 同步 `docs/PERFORMANCE.md`、`docs/performance-gate-report.md`。
+
+**落地记录（2026-12-25）**
+
+- 复采已在 P2-1 完成：`docs/benchmark-x6.json`（2026-12-25T09:39Z，3 次中位）500 → **3154.3 ms**，1000 → **5253.3 ms**，2000 → **4797.2 ms**（DOM 10269 / 20016 / 24495，最长 longtask 2969 / 4934 / 4143 ms）。
+- `scripts/performance-gate.mjs`：`X6_BUDGETS` 由 8000 / 20000 / 60000 收紧到 **6000 / 11000 / 10000**（约 2× 当前中位）。
+- `docs/PERFORMANCE.md`：X6 基准节按 2026-12-25 数据重写（实际图元 520 / 1014 / 2002，JSON 192.9 / 375.1 / 739.6 KB，X6 节点/边、DOM 节点、longtask、heap 全表），预算说明同步；`pnpm run perf:gate` 重生成 `docs/performance-gate-report.md`（PASS）。
+- 解读：2000 档从 37.4 s → 4.8 s（动态 LOD + 首屏预判 + no-op 端口标签布局）；1000 档 312 设备未达 huge 阈值仍走 full（5.25 s）。
 
 ### P2-4 指标基线刷新
 
