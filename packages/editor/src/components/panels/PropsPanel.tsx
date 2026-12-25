@@ -28,6 +28,7 @@ import {
 } from '@elecanvs/symbols'
 import {
   ArrowRight,
+  Check,
   Lock,
   LockOpen,
   Maximize2,
@@ -45,6 +46,7 @@ import { isDeviceLocked } from '../../deviceLock.js'
 import { getDeviceScale, resetDeviceSize, scaleDevice } from '../../deviceScale.js'
 import { isGenericComponent } from '../../genericComponent.js'
 import { localize, useI18n } from '../../i18n.js'
+import { WIRE_COLOR_PRESETS, isWireColorActive, swatchForeground } from '../../wireStyle.js'
 import { GenericComponentPanel } from './GenericComponentPanel.js'
 import { SheetPropsCard } from './SheetPropsCard.js'
 
@@ -1021,6 +1023,48 @@ export function PropsPanel({
         </>
       ) : selectedWire ? (
         <>
+          <div className="field wire-direction-field">
+            <label>{lt('前进方向（箭头）')}</label>
+            <div className="wire-arrow-toggles" role="group" aria-label={lt('前进方向（箭头）')}>
+              <label className="wire-arrow-toggle">
+                <input
+                  type="checkbox"
+                  className="checkbox-input"
+                  data-testid="wire-arrow-start"
+                  checked={Boolean(selectedWire.arrowStart)}
+                  onChange={(e) =>
+                    onCommitDoc({
+                      ...doc,
+                      wires: doc.wires.map((w) =>
+                        w.id === selectedWire.id ? { ...w, arrowStart: e.target.checked } : w,
+                      ),
+                    })
+                  }
+                />
+                {lt('起点端箭头')}
+              </label>
+              <label className="wire-arrow-toggle">
+                <input
+                  type="checkbox"
+                  className="checkbox-input"
+                  data-testid="wire-arrow-end"
+                  checked={Boolean(selectedWire.arrowEnd)}
+                  onChange={(e) =>
+                    onCommitDoc({
+                      ...doc,
+                      wires: doc.wires.map((w) =>
+                        w.id === selectedWire.id ? { ...w, arrowEnd: e.target.checked } : w,
+                      ),
+                    })
+                  }
+                />
+                {lt('终点端箭头')}
+              </label>
+            </div>
+            <div className="wire-style-hint">
+              {lt('默认无箭头；起点端 → 终点端为前进方向，勾选后在该端显示箭头。')}
+            </div>
+          </div>
           <div className="field">
             <label>{lt('线号 / 回路标号')}</label>
             <input
@@ -1097,10 +1141,41 @@ export function PropsPanel({
             />
           </div>
           <div className="field">
-            <label>{lt('线色（IEC）')}</label>
+            <label>{lt('导线颜色')}</label>
+            <div className="wire-color-swatches" role="group" aria-label={lt('导线颜色')}>
+              {WIRE_COLOR_PRESETS.map((preset) => {
+                const active = isWireColorActive(selectedWire.color, preset.value)
+                return (
+                  <button
+                    key={preset.key}
+                    type="button"
+                    className={`wire-color-swatch${active ? ' is-active' : ''}`}
+                    data-testid={`wire-color-${preset.key}`}
+                    data-color={preset.value}
+                    title={lt(preset.label)}
+                    aria-label={lt('颜色：{name}', { name: lt(preset.label) })}
+                    aria-pressed={active}
+                    style={{
+                      backgroundColor: preset.value,
+                      color: swatchForeground(preset.value),
+                    }}
+                    onClick={() =>
+                      onCommitDoc({
+                        ...doc,
+                        wires: doc.wires.map((w) =>
+                          w.id === selectedWire.id ? { ...w, color: preset.value } : w,
+                        ),
+                      })
+                    }
+                  >
+                    {active && <Check size={12} strokeWidth={3} aria-hidden="true" />}
+                  </button>
+                )
+              })}
+            </div>
             <input
               value={selectedWire.color ?? ''}
-              placeholder={lt('如 RD / BU / VT / GNYE')}
+              placeholder={lt('自定义：如 RD / BU / VT / GNYE / #2563eb')}
               onChange={(e) =>
                 onCommitDoc({
                   ...doc,

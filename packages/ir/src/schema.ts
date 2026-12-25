@@ -397,6 +397,8 @@ export const ELECANVS_DOCUMENT_SCHEMA = {
         voltage: { type: 'string' },
         gauge: { type: 'string' },
         color: { type: 'string' },
+        arrowStart: { type: 'boolean' },
+        arrowEnd: { type: 'boolean' },
         shielded: { type: 'boolean' },
         twistedPair: { type: 'boolean' },
         harnessId: { type: 'string' },

@@ -968,3 +968,77 @@ button.badge.erc-filter:focus-visible {
   line-height: 1.45;
   color: var(--text-secondary, #64748b);
 }
+
+/* Wire direction arrowheads and click-to-pick colour swatches */
+.wire-arrow-toggles {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.field .wire-arrow-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex: 1 1 0;
+  min-width: 100px;
+  margin-bottom: 0;
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: #fff;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.field .wire-arrow-toggle:has(input:checked) {
+  border-color: #93c5fd;
+  background: #eff6ff;
+  color: #1d4ed8;
+}
+
+.field .wire-arrow-toggle .checkbox-input {
+  width: auto;
+  margin: 0;
+  padding: 0;
+}
+
+.wire-style-hint {
+  margin-top: 5px;
+  font-size: 10.5px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+.wire-color-swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.wire-color-swatch {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid rgba(15, 23, 42, 0.25);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.25);
+  cursor: pointer;
+  transition: transform 0.12s ease;
+}
+
+.wire-color-swatch:hover {
+  transform: scale(1.08);
+}
+
+.wire-color-swatch:focus-visible,
+.wire-color-swatch.is-active {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}

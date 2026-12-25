@@ -873,6 +873,8 @@ function cloneWireBase(
   if (wire.voltage !== undefined) next.voltage = wire.voltage
   if (wire.gauge !== undefined) next.gauge = wire.gauge
   if (wire.color !== undefined) next.color = wire.color
+  if (wire.arrowStart !== undefined) next.arrowStart = wire.arrowStart
+  if (wire.arrowEnd !== undefined) next.arrowEnd = wire.arrowEnd
   if (wire.shielded !== undefined) next.shielded = wire.shielded
   if (wire.twistedPair !== undefined) next.twistedPair = wire.twistedPair
   if (wire.harnessId !== undefined) next.harnessId = wire.harnessId

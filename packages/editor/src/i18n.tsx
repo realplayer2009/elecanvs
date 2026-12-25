@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
+import { WIRE_STYLE_EN_PHRASES } from './wireStyleI18n.js'
 
 export type Lang = 'zh' | 'en'
 
@@ -566,6 +567,7 @@ const en: Record<MessageKey, string> = {
 
 /** English UI phrases keyed by their Simplified Chinese source text (for inspector panels and status messages). */
 const EN_PHRASES: Record<string, string> = {
+  ...WIRE_STYLE_EN_PHRASES,
   '就绪：点击或拖拽左侧符号到画布，拖拽蓝点端口可直接正交接线。':
     'Ready: click or drag symbols from the left onto the canvas; drag a blue port dot to route an orthogonal wire.',
   'Diff 预览中，请先应用或取消补丁后再调整导线。':
@@ -755,24 +757,6 @@ const EN_PHRASES: Record<string, string> = {
   母线端口配置: 'Bus port configuration',
   应用母线端口配置: 'Apply bus port config',
   删除母线: 'Delete bus',
-  '线号 / 回路标号': 'Wire number / circuit label',
-  '在画布上显示线号 / 回路标号': 'Show wire number / circuit label on canvas',
-  '线径 / 截面积': 'Wire gauge / cross-section',
-  '如 1.5mm² / 20AWG': 'e.g. 1.5mm² / 20AWG',
-  '线色（IEC）': 'Wire colour (IEC)',
-  '如 RD / BU / VT / GNYE': 'e.g. RD / BU / VT / GNYE',
-  '屏蔽线（画布虚线显示）': 'Shielded wire (dashed on canvas)',
-  '走线模式：': 'Routing mode: ',
-  '手动锁定（{n} 个折点）': 'Manually locked ({n} vertices)',
-  '自动正交（{mode}）': 'Auto orthogonal ({mode})',
-  '标签位置：': 'Label position: ',
-  '可悬停/选中后平行拖线段；选中后双击导线新增折点、拖动折点、双击折点删除；直接拖动线号标签调整位置。':
-    'Hover or select a wire and drag a segment parallel; double-click a selected wire to add a vertex, drag a vertex to move it, double-click a vertex to delete it; drag the wire label directly to reposition it.',
-  '已将导线 {wire} 重置为自动走线': 'Reset wire {wire} to automatic routing',
-  重置自动走线: 'Reset auto routing',
-  '已重置导线 {wire} 标签位置': 'Reset label position of wire {wire}',
-  重置标签位置: 'Reset label position',
-  删除导线: 'Delete wire',
   '标准：{standard} · 设备：{devices} · 导线：{wires} · 网络：{nets}':
     'Standard: {standard} · Devices: {devices} · Wires: {wires} · Nets: {nets}',
   '点击画布上的任意设备或导线，即可编辑属性并查看 AI 引脚级解释。按住 ':

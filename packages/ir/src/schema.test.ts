@@ -59,6 +59,24 @@ describe('JSON Schema (v0.1.0)', () => {
     expect(res.issues.some((i) => i.path.includes('revisionNumber'))).toBe(true)
   })
 
+  it('accepts per-end wire arrowhead flags and rejects non-boolean values', () => {
+    const doc = clone(SAMPLE_CABINET_WIRING)
+    doc.wires[0] = { ...doc.wires[0], arrowStart: true, arrowEnd: true, color: '#2563eb' }
+    expect(validateDocumentSchema(doc).valid).toBe(true)
+    expect(validateDocument(doc).valid).toBe(true)
+
+    const bad = clone(doc)
+    bad.wires[0] = {
+      ...bad.wires[0],
+      arrowStart: 'yes' as unknown as boolean,
+      arrowEnd: 1 as unknown as boolean,
+    }
+    const res = validateDocumentSchema(bad)
+    expect(res.valid).toBe(false)
+    expect(res.issues.some((i) => i.path.includes('arrowStart'))).toBe(true)
+    expect(res.issues.some((i) => i.path.includes('arrowEnd'))).toBe(true)
+  })
+
   const invalidCases: Array<{
     name: string
     build: () => unknown

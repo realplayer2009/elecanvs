@@ -173,11 +173,14 @@ describe('@elecanvs/ir', () => {
           ],
           labelPosition: { distance: 0.35, offset: -12 },
           labelVisible: false,
+          arrowStart: true,
+          arrowEnd: true,
         },
       },
     ])
     expect(patched.errors).toEqual([])
     expect(patched.diff.modifiedWireIds).toContain(targetWire.id)
+    expect(patched.document.wires[0]).toMatchObject({ arrowStart: true, arrowEnd: true })
     expect(validateDocument(patched.document).valid).toBe(true)
 
     const badDoc = structuredClone(SAMPLE_10KV_SECONDARY)

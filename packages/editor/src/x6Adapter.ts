@@ -23,6 +23,7 @@ import { buildGenericComponentSvgDataUrl, isGenericComponent } from './genericCo
 import { deviceLockToX6Node, getDeviceLockId, isDeviceLocked } from './deviceLock.js'
 import { buildRelayStripSvgDataUrl, isRelayStripDevice } from './relayStrip.js'
 import { localize } from './i18n.js'
+import { getWireColor, getWireLineAttrs } from './wireStyle.js'
 import { Model, type Graph } from '@antv/x6'
 import { planGraphCellUpdate, type GraphCellJson } from './graphCellDiff.js'
 import {
@@ -179,9 +180,7 @@ export const SIGNAL_COLORS: Record<SignalType, string> = {
   generic: '#475569',
 }
 
-export function getWireColor(wire: Wire): string {
-  return SIGNAL_COLORS[wire.signalType] ?? '#334155'
-}
+export { getWireColor }
 
 export type DeviceLabelKind = 'tag' | 'name'
 
@@ -560,12 +559,7 @@ export function wireToX6Edge(
         },
     vertices: wire.vertices ? wire.vertices.map((p) => ({ x: p.x, y: p.y })) : [],
     attrs: {
-      line: {
-        stroke: color,
-        strokeWidth: wire.signalType === 'power_24v' || wire.signalType === 'power_gnd' ? 2.4 : 1.8,
-        strokeDasharray: wire.shielded ? '6 3' : undefined,
-        targetMarker: { name: 'block', width: 5, height: 4, fill: color },
-      },
+      line: getWireLineAttrs(wire),
     },
     labels: wire.label
       ? [
@@ -1095,6 +1089,7 @@ export function applyHighlights(graph: Graph, doc: ElecanvsDocument, hl: Overlay
     let stroke = baseColor
     let width = w.signalType === 'power_24v' || w.signalType === 'power_gnd' ? 2.4 : 1.8
     let opacity = 1
+    let filter = 'none'
 
     if (hasTrace && !inTrace) {
       opacity = 0.18
@@ -1107,7 +1102,12 @@ export function applyHighlights(graph: Graph, doc: ElecanvsDocument, hl: Overlay
     } else if (isErr) {
       stroke = '#dc2626'
       width = 3
-    } else if (isSelected || inTrace || isHlTermWire) {
+    } else if (isSelected) {
+      // Keep the wire's own colour while selected so colour/arrow edits are
+      // visible immediately; selection adds a thicker stroke and blue glow.
+      width = 3.2
+      filter = 'drop-shadow(0 0 5px #2563eb)'
+    } else if (inTrace || isHlTermWire) {
       stroke = '#0284c7'
       width = 3.2
     } else if (isWarn) {
@@ -1117,5 +1117,14 @@ export function applyHighlights(graph: Graph, doc: ElecanvsDocument, hl: Overlay
     edge.attr('line/stroke', stroke)
     edge.attr('line/strokeWidth', width)
     edge.attr('line/opacity', opacity)
+    edge.attr('line/filter', filter)
+    if (w.arrowStart) {
+      edge.attr('line/sourceMarker/fill', stroke)
+      edge.attr('line/sourceMarker/opacity', opacity)
+    }
+    if (w.arrowEnd) {
+      edge.attr('line/targetMarker/fill', stroke)
+      edge.attr('line/targetMarker/opacity', opacity)
+    }
   }
 }

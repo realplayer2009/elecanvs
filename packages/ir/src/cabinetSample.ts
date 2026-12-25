@@ -312,7 +312,6 @@ function wire(
     target: { deviceId: targetDeviceId, portId: targetPortId },
     signalType: label === 'PE' ? 'ground' : 'ac_power',
     gauge: '1.5mm²',
-    color: '#2563eb',
     ...(labelPosition ? { labelPosition } : {}),
   }
 }
@@ -386,7 +385,6 @@ export const SAMPLE_CABINET_WIRING: ElecanvsDocument = {
           name: `${w.label} (${w.signalType})`,
           signalType: w.signalType,
           voltage: w.signalType === 'ground' ? 'PE' : 'AC220V',
-          color: w.color,
         },
       ]),
     ).values(),

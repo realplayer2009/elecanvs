@@ -438,7 +438,7 @@ describe('wireToX6Edge', () => {
       { x: 30, y: 40 },
     ])
     expect(groupAttrs(edge, 'line').strokeDasharray).toBe('6 3')
-    expect(groupAttrs(edge, 'line').stroke).toBe('#dc2626')
+    expect(groupAttrs(edge, 'line').stroke).toBe('#0f172a')
     const labels = edge.labels as unknown as JsonRecord[]
     expect(labels).toHaveLength(1)
     expect(labels[0].position).toEqual({
@@ -448,6 +448,44 @@ describe('wireToX6Edge', () => {
       options: { keepGradient: true },
     })
     expect(edge.data).toMatchObject({ kind: 'wire', label: '101', signalType: 'dc_control' })
+  })
+
+  it('defaults to black ink and draws no arrowheads on either end', () => {
+    const line = groupAttrs(json(wireToX6Edge(simpleWire())), 'line')
+    expect(line.stroke).toBe('#0f172a')
+    expect(line.sourceMarker).toBeNull()
+    expect(line.targetMarker).toBeNull()
+    // X6 v3 leaves a previously rendered marker behind unless the SVG attribute
+    // itself is nulled, so both kebab keys are emitted when arrows are off.
+    expect(line['marker-start']).toBeNull()
+    expect(line['marker-end']).toBeNull()
+  })
+
+  it('honours wire.color (hex or IEC abbreviation) and independent end arrows', () => {
+    const hex = groupAttrs(
+      json(wireToX6Edge(simpleWire({ color: '#2563eb', arrowEnd: true }))),
+      'line',
+    )
+    expect(hex.stroke).toBe('#2563eb')
+    expect(hex.sourceMarker).toBeNull()
+    expect(hex.targetMarker).toEqual({ name: 'block', width: 5, height: 4, fill: '#2563eb' })
+    expect(hex).not.toHaveProperty('marker-end')
+
+    const iec = groupAttrs(
+      json(wireToX6Edge(simpleWire({ color: 'RD', arrowStart: true }))),
+      'line',
+    )
+    expect(iec.stroke).toBe('#dc2626')
+    expect(iec.sourceMarker).toEqual({ name: 'block', width: 5, height: 4, fill: '#dc2626' })
+    expect(iec.targetMarker).toBeNull()
+    expect(iec).not.toHaveProperty('marker-start')
+
+    const both = groupAttrs(
+      json(wireToX6Edge(simpleWire({ arrowStart: true, arrowEnd: true }))),
+      'line',
+    )
+    expect(both.sourceMarker).not.toBeNull()
+    expect(both.targetMarker).not.toBeNull()
   })
 
   it('uses orth routing for legacy er mode and manual routes', () => {

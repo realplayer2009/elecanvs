@@ -300,16 +300,17 @@ For the full catalogue, see [docs/symbol-catalog.md](symbol-catalog.md).
 
 ### 7.3 Wire properties
 
-| Field          | Meaning                                                                                                                                      |
-| -------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| Label          | Wire number (e.g. `L1`, `24V+`, `A601`)                                                                                                      |
-| Show label     | Uncheck to hide the label on the canvas while keeping the wire number data and electrical connectivity; check again to show it               |
-| Signal type    | `dc_control`, `ac_power`, `ct_current`, `vt_voltage`, `power_24v`, `power_gnd`, `can_bus`, `ethercat`, `rs485`, `pwm`, `io_signal`, `safety` |
-| Gauge          | Cross-section, e.g. `1.5mm²`, `20AWG`; missing triggers an ERC warning                                                                       |
-| Colour         | IEC colour code, e.g. `RD`, `BU`, `GNYE`, `BK`                                                                                               |
-| Shielded       | Renders the wire dashed                                                                                                                      |
-| Route mode     | `auto` / `manual`                                                                                                                            |
-| Label position | Numeric; use **Reset label position** to restore the default                                                                                 |
+| Field          | Meaning                                                                                                                                                                                           |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Flow direction | Toggle **arrow at start end** / **arrow at end end** independently; **both are off by default**. Arrows point from the start end to the end end                                                   |
+| Label          | Wire number (e.g. `L1`, `24V+`, `A601`)                                                                                                                                                           |
+| Show label     | Uncheck to hide the label on the canvas while keeping the wire number data and electrical connectivity; check again to show it                                                                    |
+| Signal type    | `dc_control`, `ac_power`, `ct_current`, `vt_voltage`, `power_24v`, `power_gnd`, `can_bus`, `ethercat`, `rs485`, `pwm`, `io_signal`, `safety`                                                      |
+| Gauge          | Cross-section, e.g. `1.5mm²`, `20AWG`; missing triggers an ERC warning                                                                                                                            |
+| Wire colour    | Black by default. Click a swatch (black / red / blue / green / orange / purple / yellow / grey) or enter an IEC code (`RD`, `BU`, `GNYE`, `BK`) or `#RRGGBB`; the label border follows the colour |
+| Shielded       | Renders the wire dashed                                                                                                                                                                           |
+| Route mode     | `auto` / `manual`                                                                                                                                                                                 |
+| Label position | Numeric; use **Reset label position** to restore the default                                                                                                                                      |
 
 The Properties panel also offers **Reset auto-route** (clears manual bend points and returns to automatic orthogonal routing).
 

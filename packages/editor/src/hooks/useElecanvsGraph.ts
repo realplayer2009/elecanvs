@@ -214,7 +214,6 @@ export function useElecanvsGraph({
               line: {
                 stroke: '#2563eb',
                 strokeWidth: 2,
-                targetMarker: { name: 'block', width: 5, height: 4, fill: '#2563eb' },
               },
             },
           })

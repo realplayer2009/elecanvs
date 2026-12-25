@@ -223,6 +223,10 @@ export interface Wire {
   gauge?: string
   /** Wire insulation color (IEC abbr or CSS/hex name). */
   color?: string
+  /** Show a directional arrowhead at the source (start) end of the wire. Defaults to false. */
+  arrowStart?: boolean
+  /** Show a directional arrowhead at the target (end) end of the wire. Defaults to false. */
+  arrowEnd?: boolean
   shielded?: boolean
   twistedPair?: boolean
   harnessId?: string
