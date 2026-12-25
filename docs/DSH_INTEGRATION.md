@@ -62,7 +62,7 @@ pnpm dsh --profile web --patch /path/to/elecanvs/cordis.patch.generated.yml
 | 0.1.5-rc.2 | 源码仓库（`pnpm dsh`） | 通过 | 通过 | 12/12 | 未重测 |
 | 0.3.0-rc.5 | macOS 应用内置（`app.asar`） | 通过 | 通过 | 12/12 | 2026-12-25 已验证 |
 
-兼容性声明：elecanvs 0.6.0 的 DSH 兼容矩阵为 **0.1.2-rc.1 / 0.1.5-rc.2 / 0.3.0-rc.5**：三个版本都通过 `--dump-config`、`verify:client` 与 `@elecanvs/bridge-protocol` 单测（12/12）；真实 Web 会话与真实模型写路径只在 0.3.0-rc.5 上验证过。插件 `apply()` 加载时会探测宿主 DSH 版本（`dshVersion.ts`：`DSH_VERSION` 环境变量 → `process.argv[1]` 包目录 → `cwd` 的 `node_modules/@deepseek-ai/dsh` → Electron `app.asar` 清单），不在已验证列表时通过 `ctx.logger.warn` 输出非阻断 warning。升级 DSH 后先跑 `pnpm run dsh:patch`、`--dump-config`、`pnpm --filter @elecanvs/dsh-plugin test` 和 `pnpm --filter @elecanvs/dsh-plugin verify:client`，再重新走 Web 会话验收。
+兼容性声明：elecanvs 0.7.0 的 DSH 兼容矩阵为 **0.1.2-rc.1 / 0.1.5-rc.2 / 0.3.0-rc.5**：三个版本都通过 `--dump-config`、`verify:client` 与 `@elecanvs/bridge-protocol` 单测（12/12）；真实 Web 会话与真实模型写路径只在 0.3.0-rc.5 上验证过。插件 `apply()` 加载时会探测宿主 DSH 版本（`dshVersion.ts`：`DSH_VERSION` 环境变量 → `process.argv[1]` 包目录 → `cwd` 的 `node_modules/@deepseek-ai/dsh` → Electron `app.asar` 清单），不在已验证列表时通过 `ctx.logger.warn` 输出非阻断 warning。升级 DSH 后先跑 `pnpm run dsh:patch`、`--dump-config`、`pnpm --filter @elecanvs/dsh-plugin test` 和 `pnpm --filter @elecanvs/dsh-plugin verify:client`，再重新走 Web 会话验收。
 
 真实 Web 启动依赖三个容易遗漏的契约（已由测试固定）：
 

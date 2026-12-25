@@ -1,6 +1,6 @@
 {
   "name": "@elecanvs/terminal-plugin",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "Dedicated terminal block / DIN-rail strip plugin for elecanvs and DeepSeek Harness (dsh)",
   "license": "MIT",
   "type": "module",

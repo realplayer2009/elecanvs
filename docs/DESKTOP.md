@@ -65,13 +65,13 @@ pnpm run desktop:test          # node --test：CRC32、zip 结构/权限、bundl
 
 ```bash
 # macOS / Linux
-sha256sum -c elecanvs-0.6.0-macos-arm64.zip.sha256
-unzip -q elecanvs-0.6.0-macos-arm64.zip -d elecanvs-desktop
-cd elecanvs-desktop/elecanvs-0.6.0-macos-arm64
+sha256sum -c elecanvs-0.7.0-macos-arm64.zip.sha256
+unzip -q elecanvs-0.7.0-macos-arm64.zip -d elecanvs-desktop
+cd elecanvs-desktop/elecanvs-0.7.0-macos-arm64
 shasum -a 256 -c SHA256SUMS.txt
 
 # Windows PowerShell
-Get-FileHash .\elecanvs-0.6.0-windows-x64.zip -Algorithm SHA256
+Get-FileHash .\elecanvs-0.7.0-windows-x64.zip -Algorithm SHA256
 ```
 
 ## CI 与 Release

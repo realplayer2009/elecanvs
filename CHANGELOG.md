@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-26
+
 ### Added
 
 - **Editor coverage ratchet and hook tests (P4-6, 2026-12-26)**: `packages/editor/vite.config.ts` configures V8 coverage (`text` + `json-summary`, `coverage/editor`) with `lines` / `statements` thresholds at 75 %. New `x6Highlights.test.ts` (18 tests, graph double covering selection / cross-sheet reference / ERC / diff / trace / terminal / group / bus / arrow-marker highlight branches) and `hooks/useCanvasCommands.test.ts` (22 tests, calls the hook through `renderToStaticMarkup` and covers copy / paste / duplicate / add symbol-text-note / delete with lock protection / nudge / align / distribute and preview blocking). Editor coverage 71.07 / 64.3 / 72.95 / 73.15 % → 76.81 / 71.9 / 74.46 / 79.06 % (31 files, 287 tests); `pnpm run test` 945/945 (91 files). `useProjectIO` remains covered by E2E: its ~475 statements without DOM coverage would drop the total to 66.46 %.

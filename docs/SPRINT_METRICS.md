@@ -48,6 +48,8 @@
 
 | 2026-12-26 | 第四阶段 P4-6（覆盖率棘轮 + 编辑器测试补强） | **945/945**（91 文件，8 包） | 未重采 | 编辑器 **76.81 / 71.9 / 74.46 / 79.06%**（31 文件 287 测试，门槛 lines/statements 75%） | 未重采 | 全绿（PASS / PASS / PASS） | 0 / 0 | 新增 `x6Highlights.test.ts`（18）与 `hooks/useCanvasCommands.test.ts`（22）；`vite.config.ts` coverage thresholds lines/statements 75；`useProjectIO` 仍由 E2E 覆盖 |
 
+| 2026-12-26 | 第四阶段 P4-7 / v0.7.0 发布 | **945/945**（91 文件，8 包） | 未重采（沿用 110/110，43 文件）；门禁 **33/33**（25.7 s） | 编辑器 76.81 / 71.9 / 74.46 / 79.06% | `perf:gate` PASS：X6 中位 3154 / 5253 / 4797 ms；增量编辑 9 项预算通过 | 全绿（PASS / PASS / PASS） | 0 / 0 | 9 个 manifest 0.7.0；CHANGELOG `[0.7.0] - 2026-12-26`；tag `v0.7.0`；P4-1–P4-7 全部完成 |
+
 ## 复采命令
 
 ```bash

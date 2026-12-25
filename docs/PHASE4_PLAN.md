@@ -37,7 +37,7 @@
 | P4-4 | KiCad 总线成员展开                  | P2     | `D[0..7]` 总线标签展开为成员网络；bus_entry 归属成员；golden fixture 与文档更新                                | 完成   |
 | P4-5 | 增量编辑性能预算                    | P1     | `benchmark-x6` 或独立脚本覆盖 edit / undo / preview / 切页墙钟与 p95，阈值接入 `perf:gate`                     | 完成   |
 | P4-6 | 覆盖率棘轮 + 编辑器测试补强         | P2     | 编辑器覆盖率门槛 70% → 75% 并纳入 CI；补 App hooks / 面板 command 路径测试                                     | 完成   |
-| P4-7 | 0.7.0 版本收口与发布                | P0     | 9 个 manifest 升 0.7.0；CHANGELOG `[0.7.0]` 定稿；文档/计数刷新；全部门禁通过；commit + tag `v0.7.0` + push    | 待办   |
+| P4-7 | 0.7.0 版本收口与发布                | P0     | 9 个 manifest 升 0.7.0；CHANGELOG `[0.7.0]` 定稿；文档/计数刷新；全部门禁通过；commit + tag `v0.7.0` + push    | 完成   |
 
 ## 3. 各项要点
 
@@ -99,6 +99,8 @@
 ### P4-7 0.7.0 版本收口与发布
 
 - `node scripts/version.mjs 0.7.0`；CHANGELOG `[0.7.0] - YYYY-MM-DD` 定稿；文档 / 计数 / 指标刷新；全部门禁通过；commit + tag `v0.7.0` + push。
+
+**进度（2026-12-26，完成）**：`node scripts/version.mjs 0.7.0` 把 9 个 manifest 升到 0.7.0 并把 `[Unreleased]` 定稿为 `## [0.7.0] - 2026-12-26`（保留空 Unreleased 段）；`RELEASE.md` / `DESKTOP.md` / `DSH_INTEGRATION.md` 版本声明刷新；`pnpm run test` **945/945**（91 文件）、`pnpm run test:coverage` 8 包通过、`pnpm run test:e2e:gate` **33/33**（25.7 s）、`pnpm run perf:gate` PASS、`format:check` / `lint` / `arch:test` / `arch:check` / `build` / `typecheck` / `docs:verify` 全绿；commit + tag `v0.7.0` + push。
 
 ## 4. 非目标（本阶段不做）
 
