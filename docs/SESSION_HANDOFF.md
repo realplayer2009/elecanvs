@@ -8,6 +8,14 @@
 
 ---
 
+## 第二阶段 P2-8 桌面分发（2026-12-25）
+
+- 新增 `scripts/package-desktop.mjs`（`pnpm run desktop:package` / `desktop:test`）：零新依赖，用 `deflateRaw` + CRC32 写确定性 zip；产出 `elecanvs-<version>-macos-arm64.zip`（`Elecanvs.app`）与 `elecanvs-<version>-windows-x64.zip`（`Elecanvs.cmd`），复用系统 Node `>=22.13`，包内带 `SHA256SUMS.txt` / `manifest.json` / `README.md` / `LICENSE`，外部带 `.sha256` 与 `desktop-manifest.json`。
+- `scripts/standalone-server.mjs`：`resolveDistDir` 支持 `--dist` / `ELECANVS_DIST` / 仓库 `packages/editor/dist` / 桌面包 `app/dist`；主模块守卫改 `realpathSync` 比较（修 `/tmp` 符号链接下启动器静默退出）。
+- CI 加 `desktop:test` + standalone-server 测试；Release 上传两个桌面 zip、`.sha256` 与 `desktop-manifest.json`。文档：`docs/DESKTOP.md`。未做：dmg/nsis、签名公证、Windows 真机验证。
+
+---
+
 ## v0.4.2 发布（2026-12-25）：P1 收口
 
 - **动态视口 LOD**：`viewportLod.ts` 新增 `resolveViewportLodLevel(scale, doc)`——设备 >120 且缩放 <45% 时切 overview、放大回全量端口标签；导线 >300 的线密图常驻 overview。`App.tsx` 改为监听 X6 的 `scale` 事件（原 `scale:change` 并不存在，顶栏缩放百分比因此一直停在 100%，已修复），缩放触发的 LOD 切换经 `lastSyncedDocRef` 判定文档未变而保留当前选中；新增 3 个 `resolveViewportLodLevel` 单测与 `e2e/dynamic-lod.spec.ts`。

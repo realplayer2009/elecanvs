@@ -72,6 +72,9 @@ jobs:
       - name: DSH patch generator test
         run: pnpm run dsh:patch:test
 
+      - name: Desktop packaging and standalone server tests
+        run: pnpm run desktop:test && node --test scripts/standalone-server.test.mjs
+
       - name: Typecheck
         run: pnpm run typecheck
 

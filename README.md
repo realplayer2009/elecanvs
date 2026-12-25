@@ -57,6 +57,8 @@ node packages/editor/scripts/benchmark.mjs    # 500/1000/2000 图元性能基准
 
 `pnpm run start` 支持 `--port`、`--host`、`--no-open`（或 `ELECANVS_PORT` / `ELECANVS_HOST`）。
 
+想给不装工具链的同事用：`pnpm run build && pnpm run desktop:package` 会产出 macOS / Windows 桌面 zip（复用本机 Node ≥22.13），见 [docs/DESKTOP.md](docs/DESKTOP.md)。
+
 ### 挂载到 `deepseek-harness`（`dsh`）
 
 本仓库提供现成 overlay patch，**无需修改 `~/.dsh` 默认配置**：
@@ -93,6 +95,7 @@ pnpm dsh --profile web --patch /path/to/elecanvs/cordis.patch.yml
 | [外部符号批量导入](docs/SYMBOL_IMPORT.md)       | QElectroTech `.elmt` / SVG / symblr v1 / KiCad `.kicad_sym` → 自定义符号包（含来源与许可证溯源） |
 | [KiCad 互通指南](docs/KICAD_INTEROP.md)         | `.kicad_sch` 原理图导入与 `.net` 网表导出（API、映射表、已知边界）                               |
 | [性能基准](docs/PERFORMANCE.md)                 | 500/1000/2000 图元基准方法与结果                                                                 |
+| [桌面分发包](docs/DESKTOP.md)                   | macOS（arm64）/ Windows（x64）zip 的用法、本地打包、校验与限制                                   |
 | [真实模型 E2E](docs/MODEL_E2E.md)               | `dsh` headless 模型联调记录                                                                      |
 | [会话交接](docs/SESSION_HANDOFF.md)             | 工程交接笔记                                                                                     |
 | [路线图](docs/PLAN.md)                          | 已完成阶段与后续计划                                                                             |
@@ -195,6 +198,7 @@ pnpm dsh --profile web --patch /path/to/elecanvs/cordis.patch.yml
 | [Bulk symbol import](docs/SYMBOL_IMPORT.en.md)       | QElectroTech `.elmt` / SVG / symblr v1 / KiCad `.kicad_sym` → custom symbol packs with provenance        |
 | [KiCad interop](docs/KICAD_INTEROP.en.md)            | `.kicad_sch` import and `.net` netlist export (API, mapping table, known limits)                         |
 | [Performance](docs/PERFORMANCE.md)                   | Benchmark method and results                                                                             |
+| [Desktop packages](docs/DESKTOP.md)                  | macOS (arm64) / Windows (x64) zip bundles: usage, local packaging, checksums and limits                  |
 | [Model E2E](docs/MODEL_E2E.md)                       | `dsh` headless model integration notes                                                                   |
 | [Session handoff](docs/SESSION_HANDOFF.md)           | Engineering handoff notes                                                                                |
 | [Roadmap](docs/PLAN.md)                              | Completed phases and next steps                                                                          |

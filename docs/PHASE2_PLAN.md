@@ -37,7 +37,7 @@
 | P2-5 | DSH 集成可靠性                  | P1     | `cordis.patch.yml` 去本机绝对路径；orchestrator 对未知 mutation / 复合意图有运行时行为与测试；eval 扩展 | 完成 |
 | P2-6 | 编辑器集成测试补齐（R-19 余项） | P1     | `useElecanvsGraph` / `x6Adapter` DOM 集成用例入 `test:e2e:gate`；覆盖率门禁保持                         | 完成 |
 | P2-7 | KiCad 层次化导入                | P2     | 递归子图、sheet pin 接口；bus entry / 多 sheet 网表导出未做                                             | 部分 |
-| P2-8 | 桌面分发（macOS / Windows）     | P2     | 打包脚本 + 产物校验（此前延后）                                                                         | 待办 |
+| P2-8 | 桌面分发（macOS / Windows）     | P2     | 打包脚本 + 产物校验（此前延后）                                                                         | 完成 |
 
 ## 3. 各项要点
 
@@ -143,6 +143,15 @@
 ### P2-8 桌面分发（P2）
 
 - macOS（arm64 dmg/zip）与 Windows（nsis）打包；产物校验和与 release 附件。此前用户决定延后，待 P0–P1 收口后再启动。
+
+**落地记录（2026-12-25）**
+
+- 取舍：不引入 Electron/Tauri；复用现有 `standalone-server.mjs` + Vite dist 打 zip，桌面启动器调用系统 Node `>=22.13`。macOS `Elecanvs.app`（Info.plist + bash 启动器 + `Contents/Resources/app/{server.mjs,dist}`），Windows `Elecanvs.cmd`。
+- 新增 `scripts/package-desktop.mjs`：确定性 zip 写入（deflateRaw + CRC32，固定时间戳，UTF-8 名，launcher 0o755）；`--platform all|mac|win`、`--out`、`--dist`、`--version`、`--commit`；输出两个 zip、`.sha256` sidecar、`desktop-manifest.json`，包内 `SHA256SUMS.txt` / `manifest.json` / `README.md` / `LICENSE`。
+- `scripts/standalone-server.mjs`：`resolveDistDir` 支持 `--dist`、`ELECANVS_DIST`、仓库 `packages/editor/dist` 与桌面包 `app/dist`；主模块守卫改 `realpathSync` 比较（修复 `/tmp` 符号链接下启动器静默退出）；启动器用 `pwd -P`。
+- 测试：`scripts/package-desktop.test.mjs` 7 项（CRC32 校验向量、zip 结构与权限、mac/win 布局、缺构建报错、CLI 端到端、参数解析）+ `standalone-server.test.mjs` 3 项（含 `resolveDistDir` 优先级）；`pnpm run desktop:test` 通过。真实冒烟：mac 包解压 → 启动器 → `curl` 200、`shasum -c` 37 个文件 OK。
+- CI 新增 `desktop:test` + standalone-server 测试步骤；Release 工作流新增打包步骤并把 zip / `.sha256` / `desktop-manifest.json` 一并上传。文档：`docs/DESKTOP.md`、`README.md`、`docs/RELEASE.md`、`CHANGELOG.md`、`AGENTS.md`、`docs/SPRINT_METRICS.md`。
+- 未做（留待后续）：dmg / nsis 安装器、代码签名与公证、内置 Node 运行时、自动更新、Windows 真机验证。
 
 ## 4. 节奏与规则
 

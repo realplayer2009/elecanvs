@@ -1,11 +1,40 @@
 import { spawn } from 'node:child_process'
+import { existsSync, realpathSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { readFile, stat } from 'node:fs/promises'
 import { dirname, extname, resolve, sep } from 'node:path'
-import { fileURLToPath, pathToFileURL } from 'node:url'
+import { fileURLToPath } from 'node:url'
 
 const projectRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..')
-const distDir = resolve(projectRoot, 'packages/editor/dist')
+
+/**
+ * Locate the built editor: an explicit --dist override, ELECANVS_DIST, the repo build
+ * (`packages/editor/dist`), or a packaged desktop bundle (`dist` next to server.mjs).
+ */
+export function resolveDistDir({
+  env = process.env,
+  root = projectRoot,
+  override,
+  serverDir = dirname(fileURLToPath(import.meta.url)),
+} = {}) {
+  const candidates = [
+    override,
+    env.ELECANVS_DIST,
+    resolve(root, 'packages/editor/dist'),
+    resolve(root, 'dist'),
+    // Packaged desktop bundle: server.mjs and dist/ sit side by side in `app/`.
+    resolve(serverDir, 'dist'),
+    resolve(serverDir, 'packages/editor/dist'),
+  ]
+  for (const candidate of candidates) {
+    if (!candidate) continue
+    const dir = resolve(candidate)
+    if (existsSync(resolve(dir, 'index.html'))) return dir
+  }
+  return resolve(root, 'packages/editor/dist')
+}
+
+const distDir = resolveDistDir()
 
 export const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -66,12 +95,16 @@ function readOption(name, fallback) {
 
 function startCliServer() {
   if (process.argv.includes('--help') || process.argv.includes('-h')) {
-    console.log(`Usage: node scripts/standalone-server.mjs [--port 5190] [--host 127.0.0.1] [--no-open]`)
+    console.log(
+      `Usage: node scripts/standalone-server.mjs [--port 5190] [--host 127.0.0.1] [--dist DIR] [--no-open]`,
+    )
     return
   }
 
   const port = Number(readOption('--port', process.env.ELECANVS_PORT ?? '5190'))
   const host = readOption('--host', process.env.ELECANVS_HOST ?? '127.0.0.1')
+  const distOverride = readOption('--dist', undefined)
+  const serveDistDir = distOverride ? resolve(distOverride) : distDir
   const shouldOpen = !process.argv.includes('--no-open')
 
   if (!Number.isInteger(port) || port < 1 || port > 65535) {
@@ -98,7 +131,7 @@ function startCliServer() {
     }
 
     const pathname = new URL(request.url ?? '/', url).pathname
-    const resolved = await resolveRequestFile(pathname)
+    const resolved = await resolveRequestFile(pathname, serveDistDir)
     if (!resolved.file) {
       response.writeHead(resolved.status, { 'Content-Type': 'text/plain; charset=utf-8' })
       response.end(
@@ -148,6 +181,17 @@ function startCliServer() {
   process.on('SIGTERM', shutdown)
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+// Compare real paths: Node resolves symlinks for import.meta.url (e.g. /tmp -> /private/tmp
+// on macOS), while process.argv[1] keeps the path the launcher passed in.
+function isMainModule() {
+  if (!process.argv[1]) return false
+  try {
+    return realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))
+  } catch {
+    return false
+  }
+}
+
+if (isMainModule()) {
   startCliServer()
 }

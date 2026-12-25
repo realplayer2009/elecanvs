@@ -99,7 +99,9 @@ git push origin "$TAG"
 每个 Release 上传：
 
 - `elecanvs-editor-vX.Y.Z.tar.gz`：包含 `packages/editor/dist`、`examples`、双语 `USER_GUIDE`、`README.md` 和 `LICENSE`；
-- 同名 `.sha256`：归档的 SHA-256 校验文件。
+- 同名 `.sha256`：归档的 SHA-256 校验文件；
+- `elecanvs-X.Y.Z-macos-arm64.zip` / `elecanvs-X.Y.Z-windows-x64.zip` 及同名 `.sha256`：桌面分发包（`Elecanvs.app` / `Elecanvs.cmd`，复用系统 Node ≥22.13，见 [DESKTOP.md](DESKTOP.md)）；
+- `desktop-manifest.json`：桌面产物的版本、commit、文件名、大小与 SHA-256 清单。
 
 该归档用于直接分发静态编辑器与示例，不包含 `node_modules`。使用方式：
 
@@ -140,5 +142,5 @@ pnpm -r publish --access public --no-git-checks
 - [ ] `pnpm run test:e2e:gate` 发布 E2E 门禁通过（或确认 CI 的 Release 工作流已通过该步骤）；
 - [ ] 没有误纳入凭据、临时文件、`node_modules` 或本机绝对路径产物；
 - [ ] tag 指向已审查提交，且 `vX.Y.Z` 与 package 版本一致；
-- [ ] GitHub Actions Release 成功，归档与 SHA-256 附件可下载；
+- [ ] GitHub Actions Release 成功，归档、两个桌面 zip、`desktop-manifest.json` 与各自的 SHA-256 附件可下载；
 - [ ] npm 未自动发布；如需发布，已取得维护者单独明确确认。

@@ -23,6 +23,8 @@
     "docs:verify": "node scripts/verify-docs.mjs",
     "dsh:patch": "node scripts/generate-dsh-patch.mjs",
     "dsh:patch:test": "node --test scripts/generate-dsh-patch.test.mjs",
+    "desktop:package": "node scripts/package-desktop.mjs",
+    "desktop:test": "node --test scripts/package-desktop.test.mjs",
     "arch:check": "node scripts/check-architecture.mjs",
     "arch:test": "node --test scripts/check-architecture.test.mjs",
     "perf:gate": "node scripts/performance-gate.mjs",

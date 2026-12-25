@@ -97,16 +97,32 @@ jobs:
             LICENSE
           (cd release-artifacts && sha256sum "$ARCHIVE" > "$ARCHIVE.sha256")
 
+      - name: Package desktop bundles (macOS arm64 + Windows x64)
+        run: |
+          pnpm run desktop:package -- \
+            --out release-artifacts \
+            --version "${{ steps.release.outputs.version }}" \
+            --commit "$(git rev-parse --short HEAD)"
+
       - name: Create GitHub Release and upload archive
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ steps.release.outputs.tag }}
+          VERSION: ${{ steps.release.outputs.version }}
         run: |
           ARCHIVE="release-artifacts/elecanvs-editor-${TAG}.tar.gz"
+          MAC_ZIP="release-artifacts/elecanvs-${VERSION}-macos-arm64.zip"
+          WIN_ZIP="release-artifacts/elecanvs-${VERSION}-windows-x64.zip"
+          ARTIFACTS=(
+            "$ARCHIVE" "$ARCHIVE.sha256"
+            "$MAC_ZIP" "$MAC_ZIP.sha256"
+            "$WIN_ZIP" "$WIN_ZIP.sha256"
+            "release-artifacts/desktop-manifest.json"
+          )
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" "$ARCHIVE" "$ARCHIVE.sha256" --clobber
+            gh release upload "$TAG" "${ARTIFACTS[@]}" --clobber
           else
-            gh release create "$TAG" "$ARCHIVE" "$ARCHIVE.sha256" \
+            gh release create "$TAG" "${ARTIFACTS[@]}" \
               --title "$TAG" \
               --generate-notes \
               --verify-tag
