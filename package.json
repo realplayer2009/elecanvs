@@ -21,6 +21,7 @@
     "lint": "eslint packages/*/src",
     "verify": "pnpm run format:check && pnpm run lint && pnpm run arch:check && pnpm run build && pnpm run typecheck && pnpm run test && pnpm run perf:gate",
     "docs:verify": "node scripts/verify-docs.mjs",
+    "skills:eval": "node scripts/eval-skills.mjs",
     "dsh:patch": "node scripts/generate-dsh-patch.mjs",
     "dsh:patch:test": "node --test scripts/generate-dsh-patch.test.mjs",
     "desktop:package": "node scripts/package-desktop.mjs",

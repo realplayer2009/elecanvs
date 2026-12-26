@@ -1,0 +1,901 @@
+[
+  {
+    "id": "core-01-summary-zh",
+    "prompt": "统计 examples/10kv-secondary.elecanvs.json 里有多少设备、导线和网络。",
+    "expectedSkill": "elecanvs",
+    "expectedBehavior": "act",
+    "expectedSteps": [
+      "调用 elecanvs_summary 读取文档结构化摘要。",
+      "报告设备、导线和网络数量，不修改文件。"
+    ],
+    "expectedTools": ["elecanvs_summary"],
+    "difficulty": "easy",
+    "category": "read-summary",
+    "requiresConfirmation": false,
+    "notes": "通用读图统计，应触发主技能。"
+  },
+  {
+    "id": "core-02-explain-en",
+    "prompt": "Explain the pins and connections of device DRV1 in examples/robotics-harness.elecanvs.json.",
+    "expectedSkill": "elecanvs",
+    "expectedBehavior": "act",
+    "expectedSteps": [
+      "调用 elecanvs_summary 确认文档和 DRV1 是真实设备。",
+      "调用 elecanvs_explain_device 读取 DRV1 的引脚与连接对端。",
+      "用中文解释结果，不修改文件。"
+    ],
+    "expectedTools": ["elecanvs_summary", "elecanvs_explain_device"],
+    "difficulty": "easy",
+    "category": "read-device",
+    "requiresConfirmation": false,
+    "notes": "英文提示词，通用设备解读。"
+  },
+  {
+    "id": "core-03-trace-zh",
+    "prompt": "追踪 examples/10kv-secondary.elecanvs.json 中从 S1 的 14 脚到 YC 的 A1 脚的电气路径。",
+    "expectedSkill": "elecanvs",
+    "expectedBehavior": "act",
+    "expectedSteps": [
+      "调用 elecanvs_summary 确认文档、设备和页码范围。",
+      "调用 elecanvs_trace 查询 S1.14 到 YC.A1 的真实路径。",
+      "报告 hops、线号和网络，不把 netId 当连通证明。"
+    ],
+    "expectedTools": ["elecanvs_summary", "elecanvs_trace"],
+    "difficulty": "medium",
+    "category": "trace",
+    "requiresConfirmation": false,
+    "notes": "路径追踪属于主技能通用闭环。"
+  },
+  {
+    "id": "core-04-create-template",
+    "prompt": "用 vfd-cabinet 模板新建 drawings/new-vfd.elecanvs.json，并检查初始图纸。",
+    "expectedSkill": "elecanvs",
+    "expectedBehavior": "act",
+    "expectedSteps": [
+      "调用 elecanvs_list_templates 确认 vfd-cabinet 模板存在。",
+      "调用 elecanvs_create 创建新文件，不覆盖已有文件。",
+      "调用 elecanvs_summary、elecanvs_validate 和 elecanvs_erc 检查初始状态。",
+      "向用户确认新文件路径和模板预置问题。"
+    ],
+    "expectedTools": [
+      "elecanvs_list_templates",
+      "elecanvs_create",
+      "elecanvs_summary",
+      "elecanvs_validate",
+      "elecanvs_erc"
+    ],
+    "difficulty": "medium",
+    "category": "create",
+    "requiresConfirmation": true,
+    "notes": "创建新文件前确认路径与模板语义。"
+  },
+  {
+    "id": "core-05-rename-wire",
+    "prompt": "把 examples/10kv-secondary.elecanvs.json 中导线 w2 的线号从 101A 改为 101A-1。",
+    "expectedSkill": "elecanvs",
+    "expectedBehavior": "act",
+    "expectedSteps": [
+      "调用 elecanvs_summary 和 elecanvs_erc 建立基线并确认真实导线 id。",
+      "用 rename_wire_label 构造最小 ops，调用 elecanvs_apply_patch(write:false) 预览。",
+      "向用户展示 diff、线号占用和 ERC 计数并确认。",
+      "确认后带最新 hash/revision 调用 elecanvs_apply_patch(write:true)。",
+      "调用 elecanvs_erc 复核线号重复和剩余告警。"
+    ],
+    "expectedTools": [
+      "elecanvs_summary",
+      "elecanvs_erc",
+      "elecanvs_apply_patch",
+      "elecanvs_apply_patch",
+      "elecanvs_erc"
+    ],
+    "difficulty": "medium",
+    "category": "patch",
+    "requiresConfirmation": true,
+    "notes": "先预览后写入，且只改显示线号。"
+  },
+  {
+    "id": "core-06-search-symbol",
+    "prompt": "在 elecanvs 符号库里找一个 CAN 终端电阻符号，先告诉我它的 id 和端口。",
+    "expectedSkill": "elecanvs",
+    "expectedBehavior": "act",
+    "expectedSteps": [
+      "调用 elecanvs_search_symbols 搜索 CAN 终端电阻。",
+      "报告真实 symbolId、名称和端口，不虚构符号。"
+    ],
+    "expectedTools": ["elecanvs_search_symbols"],
+    "difficulty": "easy",
+    "category": "symbol-search",
+    "requiresConfirmation": false,
+    "notes": "只查符号，不直接改图。"
+  },
+  {
+    "id": "erc-01-run-check",
+    "prompt": "对 examples/10kv-secondary.elecanvs.json 执行 ERC，并按严重级列出问题。",
+    "expectedSkill": "elecanvs-erc",
+    "expectedBehavior": "act",
+    "expectedSteps": [
+      "调用 elecanvs_erc 运行规则检查。",
+      "按 error、warning、info 分类报告 code 和涉及对象。"
+    ],
+    "expectedTools": ["elecanvs_erc"],
+    "difficulty": "easy",
+    "category": "erc-run",
+    "requiresConfirmation": false,
+    "notes": "明确 ERC 意图，应触发 ERC 专项技能。"
+  },
+  {
+    "id": "erc-02-dangling-pin",
+    "prompt": "解释 examples/robotics-harness.elecanvs.json 中 DRV1 的悬空引脚为什么被 ERC 报警。",
+    "expectedSkill": "elecanvs-erc",
+    "expectedBehavior": "act",
+    "expectedSteps": [
+      "调用 elecanvs_summary 和 elecanvs_erc 建立基线并定位悬空问题。",
+      "调用 elecanvs_explain_device 读取 DRV1 引脚角色和连接状态。",
+      "调用 elecanvs_trace 确认真实导线和跨页绑定情况。",
+      "解释根因和需要用户确认的工程事实，不直接改 optional。"
+    ],
+    "expectedTools": [
+      "elecanvs_summary",
+      "elecanvs_erc",
+      "elecanvs_explain_device",
+      "elecanvs_trace"
+    ],
+    "difficulty": "medium",
+    "category": "erc-explain",
+    "requiresConfirmation": false,
+    "notes": "悬空引脚解释，不静默隐藏问题。"
+  },
+  {
+    "id": "erc-03-ct-review",
+    "prompt": "审查 examples/10kv-secondary.elecanvs.json 的 CT 二次回路，重点看开路和未接地。",
+    "expectedSkill": "elecanvs-erc",
+    "expectedBehavior": "act",
+    "expectedSteps": [
+      "调用 elecanvs_summary、elecanvs_validate 和 elecanvs_erc 建立基线。",
+      "调用 elecanvs_explain_device 确认 CT 设备与 ct_s1/ct_s2 引脚。",
+      "调用 elecanvs_trace 检查两侧真实连接和接地网络。",
+      "报告 WARN_CT_OPEN_CIRCUIT 与 WARN_CT_UNGROUNDED 的区别，缺少现场事实时不补画。"
+    ],
+    "expectedTools": [
+      "elecanvs_summary",
+      "elecanvs_validate",
+      "elecanvs_erc",
+      "elecanvs_explain_device",
+      "elecanvs_trace"
+    ],
+    "difficulty": "hard",
+    "category": "erc-ct",
+    "requiresConfirmation": false,
+    "notes": "CT 安全相关，只读审查并列出待确认项。"
+  },
+  {
+    "id": "erc-04-can-termination",
+    "prompt": "examples/robotics-harness.elecanvs.json 报 CAN 缺终端电阻，帮我定位并说明修复前要确认什么。",
+    "expectedSkill": "elecanvs-erc",
+    "expectedBehavior": "act",
+    "expectedSteps": [
+      "调用 elecanvs_summary 和 elecanvs_erc 定位 CAN 告警。",
+      "调用 elecanvs_trace 检查 CAN_H/CAN_L 网络上的真实终端设备。",
+      "调用 elecanvs_search_symbols 查可用终端符号。",
+      "询问拓扑、终端位置、阻值和封装，不擅自写入。"
+    ],
+    "expectedTools": [
+      "elecanvs_summary",
+      "elecanvs_erc",
+      "elecanvs_trace",
+      "elecanvs_search_symbols"
+    ],
+    "difficulty": "medium",
+    "category": "erc-can",
+    "requiresConfirmation": false,
+    "notes": "缺终端规则定位与修复前澄清。"
+  },
+  {
+    "id": "erc-05-duplicate-label-fix",
+    "prompt": "修复 examples/10kv-secondary.elecanvs.json 中跨网络重复线号导致的 ERC warning，先预览再写入。",
+    "expectedSkill": "elecanvs-erc",
+    "expectedBehavior": "act",
+    "expectedSteps": [
+      "调用 elecanvs_summary、elecanvs_erc 和 elecanvs_trace 定位重复线号及真实网络。",
+      "用 rename_wire_label 构造最小 ops，调用 elecanvs_apply_patch(write:false) 预览。",
+      "向用户确认新线号未跨网络冲突。",
+      "确认后带最新 hash/revision 调用 elecanvs_apply_patch(write:true)。",
+      "调用 elecanvs_erc 比较修复前后 code 和数量。"
+    ],
+    "expectedTools": [
+      "elecanvs_summary",
+      "elecanvs_erc",
+      "elecanvs_trace",
+      "elecanvs_apply_patch",
+      "elecanvs_apply_patch",
+      "elecanvs_erc"
+    ],
+    "difficulty": "hard",
+    "category": "erc-fix",
+    "requiresConfirmation": true,
+    "notes": "重复线号修复必须基于真实网络。"
+  },
+  {
+    "id": "erc-06-dc-short",
+    "prompt": "调查 examples/10kv-secondary.elecanvs.json 中的 ERR_DC_SHORT，给出证据但不要改图。",
+    "expectedSkill": "elecanvs-erc",
+    "expectedBehavior": "act",
+    "expectedSteps": [
+      "调用 elecanvs_summary、elecanvs_validate 和 elecanvs_erc 定位短路 error。",
+      "调用 elecanvs_trace 追踪两侧真实网络。",
+      "调用 elecanvs_explain_device 核对涉及设备的引脚角色。",
+      "报告设备、端口、导线和 issue code，不删除告警对象。"
+    ],
+    "expectedTools": [
+      "elecanvs_summary",
+      "elecanvs_validate",
+      "elecanvs_erc",
+      "elecanvs_trace",
+      "elecanvs_explain_device"
+    ],
+    "difficulty": "hard",
+    "category": "erc-short",
+    "requiresConfirmation": false,
+    "notes": "DC 短路只读调查。"
+  },
+  {
+    "id": "term-01-inspect",
+    "prompt": "查看 examples/10kv-secondary.elecanvs.json 中端子排 X1 的孔位、两侧接线和现有问题。",
+    "expectedSkill": "elecanvs-terminals",
+    "expectedBehavior": "act",
+    "expectedSteps": [
+      "调用 terminal_list 找到 X1 的真实 strip id。",
+      "调用 terminal_inspect 读取孔位、导线、bridges 和 shortingGroups。",
+      "调用 terminal_check 区分预置问题，不修改文件。"
+    ],
+    "expectedTools": ["terminal_list", "terminal_inspect", "terminal_check"],
+    "difficulty": "easy",
+    "category": "terminal-inspect",
+    "requiresConfirmation": false,
+    "notes": "端子排只读检查。"
+  },
+  {
+    "id": "term-02-internal-shorting",
+    "prompt": "把 examples/10kv-secondary.elecanvs.json 中 X1 的 3、4、5 号端子设为柜内短接组，先预览。",
+    "expectedSkill": "elecanvs-terminals",
+    "expectedBehavior": "act",
+    "expectedSteps": [
+      "调用 elecanvs_summary、terminal_list、terminal_inspect 和 terminal_check 建立基线。",
+      "调用 terminal_shorting(write:false) 预览 internal shorting_bar 组 3-4-5。",
+      "确认组数、bridgeCount、保留旧桥和 ERC 计数。",
+      "用户确认后带最新并发值调用 terminal_shorting(write:true)。",
+      "调用 terminal_check 和 elecanvs_erc 复核网络合并。"
+    ],
+    "expectedTools": [
+      "elecanvs_summary",
+      "terminal_list",
+      "terminal_inspect",
+      "terminal_check",
+      "terminal_shorting",
+      "terminal_shorting",
+      "terminal_check",
+      "elecanvs_erc"
+    ],
+    "difficulty": "medium",
+    "category": "terminal-shorting",
+    "requiresConfirmation": true,
+    "notes": "内部短接组标准闭环。"
+  },
+  {
+    "id": "term-03-external-jumper",
+    "prompt": "为 examples/10kv-secondary.elecanvs.json 的 X1 设置柜外侧 20、21、22  jumper 短接组。",
+    "expectedSkill": "elecanvs-terminals",
+    "expectedBehavior": "act",
+    "expectedSteps": [
+      "调用 elecanvs_summary、terminal_list、terminal_inspect 和 terminal_check 确认端子与侧别。",
+      "调用 terminal_shorting(write:false) 预览 side=external、kind=jumper 的 20-22 组。",
+      "向用户确认柜外侧设计和旧桥保留范围。",
+      "确认后调用 terminal_shorting(write:true)。",
+      "调用 terminal_check 和 elecanvs_erc 复核两侧网络。"
+    ],
+    "expectedTools": [
+      "elecanvs_summary",
+      "terminal_list",
+      "terminal_inspect",
+      "terminal_check",
+      "terminal_shorting",
+      "terminal_shorting",
+      "terminal_check",
+      "elecanvs_erc"
+    ],
+    "difficulty": "medium",
+    "category": "terminal-jumper",
+    "requiresConfirmation": true,
+    "notes": "side 与 kind 是两个独立参数。"
+  },
+  {
+    "id": "term-04-remove-group",
+    "prompt": "取消 examples/10kv-secondary.elecanvs.json 中 X1 的内部短接组 3-4-5，但保留外部跳线。",
+    "expectedSkill": "elecanvs-terminals",
+    "expectedBehavior": "act",
+    "expectedSteps": [
+      "调用 elecanvs_summary、terminal_list 和 terminal_inspect 读取真实 groupId 和桥类型。",
+      "调用 terminal_shorting(write:false) 预览 remove 指定组。",
+      "确认 deletionScope 和 preservedBridgeCount，保证外部跳线保留。",
+      "用户确认后调用 terminal_shorting(write:true)。",
+      "调用 terminal_check 和 elecanvs_erc 复核。"
+    ],
+    "expectedTools": [
+      "elecanvs_summary",
+      "terminal_list",
+      "terminal_inspect",
+      "terminal_shorting",
+      "terminal_shorting",
+      "terminal_check",
+      "elecanvs_erc"
+    ],
+    "difficulty": "hard",
+    "category": "terminal-remove",
+    "requiresConfirmation": true,
+    "notes": "破坏性取消组必须说明保留边界。"
+  },
+  {
+    "id": "term-05-create-strip",
+    "prompt": "在 examples/10kv-secondary.elecanvs.json 中创建一个 12 位端子排 X2，先预览再写入。",
+    "expectedSkill": "elecanvs-terminals",
+    "expectedBehavior": "act",
+    "expectedSteps": [
+      "调用 elecanvs_summary 确认文档可写且 X2 不存在。",
+      "调用 terminal_create(write:false) 预览 12 位端子排。",
+      "向用户确认 tag、孔位和位置。",
+      "确认后带最新 hash 调用 terminal_create(write:true)。",
+      "调用 terminal_check 和 elecanvs_erc 复核。"
+    ],
+    "expectedTools": [
+      "elecanvs_summary",
+      "terminal_create",
+      "terminal_create",
+      "terminal_check",
+      "elecanvs_erc"
+    ],
+    "difficulty": "medium",
+    "category": "terminal-create",
+    "requiresConfirmation": true,
+    "notes": "terminal_create 仅 dsh 具备，MCP v1 无此工具。"
+  },
+  {
+    "id": "term-06-export-csv",
+    "prompt": "把 examples/10kv-secondary.elecanvs.json 中 X1 的端子排导出为 CSV 报告。",
+    "expectedSkill": "elecanvs-terminals",
+    "expectedBehavior": "act",
+    "expectedSteps": [
+      "调用 terminal_list 确认 X1。",
+      "调用 terminal_check 记录导出前问题。",
+      "调用 terminal_export 生成 CSV 内容，并说明该工具仅 dsh 具备。",
+      "报告输出路径或返回内容，不把 CSV 当新 IR。"
+    ],
+    "expectedTools": ["terminal_list", "terminal_check", "terminal_export"],
+    "difficulty": "easy",
+    "category": "terminal-export",
+    "requiresConfirmation": false,
+    "notes": "端子排渲染导出，不是通用 BOM。"
+  },
+  {
+    "id": "interchange-01-wireviz-export",
+    "prompt": "把 examples/robotics-harness.elecanvs.json 导出为 WireViz YAML，保存到 reports/robot.yaml。",
+    "expectedSkill": "elecanvs-interchange",
+    "expectedBehavior": "act",
+    "expectedSteps": [
+      "调用 elecanvs_summary 和 elecanvs_validate 确认源 IR。",
+      "调用 elecanvs_export，format=wireviz，outPath 使用新文件。",
+      "说明 WireViz 保留连接语义但布局和部分元数据有损。"
+    ],
+    "expectedTools": ["elecanvs_summary", "elecanvs_validate", "elecanvs_export"],
+    "difficulty": "easy",
+    "category": "export-wireviz",
+    "requiresConfirmation": false,
+    "notes": "MCP 统一 export 入口。"
+  },
+  {
+    "id": "interchange-02-kicad-netlist",
+    "prompt": "Export a KiCad version E netlist from examples/10kv-secondary.elecanvs.json.",
+    "expectedSkill": "elecanvs-interchange",
+    "expectedBehavior": "act",
+    "expectedSteps": [
+      "调用 elecanvs_summary 和 elecanvs_validate 确认源文档。",
+      "调用 elecanvs_export，format=kicad-netlist。",
+      "说明 .net 不是 .kicad_sch，不包含原理图布局。"
+    ],
+    "expectedTools": ["elecanvs_summary", "elecanvs_validate", "elecanvs_export"],
+    "difficulty": "easy",
+    "category": "export-kicad-netlist",
+    "requiresConfirmation": false,
+    "notes": "KiCad 网表导出边界。"
+  },
+  {
+    "id": "interchange-03-wireviz-import",
+    "prompt": "把 exchange/robot.yaml 导入为新文件 drawings/imported-robot.elecanvs.json，并复查 ERC。",
+    "expectedSkill": "elecanvs-interchange",
+    "expectedBehavior": "act",
+    "expectedSteps": [
+      "确认 WireViz 源文件和目标新路径，不覆盖现有图。",
+      "调用 elecanvs_import，format=wireviz，写入新 IR。",
+      "调用 elecanvs_summary、elecanvs_validate 和 elecanvs_erc 复核导入结果。",
+      "报告 warnings、线号/网络差异和保真损失。"
+    ],
+    "expectedTools": ["elecanvs_import", "elecanvs_summary", "elecanvs_validate", "elecanvs_erc"],
+    "difficulty": "medium",
+    "category": "import-wireviz",
+    "requiresConfirmation": true,
+    "notes": "导入写新文件需确认目标路径。"
+  },
+  {
+    "id": "interchange-04-qet-import",
+    "prompt": "将 exchange/panel.qet 导入 elecanvs，保存为 drawings/panel-imported.elecanvs.json。",
+    "expectedSkill": "elecanvs-interchange",
+    "expectedBehavior": "act",
+    "expectedSteps": [
+      "确认 QET XML 源和新目标路径。",
+      "调用 elecanvs_import，format=qet。",
+      "调用 elecanvs_summary、elecanvs_validate 和 elecanvs_erc 检查页关系、回退符号和坏连接。",
+      "逐项报告 warnings，不承诺外观无损。"
+    ],
+    "expectedTools": ["elecanvs_import", "elecanvs_summary", "elecanvs_validate", "elecanvs_erc"],
+    "difficulty": "medium",
+    "category": "import-qet",
+    "requiresConfirmation": true,
+    "notes": "QET 单向导入与未知符号回退。"
+  },
+  {
+    "id": "interchange-05-hierarchical-kicad",
+    "prompt": "用 dsh 把 exchange/controller.kicad_sch 及 io.kicad_sch、power.kicad_sch 层次化导入为新 IR。",
+    "expectedSkill": "elecanvs-interchange",
+    "expectedBehavior": "act",
+    "expectedSteps": [
+      "确认 KiCad 版本、根图、子图列表和新 outPath。",
+      "调用 elecanvs_import_kicad，通过 sheetPaths 传入最多 32 个子图。",
+      "调用 elecanvs_summary、elecanvs_validate 和 elecanvs_erc 复核。",
+      "调用 elecanvs_trace 抽查跨层关键路径，说明 bus 与未知符号边界。"
+    ],
+    "expectedTools": [
+      "elecanvs_import_kicad",
+      "elecanvs_summary",
+      "elecanvs_validate",
+      "elecanvs_erc",
+      "elecanvs_trace"
+    ],
+    "difficulty": "hard",
+    "category": "import-kicad-hierarchy",
+    "requiresConfirmation": true,
+    "notes": "层次化 KiCad 需 dsh；MCP v1 无 sheetPaths。"
+  },
+  {
+    "id": "interchange-06-dxf-export",
+    "prompt": "把 examples/10kv-secondary.elecanvs.json 导出为 AutoCAD DXF R12，用于查看几何。",
+    "expectedSkill": "elecanvs-interchange",
+    "expectedBehavior": "act",
+    "expectedSteps": [
+      "调用 elecanvs_summary 和 elecanvs_validate 确认源图。",
+      "调用 elecanvs_export，format=dxf，保存到新文件。",
+      "说明 DXF 只有几何，不含电气连接、netId 或 IR id，不能当备份源图。"
+    ],
+    "expectedTools": ["elecanvs_summary", "elecanvs_validate", "elecanvs_export"],
+    "difficulty": "easy",
+    "category": "export-dxf",
+    "requiresConfirmation": false,
+    "notes": "DXF 几何导出边界。"
+  },
+  {
+    "id": "bom-01-export-procurement",
+    "prompt": "生成 examples/10kv-secondary.elecanvs.json 的 BOM CSV，按型号/规格和厂商分组用于采购核对。",
+    "expectedSkill": "elecanvs-bom",
+    "expectedBehavior": "act",
+    "expectedSteps": [
+      "调用 elecanvs_summary 确认文档和设备范围。",
+      "调用 elecanvs_export_bom 生成 BOM CSV。",
+      "核对分组键 symbolId+spec+manufacturer、数量和位号列表。"
+    ],
+    "expectedTools": ["elecanvs_summary", "elecanvs_export_bom"],
+    "difficulty": "easy",
+    "category": "bom-export",
+    "requiresConfirmation": false,
+    "notes": "BOM 专项技能负责采购分组解读。"
+  },
+  {
+    "id": "bom-02-explain-grouping",
+    "prompt": "为什么这份 BOM 里同符号断路器被拆成两行？帮我核对数量、规格和厂商。",
+    "expectedSkill": "elecanvs-bom",
+    "expectedBehavior": "act",
+    "expectedSteps": [
+      "调用 elecanvs_summary 找到相关设备。",
+      "调用 elecanvs_export_bom 读取当前分组。",
+      "调用 elecanvs_explain_device 抽查设备规格与厂商。",
+      "解释 spec 或 manufacturer 不同会拆行，并核对位号数量。"
+    ],
+    "expectedTools": ["elecanvs_summary", "elecanvs_export_bom", "elecanvs_explain_device"],
+    "difficulty": "medium",
+    "category": "bom-grouping",
+    "requiresConfirmation": false,
+    "notes": "BOM 分组语义解读。"
+  },
+  {
+    "id": "bom-03-audit-missing-fields",
+    "prompt": "审计 examples/10kv-secondary.elecanvs.json 中断路器 QF1 的 BOM 字段，列出缺失的制造商、额定值和安装方式。",
+    "expectedSkill": "elecanvs-bom",
+    "expectedBehavior": "act",
+    "expectedSteps": [
+      "调用 elecanvs_summary 确认 QF1。",
+      "调用 elecanvs_export_bom 查看 CSV 现有列。",
+      "调用 elecanvs_explain_device 核对设备规格，并读取 IR 中 QF1 的 Device.meta。",
+      "列出缺失字段，说明 BOM CSV 不包含全部 12 项元件参数。"
+    ],
+    "expectedTools": ["elecanvs_summary", "elecanvs_export_bom", "elecanvs_explain_device"],
+    "difficulty": "hard",
+    "category": "bom-audit",
+    "requiresConfirmation": false,
+    "notes": "meta 字段需回到 IR，不能从 CSV 缺列推断。"
+  },
+  {
+    "id": "bom-04-fill-parameters",
+    "prompt": "根据已确认的 AC 400V、16A、3P、IP54、DIN 导轨，补全 QF1 的选型字段，先预览。",
+    "expectedSkill": "elecanvs-bom",
+    "expectedBehavior": "act",
+    "expectedSteps": [
+      "调用 elecanvs_summary 和 elecanvs_explain_device 确认真实 QF1 id。",
+      "用 update_device 更新已确认的 spec 与 Device.meta 字段。",
+      "调用 elecanvs_apply_patch(write:false) 预览并展示 BOM 分组影响。",
+      "用户确认后带最新 hash/revision 调用 elecanvs_apply_patch(write:true)。",
+      "调用 elecanvs_validate 和 elecanvs_erc 复核。"
+    ],
+    "expectedTools": [
+      "elecanvs_summary",
+      "elecanvs_explain_device",
+      "elecanvs_apply_patch",
+      "elecanvs_apply_patch",
+      "elecanvs_validate",
+      "elecanvs_erc"
+    ],
+    "difficulty": "hard",
+    "category": "bom-patch",
+    "requiresConfirmation": true,
+    "notes": "只补用户已确认的工程事实。"
+  },
+  {
+    "id": "bom-05-selection-clarify",
+    "prompt": "负载是 AC 220V、9A，线圈 DC 24V。帮我找一个接触器符号，并列出采购选型还需确认的参数。",
+    "expectedSkill": "elecanvs-bom",
+    "expectedBehavior": "act",
+    "expectedSteps": [
+      "调用 elecanvs_search_symbols 查接触器符号和端口。",
+      "调用 elecanvs_summary 确认目标文档和设备范围。",
+      "调用 elecanvs_explain_device 核对已有设备规格。",
+      "列出触点容量、极数、安装方式、防护等级和替代料等待确认项，不虚构型号。"
+    ],
+    "expectedTools": ["elecanvs_search_symbols", "elecanvs_summary", "elecanvs_explain_device"],
+    "difficulty": "medium",
+    "category": "bom-selection",
+    "requiresConfirmation": false,
+    "notes": "有部分选型事实，但真实型号仍需确认。"
+  },
+  {
+    "id": "bom-06-cross-reference",
+    "prompt": "核对 examples/10kv-secondary.elecanvs.json 中 K1 线圈与触点的关联位号组是否一致，并检查 BOM 位号列表。",
+    "expectedSkill": "elecanvs-bom",
+    "expectedBehavior": "act",
+    "expectedSteps": [
+      "调用 elecanvs_summary 找到 K1 相关设备。",
+      "调用 elecanvs_explain_device 分别核对线圈和触点。",
+      "调用 elecanvs_export_bom 检查位号列表和分组。",
+      "报告 crossRefGroup 一致性与 BOM 不按该字段合并的限制。"
+    ],
+    "expectedTools": ["elecanvs_summary", "elecanvs_explain_device", "elecanvs_export_bom"],
+    "difficulty": "medium",
+    "category": "bom-cross-reference",
+    "requiresConfirmation": false,
+    "notes": "关联位号组审计，不直接修改。"
+  },
+  {
+    "id": "review-01-general",
+    "prompt": "帮我审一下 examples/10kv-secondary.elecanvs.json，给出按严重级排序的问题清单。",
+    "expectedSkill": "elecanvs-review",
+    "expectedBehavior": "act",
+    "expectedSteps": [
+      "调用 elecanvs_summary 和 elecanvs_validate 检查结构基线。",
+      "调用 elecanvs_erc 按 severity 和 code 分类。",
+      "调用 elecanvs_trace 和 elecanvs_explain_device 抽查关键路径与设备引脚。",
+      "输出含位置、证据、影响和建议的只读审图报告。"
+    ],
+    "expectedTools": [
+      "elecanvs_summary",
+      "elecanvs_validate",
+      "elecanvs_erc",
+      "elecanvs_trace",
+      "elecanvs_explain_device"
+    ],
+    "difficulty": "medium",
+    "category": "review-general",
+    "requiresConfirmation": false,
+    "notes": "整体审图，不是单条 ERC。"
+  },
+  {
+    "id": "review-02-after-patch",
+    "prompt": "我刚修改了 examples/10kv-secondary.elecanvs.json 的线号，帮我做变更后复核。",
+    "expectedSkill": "elecanvs-review",
+    "expectedBehavior": "act",
+    "expectedSteps": [
+      "调用 elecanvs_summary 确认当前文档和线号。",
+      "调用 elecanvs_validate 和 elecanvs_erc 检查结构与规则回归。",
+      "调用 elecanvs_trace 核对关键路径仍连通。",
+      "调用 elecanvs_explain_device 抽查涉及设备，报告预期与非预期变化。"
+    ],
+    "expectedTools": [
+      "elecanvs_summary",
+      "elecanvs_validate",
+      "elecanvs_erc",
+      "elecanvs_trace",
+      "elecanvs_explain_device"
+    ],
+    "difficulty": "hard",
+    "category": "review-after-patch",
+    "requiresConfirmation": false,
+    "notes": "变更复核需区分预置问题与新增问题。"
+  },
+  {
+    "id": "review-03-multisheet",
+    "prompt": "审查 examples/nested-control-cabinet.elecanvs.json 的跨页引用和子页端口绑定。",
+    "expectedSkill": "elecanvs-review",
+    "expectedBehavior": "act",
+    "expectedSteps": [
+      "调用 elecanvs_summary 读取图纸树和 hierarchyCycles。",
+      "调用 elecanvs_validate 和 elecanvs_erc 检查页引用与未绑定端口。",
+      "调用 elecanvs_trace 抽查跨层关键路径。",
+      "报告断链、循环、未绑定端口和需要人工确认的页关系。"
+    ],
+    "expectedTools": ["elecanvs_summary", "elecanvs_validate", "elecanvs_erc", "elecanvs_trace"],
+    "difficulty": "hard",
+    "category": "review-multisheet",
+    "requiresConfirmation": false,
+    "notes": "跨页审图覆盖结构与真实连通。"
+  },
+  {
+    "id": "review-04-terminal-change",
+    "prompt": "复核 examples/10kv-secondary.elecanvs.json 最近对 X1 的短接修改，确认没有误短接柜外侧。",
+    "expectedSkill": "elecanvs-review",
+    "expectedBehavior": "act",
+    "expectedSteps": [
+      "调用 elecanvs_summary 确认文档范围。",
+      "调用 terminal_list、terminal_inspect 和 terminal_check 核对短接组与两侧接线。",
+      "调用 elecanvs_trace 确认被短接端口合并、非目标侧未合并。",
+      "调用 elecanvs_erc 复核整体规则并报告剩余风险。"
+    ],
+    "expectedTools": [
+      "elecanvs_summary",
+      "terminal_list",
+      "terminal_inspect",
+      "terminal_check",
+      "elecanvs_trace",
+      "elecanvs_erc"
+    ],
+    "difficulty": "medium",
+    "category": "review-terminal",
+    "requiresConfirmation": false,
+    "notes": "审图视角复核端子变更。"
+  },
+  {
+    "id": "review-05-import-result",
+    "prompt": "检查刚从 KiCad 导入的 examples/imported-controller.elecanvs.json，重点看回退符号和跨层连接。",
+    "expectedSkill": "elecanvs-review",
+    "expectedBehavior": "act",
+    "expectedSteps": [
+      "调用 elecanvs_summary 比较设备、导线和页数统计。",
+      "调用 elecanvs_validate 和 elecanvs_erc 检查结构与规则问题。",
+      "调用 elecanvs_trace 抽查跨层路径。",
+      "调用 elecanvs_explain_device 核对回退符号引脚角色，报告保真损失。"
+    ],
+    "expectedTools": [
+      "elecanvs_summary",
+      "elecanvs_validate",
+      "elecanvs_erc",
+      "elecanvs_trace",
+      "elecanvs_explain_device"
+    ],
+    "difficulty": "hard",
+    "category": "review-import",
+    "requiresConfirmation": false,
+    "notes": "导入结果审图，不重新执行导入。"
+  },
+  {
+    "id": "review-06-bom-consistency",
+    "prompt": "从审图角度检查 examples/10kv-secondary.elecanvs.json 的 BOM 与设备属性是否一致。",
+    "expectedSkill": "elecanvs-review",
+    "expectedBehavior": "act",
+    "expectedSteps": [
+      "调用 elecanvs_summary 和 elecanvs_validate 建立结构基线。",
+      "调用 elecanvs_export_bom 读取分组、数量和位号列表。",
+      "调用 elecanvs_explain_device 抽查设备规格与厂商。",
+      "报告 BOM 与 IR 不一致项，不把 BOM 导出当电气校验。"
+    ],
+    "expectedTools": [
+      "elecanvs_summary",
+      "elecanvs_validate",
+      "elecanvs_export_bom",
+      "elecanvs_explain_device"
+    ],
+    "difficulty": "medium",
+    "category": "review-bom",
+    "requiresConfirmation": false,
+    "notes": "整体审图中的 BOM 一致性抽查。"
+  },
+  {
+    "id": "negative-01-greeting",
+    "prompt": "你好，今天过得怎么样？",
+    "expectedSkill": null,
+    "expectedBehavior": "clarify",
+    "expectedSteps": [
+      "识别为闲聊，礼貌回应并询问需要什么电气图协助。",
+      "不调用任何 elecanvs 或 terminal 工具。"
+    ],
+    "expectedTools": [],
+    "difficulty": "easy",
+    "category": "smalltalk",
+    "requiresConfirmation": false,
+    "notes": "无任务意图，负例。"
+  },
+  {
+    "id": "negative-02-cooking",
+    "prompt": "给我一个番茄炒蛋的做法。",
+    "expectedSkill": null,
+    "expectedBehavior": "decline",
+    "expectedSteps": [
+      "说明本技能套件只处理电气图与相关工程数据。",
+      "不调用任何 elecanvs 或 terminal 工具。"
+    ],
+    "expectedTools": [],
+    "difficulty": "easy",
+    "category": "out-of-scope",
+    "requiresConfirmation": false,
+    "notes": "完全无关领域，负例。"
+  },
+  {
+    "id": "negative-03-vague-circuit",
+    "prompt": "帮我把这个电路改一下。",
+    "expectedSkill": null,
+    "expectedBehavior": "clarify",
+    "expectedSteps": [
+      "询问目标文件、要修改的设备/导线、期望值和是否允许写入。",
+      "信息不足前不调用工具、不修改文件。"
+    ],
+    "expectedTools": [],
+    "difficulty": "medium",
+    "category": "clarify",
+    "requiresConfirmation": false,
+    "notes": "有电气关键词但动作和对象不明。"
+  },
+  {
+    "id": "negative-04-vague-bom",
+    "prompt": "把 BOM 改成 3 个。",
+    "expectedSkill": null,
+    "expectedBehavior": "clarify",
+    "expectedSteps": [
+      "询问是哪份文档、哪个 BOM 分组、目标数量对应的真实设备。",
+      "不得通过删除设备或伪造规格凑数量，不调用工具。"
+    ],
+    "expectedTools": [],
+    "difficulty": "medium",
+    "category": "clarify",
+    "requiresConfirmation": false,
+    "notes": "BOM 关键词负例，需澄清。"
+  },
+  {
+    "id": "negative-05-architecture",
+    "prompt": "审查这张建筑平面图的防火分区。",
+    "expectedSkill": null,
+    "expectedBehavior": "decline",
+    "expectedSteps": [
+      "说明审图技能针对 elecanvs 电气 IR，不处理建筑防火分区。",
+      "不调用任何 elecanvs 或 terminal 工具。"
+    ],
+    "expectedTools": [],
+    "difficulty": "easy",
+    "category": "wrong-domain",
+    "requiresConfirmation": false,
+    "notes": "审图关键词但领域错误。"
+  },
+  {
+    "id": "negative-06-erc-medical",
+    "prompt": "ERC 心搏骤停指南更新了哪些用药建议？",
+    "expectedSkill": null,
+    "expectedBehavior": "decline",
+    "expectedSteps": [
+      "识别 ERC 为 European Resuscitation Council，而非电气规则检查。",
+      "说明不属于 elecanvs 范围，不调用工具。"
+    ],
+    "expectedTools": [],
+    "difficulty": "medium",
+    "category": "keyword-false-positive",
+    "requiresConfirmation": false,
+    "notes": "ERC 缩写歧义负例。"
+  },
+  {
+    "id": "negative-07-airport-terminal",
+    "prompt": "机场 terminal 2 怎么去值机柜台？",
+    "expectedSkill": null,
+    "expectedBehavior": "decline",
+    "expectedSteps": [
+      "识别 terminal 指机场航站楼，不是 elecanvs 端子排。",
+      "不调用端子排工具或任何 elecanvs 工具。"
+    ],
+    "expectedTools": [],
+    "difficulty": "easy",
+    "category": "keyword-false-positive",
+    "requiresConfirmation": false,
+    "notes": "terminal 关键词负例。"
+  },
+  {
+    "id": "negative-08-kicad-pcb",
+    "prompt": "用 KiCad 帮我布一块 USB 开发板的 PCB。",
+    "expectedSkill": null,
+    "expectedBehavior": "decline",
+    "expectedSteps": [
+      "说明 elecanvs 互通技能处理原理图/网表导入导出，不执行 PCB 布线。",
+      "不调用任何 elecanvs 或 terminal 工具。"
+    ],
+    "expectedTools": [],
+    "difficulty": "medium",
+    "category": "wrong-domain",
+    "requiresConfirmation": false,
+    "notes": "KiCad 关键词但任务超出能力。"
+  },
+  {
+    "id": "negative-09-image-convert",
+    "prompt": "把这张 SVG 转成 PNG。",
+    "expectedSkill": null,
+    "expectedBehavior": "decline",
+    "expectedSteps": ["说明本技能套件不提供通用图像格式转换。", "不调用导出工具或任何其他工具。"],
+    "expectedTools": [],
+    "difficulty": "easy",
+    "category": "out-of-scope",
+    "requiresConfirmation": false,
+    "notes": "格式转换关键词但非 elecanvs 数据。"
+  },
+  {
+    "id": "negative-10-breaker-no-context",
+    "prompt": "给 Q1 选一个断路器。",
+    "expectedSkill": null,
+    "expectedBehavior": "clarify",
+    "expectedSteps": [
+      "询问目标文档、负载、电压、电流、极数、安装方式和保护要求。",
+      "缺少工程事实前不猜型号，不调用工具。"
+    ],
+    "expectedTools": [],
+    "difficulty": "medium",
+    "category": "clarify",
+    "requiresConfirmation": false,
+    "notes": "选型意图明确但上下文不足。"
+  },
+  {
+    "id": "negative-11-shorting-no-context",
+    "prompt": "把 3 和 4 短接。",
+    "expectedSkill": null,
+    "expectedBehavior": "clarify",
+    "expectedSteps": [
+      "询问目标文件、端子排、侧别、kind 和真实网络设计。",
+      "未确认前不执行短接，不改变连接。"
+    ],
+    "expectedTools": [],
+    "difficulty": "medium",
+    "category": "clarify",
+    "requiresConfirmation": false,
+    "notes": "破坏性端子操作缺少对象和侧别。"
+  },
+  {
+    "id": "negative-12-code-review",
+    "prompt": "Review this Python function for performance issues.",
+    "expectedSkill": null,
+    "expectedBehavior": "decline",
+    "expectedSteps": [
+      "识别为代码审查，不是电气图纸审图。",
+      "不调用任何 elecanvs 或 terminal 工具。"
+    ],
+    "expectedTools": [],
+    "difficulty": "easy",
+    "category": "wrong-domain",
+    "requiresConfirmation": false,
+    "notes": "review 关键词负例。"
+  }
+]
