@@ -1,10 +1,20 @@
 # Session Handoff — elecanvs
 
-> 转移时间：2026-12-23 · 最近更新：2026-12-26（v1.2.0 发布：内嵌内部图 / 元件组合 / 线路图语料 / 布局质量）
+> 转移时间：2026-12-23 · 最近更新：2026-12-27（v1.2.0 性能修复：小地图 targetGraph / 延迟渲染）
 > 原会话 ID：`532c41b8-8397-4376-a1a5-f8bb4f9176d4`
 > 目标工作区：`/Users/han24-m5air/gitw/elecanvs`
 
 本文件用于在切换到 `elecanvs` 作为独立工作区后，快速恢复完整上下文，无需回查旧会话或 `.gemini` 目录。
+
+---
+
+## v1.2.0 之后（2026-12-27）：LD-B10 文档切换卡顿修复
+
+- **根因**：X6 `MiniMap` 的 `targetGraph` 与主图共享 model 但以 `async: false` 创建，每次模型变更都同步重路由全部导线（LD-B10 单次加载约 11k 次 manhattan 路由，其中约 4.6k 来自小地图）；主图 `async: false` 下高亮 / 换页逐 prop 同步 flush，同样触发重路由。
+- **修复**（`b8e6355`）：小地图 `graphOptions: { async: true }`；新增 `packages/editor/src/deferredRender.ts` 的 `withDeferredRender(graph, fn)`，`renderDocumentToGraph` 与 `applyHighlights` 包入；`renderDocumentToGraph` 在 `addCells` 前先 `flushJobsSync()` 清掉挂起的删除任务（X6 JobQueue 按 cell id 去重，删节点会连带删边，否则导入复用 id 的文档后 DOM 残留重复导线视图）。
+- **结果**：`ld-b10-field` 切换 7223 ms → 557 ms（6× CPU 降速长任务 80.9 s → 3.4 s），manhattan 路由 6132 → 753，其他内置样例 12–55 ms；editor 单测 411/411、全量 E2E 133/133、CI 与 E2E 工作流绿。
+- **新增测试**：`packages/editor/src/deviceCombo.test.ts`、`deferredRender.test.ts`（editor statements 覆盖率 76.42%）。
+- **遗留**：ELK 交叉优化（`lq-crossings`、`lq-label`）仍待办（5 组未采用实验已记录在 `docs/LAYOUT_CORPUS.md`）。
 
 ---
 
@@ -13,7 +23,7 @@
 - **范围**：`subsheet_view` 内嵌内部图（只读引用子图直接印在同一页、双击进入编辑、返回自动刷新）；元件组合 `deviceCombo.ts`（多选生成组合框，整组拖动/复制/删除/撤销，含锁定保护）；17 份公开线路图语料 `examples/circuit-corpus/` + `docs/LAYOUT_CORPUS.md` + `packages/editor/scripts/audit-layout-corpus.mjs`；X6 导线刷新修复（保留 `lines.connection` / `wrap` 默认 attrs，穿器件采样 413→0）；manhattan padding 12→4（端点穿入 14→0）；ELK `wrapping MULTI_EDGE + aspectRatio 1.6`（交叉 319→272，回退警告 432→376）；`docs/LAYOUT_CORPUS.md` 记录了 5 组未采用的 ELK 实验。
 - **版本**：12 个 manifest 1.2.0；`CHANGELOG.md` `[1.2.0] - 2026-12-26`；tag `v1.2.0`。
 - **验证**：`pnpm run test` 1411/1411（124 vitest 文件 + create-elecanvs 5，11 包）、`test:e2e` 133/133（53 文件）、E2E 门禁 35/35（12 文件）、typecheck、lint（0 error / 2 warning）、format、build、docs:verify、release:check、arch:check（hierarchy.ts 行预算 1350→1550）。
-- **遗留**：ELK 交叉优化（`lq-crossings`、`lq-label`）仍待办，已记录 5 组未采用实验；`packages/editor/scripts/__probe-*.mjs` 等并行会话临时文件未提交。
+- **遗留**：ELK 交叉优化（`lq-crossings`、`lq-label`）仍待办，已记录 5 组未采用实验。
 
 ---
 
