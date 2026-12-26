@@ -92,7 +92,9 @@ export async function probeDesktopLibrary(): Promise<DesktopLibraryInfo | null> 
   // The standalone desktop server injects a global marker into index.html.
   // Vite dev/preview (and static hosts) do not have the API and would answer
   // with a 404, which Chrome logs as a console error in unrelated E2E flows.
-  if ((globalThis as { __ELECANVS_DESKTOP_LIBRARY__?: boolean }).__ELECANVS_DESKTOP_LIBRARY__ !== true) {
+  if (
+    (globalThis as { __ELECANVS_DESKTOP_LIBRARY__?: boolean }).__ELECANVS_DESKTOP_LIBRARY__ !== true
+  ) {
     return null
   }
   try {
