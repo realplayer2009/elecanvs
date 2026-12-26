@@ -136,14 +136,20 @@ async function auditOne(browser, baseUrl, file, options) {
         const inside = (pt, n) =>
           pt.x > n.x + 3 && pt.x < n.x + n.w - 3 && pt.y > n.y + 3 && pt.y < n.y + n.h - 3
         const hitsByEdge = {}
+        const endpointHitsByEdge = {}
         let hits = 0
+        let endpointHits = 0
         for (const e of edges) {
           const endpoints = ends[e.id] ?? []
           for (const n of nodes) {
-            if (endpoints.includes(n.id)) continue
             let count = 0
             for (const pt of e.pts) if (inside(pt, n)) count += 1
-            if (count > 0) {
+            if (count === 0) continue
+            if (endpoints.includes(n.id)) {
+              endpointHits += count
+              endpointHitsByEdge[e.id] = endpointHitsByEdge[e.id] ?? {}
+              endpointHitsByEdge[e.id][n.id] = count
+            } else {
               hits += count
               hitsByEdge[e.id] = hitsByEdge[e.id] ?? {}
               hitsByEdge[e.id][n.id] = count
@@ -187,11 +193,13 @@ async function auditOne(browser, baseUrl, file, options) {
         return {
           overlaps,
           hits,
+          endpointHits,
           crossings,
           spanX: Math.round(maxX - minX),
           spanY: Math.round(maxY - minY),
           compactness: Math.round(compactness * 10) / 10,
           hitsByEdge,
+          endpointHitsByEdge,
         }
       },
       { deviceIds, wireIds, deviceDims, wireEnds },
@@ -239,6 +247,7 @@ async function main() {
       corpora: results.length,
       overlaps: results.reduce((sum, r) => sum + r.overlaps, 0),
       hits: results.reduce((sum, r) => sum + r.hits, 0),
+      endpointHits: results.reduce((sum, r) => sum + r.endpointHits, 0),
       crossings: results.reduce((sum, r) => sum + r.crossings, 0),
       corporaWithHits: results.filter((r) => r.hits > 0).length,
       manhattanFallbacks: results.reduce((sum, r) => sum + r.manhattanFallbacks, 0),

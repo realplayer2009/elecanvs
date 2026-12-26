@@ -14,7 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- **Stale wire paths after ELK layout**: `wireToX6Edge` now keeps X6's `lines: { connection: true }` / `wrap: { strokeWidth: 10 }` edge defaults in the generated attrs. A changed cell's `attrs` are replaced wholesale by the sync, so without these defaults the edge view recomputed `routePoints` but never wrote the new `d` to the SVG path — wires stayed on their pre-layout route and could cut through devices. Across the 17-circuit corpus wires-through-devices dropped from 413 samples to 0; `x6Adapter.test.ts` asserts the defaults and `packages/editor/scripts/audit-layout-corpus.mjs` re-measures the baseline (`docs/LAYOUT_CORPUS.md`, `docs/layout-corpus-report.json`).
+- **Stale wire paths after ELK layout**: `wireToX6Edge` now keeps X6's `lines: { connection: true }` / `wrap: { strokeWidth: 10 }` edge defaults in the generated attrs. A changed cell's `attrs` are replaced wholesale by the sync, so without these defaults the edge view recomputed `routePoints` but never wrote the new `d` to the SVG path — wires stayed on their pre-layout route and could cut through devices. Across the 17-circuit corpus wires-through-devices (non-endpoint devices) dropped from 413 samples to 0; a separate `endpointHits` metric still reports 14 samples for `traffic-light` w8, which goes with the manhattan→orth fallback of w8/w9. `x6Adapter.test.ts` asserts the defaults and `packages/editor/scripts/audit-layout-corpus.mjs` re-measures the baseline (`docs/LAYOUT_CORPUS.md`, `docs/layout-corpus-report.json`).
 
 ## [1.1.0] - 2026-12-26
 
