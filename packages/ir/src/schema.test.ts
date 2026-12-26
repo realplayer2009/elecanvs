@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import {
@@ -16,6 +17,8 @@ function clone<T>(value: T): T {
   return structuredClone(value)
 }
 
+const require = createRequire(import.meta.url)
+
 describe('JSON Schema (v0.1.0)', () => {
   it('keeps TS schema mirror identical to schema/elecanvs-document.schema.json', () => {
     const schemaPath = resolve(import.meta.dirname, '../schema/elecanvs-document.schema.json')
@@ -23,6 +26,22 @@ describe('JSON Schema (v0.1.0)', () => {
     expect(jsonSchema).toEqual(ELECANVS_DOCUMENT_SCHEMA)
     expect(ELECANVS_SCHEMA_VERSION).toBe('0.1.0')
     expect(SUPPORTED_SCHEMA_VERSIONS).toEqual(['0.1.0'])
+  })
+
+  it('publishes the JSON Schema through @elecanvs/ir/schema', async () => {
+    const schemaPath = resolve(import.meta.dirname, '../schema/elecanvs-document.schema.json')
+    const jsonSchema = JSON.parse(readFileSync(schemaPath, 'utf8'))
+    const packageJson = JSON.parse(
+      readFileSync(resolve(import.meta.dirname, '../package.json'), 'utf8'),
+    )
+
+    expect(packageJson.exports['./schema']).toBe('./schema/elecanvs-document.schema.json')
+    expect(require('@elecanvs/ir/schema')).toEqual(jsonSchema)
+
+    const { default: esmSchema } = await import('@elecanvs/ir/schema', {
+      with: { type: 'json' },
+    })
+    expect(esmSchema).toEqual(jsonSchema)
   })
 
   it.each([
@@ -38,6 +57,44 @@ describe('JSON Schema (v0.1.0)', () => {
     expect(docRes.valid).toBe(true)
     expect(docRes.issues).toEqual([])
     expect(docRes.document).toBeDefined()
+  })
+
+  it.each([
+    [
+      'minimal required-only document',
+      () => ({
+        schemaVersion: ELECANVS_SCHEMA_VERSION,
+        id: 'minimal',
+        title: '最小文档',
+        domain: 'hybrid',
+        standard: 'CUSTOM',
+        metadata: {},
+        devices: [],
+        nets: [],
+        wires: [],
+        harnesses: [],
+      }),
+    ],
+    [
+      'wire labelPosition with numeric offset',
+      () => {
+        const doc = clone(SAMPLE_CABINET_WIRING)
+        doc.wires[0].labelPosition = { distance: 12, offset: 4, angle: 0 }
+        return doc
+      },
+    ],
+    [
+      'wire labelPosition with point offset',
+      () => {
+        const doc = clone(SAMPLE_CABINET_WIRING)
+        doc.wires[0].labelPosition = { distance: 12, offset: { x: 4, y: 8 } }
+        return doc
+      },
+    ],
+  ])('keeps structural parity for valid variant: %s', (_name, build) => {
+    const doc = build()
+    expect(validateDocumentSchema(doc).valid).toBe(true)
+    expect(validateDocument(doc).valid).toBe(true)
   })
 
   it('accepts optional extended metadata fields (Task 1.6)', () => {
@@ -82,6 +139,8 @@ describe('JSON Schema (v0.1.0)', () => {
     build: () => unknown
     expectedPath: string
     expectedKeyword?: string
+    /** True only for intentional semantic-only failures that JSON Schema cannot express. */
+    expectedSchemaValid?: boolean
   }> = [
     {
       name: 'non-object root (null)',
@@ -312,6 +371,8 @@ describe('JSON Schema (v0.1.0)', () => {
       expectedPath: 'unexpectedField',
       expectedKeyword: 'additionalProperties',
     },
+    // Intentional semantic-only failures: JSON Schema cannot express cross-item
+    // uniqueness. These documents are schema-valid but validateDocument rejects them.
     {
       name: 'duplicate device id',
       build: () => {
@@ -320,6 +381,7 @@ describe('JSON Schema (v0.1.0)', () => {
         return doc
       },
       expectedPath: 'devices[1].id',
+      expectedSchemaValid: true,
     },
     {
       name: 'duplicate port id within device',
@@ -329,6 +391,27 @@ describe('JSON Schema (v0.1.0)', () => {
         return doc
       },
       expectedPath: 'devices[0].ports[1].id',
+      expectedSchemaValid: true,
+    },
+    {
+      name: 'duplicate wire id',
+      build: () => {
+        const doc = clone(SAMPLE_10KV_SECONDARY)
+        doc.wires[1].id = doc.wires[0].id
+        return doc
+      },
+      expectedPath: 'wires[1].id',
+      expectedSchemaValid: true,
+    },
+    {
+      name: 'duplicate group id',
+      build: () => {
+        const doc = clone(SAMPLE_CABINET_WIRING)
+        doc.groups[1].id = doc.groups[0].id
+        return doc
+      },
+      expectedPath: 'groups[1].id',
+      expectedSchemaValid: true,
     },
     {
       name: 'duplicate cross-type cell id (device vs wire)',
@@ -338,12 +421,13 @@ describe('JSON Schema (v0.1.0)', () => {
         return doc
       },
       expectedPath: 'wires[0].id',
+      expectedSchemaValid: true,
     },
   ]
 
   it.each(invalidCases)(
     'rejects invalid input: $name',
-    ({ build, expectedPath, expectedKeyword }) => {
+    ({ name, build, expectedPath, expectedKeyword, expectedSchemaValid = false }) => {
       const input = build()
       const snapshot =
         input && typeof input === 'object' ? Object.keys(input as Record<string, unknown>) : input
@@ -352,8 +436,15 @@ describe('JSON Schema (v0.1.0)', () => {
       expect(result.document).toBeUndefined()
       expect(result.issues.some((issue) => issue.path.includes(expectedPath))).toBe(true)
 
+      const schemaRes = validateDocumentSchema(input)
+      expect(schemaRes.valid, `${name}: ${JSON.stringify(schemaRes.issues)}`).toBe(
+        expectedSchemaValid,
+      )
+      if (expectedSchemaValid) {
+        expect(schemaRes.issues).toEqual([])
+      }
+
       if (expectedKeyword) {
-        const schemaRes = validateDocumentSchema(input)
         expect(schemaRes.valid).toBe(false)
         expect(
           schemaRes.issues.some(
@@ -378,6 +469,7 @@ describe('JSON Schema (v0.1.0)', () => {
       'dsh-drawing-test.elecanvs.json',
     ]) {
       const raw = JSON.parse(readFileSync(resolve(examplesDir, file), 'utf8'))
+      expect(validateDocumentSchema(raw).valid, `${file}: schema validation failed`).toBe(true)
       const res = validateDocument(raw)
       expect(res.valid, `${file}: ${JSON.stringify(res.issues)}`).toBe(true)
     }

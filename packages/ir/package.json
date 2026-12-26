@@ -10,7 +10,8 @@
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
-    }
+    },
+    "./schema": "./schema/elecanvs-document.schema.json"
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",
