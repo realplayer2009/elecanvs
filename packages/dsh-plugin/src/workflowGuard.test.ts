@@ -126,6 +126,24 @@ describe('evaluateWorkflowGuard', () => {
     expect(imported).toMatchObject({ blocked: false, planId: 'import' })
   })
 
+  it('allows writes when a composite instruction names an explicit write workflow', () => {
+    const verdict = evaluateWorkflowGuard(
+      'elecanvs_apply_patch',
+      { path: 'x.json', write: true },
+      '先调用 elecanvs_summary 核对导线，再调用 elecanvs_erc 记录基线，随后把 w1 重命名为 101，最后再执行 ERC',
+    )
+    expect(verdict).toMatchObject({ blocked: false, planId: 'clarify' })
+  })
+
+  it('keeps blocking composite instructions without any write workflow', () => {
+    const verdict = evaluateWorkflowGuard(
+      'elecanvs_apply_patch',
+      { path: 'x.json', write: true },
+      '对 a.elecanvs.json 执行 ERC，然后导出 BOM',
+    )
+    expect(verdict.blocked).toBe(true)
+  })
+
   it('re-plans on every call, so a later clarifying message unblocks the write', () => {
     const blocked = evaluateWorkflowGuard(
       'elecanvs_apply_patch',

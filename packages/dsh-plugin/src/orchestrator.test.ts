@@ -206,6 +206,12 @@ describe('planWorkflow', () => {
     for (const intent of intents) expect(plan.question).toContain(intent)
   })
 
+  it('exposes the detected workflows on a composite clarify plan', () => {
+    const plan = planWorkflow('对 a.elecanvs.json 执行 ERC，然后导出 BOM')
+    expect(plan.id).toBe('clarify')
+    expect(plan.composite).toEqual(['erc', 'export'])
+  })
+
   it('keeps single-workflow conjunctions on one plan', () => {
     const grouped = planWorkflow(
       '把 a.elecanvs.json 端子排 X1 的 3 4 5 短接成一组，20 21 22 短接成一组',

@@ -37,6 +37,12 @@ export interface WorkflowPlan {
   requiresConfirmation: boolean
   missing?: string[]
   question?: string
+  /**
+   * Distinct workflows found in a composite instruction. Present only on the
+   * `clarify` plan that asks the caller to split the request; the runtime
+   * guard uses it to tell "several clear steps" apart from "unclear intent".
+   */
+  composite?: WorkflowId[]
 }
 
 export interface WorkflowContext {
@@ -428,6 +434,7 @@ export function planWorkflow(text: string, context?: WorkflowContext): WorkflowP
       id: 'clarify',
       steps: [],
       requiresConfirmation: false,
+      composite: [...composite],
       question: `检测到多个操作意图（${composite
         .map((id) => WORKFLOW_LABELS[id])
         .join(

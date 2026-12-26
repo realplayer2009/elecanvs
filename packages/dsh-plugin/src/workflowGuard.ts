@@ -37,6 +37,18 @@ export const BLOCKED_WORKFLOW_IDS: ReadonlySet<WorkflowPlan['id']> = new Set([
   'unsupported',
 ])
 
+/**
+ * Workflows whose tools can actually write to disk. A composite instruction
+ * that names one of these is not ambiguous about wanting a write — it just
+ * lists several steps — so the guard lets it through to the approval and
+ * evidence gates instead of demanding the user split the sentence.
+ */
+const WRITE_CAPABLE_WORKFLOWS: ReadonlySet<WorkflowPlan['id']> = new Set([
+  'patch',
+  'terminal',
+  'import',
+])
+
 /** Text blocks of a DSH user message; non-text blocks are ignored. */
 function messageText(message: unknown): string {
   if (!message || typeof message !== 'object') return ''
@@ -139,6 +151,12 @@ export function evaluateWorkflowGuard(
   if (classifyElecanvsWrite(name, args) === undefined) return { blocked: false }
   const result = plan(instruction)
   if (!BLOCKED_WORKFLOW_IDS.has(result.id)) return { blocked: false, planId: result.id }
+  if (
+    result.id === 'clarify' &&
+    result.composite?.some((workflow) => WRITE_CAPABLE_WORKFLOWS.has(workflow))
+  ) {
+    return { blocked: false, planId: result.id }
+  }
   return { blocked: true, planId: result.id, reason: blockedReason(result, name) }
 }
 
