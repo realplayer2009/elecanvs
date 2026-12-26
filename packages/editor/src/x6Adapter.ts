@@ -584,7 +584,7 @@ export function wireToX6Edge(
         ? {
             name: 'manhattan',
             args: {
-              padding: 12,
+              padding: 4,
               step: 10,
               maxDirectionChange: 90,
               maxLoopCount: 4000,
