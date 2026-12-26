@@ -1,7 +1,7 @@
 # 线路图语料与布局质量基线
 
 配套 `examples/circuit-corpus/` 的 17 份公开线路图（器件 5–24、导线 5–33），用于观察 ELK 自动布局后的可读性。
-数据来自 2026-12-26 的实测（含两处路由修复：`connection` attr 保留、manhattan `padding` 12→4）：编辑器 preview（`127.0.0.1:4173`，Chrome 1600×1000）逐份导入 → 顶栏「更多操作」→「ELK 自动正交布局」→ 等状态栏显示「自动正交布局完成」后读取画布 DOM 几何，原始结果见 `docs/layout-corpus-report.json`。
+数据来自 2026-12-26 的实测（含三处修复：`connection` attr 保留、manhattan `padding` 12→4、ELK wrapping + aspectRatio 1.6）：编辑器 preview（`127.0.0.1:4173`，Chrome 1600×1000）逐份导入 → 顶栏「更多操作」→「ELK 自动正交布局」→ 等状态栏显示「自动正交布局完成」后读取画布 DOM 几何，原始结果见 `docs/layout-corpus-report.json`。
 
 ## 指标定义
 
@@ -18,25 +18,25 @@
 
 | 语料                    | 器件 | 导线 | 重叠对 | 穿器件 | 交叉 | spanX×spanY | 紧凑度 |
 | ----------------------- | ---: | ---: | -----: | -----: | ---: | ----------: | -----: |
-| ats-changeover          |    8 |    7 |      0 |      0 |    1 |     197×767 |  20.6% |
+| ats-changeover          |    8 |    7 |      0 |      0 |    1 |     404×532 |  26.7% |
 | bridge-rectifier        |    7 |    8 |      0 |      0 |   13 |     452×468 |  13.7% |
-| delayed-sequence-start  |   22 |   31 |      0 |      0 |   25 |     451×767 |  14.5% |
+| delayed-sequence-start  |   22 |   31 |      0 |      0 |   31 |    1001×584 |  14.7% |
 | distribution-board-bus  |   15 |   18 |      0 |      0 |   34 |    1004×607 |  12.3% |
-| dol-starter             |   18 |   20 |      0 |      0 |    5 |     482×767 |  13.6% |
-| estop-safety-relay      |    9 |   17 |      0 |      0 |  113 |     342×729 |    16% |
-| forward-reverse-starter |   24 |   33 |      0 |      0 |   14 |     635×767 |    11% |
-| lighting-branch         |    6 |    6 |      0 |      0 |    3 |     184×760 |  16.9% |
+| dol-starter             |   18 |   20 |      0 |      0 |    0 |    1001×568 |  15.6% |
+| estop-safety-relay      |    9 |   17 |      0 |      0 |   57 |     537×679 |  14.6% |
+| forward-reverse-starter |   24 |   33 |      0 |      0 |   14 |     994×503 |    13% |
+| lighting-branch         |    6 |    6 |      0 |      0 |    3 |     432×272 |  20.1% |
 | npn-common-emitter      |   11 |   12 |      0 |      0 |    3 |     828×360 |  14.1% |
-| plc-io-wiring           |    9 |   15 |      0 |      0 |   58 |     983×258 |  19.5% |
-| relay-self-hold         |    7 |    8 |      0 |      0 |    0 |     253×767 |  16.1% |
-| robot-control-cabinet   |    9 |   17 |      0 |      0 |    6 |    1006×204 |  25.4% |
-| temperature-control     |    8 |   12 |      0 |      0 |   11 |     295×749 |  17.8% |
+| plc-io-wiring           |    9 |   15 |      0 |      0 |   40 |     890×512 |  16.7% |
+| relay-self-hold         |    7 |    8 |      0 |      0 |    2 |     493×422 |  15.4% |
+| robot-control-cabinet   |    9 |   17 |      0 |      0 |    6 |    1006×445 |    16% |
+| temperature-control     |    8 |   12 |      0 |      0 |   28 |     600×530 |  25.3% |
 | traffic-light           |    8 |   11 |      0 |      0 |   20 |     740×485 |  11.8% |
-| transformer-feeder      |   12 |   13 |      0 |      0 |    5 |     374×767 |  15.8% |
-| two-way-stair-light     |    5 |    5 |      0 |      0 |    1 |      96×756 |  29.9% |
-| vfd-wiring              |   12 |   13 |      0 |      0 |    7 |     533×767 |  14.4% |
+| transformer-feeder      |   12 |   13 |      0 |      0 |   11 |     926×564 |  17.3% |
+| two-way-stair-light     |    5 |    5 |      0 |      0 |    1 |     290×432 |  17.3% |
+| vfd-wiring              |   12 |   13 |      0 |      0 |    8 |     689×682 |  15.5% |
 
-**结论**：ELK 布局把 17 份语料的器件重叠全部消除（0 对），**穿器件 0 次、端点穿入 0 次**；交叉数 0–113 不等（合计 319），长条布局（spanY 767）与交叉密度是下一阶段的主要问题。控制台仍有 `Unable to execute manhattan algorithm, use orth instead` 警告（共 432 条，见 `manhattanFallbacks` 字段），但最终画布没有穿器件。
+**结论**：ELK 布局把 17 份语料的器件重叠全部消除（0 对），**穿器件 0 次、端点穿入 0 次**；交叉合计 272（0–57），宽高比 spanX/spanY 从 0.13–4.93 收敛到 0.67–2.30；控制台仍有 `Unable to execute manhattan algorithm, use orth instead` 警告 376 条（见 `manhattanFallbacks` 字段），最终画布没有穿器件。
 
 ## 已修复 1：布局后导线路径不刷新
 
@@ -68,26 +68,33 @@
 - 代价：`bridge-rectifier` 8→13、`estop-safety-relay` 110→113、`lighting-branch` 0→3、`traffic-light` 16→20 的交叉数略增；改善：`plc-io-wiring` 95→58、`forward-reverse-starter` 30→14、`vfd-wiring` 15→7、`transformer-feeder` 12→5、`dol-starter` 13→5、`robot-control-cabinet` 13→6、`distribution-board-bus` 42→34。
 - 仍有 432 条 manhattan 回退警告（`forward-reverse-starter` 68、`plc-io-wiring` 64、`temperature-control` 62、`estop-safety-relay` 56、`distribution-board-bus` 46…），最终画布未穿器件（hits 0 / endpointHits 0），待继续。
 
+## 已修复 3：长条布局（ELK wrapping + aspectRatio）
+
+- `elk.aspectRatio` 单独设置对 `layered` 无效（跨度完全不变）。
+- 加上 `elk.layered.wrapping.strategy: 'MULTI_EDGE'` 后 layered 会按宽高比把长链折成多列/多行，跨度明显更均衡。
+- aspectRatio 扫描（wrapping MULTI_EDGE，其余不变）：1.2 → 交叉 287 / 警告 376；**1.6 → 272 / 376（采用）**；2.0 → 338 / 404。
+- 效果：`ats-changeover` 197×767 → 404×532、`lighting-branch` 184×760 → 432×272、`plc-io-wiring` 983×258 → 890×512、`robot-control-cabinet` 1006×204 → 1006×445、`two-way-stair-light` 96×756 → 290×432、`dol-starter` 482×767 → 1001×568。
+- 代价：`delayed-sequence-start` 25→31、`temperature-control` 11→28、`transformer-feeder` 5→11、`relay-self-hold` 0→2、`vfd-wiring` 7→8 的交叉数上升；改善：`estop-safety-relay` 113→57、`plc-io-wiring` 58→40、`dol-starter` 5→0。总交叉 319→272、警告 432→376。
+
 ## 发现的问题（修复后）
 
-1. **交叉仍然密集**：`estop-safety-relay` 113、`plc-io-wiring` 58、`distribution-board-bus` 34、`delayed-sequence-start` 25、`traffic-light` 20、`forward-reverse-starter` 14、`bridge-rectifier` 13、`temperature-control` 11、`vfd-wiring` 7、`robot-control-cabinet` 6、`dol-starter` 5、`transformer-feeder` 5、`lighting-branch` 3、`npn-common-emitter` 3、`ats-changeover` 1、`two-way-stair-light` 1；`relay-self-hold` 为 0。
-2. **长条布局**：多份语料 spanY 顶到 767（`ats-changeover` 197×767、`two-way-stair-light` 96×756、`lighting-branch` 184×760、`estop-safety-relay` 342×729 等）；横向超宽的 `robot-control-cabinet` 1006×204、`distribution-board-bus` 1004×607、`plc-io-wiring` 983×258。
-3. **manhattan 回退警告**：432 条，最终路径未穿器件，但需确认是否仍有边走了 orth 回退。
+1. **交叉仍集中在少数语料**：`estop-safety-relay` 57、`plc-io-wiring` 40、`distribution-board-bus` 34、`delayed-sequence-start` 31、`temperature-control` 28、`traffic-light` 20、`forward-reverse-starter` 14、`bridge-rectifier` 13、`transformer-feeder` 11、`vfd-wiring` 8、`robot-control-cabinet` 6；其余 ≤3（`dol-starter` 0）。
+2. **宽高比**：收敛到 0.67–2.30 后仍有两端：`two-way-stair-light` 0.67（290×432）、`ats-changeover` 0.76；`npn-common-emitter` 2.30（828×360）、`robot-control-cabinet` 2.26（1006×445）。
+3. **manhattan 回退警告**：376 条（`temperature-control` 62、`forward-reverse-starter` 52、`distribution-board-bus` 46、`dol-starter` 40、`delayed-sequence-start` 36、`robot-control-cabinet` 36、`ats-changeover` 20、`estop-safety-relay` 20、`bridge-rectifier` 16、`npn-common-emitter` 16、`transformer-feeder` 16、`plc-io-wiring` 8、`vfd-wiring` 8），最终路径未穿器件，但需确认是否仍有边走了 orth 回退。
 4. **手工视觉观察**：`bridge-rectifier` 的 D1–D4 顺序与常见画法不一致；`traffic-light` 三灯与 PLC 挤在一起；`dol-starter` 层次大体合理（电源→断路器→接触器→热继电器→电机）但多处标签被导线穿过。
 
 ## 根因线索（X6 侧）
 
-- 布局算法只负责**节点位置**：`packages/editor/src/elkLayout.ts` 把器件/端口喂给 ELK（`nodeNode: 76`、`betweenLayers: 100`、`edgeNodeBetweenLayers: 44`、`portConstraints: FIXED_SIDE`），只取回节点坐标（对齐到 10 px 网格），**丢弃 ELK 计算出的正交边路由**，再由 X6 的 `manhattan` 路由器重新寻路（`x6Adapter.ts`：`padding: 4, step: 10, maxDirectionChange: 90, maxLoopCount: 4000`）。
+- 布局算法只负责**节点位置**：`packages/editor/src/elkLayout.ts` 把器件/端口喂给 ELK（`nodeNode: 76`、`betweenLayers: 100`、`edgeNodeBetweenLayers: 44`、`portConstraints: FIXED_SIDE`），只取回节点坐标（对齐到 10 px 网格），**丢弃 ELK 计算出的正交边路由**，再由 X6 的 `manhattan` 路由器重新寻路（`x6Adapter.ts`：`padding: 4, step: 10, maxDirectionChange: 90, maxLoopCount: 4000`）。布局选项现为 `elk.layered.wrapping.strategy: MULTI_EDGE` + `elk.aspectRatio: 1.6`。
 - `getManhattanExcludeNodes` 把标签节点放进 `excludeNodes`（允许线穿过标签），走线时标签不是障碍；X6 `manhattan` 的 `excludeTerminals` 默认为空 —— 端点器件本身也是障碍，起点/终点依赖从端口包围盒外扩的点绕开。
 - 端口障碍依赖「端口 8×8 包围盒外扩 padding」得到候选点；相邻器件距离小时（如 hl1 下沿 100 与 hl3 上沿 121，padding 12 后 112 与 109 重叠）会把对侧候选点全部挡掉。
 
 ## 后续建议
 
 1. 交叉优化：把 ELK 的边路由（`sections`）转成 X6 `vertices` 使用（`manualRoute`），不再二次寻路；或至少把端口顺序 / 固定端口位置约束喂给 ELK。
-2. 长条布局：ELK `layered` 方向 / 纵横比参数调优，减少 767 高条与 1000+ 超宽。
-3. 定位并消除剩余 432 条 manhattan 回退警告（逐边看 routePoints 来源）。
-4. 标签避让策略统一（当前 `excludeNodes` 允许穿过）。
-5. 把 `audit-layout-corpus.mjs` 的 totals（overlaps / hits / endpointHits 均为 0）接入 CI 作为回归门禁。
+2. 定位并消除剩余 376 条 manhattan 回退警告（逐边看 routePoints 来源）。
+3. 标签避让策略统一（当前 `excludeNodes` 允许穿过）。
+4. 把 `audit-layout-corpus.mjs` 的 totals（overlaps / hits / endpointHits 均为 0）接入 CI 作为回归门禁。
 
 ## 复现
 

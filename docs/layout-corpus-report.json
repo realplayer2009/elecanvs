@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-26T09:20:37.611Z",
+  "generatedAt": "2026-12-26T09:23:33.118Z",
   "baseUrl": "http://127.0.0.1:4173",
   "results": [
     {
@@ -10,9 +10,9 @@
       "hits": 0,
       "endpointHits": 0,
       "crossings": 1,
-      "spanX": 197,
-      "spanY": 767,
-      "compactness": 20.6,
+      "spanX": 404,
+      "spanY": 532,
+      "compactness": 26.7,
       "hitsByEdge": {},
       "endpointHitsByEdge": {},
       "manhattanFallbacks": 20,
@@ -41,14 +41,14 @@
       "overlaps": 0,
       "hits": 0,
       "endpointHits": 0,
-      "crossings": 25,
-      "spanX": 451,
-      "spanY": 767,
-      "compactness": 14.5,
+      "crossings": 31,
+      "spanX": 1001,
+      "spanY": 584,
+      "compactness": 14.7,
       "hitsByEdge": {},
       "endpointHitsByEdge": {},
-      "manhattanFallbacks": 20,
-      "warnings": 20
+      "manhattanFallbacks": 36,
+      "warnings": 36
     },
     {
       "id": "distribution-board-bus",
@@ -73,14 +73,14 @@
       "overlaps": 0,
       "hits": 0,
       "endpointHits": 0,
-      "crossings": 5,
-      "spanX": 482,
-      "spanY": 767,
-      "compactness": 13.6,
+      "crossings": 0,
+      "spanX": 1001,
+      "spanY": 568,
+      "compactness": 15.6,
       "hitsByEdge": {},
       "endpointHitsByEdge": {},
-      "manhattanFallbacks": 16,
-      "warnings": 16
+      "manhattanFallbacks": 40,
+      "warnings": 40
     },
     {
       "id": "estop-safety-relay",
@@ -89,14 +89,14 @@
       "overlaps": 0,
       "hits": 0,
       "endpointHits": 0,
-      "crossings": 113,
-      "spanX": 342,
-      "spanY": 729,
-      "compactness": 16,
+      "crossings": 57,
+      "spanX": 537,
+      "spanY": 679,
+      "compactness": 14.6,
       "hitsByEdge": {},
       "endpointHitsByEdge": {},
-      "manhattanFallbacks": 56,
-      "warnings": 56
+      "manhattanFallbacks": 20,
+      "warnings": 20
     },
     {
       "id": "forward-reverse-starter",
@@ -106,13 +106,13 @@
       "hits": 0,
       "endpointHits": 0,
       "crossings": 14,
-      "spanX": 635,
-      "spanY": 767,
-      "compactness": 11,
+      "spanX": 994,
+      "spanY": 503,
+      "compactness": 13,
       "hitsByEdge": {},
       "endpointHitsByEdge": {},
-      "manhattanFallbacks": 68,
-      "warnings": 68
+      "manhattanFallbacks": 52,
+      "warnings": 52
     },
     {
       "id": "lighting-branch",
@@ -122,9 +122,9 @@
       "hits": 0,
       "endpointHits": 0,
       "crossings": 3,
-      "spanX": 184,
-      "spanY": 760,
-      "compactness": 16.9,
+      "spanX": 432,
+      "spanY": 272,
+      "compactness": 20.1,
       "hitsByEdge": {},
       "endpointHitsByEdge": {},
       "manhattanFallbacks": 0,
@@ -153,14 +153,14 @@
       "overlaps": 0,
       "hits": 0,
       "endpointHits": 0,
-      "crossings": 58,
-      "spanX": 983,
-      "spanY": 258,
-      "compactness": 19.5,
+      "crossings": 40,
+      "spanX": 890,
+      "spanY": 512,
+      "compactness": 16.7,
       "hitsByEdge": {},
       "endpointHitsByEdge": {},
-      "manhattanFallbacks": 64,
-      "warnings": 64
+      "manhattanFallbacks": 8,
+      "warnings": 8
     },
     {
       "id": "relay-self-hold",
@@ -169,14 +169,14 @@
       "overlaps": 0,
       "hits": 0,
       "endpointHits": 0,
-      "crossings": 0,
-      "spanX": 253,
-      "spanY": 767,
-      "compactness": 16.1,
+      "crossings": 2,
+      "spanX": 493,
+      "spanY": 422,
+      "compactness": 15.4,
       "hitsByEdge": {},
       "endpointHitsByEdge": {},
-      "manhattanFallbacks": 4,
-      "warnings": 4
+      "manhattanFallbacks": 0,
+      "warnings": 0
     },
     {
       "id": "robot-control-cabinet",
@@ -187,12 +187,12 @@
       "endpointHits": 0,
       "crossings": 6,
       "spanX": 1006,
-      "spanY": 204,
-      "compactness": 25.4,
+      "spanY": 445,
+      "compactness": 16,
       "hitsByEdge": {},
       "endpointHitsByEdge": {},
-      "manhattanFallbacks": 16,
-      "warnings": 16
+      "manhattanFallbacks": 36,
+      "warnings": 36
     },
     {
       "id": "temperature-control",
@@ -201,10 +201,10 @@
       "overlaps": 0,
       "hits": 0,
       "endpointHits": 0,
-      "crossings": 11,
-      "spanX": 295,
-      "spanY": 749,
-      "compactness": 17.8,
+      "crossings": 28,
+      "spanX": 600,
+      "spanY": 530,
+      "compactness": 25.3,
       "hitsByEdge": {},
       "endpointHitsByEdge": {},
       "manhattanFallbacks": 62,
@@ -233,14 +233,14 @@
       "overlaps": 0,
       "hits": 0,
       "endpointHits": 0,
-      "crossings": 5,
-      "spanX": 374,
-      "spanY": 767,
-      "compactness": 15.8,
+      "crossings": 11,
+      "spanX": 926,
+      "spanY": 564,
+      "compactness": 17.3,
       "hitsByEdge": {},
       "endpointHitsByEdge": {},
-      "manhattanFallbacks": 20,
-      "warnings": 20
+      "manhattanFallbacks": 16,
+      "warnings": 16
     },
     {
       "id": "two-way-stair-light",
@@ -250,13 +250,13 @@
       "hits": 0,
       "endpointHits": 0,
       "crossings": 1,
-      "spanX": 96,
-      "spanY": 756,
-      "compactness": 29.9,
+      "spanX": 290,
+      "spanY": 432,
+      "compactness": 17.3,
       "hitsByEdge": {},
       "endpointHitsByEdge": {},
-      "manhattanFallbacks": 4,
-      "warnings": 4
+      "manhattanFallbacks": 0,
+      "warnings": 0
     },
     {
       "id": "vfd-wiring",
@@ -265,14 +265,14 @@
       "overlaps": 0,
       "hits": 0,
       "endpointHits": 0,
-      "crossings": 7,
-      "spanX": 533,
-      "spanY": 767,
-      "compactness": 14.4,
+      "crossings": 8,
+      "spanX": 689,
+      "spanY": 682,
+      "compactness": 15.5,
       "hitsByEdge": {},
       "endpointHitsByEdge": {},
-      "manhattanFallbacks": 4,
-      "warnings": 4
+      "manhattanFallbacks": 8,
+      "warnings": 8
     }
   ],
   "totals": {
@@ -280,8 +280,8 @@
     "overlaps": 0,
     "hits": 0,
     "endpointHits": 0,
-    "crossings": 319,
+    "crossings": 272,
     "corporaWithHits": 0,
-    "manhattanFallbacks": 432
+    "manhattanFallbacks": 376
   }
 }

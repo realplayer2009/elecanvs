@@ -130,6 +130,8 @@ export async function runElkAutoLayout(doc: ElecanvsDocument): Promise<ElecanvsD
       'elk.layered.spacing.nodeNodeBetweenLayers': '100',
       'elk.layered.spacing.edgeNodeBetweenLayers': '44',
       'elk.portConstraints': 'FIXED_SIDE',
+      'elk.aspectRatio': '1.6',
+      'elk.layered.wrapping.strategy': 'MULTI_EDGE',
     },
     children: listDiagramEntities(doc).map((entity) => ({
       id: entity.id,
