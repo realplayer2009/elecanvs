@@ -1,7 +1,7 @@
 # elecanvs 持续工程路线图（Roadmap）
 
 > 起点：**v0.8.0**（2026-12-26） · 本文回答：**除了「更快、更稳」的优化，elecanvs 接下来要持续做成什么？**
-> 相关：[README](../README.md) · [MCP 指南](MCP.md) · [Skills 套件](../skills/README.md) · [DSH 集成](DSH_INTEGRATION.md) · [性能优化计划](OPTIMIZATION_PLAN.md)
+> 相关：[README](../README.md) · [MCP 指南](MCP.md) · [Skills 套件](../skills/README.md) · [DSH 集成](DSH_INTEGRATION.md) · [性能优化计划](OPTIMIZATION_PLAN.md) · [长期执行计划](LONG_TERM_PLAN.md)（任务拆解与顺序）
 
 ---
 
@@ -44,15 +44,15 @@ v0.8.0 已经让「AI 调用电气工具」这件事成立。接下来的工程�
 
 v0.8.0 的已知短板（不是缺陷清单，是下一段路要填的坑）：
 
-| 短板 | 现状 |
-| --- | --- |
-| MCP 端子面只读 + 短接 | `terminal_create` / `configure` / `append` / `bridge` / `auto_renumber` / `export` 仍只在 dsh 插件与编辑器里 |
-| MCP 写入没有「人审批」 | 只有 `write:true` + ERC 门禁 + hash / revision 乐观并发；审批只在 DSH 宿主里 |
-| Skills 只有说明，没有评测 | 不知道模型是否会按预期触发、按步骤做对 |
-| 没有审阅对象 | 只能审一个 Patch 的 diff；没有「变更集 / 批注 / 审批记录」 |
-| 分发还是仓库内构建 | 没有 npm 发布、Docker、常驻服务模板、自动更新 |
-| 互通边界 | KiCad 只有「导入 + 网表导出」，没有 EPLAN / PDF / Excel 双向；bus 等已知几何边界见 [KICAD_INTEROP.md](KICAD_INTEROP.md) |
-| 真实模型 E2E 覆盖面窄 | 写路径只在 DSH 0.3.0-rc.5 上完整验证过 |
+| 短板                      | 现状                                                                                                                    |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| MCP 端子面只读 + 短接     | `terminal_create` / `configure` / `append` / `bridge` / `auto_renumber` / `export` 仍只在 dsh 插件与编辑器里            |
+| MCP 写入没有「人审批」    | 只有 `write:true` + ERC 门禁 + hash / revision 乐观并发；审批只在 DSH 宿主里                                            |
+| Skills 只有说明，没有评测 | 不知道模型是否会按预期触发、按步骤做对                                                                                  |
+| 没有审阅对象              | 只能审一个 Patch 的 diff；没有「变更集 / 批注 / 审批记录」                                                              |
+| 分发还是仓库内构建        | 没有 npm 发布、Docker、常驻服务模板、自动更新                                                                           |
+| 互通边界                  | KiCad 只有「导入 + 网表导出」，没有 EPLAN / PDF / Excel 双向；bus 等已知几何边界见 [KICAD_INTEROP.md](KICAD_INTEROP.md) |
+| 真实模型 E2E 覆盖面窄     | 写路径只在 DSH 0.3.0-rc.5 上完整验证过                                                                                  |
 
 ---
 
@@ -240,13 +240,13 @@ v0.8.0 的已知短板（不是缺陷清单，是下一段路要填的坑）：
 
 ## 6. 度量与回顾
 
-| 维度 | 指标 | 采集方式 |
-| --- | --- | --- |
-| 北极星 | clone → 第一张通过 ERC 的图并导出，人工干预次数 / 中位时间 | 新手任务记录、E2E 剧本 |
-| 质量 | ERC 误报 / 漏报、Patch 失败率、回归数 | 单元测试、真实模型 E2E、issue 标签 |
-| AI 效果 | 黄金任务通过率（按难度分级）、技能触发准确率 | CI 评测报告 |
-| 性能 | 核心基准、X6 首屏、编辑墙钟 | `pnpm run perf:gate`、[PERFORMANCE.md](PERFORMANCE.md) |
-| 生态 | 认证客户端数、技能安装、外部符号包、贡献者数 | 文档矩阵、仓库统计 |
+| 维度    | 指标                                                       | 采集方式                                               |
+| ------- | ---------------------------------------------------------- | ------------------------------------------------------ |
+| 北极星  | clone → 第一张通过 ERC 的图并导出，人工干预次数 / 中位时间 | 新手任务记录、E2E 剧本                                 |
+| 质量    | ERC 误报 / 漏报、Patch 失败率、回归数                      | 单元测试、真实模型 E2E、issue 标签                     |
+| AI 效果 | 黄金任务通过率（按难度分级）、技能触发准确率               | CI 评测报告                                            |
+| 性能    | 核心基准、X6 首屏、编辑墙钟                                | `pnpm run perf:gate`、[PERFORMANCE.md](PERFORMANCE.md) |
+| 生态    | 认证客户端数、技能安装、外部符号包、贡献者数               | 文档矩阵、仓库统计                                     |
 
 **回顾节奏**：每个 minor 版本发布时回顾一次本文；完成的移入 CHANGELOG 并删掉过期条目，新增的必须写清「为什么 / 怎么算完成」。不为了显得热闹而堆目标。
 
