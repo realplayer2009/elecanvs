@@ -189,7 +189,7 @@ function testDocument() {
 
 function defaultInstruction(mode) {
   const common = [
-    `这是一次隔离的真实工具写路径测试。目标文件仅为 ${JSON.stringify(TEST_RELATIVE_PATH)}，禁止修改其他文件，禁止用 shell/fs 工具直接编辑 JSON。`,
+    `这是一次隔离的真实工具写路径测试。目标文件仅为 ${JSON.stringify(`examples/${TEST_RELATIVE_PATH}`)}，禁止修改其他文件，禁止用 shell/fs 工具直接编辑 JSON。`,
     '请把导线 wire_e2e_1 的线号从 E2E-001 重命名为 E2E-101。先调用 elecanvs_summary 核对导线 id，再调用 elecanvs_erc 记录基线。',
     `随后调用 elecanvs_apply_patch，path 使用上述测试文件，ops 严格为 ${JSON.stringify(EXPECTED_PATCH)}。`,
   ]

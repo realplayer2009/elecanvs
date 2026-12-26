@@ -180,7 +180,7 @@ function testDocument() {
 
 function defaultInstruction() {
   return [
-    `请只调用 elecanvs_summary 一次，path 使用 ${JSON.stringify(TEST_RELATIVE_PATH)}。`,
+    `请只调用 elecanvs_summary 一次，path 使用 ${JSON.stringify(`examples/${TEST_RELATIVE_PATH}`)}。`,
     '不要修改文件，也不要调用其他 elecanvs 工具。',
     `读取工具真实返回值后，最终回答必须严格只输出一行 JSON，不要代码围栏或额外文字：`,
     `{"tool":"elecanvs_summary","deviceCount":${EXPECTED.deviceCount},"wireCount":${EXPECTED.wireCount},"netCount":${EXPECTED.netCount}}`,
