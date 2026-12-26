@@ -1,0 +1,74 @@
+name: npm publish
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: 'Type the exact package version (for example 0.8.0) to authorize public npm publishing'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: npm-publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Publish public workspace packages
+    runs-on: ubuntu-latest
+    environment: npm-release
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          version: 11
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          registry-url: https://registry.npmjs.org
+
+      - name: Verify explicit publish confirmation
+        env:
+          CONFIRM: ${{ inputs.confirm }}
+        run: |
+          VERSION="$(node -p "require('./package.json').version")"
+          if [ "$CONFIRM" != "$VERSION" ]; then
+            echo "::error::Confirmation must exactly match package version $VERSION"
+            exit 1
+          fi
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Check npm credentials
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: npm whoami
+
+      - name: Preflight metadata
+        run: pnpm run release:check -- --skip-dist
+
+      - name: Build
+        run: pnpm run build
+
+      - name: Check release and package contents
+        run: |
+          pnpm run release:check
+          pnpm run publish:check
+
+      - name: Test
+        run: pnpm run test
+
+      - name: Publish public packages
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: pnpm -r publish --access public --no-git-checks

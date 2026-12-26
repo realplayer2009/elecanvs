@@ -1,0 +1,32 @@
+{
+  "name": "create-elecanvs",
+  "version": "0.8.0",
+  "description": "Initialize a self-contained Elecanvs drawing workspace and launch the local editor",
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "create-elecanvs": "./bin/create-elecanvs.mjs"
+  },
+  "files": [
+    "bin",
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/realplayer2009/elecanvs.git",
+    "directory": "packages/create-elecanvs"
+  },
+  "scripts": {
+    "prepare:dist": "node scripts/build.mjs",
+    "prepack": "node scripts/build.mjs",
+    "test": "node --test test/*.test.mjs"
+  },
+  "engines": {
+    "node": ">=22.13"
+  }
+}

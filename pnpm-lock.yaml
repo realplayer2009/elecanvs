@@ -39,6 +39,8 @@ importers:
         specifier: ^5.1.2
         version: 5.1.2(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(vite@8.4.5(@types/node@26.6.12)(yaml@2.9.1))
 
+  packages/create-elecanvs: {}
+
   packages/dsh-plugin:
     dependencies:
       '@elecanvs/bridge-protocol':

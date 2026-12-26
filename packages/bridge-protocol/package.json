@@ -3,6 +3,19 @@
   "version": "0.8.0",
   "description": "Zero-dependency postMessage bridge protocol types, validators and security helpers shared by elecanvs host and editor",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/realplayer2009/elecanvs.git",
+    "directory": "packages/bridge-protocol"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",

@@ -3,6 +3,19 @@
   "version": "0.8.0",
   "description": "Shared Node.js utilities (safe paths, schema compilation, Standard Schema config, atomic document writes) for elecanvs dsh plugins",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/realplayer2009/elecanvs.git",
+    "directory": "packages/dsh-utils"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",

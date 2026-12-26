@@ -1,0 +1,15 @@
+.git
+.github
+**/node_modules
+**/dist
+**/coverage
+**/test-results
+**/playwright-report
+release-artifacts
+*.tgz
+*.zip
+*.dmg
+.env
+.env.*
+.DS_Store
+*.log
