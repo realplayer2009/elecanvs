@@ -1,0 +1,14 @@
+{
+  "title": "{project} 端子接线卡 · {date}",
+  "stripTitle": "端子排 {tag}：{name}",
+  "header": "项目：{project}\n核对后签字：__________",
+  "footer": "生成日期：{date}",
+  "emptyMessage": "本文档不含端子排。",
+  "columns": [
+    { "key": "position", "label": "孔位" },
+    { "key": "internalPorts", "label": "柜内" },
+    { "key": "externalPorts", "label": "柜外" },
+    { "key": "nets", "label": "网络" },
+    { "key": "bridgeGroups", "label": "桥接组" }
+  ]
+}

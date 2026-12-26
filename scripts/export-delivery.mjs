@@ -17,7 +17,7 @@ const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 function usage(message) {
   if (message) console.error(`错误：${message}`)
   console.error(
-    '用法：node scripts/export-delivery.mjs <input.elecanvs|.json> --out <dir> [--date YYYY-MM-DD] [--pdf] [--chrome <path>]',
+    '用法：node scripts/export-delivery.mjs <input.elecanvs|.json> --out <dir> [--date YYYY-MM-DD] [--pdf] [--chrome <path>] [--xlsx-bom] [--card-template <json>] [--card-svg]',
   )
   process.exit(message ? 1 : 0)
 }
@@ -28,6 +28,9 @@ function parseArgs(argv) {
     out: undefined,
     date: '1970-01-01',
     pdf: false,
+    xlsxBom: false,
+    cardTemplate: undefined,
+    cardSvg: false,
     chrome: undefined,
   }
   for (let index = 0; index < argv.length; index += 1) {
@@ -37,7 +40,15 @@ function parseArgs(argv) {
       options.pdf = true
       continue
     }
-    if (!['--out', '--date', '--chrome'].includes(arg)) {
+    if (arg === '--xlsx-bom') {
+      options.xlsxBom = true
+      continue
+    }
+    if (arg === '--card-svg') {
+      options.cardSvg = true
+      continue
+    }
+    if (!['--out', '--date', '--chrome', '--card-template'].includes(arg)) {
       if (!options.input && !arg.startsWith('--')) {
         options.input = arg
         continue
@@ -49,6 +60,7 @@ function parseArgs(argv) {
     if (arg === '--out') options.out = value
     if (arg === '--date') options.date = value
     if (arg === '--chrome') options.chrome = value
+    if (arg === '--card-template') options.cardTemplate = value
     index += 1
   }
   if (!options.input || !options.out) usage('必须提供输入文件和 --out 输出目录')
@@ -169,15 +181,23 @@ async function renderPdf(outDir, date, chromePath) {
 async function main() {
   const options = parseArgs(process.argv.slice(2))
   const doc = loadDocument(resolve(options.input))
+  const terminalCardTemplate = options.cardTemplate
+    ? JSON.parse(readFileSync(resolve(options.cardTemplate), 'utf8').replace(/^\uFEFF/, ''))
+    : undefined
   const result = buildDeliveryPackage(doc, {
     date: options.date,
-    terminalCardSvg: (devices, renderOptions) =>
-      devices.map((device) => buildTerminalStripSvg(device, renderOptions)).join('\n'),
+    bomXlsx: options.xlsxBom,
+    terminalCardTemplate: terminalCardTemplate ?? (options.cardSvg ? {} : undefined),
+    terminalCardSvg:
+      options.cardSvg || terminalCardTemplate
+        ? undefined
+        : (devices, renderOptions) =>
+            devices.map((device) => buildTerminalStripSvg(device, renderOptions)).join('\n'),
   })
   const outDir = resolve(options.out)
   const targets = result.files.map((file) => ({ file, target: safeTarget(outDir, file.path) }))
   for (const { target } of targets) mkdirSync(dirname(target), { recursive: true })
-  for (const { file, target } of targets) writeFileSync(target, file.content, 'utf8')
+  for (const { file, target } of targets) writeFileSync(target, file.bytes ?? file.content)
 
   if (options.pdf) {
     const pdf = await renderPdf(outDir, options.date, options.chrome)

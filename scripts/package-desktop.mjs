@@ -3,15 +3,17 @@
  * Package the built elecanvs editor as double-clickable desktop bundles.
  *
  * The bundles are deliberately dependency-free: they ship the Vite build and the
- * standalone HTTP server, and reuse the Node.js runtime already installed on the
- * machine (>= 22.13). No Electron / installer toolchain is needed, so the same
- * archives can be produced on any OS (macOS arm64 `.app` in a zip, Windows x64
- * `.cmd` launcher in a zip) and verified by checksum.
+ * standalone HTTP server. By default they reuse the Node.js runtime already
+ * installed on the machine (>= 22.13); --bundle-node embeds a matching runtime so
+ * the recipient does not need Node.js. No Electron / installer toolchain is
+ * needed, so the same archives can be produced on any OS (macOS arm64 `.app` in a
+ * zip, Windows x64 `.cmd` launcher in a zip) and verified by checksum.
  *
  * Usage:
  *   node scripts/package-desktop.mjs [--platform all|mac|win] [--out release-artifacts]
  *                                    [--dist packages/editor/dist] [--version X.Y.Z] [--commit SHA]
- *                                    [--no-dmg]
+ *                                    [--no-dmg] [--bundle-node] [--node-mac PATH] [--node-win PATH]
+ *                                    [--base-url URL]
  *
  * On a macOS host with hdiutil the mac target additionally produces a UDZO
  * disk image (`elecanvs-<version>-macos-arm64.dmg`). Other hosts skip the dmg
@@ -169,14 +171,22 @@ export function archiveBaseName(target, version) {
   return `elecanvs-${version}-${spec.os}-${spec.arch}`
 }
 
-export function macLauncher() {
+export function macLauncher({ bundledNode = false } = {}) {
+  const nodeSelection = bundledNode
+    ? [
+        'NODE_BIN="$APP/runtime/node"',
+        'if [ ! -x "$NODE_BIN" ]; then',
+        '  NODE_BIN="$(command -v node || true)"',
+        'fi',
+      ]
+    : ['NODE_BIN="$(command -v node || true)"']
   return [
     '#!/bin/bash',
     '# Elecanvs launcher: starts the local editor server and opens the default browser.',
     'set -euo pipefail',
     'HERE="$(cd "$(dirname "$0")" && pwd -P)"',
     'APP="$HERE/../Resources/app"',
-    'NODE_BIN="$(command -v node || true)"',
+    ...nodeSelection,
     'if [ -z "$NODE_BIN" ]; then',
     '  for candidate in /opt/homebrew/bin/node /usr/local/bin/node "$HOME/.volta/bin/node" "$HOME/.local/bin/node" "$HOME"/.nvm/versions/node/*/bin/node; do',
     '    if [ -x "$candidate" ]; then NODE_BIN="$candidate"; break; fi',
@@ -192,17 +202,34 @@ export function macLauncher() {
   ].join('\n')
 }
 
-export function windowsLauncher() {
+export function windowsLauncher({ bundledNode = false } = {}) {
+  const nodeSelection = bundledNode
+    ? [
+        'set "NODE_BIN=%~dp0app\\runtime\\node.exe"',
+        'if not exist "%NODE_BIN%" (',
+        '  where node >nul 2>nul',
+        '  if errorlevel 1 (',
+        '    echo Elecanvs requires Node.js 22.13 or newer: https://nodejs.org',
+        '    pause',
+        '    exit /b 1',
+        '  )',
+        '  set "NODE_BIN=node"',
+        ')',
+      ]
+    : [
+        'where node >nul 2>nul',
+        'if errorlevel 1 (',
+        '  echo Elecanvs requires Node.js 22.13 or newer: https://nodejs.org',
+        '  pause',
+        '  exit /b 1',
+        ')',
+        'set "NODE_BIN=node"',
+      ]
   return [
     '@echo off',
     'setlocal',
-    'where node >nul 2>nul',
-    'if errorlevel 1 (',
-    '  echo Elecanvs requires Node.js 22.13 or newer: https://nodejs.org',
-    '  pause',
-    '  exit /b 1',
-    ')',
-    'node "%~dp0app\\server.mjs" %*',
+    ...nodeSelection,
+    '"%NODE_BIN%" "%~dp0app\\server.mjs" %*',
     '',
   ].join('\r\n')
 }
@@ -227,30 +254,72 @@ export function infoPlist(version) {
 `
 }
 
-export function bundleReadme(target, version) {
+export function bundleReadme(target, version, { bundledNode = false } = {}) {
   const spec = DESKTOP_TARGETS[target]
   const title = target === 'mac' ? 'macOS（Apple Silicon / arm64）' : 'Windows（x64）'
   const launch =
     target === 'mac'
       ? '双击 `Elecanvs.app`（首次运行请右键 → 打开，或在「系统设置 → 隐私与安全性」中允许）。'
       : '双击 `Elecanvs.cmd`。'
+  const runtimeRequirement = bundledNode
+    ? '本包已内置匹配平台的 Node.js 运行时，无需预装 Node.js；若内置运行时损坏，启动器会回退到系统 Node.js。'
+    : `运行要求：本机已安装 **Node.js ${NODE_REQUIREMENT}**（https://nodejs.org）。桌面包复用系统 Node.js，不内置运行时。`
+  const englishRuntime = bundledNode
+    ? 'A platform-matched Node.js runtime is bundled; no separate Node.js installation is required. The launcher falls back to system Node.js if the bundled runtime is unusable.'
+    : `Requires **Node.js ${NODE_REQUIREMENT}** installed (https://nodejs.org); the bundle ships the editor build and server only.`
   return `# elecanvs ${version} 桌面包 — ${title}
 
 ${launch}
 
-- 运行要求：本机已安装 **Node.js ${NODE_REQUIREMENT}**（https://nodejs.org）。桌面包复用系统 Node.js，不内置运行时。
+- ${runtimeRequirement}
 - 启动后会在默认浏览器打开编辑器：http://127.0.0.1:5190 （端口被占用时可加参数 \`--port 5200\`）。
 - 命令行：\`node app/server.mjs --port 5200 --no-open\`（macOS 在 \`Elecanvs.app/Contents/Resources/app\`）。
-- 数据只保存在本机浏览器（IndexedDB 草稿）与导出的 \`.elecanvs\` 项目文件，不会上传。
+- 数据保存在本机浏览器（IndexedDB 草稿）、用户 Documents 下的 \`Elecanvs\` 图纸库（macOS \`~/Documents/Elecanvs\`，Windows \`%USERPROFILE%\\Documents\\Elecanvs\`；可用 \`ELECANVS_PROJECTS_DIR\` 覆盖）与导出的 \`.elecanvs\` 项目文件，不会上传。
 - 退出：关闭启动它的终端 / 在活动监视器中结束 Elecanvs 进程（Windows 关闭命令行窗口即可）。
 - 校验：在解压目录运行 \`shasum -a 256 -c SHA256SUMS.txt\`（Windows 可用 PowerShell \`Get-FileHash\`）。
 
 ## English
 
-Double-click ${target === 'mac' ? '`Elecanvs.app`' : '`Elecanvs.cmd`'} to start. Requires **Node.js ${NODE_REQUIREMENT}** installed (https://nodejs.org); the bundle ships the editor build and server only. The editor opens at http://127.0.0.1:5190. Pass \`--port 5200 --no-open\` to run without opening a browser. Verify with \`shasum -a 256 -c SHA256SUMS.txt\`.
+Double-click ${target === 'mac' ? '`Elecanvs.app`' : '`Elecanvs.cmd`'} to start. ${englishRuntime} The editor opens at http://127.0.0.1:5190. Pass \`--port 5200 --no-open\` to run without opening a browser. Verify with \`shasum -a 256 -c SHA256SUMS.txt\`.
 
 Built from commit \`${'{{COMMIT}}'}\` — version ${version} — target ${spec.platform}/${spec.arch}.
 `
+}
+
+/**
+ * Resolve and read a Node executable for a target. An explicit --node-mac/--node-win
+ * path may be cross-packaged; the implicit --bundle-node path must match the host.
+ */
+export function resolveBundledNode({
+  target,
+  bundleNode = false,
+  nodeBinary,
+  hostPlatform = process.platform,
+  hostArch = process.arch,
+  execPath = process.execPath,
+} = {}) {
+  if (!bundleNode && !nodeBinary) return null
+  const spec = DESKTOP_TARGETS[target]
+  if (!spec) throw new Error(`unknown desktop target: ${target}`)
+  const implicit = !nodeBinary
+  const path = nodeBinary ?? execPath
+  if (!existsSync(path) || !statSync(path).isFile()) {
+    throw new Error(`bundled Node executable not found: ${path}`)
+  }
+  if (implicit && (hostPlatform !== spec.platform || hostArch !== spec.arch)) {
+    throw new Error(
+      `--bundle-node cannot package ${hostPlatform}/${hostArch} Node for ${spec.platform}/${spec.arch}; build on a matching host or pass --node-${target} PATH`,
+    )
+  }
+  if (implicit) {
+    const [major, minor] = process.versions.node.split('.').map(Number)
+    if (major < 22 || (major === 22 && minor < 13)) {
+      throw new Error(
+        `--bundle-node requires Node.js ${NODE_REQUIREMENT}; current runtime is ${process.versions.node}`,
+      )
+    }
+  }
+  return { path, data: readFileSync(path), version: implicit ? process.versions.node : undefined }
 }
 
 /**
@@ -263,6 +332,8 @@ Built from commit \`${'{{COMMIT}}'}\` — version ${version} — target ${spec.p
  * @param {string} options.distDir  built editor directory (must contain index.html)
  * @param {string} options.serverSource contents of scripts/standalone-server.mjs
  * @param {string} [options.licenseText]
+ * @param {boolean} [options.bundleNode]
+ * @param {string} [options.nodeBinary] explicit platform-matched Node executable
  * @returns {{ path: string, data: Buffer, mode: number }[]}
  */
 export function buildDesktopEntries({
@@ -272,6 +343,8 @@ export function buildDesktopEntries({
   distDir,
   serverSource,
   licenseText = '',
+  bundleNode = false,
+  nodeBinary,
 }) {
   const spec = DESKTOP_TARGETS[target]
   if (!spec) throw new Error(`unknown desktop target: ${target}`)
@@ -282,6 +355,7 @@ export function buildDesktopEntries({
   const root = archiveBaseName(target, version)
   const appPrefix = target === 'mac' ? `${root}/Elecanvs.app/Contents/Resources/app` : `${root}/app`
   const entries = []
+  const bundledNode = resolveBundledNode({ target, bundleNode, nodeBinary })
   const add = (path, data, mode = 0o644) =>
     entries.push({ path, data: Buffer.isBuffer(data) ? data : Buffer.from(data, 'utf8'), mode })
 
@@ -289,6 +363,9 @@ export function buildDesktopEntries({
     add(`${appPrefix}/dist/${file.rel}`, file.data)
   }
   add(`${appPrefix}/server.mjs`, serverSource)
+  if (bundledNode) {
+    add(`${appPrefix}/runtime/${target === 'mac' ? 'node' : 'node.exe'}`, bundledNode.data, 0o755)
+  }
   add(
     `${appPrefix}/package.json`,
     `${JSON.stringify(
@@ -297,7 +374,9 @@ export function buildDesktopEntries({
         private: true,
         type: 'module',
         version,
-        description: 'elecanvs desktop bundle (reuses the system Node.js runtime)',
+        description: bundledNode
+          ? 'elecanvs desktop bundle (includes a Node.js runtime)'
+          : 'elecanvs desktop bundle (reuses the system Node.js runtime)',
         engines: { node: NODE_REQUIREMENT },
       },
       null,
@@ -307,9 +386,13 @@ export function buildDesktopEntries({
 
   if (target === 'mac') {
     add(`${root}/Elecanvs.app/Contents/Info.plist`, infoPlist(version))
-    add(`${root}/Elecanvs.app/Contents/MacOS/Elecanvs`, macLauncher(), 0o755)
+    add(
+      `${root}/Elecanvs.app/Contents/MacOS/Elecanvs`,
+      macLauncher({ bundledNode: Boolean(bundledNode) }),
+      0o755,
+    )
   } else {
-    add(`${root}/Elecanvs.cmd`, windowsLauncher(), 0o755)
+    add(`${root}/Elecanvs.cmd`, windowsLauncher({ bundledNode: Boolean(bundledNode) }), 0o755)
   }
 
   add(
@@ -323,13 +406,26 @@ export function buildDesktopEntries({
         platform: spec.platform,
         arch: spec.arch,
         node: NODE_REQUIREMENT,
+        runtime: bundledNode
+          ? {
+              type: 'bundled',
+              version: bundledNode.version ?? 'external',
+              path: `runtime/${target === 'mac' ? 'node' : 'node.exe'}`,
+            }
+          : { type: 'system' },
         entry: target === 'mac' ? 'Elecanvs.app' : 'Elecanvs.cmd',
       },
       null,
       2,
     )}\n`,
   )
-  add(`${root}/README.md`, bundleReadme(target, version).replace('{{COMMIT}}', commit))
+  add(
+    `${root}/README.md`,
+    bundleReadme(target, version, { bundledNode: Boolean(bundledNode) }).replace(
+      '{{COMMIT}}',
+      commit,
+    ),
+  )
   if (licenseText) add(`${root}/LICENSE`, licenseText)
 
   // SHA256SUMS.txt lists every other file relative to the archive root folder.
@@ -347,6 +443,24 @@ export function buildDesktopEntries({
 
 export function sha256Hex(buffer) {
   return createHash('sha256').update(buffer).digest('hex')
+}
+
+/** Resolve an artifact URL against an optional HTTP(S) release base URL. */
+export function resolveArtifactUrl(baseUrl, file) {
+  if (!baseUrl) return file
+  let base
+  try {
+    base = new URL(baseUrl)
+  } catch {
+    throw new Error(`invalid --base-url: ${baseUrl}`)
+  }
+  if (!['http:', 'https:'].includes(base.protocol) || base.username || base.password) {
+    throw new Error('--base-url must be an HTTP(S) URL without embedded credentials')
+  }
+  base.pathname = `${base.pathname.replace(/\/$/, '')}/${file}`
+  base.search = ''
+  base.hash = ''
+  return base.href
 }
 
 // ---------------------------------------------------------------------------
@@ -417,6 +531,10 @@ export function parseCliArgs(argv) {
     version: undefined,
     commit: undefined,
     dmg: true,
+    bundleNode: false,
+    nodeMac: undefined,
+    nodeWin: undefined,
+    baseUrl: undefined,
     help: false,
   }
   for (let i = 0; i < argv.length; i += 1) {
@@ -436,6 +554,10 @@ export function parseCliArgs(argv) {
     else if (arg === '--version') args.version = next()
     else if (arg === '--commit') args.commit = next()
     else if (arg === '--no-dmg') args.dmg = false
+    else if (arg === '--bundle-node') args.bundleNode = true
+    else if (arg === '--node-mac') args.nodeMac = resolve(next())
+    else if (arg === '--node-win') args.nodeWin = resolve(next())
+    else if (arg === '--base-url') args.baseUrl = next()
     else throw new Error(`unknown argument: ${arg}`)
   }
   return args
@@ -459,7 +581,7 @@ export function main(argv = process.argv.slice(2)) {
   }
   if (args.help) {
     console.log(
-      'Usage: node scripts/package-desktop.mjs [--platform all|mac|win] [--out DIR] [--dist DIR] [--version X.Y.Z] [--commit SHA] [--no-dmg]',
+      'Usage: node scripts/package-desktop.mjs [--platform all|mac|win] [--out DIR] [--dist DIR] [--version X.Y.Z] [--commit SHA] [--no-dmg] [--bundle-node] [--node-mac PATH] [--node-win PATH] [--base-url URL]',
     )
     return 0
   }
@@ -485,6 +607,15 @@ export function main(argv = process.argv.slice(2)) {
   mkdirSync(args.out, { recursive: true })
   const artifacts = []
   const entriesByTarget = new Map()
+  let baseUrl
+  try {
+    baseUrl = args.baseUrl
+    // Validate before doing expensive packaging work.
+    resolveArtifactUrl(baseUrl, 'probe.zip')
+  } catch (error) {
+    console.error(`[elecanvs-desktop] ${error.message}`)
+    return 1
+  }
   for (const target of targets) {
     let entries
     try {
@@ -495,6 +626,8 @@ export function main(argv = process.argv.slice(2)) {
         distDir: args.dist,
         serverSource,
         licenseText,
+        bundleNode: args.bundleNode || Boolean(target === 'mac' ? args.nodeMac : args.nodeWin),
+        nodeBinary: target === 'mac' ? args.nodeMac : args.nodeWin,
       })
     } catch (error) {
       console.error(`[elecanvs-desktop] ${error.message}`)
@@ -584,6 +717,30 @@ export function main(argv = process.argv.slice(2)) {
   }
   writeFileSync(join(args.out, 'desktop-manifest.json'), `${JSON.stringify(manifest, null, 2)}\n`)
   console.log(`[elecanvs-desktop] wrote ${join(args.out, 'desktop-manifest.json')}`)
+
+  const updateManifest = {
+    schemaVersion: 1,
+    name: 'elecanvs',
+    version,
+    commit,
+    artifacts: artifacts.map((artifact) => ({
+      target: artifact.target,
+      platform: artifact.platform,
+      arch: artifact.arch,
+      format: artifact.format ?? 'zip',
+      url: resolveArtifactUrl(baseUrl, artifact.file),
+      sha256: artifact.sha256,
+      size: artifact.bytes,
+    })),
+  }
+  const updatePath = join(args.out, 'update-manifest.json')
+  const updateText = `${JSON.stringify(updateManifest, null, 2)}\n`
+  writeFileSync(updatePath, updateText)
+  writeFileSync(
+    join(args.out, 'update-manifest.json.sha256'),
+    `${sha256Hex(updateText)}  update-manifest.json\n`,
+  )
+  console.log(`[elecanvs-desktop] wrote ${updatePath}`)
   return 0
 }
 

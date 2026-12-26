@@ -25,6 +25,7 @@
     "skills:eval": "node scripts/eval-skills.mjs",
     "dsh:patch": "node scripts/generate-dsh-patch.mjs",
     "dsh:patch:test": "node --test scripts/generate-dsh-patch.test.mjs",
+    "service:test": "node --test scripts/install-service.test.mjs",
     "desktop:package": "node scripts/package-desktop.mjs",
     "desktop:test": "node --test scripts/package-desktop.test.mjs",
     "arch:check": "node scripts/check-architecture.mjs",

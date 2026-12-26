@@ -1,0 +1,13 @@
+{
+  "format": "elecanvs-plugin",
+  "formatVersion": 1,
+  "id": "community-demo-plugin",
+  "name": "Community Demo Plugin",
+  "version": "1.0.0",
+  "description": "Demonstrates symbol packs, template packs and exporter hooks",
+  "author": "elecanvs community",
+  "license": "MIT",
+  "entry": "./dist/plugin.js",
+  "sdk": "^1.0.0",
+  "elecanvs": "^1.1.0"
+}

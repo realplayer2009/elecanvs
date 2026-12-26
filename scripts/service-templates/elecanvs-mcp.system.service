@@ -1,0 +1,18 @@
+[Unit]
+Description=Elecanvs MCP HTTP server (system)
+After=network.target
+
+[Service]
+Type=simple
+User=elecanvs
+Group=elecanvs
+WorkingDirectory=@ROOT@
+ExecStart=@NODE@ @CLI@ http --host @HOST@ --port @PORT@ --root @ROOT@ @EXTRA_ARGS@
+Restart=on-failure
+RestartSec=2
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

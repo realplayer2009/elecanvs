@@ -6,6 +6,9 @@ import { z } from 'zod'
 import { errorPayload } from './errors.js'
 import { startHttpServer, closeHttpServer } from './http.js'
 import { createOperations } from './operations.js'
+import { queryAuditLog, summarizeAuditLog, type AuditQuery } from './audit-query.js'
+import { rotateTokenFile } from './token.js'
+import { defaultAuditLog } from './guard.js'
 import { VERSION, type PatchOperation } from './index.js'
 import {
   initClients,
@@ -20,9 +23,11 @@ const help = `elecanvs-mcp ${VERSION} — local Elecanvs IR MCP server
 
 Usage:
   elecanvs-mcp [stdio] [--root <dir>] [--read-only]
-  elecanvs-mcp http [--host 127.0.0.1] [--port 7331] [--root <dir>] [--read-only] [--token <token>]
+  elecanvs-mcp http [--host 127.0.0.1] [--port 7331] [--root <dir>] [--read-only] [--token <token> | --token-file <file>]
   elecanvs-mcp init [--client claude-code|codex-cli|cursor|deepseek-harness|gemini-cli|all] [--root <dir>] [--http] [--token <token>] [--out <file>|-] [--force]
   elecanvs-mcp cli <command> [arguments] [--root <dir>] [--read-only]
+  elecanvs-mcp audit [--root <dir>] [--file <jsonl>] [--last n] [--tool <name>] [--decision <value>] [--outcome <value>] [--request-id <id>] [--contains <text>] [--since <iso>] [--until <iso>] [--summary]
+  elecanvs-mcp rotate-token --token-file <file> [--grace-seconds n]
 
 CLI commands:
   init [--client <client>|all] [--root <dir>] [--http] [--token <token>] [--out <file>|-] [--force]  # 生成客户端配置；默认只打印
@@ -49,6 +54,17 @@ const values = {
   host: { type: 'string' },
   port: { type: 'string' },
   token: { type: 'string' },
+  'token-file': { type: 'string' },
+  file: { type: 'string' },
+  last: { type: 'string' },
+  decision: { type: 'string' },
+  outcome: { type: 'string' },
+  'request-id': { type: 'string' },
+  contains: { type: 'string' },
+  since: { type: 'string' },
+  until: { type: 'string' },
+  summary: { type: 'boolean' },
+  'grace-seconds': { type: 'string' },
   from: { type: 'string' },
   to: { type: 'string' },
   limit: { type: 'string' },
@@ -165,6 +181,35 @@ async function runCli(argv: string[]): Promise<number> {
   }
   if (parsed.values.version) {
     process.stdout.write(`${VERSION}\n`)
+    return 0
+  }
+  if (parsed.positionals[0] === 'audit' || parsed.positionals[0] === 'rotate-token') {
+    const command = parsed.positionals[0]
+    if (parsed.positionals.length !== 1) usage(`${command} 不接受位置参数`)
+    const root = normalizeRoot(parsed.values.root ?? process.cwd())
+    if (command === 'audit') {
+      const query = {
+        tool: parsed.values.tool,
+        decision: parsed.values.decision as AuditQuery['decision'],
+        outcome: parsed.values.outcome as AuditQuery['outcome'],
+        requestId: parsed.values['request-id'],
+        contains: parsed.values.contains,
+        since: parsed.values.since,
+        until: parsed.values.until,
+        last: numberOption(parsed.values.last, '--last'),
+      }
+      const file = parsed.values.file ?? defaultAuditLog(root)
+      const result = parsed.values.summary
+        ? await summarizeAuditLog(file, query)
+        : await queryAuditLog(file, query)
+      process.stdout.write(`${JSON.stringify(result, null, 2)}\n`)
+      return 0
+    }
+    if (!parsed.values['token-file']) usage('rotate-token 需要 --token-file <file>')
+    const record = await rotateTokenFile(parsed.values['token-file'], {
+      graceSeconds: numberOption(parsed.values['grace-seconds'], '--grace-seconds'),
+    })
+    process.stdout.write(`${JSON.stringify(record, null, 2)}\n`)
     return 0
   }
   if (argv[0] === 'init') {
@@ -429,6 +474,7 @@ async function runCli(argv: string[]): Promise<number> {
 
 async function main(): Promise<number> {
   const argv = process.argv.slice(2)
+  if (argv[0] === 'audit' || argv[0] === 'rotate-token') return runCli(argv)
   if (argv[0] === 'init') return runCli(argv)
   if (argv.includes('--version') && argv.length === 1) {
     process.stdout.write(`${VERSION}\n`)
@@ -455,11 +501,15 @@ async function main(): Promise<number> {
     readOnly: parsed.values['read-only'] === true || process.env.ELECANVS_MCP_READ_ONLY === '1',
   }
   if (mode === 'http') {
+    if (parsed.values.token && parsed.values['token-file']) {
+      usage('--token 与 --token-file 不能同时使用')
+    }
     const running = await startHttpServer({
       ...options,
       host: parsed.values.host,
       port: numberOption(parsed.values.port, '--port'),
       token: parsed.values.token,
+      tokenFile: parsed.values['token-file'],
     })
     console.error(`[elecanvs-mcp] listening on ${running.url}`)
     let closing = false

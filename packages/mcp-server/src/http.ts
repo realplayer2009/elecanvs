@@ -5,6 +5,7 @@ import type { GuardOptions } from './guard.js'
 import { AuditLogger } from './approval.js'
 import { TokenBucketRateLimiter } from './rate-limit.js'
 import { VERSION, type ServerOptions } from './types.js'
+import { loadTokenSet, tokenMatches, type TokenSet } from './token.js'
 
 const DEFAULT_MAX_BODY_BYTES = 1024 * 1024
 
@@ -12,6 +13,7 @@ export interface HttpServerOptions extends ServerOptions, GuardOptions {
   host?: string
   port?: number
   token?: string
+  tokenFile?: string
   maxBodyBytes?: number
   rateLimitRequests?: number
   rateLimitWindowMs?: number
@@ -76,6 +78,8 @@ export async function startHttpServer(options: HttpServerOptions = {}) {
   const host = options.host ?? process.env.ELECANVS_MCP_HOST ?? '127.0.0.1'
   const port = options.port ?? Number(process.env.ELECANVS_MCP_PORT ?? 7331)
   const token = options.token ?? process.env.ELECANVS_MCP_TOKEN
+  const tokenFile = options.tokenFile ?? process.env.ELECANVS_MCP_TOKEN_FILE
+  if (token && tokenFile) throw new Error('--token 与 --token-file 不能同时使用')
   const readOnly = options.readOnly ?? process.env.ELECANVS_MCP_READ_ONLY === '1'
   const maxBodyBytes = positiveInteger(
     options.maxBodyBytes ??
@@ -153,10 +157,21 @@ export async function startHttpServer(options: HttpServerOptions = {}) {
       })
       return
     }
-    if (token && request.headers.authorization !== `Bearer ${token}`) {
-      response.setHeader('www-authenticate', 'Bearer')
-      json(response, 401, { code: 'UNAUTHORIZED', message: 'Unauthorized' })
-      return
+    if (token || tokenFile) {
+      let tokenSet: TokenSet
+      try {
+        tokenSet = tokenFile ? await loadTokenSet(tokenFile) : { tokens: [token as string] }
+      } catch {
+        await auditHttpError('TOKEN_FILE_UNAVAILABLE')
+        json(response, 503, { code: 'TOKEN_FILE_UNAVAILABLE', message: 'Token file unavailable' })
+        return
+      }
+      if (!tokenMatches(request.headers.authorization, tokenSet.tokens)) {
+        response.setHeader('www-authenticate', 'Bearer')
+        await auditHttpError('UNAUTHORIZED')
+        json(response, 401, { code: 'UNAUTHORIZED', message: 'Unauthorized' })
+        return
+      }
     }
     try {
       const declaredLength = Number(request.headers['content-length'] ?? 0)

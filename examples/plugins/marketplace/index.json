@@ -1,0 +1,29 @@
+{
+  "format": "elecanvs-marketplace-index",
+  "formatVersion": 1,
+  "name": "elecanvs demo community index",
+  "packages": [
+    {
+      "id": "community-demo-pack",
+      "version": "1.0.0",
+      "name": "Community demo pack",
+      "description": "One local custom symbol and one validated IR template",
+      "author": "elecanvs community",
+      "license": "MIT",
+      "source": {
+        "kind": "inline"
+      },
+      "sha256": "ba68ded226e8d5f9694475371a928045cdd5741b8a30168b984ec3455ef07754",
+      "entries": [
+        {
+          "kind": "symbol",
+          "id": "community_sensor"
+        },
+        {
+          "kind": "template",
+          "id": "community-demo-cell"
+        }
+      ]
+    }
+  ]
+}

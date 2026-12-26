@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ElecanvsExchange format="eplan-open-subset" version="1">
+  <Metadata id="demo-open-subset" title="开放子集示例" domain="hybrid" standard="IEC 60617" date="2025-01-01T00:00:00.000Z">
+    <Author>Example Engineer</Author>
+    <Project>Demo Cabinet</Project>
+    <Revision>A</Revision>
+    <RevisionNumber value="1"/>
+  </Metadata>
+  <Sheets>
+    <Sheet id="S1" name="控制回路" folioNumber="1" paperSize="A4" order="0"/>
+  </Sheets>
+  <Devices>
+    <Device id="ps1" tag="-PS1" symbolId="power_supply" name="24V 电源" category="电源" width="100" height="60" x="80" y="80" sheetId="S1">
+      <Port id="out" label="+24V" side="right" offset="0.25" electricalType="power_pos" pinNumber="1"/>
+    </Device>
+    <Device id="x1" tag="-X1:1" symbolId="terminal_block" name="端子" category="端子" width="40" height="30" x="240" y="80" sheetId="S1">
+      <Port id="1L" label="1L" side="left" offset="0.5" electricalType="terminal" terminalKind="feed_through" terminalSide="internal"/>
+      <Port id="1R" label="1R" side="right" offset="0.5" electricalType="terminal" terminalKind="feed_through" terminalSide="external"/>
+      <Bridge fromPortId="1L" toPortId="1R" groupId="j1" kind="shorting_bar"/>
+    </Device>
+  </Devices>
+  <Nets>
+    <Net id="n24" name="+24V_CTRL" signalType="dc_control" voltage="24V DC"/>
+  </Nets>
+  <Wires>
+    <Wire id="w1" label="W001" sourceDeviceId="ps1" sourcePortId="out" targetDeviceId="x1" targetPortId="1L" netId="n24" signalType="dc_control" sheetId="S1" gauge="0.75 mm²" color="BU">
+      <Vertex x="200" y="95"/>
+    </Wire>
+  </Wires>
+</ElecanvsExchange>

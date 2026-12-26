@@ -1,0 +1,13 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "resolveJsonModule": true,
+    "paths": {
+      "@elecanvs/plugin-sdk": ["../../packages/plugin-sdk/dist/index.d.ts"],
+      "@elecanvs/symbols/marketplace": ["../../packages/symbols/dist/marketplace.d.ts"]
+    }
+  },
+  "include": ["src/**/*.ts", "*.mjs"]
+}

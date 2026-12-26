@@ -1,4 +1,5 @@
 import { runErc } from './erc.js'
+import { exportBomXlsx } from './bomXlsx.js'
 import { exportBomCsv, exportWireListCsv } from './exporters.js'
 import { exportKicadNetlist } from './kicadNetlist.js'
 import { buildNetlist } from './netlist.js'
@@ -6,8 +7,15 @@ import { canonicalJson } from './project.js'
 import { renderSchematicSheetSvg } from './schematicSvg.js'
 import { getDocumentSheets } from './sheets.js'
 import { sha256Hex } from './sha256.js'
+import {
+  isTerminalCardDevice,
+  renderTerminalCardSvg,
+  renderTerminalCardsCsv,
+  renderTerminalCardsMarkdown,
+} from './terminalCardTemplate.js'
+import type { TerminalCardTemplate } from './terminalCardTemplate.js'
 import { validateDocument, validateDocumentIntegrity } from './validate.js'
-import type { DevicePort, ElecanvsDocument, ErcIssue } from './types.js'
+import type { ElecanvsDocument, ErcIssue } from './types.js'
 
 export const DELIVERY_FORMAT = 'elecanvs-delivery'
 export const DELIVERY_FORMAT_VERSION = 1
@@ -31,12 +39,19 @@ export interface DeliveryPackageOptions {
    * buildTerminalStripSvg here; browsers can render the default CSV/MD cards.
    */
   terminalCardSvg?: TerminalCardSvgRenderer
+  /** Opt in to the interoperable XLSX BOM alongside the legacy CSV. */
+  bomXlsx?: boolean
+  /** Optional column/title/header/footer template for CSV, Markdown and built-in SVG cards. */
+  terminalCardTemplate?: TerminalCardTemplate
 }
 
 export interface DeliveryFile {
   /** Relative POSIX path. */
   path: string
+  /** UTF-8 text for text artifacts; empty for binary artifacts. */
   content: string
+  /** Original bytes for binary artifacts such as XLSX. */
+  bytes?: Uint8Array
   sha256: string
 }
 
@@ -114,6 +129,8 @@ function mediaType(path: string): string {
   if (path.endsWith('.svg')) return 'image/svg+xml'
   if (path.endsWith('.html')) return 'text/html'
   if (path.endsWith('.csv')) return 'text/csv'
+  if (path.endsWith('.xlsx'))
+    return 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
   if (path.endsWith('.net')) return 'text/plain'
   return 'text/markdown'
 }
@@ -127,133 +144,14 @@ function safeFileStem(value: string, fallback: string): string {
   return slug || fallback
 }
 
-function csvCell(value: unknown): string {
-  const text = value === undefined || value === null ? '' : String(value)
-  return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text
-}
-
-interface TerminalCardRow {
-  deviceId: string
-  stripId: string
-  tag: string
-  name: string
-  position: string
-  internalPorts: string
-  externalPorts: string
-  nets: string
-  bridgeGroups: string
-}
-
 function isTerminalDevice(device: ElecanvsDocument['devices'][number]): boolean {
-  return device.symbolId === 'terminal_block' || device.symbolId === 'terminal_strip'
-}
-
-function terminalCardsRows(doc: ElecanvsDocument): TerminalCardRow[] {
-  const netlist = buildNetlist(doc)
-  const netNames = new Map(netlist.nets.map((net) => [net.id, net.name]))
-  const rows: TerminalCardRow[] = []
-  for (const device of doc.devices) {
-    if (!isTerminalDevice(device)) continue
-    const positionGroups = new Map<string, DevicePort[]>()
-    for (const port of device.ports) {
-      const match = port.id.match(/^(.+?)[LR]\d*$/i)
-      const position = port.pinNumber ?? match?.[1] ?? port.label.replace(/[LR]$/i, '')
-      const group = positionGroups.get(position) ?? []
-      group.push(port)
-      positionGroups.set(position, group)
-    }
-    for (const [position, group] of positionGroups) {
-      const portIds = new Set(group.map((port) => port.id))
-      const nets = group
-        .map((port) => netNames.get(netlist.portToNetId[`${device.id}:${port.id}`]) ?? '')
-        .filter(Boolean)
-        .join(';')
-      const bridges = [
-        ...new Set(
-          (device.bridges ?? [])
-            .filter((bridge) => portIds.has(bridge.fromPortId) || portIds.has(bridge.toPortId))
-            .map((bridge) => bridge.groupId ?? `${bridge.fromPortId}-${bridge.toPortId}`),
-        ),
-      ].join(';')
-      rows.push({
-        deviceId: device.id,
-        stripId: device.tag,
-        tag: device.tag,
-        name: device.name,
-        position,
-        internalPorts: group
-          .filter(
-            (port) =>
-              port.terminalSide === 'internal' ||
-              (!port.terminalSide &&
-                port.side !== 'right' &&
-                port.side !== 'bottom' &&
-                !/[R]\d*$/i.test(port.id)),
-          )
-          .map((port) => port.id)
-          .join(';'),
-        externalPorts: group
-          .filter(
-            (port) =>
-              port.terminalSide === 'external' ||
-              (!port.terminalSide &&
-                (port.side === 'right' || port.side === 'bottom' || /[R]\d*$/i.test(port.id))),
-          )
-          .map((port) => port.id)
-          .join(';'),
-        nets,
-        bridgeGroups: bridges,
-      })
-    }
-  }
-  return rows
-}
-
-function terminalCardsCsv(doc: ElecanvsDocument): string {
-  const columns: Array<keyof TerminalCardRow> = [
-    'deviceId',
-    'stripId',
-    'tag',
-    'name',
-    'position',
-    'internalPorts',
-    'externalPorts',
-    'nets',
-    'bridgeGroups',
-  ]
-  const lines = [columns.join(',')]
-  for (const row of terminalCardsRows(doc)) {
-    lines.push(columns.map((column) => csvCell(row[column])).join(','))
-  }
-  return `\uFEFF${lines.join('\n')}\n`
+  return isTerminalCardDevice(device)
 }
 
 function markdownCell(value: unknown): string {
   return String(value ?? '')
     .replace(/\|/g, '\\|')
     .replace(/[\r\n]+/g, ' ')
-}
-
-function terminalCardsMarkdown(doc: ElecanvsDocument): string {
-  const strips = doc.devices.filter(isTerminalDevice)
-  if (strips.length === 0) return '# 端子卡\n\n本文档不含端子排。\n'
-  const lines = ['# 端子卡', '']
-  const rows = terminalCardsRows(doc)
-  for (const device of strips) {
-    lines.push(`## ${device.tag} · ${device.name}`, '')
-    lines.push(`端子排：${device.tag}`, '')
-    lines.push(
-      '| 位置 | 柜内侧端口 | 柜外侧端口 | 网络 | 桥接组 |',
-      '| --- | --- | --- | --- | --- |',
-    )
-    for (const row of rows.filter((row) => row.deviceId === device.id)) {
-      lines.push(
-        `| ${markdownCell(row.position)} | ${markdownCell(row.internalPorts)} | ${markdownCell(row.externalPorts)} | ${markdownCell(row.nets)} | ${markdownCell(row.bridgeGroups)} |`,
-      )
-    }
-    lines.push('')
-  }
-  return `${lines.join('\n')}\n`
 }
 
 function ercSummary(issues: ErcIssue[]): Record<ErcIssue['severity'], number> {
@@ -367,17 +265,18 @@ export function buildDeliveryPackage(
     danglingPorts: netlist.danglingPorts.length,
     bomRows: Math.max(0, exportBomCsv(doc).trimEnd().split('\n').length - 1),
   }
-  const files = new Map<string, string>()
-  const add = (path: string, content: string) => {
+  const files = new Map<string, { content: string; bytes?: Uint8Array }>()
+  const add = (path: string, content: string, bytes?: Uint8Array) => {
     if (files.has(path)) throw new Error(`Duplicate delivery file path: ${path}`)
-    files.set(path, content)
+    files.set(path, { content, bytes })
   }
 
   add('document.json', `${documentJson}\n`)
   add('bom.csv', exportBomCsv(doc))
+  if (options.bomXlsx) add('bom.xlsx', '', exportBomXlsx(doc))
   add('wirelist.csv', exportWireListCsv(doc))
-  add('terminal-cards.csv', terminalCardsCsv(doc))
-  add('terminal-cards.md', terminalCardsMarkdown(doc))
+  add('terminal-cards.csv', renderTerminalCardsCsv(doc, options.terminalCardTemplate))
+  add('terminal-cards.md', renderTerminalCardsMarkdown(doc, options.terminalCardTemplate, date))
   add('netlist.net', exportKicadNetlist(doc, { date }))
   add('report.md', renderReport(doc, date, stats, issues))
 
@@ -406,6 +305,24 @@ export function buildDeliveryPackage(
         }
         add(`terminals/${stem}.svg`, content)
       }
+    } else if (options.terminalCardTemplate) {
+      // Built-in vector cards are opt-in to preserve the legacy .md filenames.
+      for (const [index, device] of terminalDevices.entries()) {
+        const base = safeFileStem(device.tag, `terminal-${index + 1}`)
+        let stem = base
+        let suffix = 2
+        while (files.has(`terminals/${stem}.svg`)) {
+          stem = `${base}-${suffix}`
+          suffix += 1
+        }
+        add(
+          `terminals/${stem}.svg`,
+          renderTerminalCardSvg(
+            { ...doc, devices: [device] },
+            { date, template: options.terminalCardTemplate },
+          ),
+        )
+      }
     } else {
       // One card per strip, without depending on the terminal-plugin package.
       for (const [index, device] of terminalDevices.entries()) {
@@ -418,7 +335,7 @@ export function buildDeliveryPackage(
         }
         add(
           `terminals/${stem}.md`,
-          `# ${device.tag} · ${device.name}\n\n固定日期：${date}\n\n${terminalCardsMarkdown({
+          `# ${device.tag} · ${device.name}\n\n固定日期：${date}\n\n${renderTerminalCardsMarkdown({
             ...doc,
             devices: [device],
           })
@@ -431,13 +348,13 @@ export function buildDeliveryPackage(
   }
 
   const orderedFiles = [...files.entries()]
-    .map(([path, content]) => ({ path, content }))
+    .map(([path, file]) => ({ path, ...file }))
     .sort((left, right) => (left.path < right.path ? -1 : left.path > right.path ? 1 : 0))
   const entries: DeliveryManifestEntry[] = orderedFiles.map((file) => ({
     path: file.path,
     mediaType: mediaType(file.path),
-    size: utf8Size(file.content),
-    sha256: sha256Hex(file.content),
+    size: file.bytes?.byteLength ?? utf8Size(file.content),
+    sha256: sha256Hex(file.bytes ?? file.content),
   }))
   const manifest: DeliveryManifest = {
     format: DELIVERY_FORMAT,
@@ -462,7 +379,7 @@ export function buildDeliveryPackage(
     files: [
       ...orderedFiles.map((file) => ({
         ...file,
-        sha256: sha256Hex(file.content),
+        sha256: sha256Hex(file.bytes ?? file.content),
       })),
       { path: 'manifest.json', content: manifestContent, sha256: sha256Hex(manifestContent) },
     ],

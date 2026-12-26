@@ -102,7 +102,9 @@ jobs:
           pnpm run desktop:package -- \
             --out release-artifacts \
             --version "${{ steps.release.outputs.version }}" \
-            --commit "$(git rev-parse --short HEAD)"
+            --commit "$(git rev-parse --short HEAD)" \
+            --base-url "${{ github.server_url }}/${{ github.repository }}/releases/download/${{ steps.release.outputs.tag }}" \
+            --no-dmg
 
       - name: Create GitHub Release and upload archive
         env:
@@ -118,6 +120,8 @@ jobs:
             "$MAC_ZIP" "$MAC_ZIP.sha256"
             "$WIN_ZIP" "$WIN_ZIP.sha256"
             "release-artifacts/desktop-manifest.json"
+            "release-artifacts/update-manifest.json"
+            "release-artifacts/update-manifest.json.sha256"
           )
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" "${ARTIFACTS[@]}" --clobber

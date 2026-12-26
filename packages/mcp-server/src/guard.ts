@@ -36,7 +36,7 @@ export interface GuardOptions extends ServerOptions {
   auditLog?: string
 }
 
-function defaultAuditLog(root: string): string {
+export function defaultAuditLog(root: string): string {
   if (process.env.ELECANVS_MCP_AUDIT_LOG) return path.resolve(process.env.ELECANVS_MCP_AUDIT_LOG)
   const id = createHash('sha256').update(root).digest('hex').slice(0, 12)
   return path.join(

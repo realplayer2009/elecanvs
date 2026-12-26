@@ -24,8 +24,12 @@ import {
   createZip,
   dmgFileName,
   main,
+  macLauncher,
   parseCliArgs,
+  resolveArtifactUrl,
+  resolveBundledNode,
   stageDesktopEntries,
+  windowsLauncher,
 } from './package-desktop.mjs'
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..')
@@ -111,6 +115,7 @@ test('buildDesktopEntries produces a self-contained macOS .app bundle', () => {
     assert.equal(manifest.version, '1.2.3')
     assert.equal(manifest.commit, 'abc1234')
     assert.equal(manifest.node, NODE_REQUIREMENT)
+    assert.deepEqual(manifest.runtime, { type: 'system' })
     assert.equal(manifest.entry, 'Elecanvs.app')
 
     // SHA256SUMS.txt lists every other file (relative to the archive root) with a valid digest.
@@ -156,6 +161,111 @@ test('buildDesktopEntries produces a Windows launcher bundle', () => {
   }
 })
 
+test('--bundle-node embeds a platform-matched Node and launchers prefer it', () => {
+  const temp = tempDir()
+  try {
+    const nodeBinary = join(temp, 'fake-node')
+    writeFileSync(nodeBinary, '#!/bin/sh\necho fake-node\n', { mode: 0o755 })
+    for (const target of ['mac', 'win']) {
+      const entries = buildDesktopEntries({
+        target,
+        version: '1.2.3',
+        commit: 'abc1234',
+        distDir: fakeDist(temp),
+        serverSource,
+        bundleNode: true,
+        nodeBinary,
+      })
+      const byPath = new Map(entries.map((entry) => [entry.path, entry]))
+      const root = archiveBaseName(target, '1.2.3')
+      const runtimePath =
+        target === 'mac'
+          ? `${root}/Elecanvs.app/Contents/Resources/app/runtime/node`
+          : `${root}/app/runtime/node.exe`
+      const runtime = byPath.get(runtimePath)
+      assert.equal(runtime.mode, 0o755)
+      assert.equal(runtime.data.toString(), '#!/bin/sh\necho fake-node\n')
+      const manifest = JSON.parse(byPath.get(`${root}/manifest.json`).data.toString())
+      assert.equal(manifest.runtime.type, 'bundled')
+      assert.equal(manifest.runtime.path, `runtime/${target === 'mac' ? 'node' : 'node.exe'}`)
+      assert.match(byPath.get(`${root}/README.md`).data.toString(), /无需预装 Node\.js/)
+    }
+    const mac = macLauncher({ bundledNode: true })
+    assert.match(mac, /NODE_BIN="\$APP\/runtime\/node"/)
+    assert.ok(mac.indexOf('NODE_BIN="$APP/runtime/node"') < mac.indexOf('command -v node'))
+    const win = windowsLauncher({ bundledNode: true })
+    assert.match(win, /set "NODE_BIN=%~dp0app\\runtime\\node\.exe"/)
+    assert.match(win, /if not exist "%NODE_BIN%" \(\r?\n\s+where node/)
+  } finally {
+    rmSync(temp, { recursive: true, force: true })
+  }
+})
+
+test('resolveBundledNode rejects an implicit cross-platform runtime and missing files', () => {
+  const temp = tempDir()
+  try {
+    assert.throws(
+      () =>
+        resolveBundledNode({
+          target: 'mac',
+          bundleNode: true,
+          hostPlatform: 'linux',
+          hostArch: 'x64',
+        }),
+      /build on a matching host or pass --node-mac/,
+    )
+    assert.throws(
+      () => resolveBundledNode({ target: 'win', nodeBinary: join(temp, 'missing.exe') }),
+      /bundled Node executable not found/,
+    )
+    const explicit = join(temp, 'node.exe')
+    writeFileSync(explicit, 'windows node')
+    assert.equal(
+      resolveBundledNode({ target: 'win', nodeBinary: explicit }).data.toString(),
+      'windows node',
+    )
+  } finally {
+    rmSync(temp, { recursive: true, force: true })
+  }
+})
+
+test('CLI --node-mac/--node-win enables bundling without --bundle-node', () => {
+  const temp = tempDir()
+  try {
+    const nodeBinary = join(temp, 'fake-node')
+    writeFileSync(nodeBinary, 'fake node binary')
+    const result = spawnSync(
+      process.execPath,
+      [
+        script,
+        '--platform',
+        'all',
+        '--out',
+        join(temp, 'out'),
+        '--dist',
+        fakeDist(temp),
+        '--version',
+        '1.2.3',
+        '--no-dmg',
+        '--node-mac',
+        nodeBinary,
+        '--node-win',
+        nodeBinary,
+      ],
+      { encoding: 'utf8' },
+    )
+    assert.equal(result.status, 0, result.stderr)
+    const out = join(temp, 'out')
+    for (const target of ['macos-arm64', 'windows-x64']) {
+      const file = `elecanvs-1.2.3-${target}.zip`
+      const listing = execFileSync('unzip', ['-Z', '-1', join(out, file)], { encoding: 'utf8' })
+      assert.match(listing, target === 'macos-arm64' ? /runtime\/node$/m : /runtime\/node\.exe$/m)
+    }
+  } finally {
+    rmSync(temp, { recursive: true, force: true })
+  }
+})
+
 test('buildDesktopEntries fails clearly when the editor build is missing', () => {
   const temp = tempDir()
   try {
@@ -195,6 +305,8 @@ test('CLI packages both targets, writes checksums and a desktop manifest', () =>
         '--commit',
         'deadbeef',
         '--no-dmg',
+        '--base-url',
+        'https://example.test/releases/v1',
       ],
       { encoding: 'utf8' },
     )
@@ -229,6 +341,23 @@ test('CLI packages both targets, writes checksums and a desktop manifest', () =>
       `elecanvs-1.0.0-${DESKTOP_TARGETS.mac.os}-${DESKTOP_TARGETS.mac.arch}`,
     )
     assert.equal(existsSync(join(out, 'elecanvs-9.9.9-macos-arm64.dmg')), false)
+    const update = JSON.parse(readFileSync(join(out, 'update-manifest.json'), 'utf8'))
+    assert.equal(update.schemaVersion, 1)
+    assert.equal(update.version, '9.9.9')
+    assert.equal(update.artifacts.length, 2)
+    assert.equal(
+      update.artifacts[0].url,
+      'https://example.test/releases/v1/elecanvs-9.9.9-macos-arm64.zip',
+    )
+    assert.equal(update.artifacts[0].sha256, manifest.artifacts[0].sha256)
+    assert.equal(update.artifacts[0].size, manifest.artifacts[0].bytes)
+    const updateDigest = createHash('sha256')
+      .update(readFileSync(join(out, 'update-manifest.json')))
+      .digest('hex')
+    assert.equal(
+      readFileSync(join(out, 'update-manifest.json.sha256'), 'utf8').trim(),
+      `${updateDigest}  update-manifest.json`,
+    )
   } finally {
     rmSync(temp, { recursive: true, force: true })
   }
@@ -239,6 +368,13 @@ test('CLI argument parsing is strict and --help exits 0', () => {
   assert.equal(parseCliArgs(['--platform', 'macos']).platform, 'macos')
   assert.equal(parseCliArgs(['--platform', 'mac']).dmg, true)
   assert.equal(parseCliArgs(['--platform', 'mac', '--no-dmg']).dmg, false)
+  assert.equal(parseCliArgs(['--bundle-node']).bundleNode, true)
+  assert.equal(parseCliArgs(['--node-mac', '/tmp/node-mac']).nodeMac, '/tmp/node-mac')
+  assert.equal(parseCliArgs(['--node-win', '/tmp/node.exe']).nodeWin, '/tmp/node.exe')
+  assert.equal(
+    parseCliArgs(['--base-url', 'https://example.test/a']).baseUrl,
+    'https://example.test/a',
+  )
   assert.equal(parseCliArgs(['--', '--platform', 'mac', '--no-dmg']).dmg, false)
   assert.equal(parseCliArgs(['--', '--out', '/tmp/x']).out, '/tmp/x')
   const help = spawnSync(process.execPath, [script, '--help'], { encoding: 'utf8' })
@@ -251,6 +387,12 @@ test('CLI argument parsing is strict and --help exits 0', () => {
   assert.equal(unknown.status, 1)
   assert.match(unknown.stderr, /unknown argument/)
   assert.equal(main(['--help']), 0)
+  assert.equal(resolveArtifactUrl(undefined, 'bundle.zip'), 'bundle.zip')
+  assert.equal(
+    resolveArtifactUrl('https://example.test/releases/', 'bundle.zip'),
+    'https://example.test/releases/bundle.zip',
+  )
+  assert.throws(() => resolveArtifactUrl('file:///tmp/releases', 'bundle.zip'), /HTTP\(S\)/)
 })
 
 test('dmg naming and staging helpers keep archive modes and bytes', () => {

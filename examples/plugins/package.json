@@ -1,0 +1,23 @@
+{
+  "name": "elecanvs-demo-plugin-example",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Runnable external elecanvs plugin and marketplace fixture",
+  "license": "MIT",
+  "scripts": {
+    "setup": "node setup.mjs",
+    "demo": "node --experimental-strip-types src/demo.ts",
+    "test": "vitest run --config vitest.config.ts",
+    "fixture": "node generate-marketplace-fixture.mjs"
+  },
+  "dependencies": {
+    "@elecanvs/ir": "workspace:*",
+    "@elecanvs/plugin-sdk": "workspace:*",
+    "@elecanvs/symbols": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
+  }
+}

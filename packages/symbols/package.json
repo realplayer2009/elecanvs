@@ -27,6 +27,10 @@
     "./bulk-import": {
       "types": "./dist/bulkImport.d.ts",
       "default": "./dist/bulkImport.js"
+    },
+    "./marketplace": {
+      "types": "./dist/marketplace.d.ts",
+      "default": "./dist/marketplace.js"
     }
   },
   "dependencies": {
