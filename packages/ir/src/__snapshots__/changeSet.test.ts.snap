@@ -1,0 +1,66 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`ChangeSet 导出 > 完整审阅报告快照 1`] = `
+"# 变更集审阅报告：新增断路器
+
+- 变更集 ID：\`cs-1\`
+- 文档 ID：\`doc-1\`
+- 状态：\`merged\`
+- 作者：alice
+- 创建时间：2026-01-01T00:00:00.000Z
+- 更新时间：2026-01-02T00:00:00.000Z
+- Base revision：—
+- Base hash：\`c4a556190fc99ef9b0f6f75030b20cc15c78a4a3a1494c2430dbf5a35c61bae6\`
+- 操作数：2
+- 指定审批人：任意非作者审阅人
+
+## 描述
+
+M5 审阅样例
+
+## 变更操作
+
+| # | 操作 | JSON |
+| --- | --- | --- |
+| 0 | \`update_document\` | \`{"changes":{"title":"新图"},"op":"update_document"}\` |
+| 1 | \`add_device\` | \`{"device":{"category":"配电","height":50,"id":"d1","name":"断路器","ports":[],"symbolId":"breaker","tag":"QF1","width":80,"x":10,"y":20},"op":"add_device"}\` |
+
+## 审阅批注
+
+| ID | 作者 | 时间 | 锚点 | 内容 |
+| --- | --- | --- | --- | --- |
+| \`comment-1\` | bob | 2026-01-02T00:00:00.000Z | ops[1] | 请核对型号 |
+
+## 审批记录
+
+| 审批人 | 决定 | 时间 | 意见 |
+| --- | --- | --- | --- |
+| bob | \`approved\` | 2026-01-02T00:00:00.000Z | 确认无误 |
+
+## 审计时间线
+
+| # | 事件 | 作者 | 时间 | 状态流转 |
+| --- | --- | --- | --- | --- |
+| 1 | \`created\` | alice | 2026-01-01T00:00:00.000Z | — → draft |
+| 2 | \`submitted\` | alice | 2026-01-02T00:00:00.000Z | draft → in_review |
+| 3 | \`comment_added\` | bob | 2026-01-02T00:00:00.000Z | — |
+| 4 | \`approval_recorded\` | bob | 2026-01-02T00:00:00.000Z | — |
+| 5 | \`status_changed\` | bob | 2026-01-02T00:00:00.000Z | in_review → approved |
+| 6 | \`merged\` | alice | 2026-01-02T00:00:00.000Z | approved → merged |
+
+## 合并与回滚
+
+- 合并时间：2026-01-02T00:00:00.000Z
+- 合并人：alice
+- Before hash：\`c4a556190fc99ef9b0f6f75030b20cc15c78a4a3a1494c2430dbf5a35c61bae6\`
+- After hash：\`fbe4666a3c7f1eb52aac302a8c1ef556f40dd12b83209380626d50499bc5e20c\`
+- After revision：3
+- 尚未回滚。
+
+## 原始 JSON
+
+\`\`\`json
+{"approvals":[{"approver":"bob","at":"2026-01-02T00:00:00.000Z","comment":"确认无误","decision":"approved"}],"author":"alice","base":{"devices":[],"domain":"power-secondary","harnesses":[],"id":"doc-1","metadata":{"author":"Alice","revisionNumber":3},"nets":[],"schemaVersion":"0.1.0","sheets":[{"id":"S1","name":"主图"}],"standard":"GB/T 4728","title":"原图","wires":[]},"baseHash":"c4a556190fc99ef9b0f6f75030b20cc15c78a4a3a1494c2430dbf5a35c61bae6","comments":[{"anchor":{"opIndex":1},"author":"bob","body":"请核对型号","createdAt":"2026-01-02T00:00:00.000Z","id":"comment-1"}],"createdAt":"2026-01-01T00:00:00.000Z","description":"M5 审阅样例","documentId":"doc-1","events":[{"actor":"alice","at":"2026-01-01T00:00:00.000Z","id":"cs-1","sequence":1,"to":"draft","type":"created"},{"actor":"alice","at":"2026-01-02T00:00:00.000Z","from":"draft","id":"event-submit","sequence":2,"to":"in_review","type":"submitted"},{"actor":"bob","at":"2026-01-02T00:00:00.000Z","id":"comment-1","sequence":3,"type":"comment_added"},{"actor":"bob","at":"2026-01-02T00:00:00.000Z","id":"event-approve","sequence":4,"type":"approval_recorded"},{"actor":"bob","at":"2026-01-02T00:00:00.000Z","from":"in_review","id":"event-approve-status","sequence":5,"to":"approved","type":"status_changed"},{"actor":"alice","at":"2026-01-02T00:00:00.000Z","from":"approved","id":"event-merge","sequence":6,"to":"merged","type":"merged"}],"id":"cs-1","merge":{"afterHash":"fbe4666a3c7f1eb52aac302a8c1ef556f40dd12b83209380626d50499bc5e20c","afterRevision":3,"appliedAt":"2026-01-02T00:00:00.000Z","appliedBy":"alice","beforeHash":"c4a556190fc99ef9b0f6f75030b20cc15c78a4a3a1494c2430dbf5a35c61bae6","document":{"devices":[{"category":"配电","height":50,"id":"d1","name":"断路器","ports":[],"symbolId":"breaker","tag":"QF1","width":80,"x":10,"y":20}],"domain":"power-secondary","harnesses":[],"id":"doc-1","metadata":{"author":"Alice","revisionNumber":3},"nets":[],"schemaVersion":"0.1.0","sheets":[{"id":"S1","name":"主图"}],"standard":"GB/T 4728","title":"新图","wires":[]}},"ops":[{"changes":{"title":"新图"},"op":"update_document"},{"device":{"category":"配电","height":50,"id":"d1","name":"断路器","ports":[],"symbolId":"breaker","tag":"QF1","width":80,"x":10,"y":20},"op":"add_device"}],"requiredApprovers":[],"schemaVersion":"1.0.0","status":"merged","title":"新增断路器","updatedAt":"2026-01-02T00:00:00.000Z"}
+\`\`\`
+"
+`;
