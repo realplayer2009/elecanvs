@@ -31,6 +31,12 @@ const toolNames = [
   'terminal_inspect',
   'terminal_check',
   'terminal_shorting',
+  'terminal_create',
+  'terminal_configure',
+  'terminal_append',
+  'terminal_bridge',
+  'terminal_auto_renumber',
+  'terminal_export',
 ]
 
 async function fixture() {
@@ -48,7 +54,7 @@ function payload(result: any) {
 }
 
 describe('MCP protocol', () => {
-  it('InMemoryTransport exposes all 16 tools and serves calls and structured errors', async () => {
+  it('InMemoryTransport exposes all 22 tools and serves calls and structured errors', async () => {
     const root = await fixture()
     const server = createElecanvsMcpServer({ root })
     const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair()
@@ -61,6 +67,15 @@ describe('MCP protocol', () => {
       expect(
         listed.tools.find((tool) => tool.name === 'elecanvs_summary')?.annotations?.readOnlyHint,
       ).toBe(true)
+      expect(listed.tools).toHaveLength(22)
+      for (const name of toolNames.filter((tool) => tool.startsWith('terminal_')).slice(3)) {
+        expect(listed.tools.find((tool) => tool.name === name)?.annotations?.readOnlyHint).toBe(
+          false,
+        )
+      }
+      const configure = listed.tools.find((tool) => tool.name === 'terminal_configure')
+      const shorting = (configure?.inputSchema.properties?.shorting as { items?: unknown })?.items
+      expect(shorting).toBeDefined()
       const summary = await client.callTool({
         name: 'elecanvs_summary',
         arguments: { path: 'a.elecanvs.json' },
@@ -73,6 +88,23 @@ describe('MCP protocol', () => {
         arguments: { path: 'a.elecanvs.json', ops: [] },
       })
       expect(payload(dry)).toMatchObject({ applied: 0, written: false })
+      const created = await client.callTool({
+        name: 'terminal_create',
+        arguments: { path: 'a.elecanvs.json', tag: 'X9', unitCount: 3 },
+      })
+      expect(created.isError).not.toBe(true)
+      expect(payload(created)).toMatchObject({ ok: true, written: false, strip: { totalUnits: 3 } })
+      const exported = await client.callTool({
+        name: 'terminal_export',
+        arguments: { path: 'a.elecanvs.json', strip: 'X1', format: 'csv' },
+      })
+      expect(exported.isError).not.toBe(true)
+      expect(payload(exported)).toMatchObject({ ok: true, written: false, format: 'csv' })
+      const badAppend = await client.callTool({
+        name: 'terminal_append',
+        arguments: { path: 'a.elecanvs.json', strip: 'X1', count: 0 },
+      })
+      expect(badAppend.isError).toBe(true)
       const outside = await client.callTool({
         name: 'elecanvs_summary',
         arguments: { path: '../x' },
@@ -114,7 +146,7 @@ describe('MCP protocol', () => {
         ).status,
       ).toBe(401)
       await client.connect(transport)
-      expect((await client.listTools()).tools).toHaveLength(16)
+      expect((await client.listTools()).tools).toHaveLength(22)
       const result = await client.callTool({
         name: 'elecanvs_summary',
         arguments: { path: 'a.elecanvs.json' },

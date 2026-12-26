@@ -120,4 +120,108 @@ describe.skipIf(!hasDist)('CLI entry point', () => {
     expect(traced.code, traced.stderr).toBe(0)
     expect(JSON.parse(traced.stdout)).toHaveProperty('found', true)
   })
+
+  it('runs all six terminal write CLIs with preview and write modes', async () => {
+    root = await mkdtemp(path.join(tmpdir(), 'elecanvs-mcp-cli-'))
+    await copyFile(
+      path.join(repoRoot, 'examples', 'cabinet-wiring.elecanvs.json'),
+      path.join(root, 'cabinet.elecanvs.json'),
+    )
+    const created = await run(
+      [
+        'cli',
+        'terminal',
+        'create',
+        'cabinet.elecanvs.json',
+        '--tag',
+        'X9',
+        '--count',
+        '3',
+        '--write',
+      ],
+      root,
+    )
+    expect(created.code, created.stderr).toBe(0)
+    expect(JSON.parse(created.stdout)).toMatchObject({
+      ok: true,
+      written: true,
+      tag: 'X9',
+      strip: { totalUnits: 3 },
+    })
+
+    const configured = await run(
+      ['cli', 'terminal', 'configure', 'cabinet.elecanvs.json', 'X9', '--pitch', '80', '--write'],
+      root,
+    )
+    expect(configured.code, configured.stderr).toBe(0)
+    expect(JSON.parse(configured.stdout)).toMatchObject({ ok: true, written: true })
+
+    const appendPreview = await run(
+      ['cli', 'terminal', 'append', 'cabinet.elecanvs.json', 'X9', '--count', '2'],
+      root,
+    )
+    expect(appendPreview.code, appendPreview.stderr).toBe(0)
+    expect(JSON.parse(appendPreview.stdout)).toMatchObject({
+      ok: true,
+      written: false,
+      totalUnits: 5,
+    })
+
+    const renumbered = await run(
+      ['cli', 'terminal', 'auto-renumber', 'cabinet.elecanvs.json', 'X9', '--write'],
+      root,
+    )
+    expect(renumbered.code, renumbered.stderr).toBe(0)
+    expect(JSON.parse(renumbered.stdout)).toMatchObject({ ok: true, written: true })
+
+    const inspected = await run(['cli', 'terminal', 'inspect', 'cabinet.elecanvs.json', 'X9'], root)
+    const units = JSON.parse(inspected.stdout).units as Array<{ externalPortIds: string[] }>
+    const bridged = await run(
+      [
+        'cli',
+        'terminal',
+        'bridge',
+        'cabinet.elecanvs.json',
+        'X9',
+        units[0].externalPortIds[0],
+        units[1].externalPortIds[0],
+        '--write',
+      ],
+      root,
+    )
+    expect(bridged.code, bridged.stderr).toBe(0)
+    expect(JSON.parse(bridged.stdout)).toMatchObject({ ok: true, written: true, bridgeCount: 1 })
+
+    const exportPreview = await run(
+      ['cli', 'terminal', 'export', 'cabinet.elecanvs.json', 'X9', 'csv', '--out', 'X9.csv'],
+      root,
+    )
+    expect(exportPreview.code, exportPreview.stderr).toBe(0)
+    expect(JSON.parse(exportPreview.stdout)).toMatchObject({ ok: true, written: false })
+    expect(existsSync(path.join(root, 'X9.csv'))).toBe(false)
+    const exported = await run(
+      [
+        'cli',
+        'terminal',
+        'export',
+        'cabinet.elecanvs.json',
+        'X9',
+        'csv',
+        '--out',
+        'X9.csv',
+        '--write',
+      ],
+      root,
+    )
+    expect(exported.code, exported.stderr).toBe(0)
+    expect(JSON.parse(exported.stdout)).toMatchObject({ ok: true, written: true })
+    expect(existsSync(path.join(root, 'X9.csv'))).toBe(true)
+
+    const missing = await run(
+      ['cli', 'terminal', 'append', 'cabinet.elecanvs.json', 'NOPE', '--write'],
+      root,
+    )
+    expect(missing.code).toBe(1)
+    expect(JSON.parse(missing.stderr).code).toBe('STRIP_NOT_FOUND')
+  })
 })

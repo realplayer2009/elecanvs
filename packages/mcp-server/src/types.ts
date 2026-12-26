@@ -1,4 +1,5 @@
-import type { PatchOperation } from '@elecanvs/ir'
+import type { PatchOperation, TerminalKind } from '@elecanvs/ir'
+import type { SimpleTerminalKind } from '@elecanvs/terminal-plugin'
 
 export const VERSION = '0.8.0'
 
@@ -128,6 +129,79 @@ export interface TerminalShortingInput {
   allowErcErrors?: boolean
 }
 
+export interface TerminalWriteInput {
+  write?: boolean
+  expectedHash?: string
+  expectedRevision?: string
+  allowErcErrors?: boolean
+}
+
+export interface TerminalCreateInput extends TerminalWriteInput {
+  path: string
+  tag: string
+  name?: string
+  location?: string
+  unitCount?: number
+  spec?: string
+  x?: number
+  y?: number
+}
+
+export interface TerminalConfigureInput extends TerminalWriteInput {
+  path: string
+  strip: string
+  unitCount?: number
+  unitPitch?: number
+  inCount?: number
+  outCount?: number
+  orientation?: 'vertical' | 'horizontal'
+  numberStart?: number
+  numberPrefix?: string
+  numberStep?: number
+  kind?: SimpleTerminalKind
+  fontSize?: number
+  shorting?: Array<{
+    units: Array<string | number>
+    side?: 'internal' | 'external'
+    kind?: 'jumper' | 'shorting_bar'
+    label?: string
+  }>
+}
+
+export interface TerminalAppendInput extends TerminalWriteInput {
+  path: string
+  strip: string
+  count?: number
+  kind?: TerminalKind
+}
+
+export interface TerminalBridgeInput extends TerminalWriteInput {
+  path: string
+  strip: string
+  action?: 'add' | 'remove'
+  fromPortId: string
+  toPortId: string
+  kind?: 'jumper' | 'shorting_bar'
+  label?: string
+}
+
+export interface TerminalAutoRenumberInput extends TerminalWriteInput {
+  path: string
+  strip: string
+}
+
+export interface TerminalExportInput {
+  path: string
+  strip: string
+  format?: 'svg' | 'html' | 'markdown' | 'csv'
+  outPath?: string
+  overwrite?: boolean
+  write?: boolean
+  expectedHash?: string
+  expectedRevision?: string
+  allowErcErrors?: boolean
+}
+
 export interface Operations {
   summary(input: SummaryInput): Promise<ToolPayload>
   validate(input: SummaryInput): Promise<ToolPayload>
@@ -145,4 +219,10 @@ export interface Operations {
   terminalInspect(input: TerminalInspectInput): Promise<ToolPayload>
   terminalCheck(input: TerminalCheckInput): Promise<ToolPayload>
   terminalShorting(input: TerminalShortingInput): Promise<ToolPayload>
+  terminalCreate(input: TerminalCreateInput): Promise<ToolPayload>
+  terminalConfigure(input: TerminalConfigureInput): Promise<ToolPayload>
+  terminalAppend(input: TerminalAppendInput): Promise<ToolPayload>
+  terminalBridge(input: TerminalBridgeInput): Promise<ToolPayload>
+  terminalAutoRenumber(input: TerminalAutoRenumberInput): Promise<ToolPayload>
+  terminalExport(input: TerminalExportInput): Promise<ToolPayload>
 }

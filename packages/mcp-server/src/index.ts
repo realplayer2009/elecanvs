@@ -11,6 +11,12 @@ export type {
   ServerOptions,
   SummaryInput,
   TemplateKey,
+  TerminalAppendInput,
+  TerminalAutoRenumberInput,
+  TerminalBridgeInput,
+  TerminalConfigureInput,
+  TerminalCreateInput,
+  TerminalExportInput,
   ToolPayload,
   TraceInput,
 } from './types.js'

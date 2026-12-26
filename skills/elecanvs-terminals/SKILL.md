@@ -23,15 +23,15 @@ license: MIT
 
 ## MCP v1 与 dsh 能力边界
 
-| 能力 | MCP `elecanvs-mcp` | dsh 插件 |
-| --- | --- | --- |
-| 列表/检查/短接 | `terminal_list`、`terminal_inspect`、`terminal_check`、`terminal_shorting` | 同名工具，参数基本一致 |
-| 创建/配置/追加/桥接/重编号 | **没有** | `terminal_create`、`terminal_configure`、`terminal_append`、`terminal_bridge`、`terminal_auto_renumber` |
-| 端子排导出 | **没有** | `terminal_export`（svg/html/markdown/csv） |
-| 图纸创建 | `elecanvs_create` 可用端子类模板/后续补丁 | 用 MCP/CLI 模板或编辑器创建，再补端子 |
-| 通用端子变更 | 可用 `elecanvs_apply_patch`，但不要手拼 bridges | 优先端子专用工具 |
+| 能力                       | MCP `elecanvs-mcp`                                                                                      | dsh 插件                              |
+| -------------------------- | ------------------------------------------------------------------------------------------------------- | ------------------------------------- |
+| 列表/检查/短接             | `terminal_list`、`terminal_inspect`、`terminal_check`、`terminal_shorting`                              | 同名工具，参数基本一致                |
+| 创建/配置/追加/桥接/重编号 | `terminal_create`、`terminal_configure`、`terminal_append`、`terminal_bridge`、`terminal_auto_renumber` | 同名工具，语义一致                    |
+| 端子排导出                 | `terminal_export`（svg/html/markdown/csv）                                                              | 同名工具                              |
+| 图纸创建                   | `elecanvs_create` 可用端子类模板/后续补丁                                                               | 用 MCP/CLI 模板或编辑器创建，再补端子 |
+| 通用端子变更               | 可用 `elecanvs_apply_patch`，但不要手拼 bridges                                                         | 优先端子专用工具                      |
 
-需要 MCP v1 缺少的端子操作时，切到已挂载 dsh 插件、编辑器，或用 MCP 模板/补丁完成有完整字段依据的变更。不要调用不存在的 MCP 工具名。
+MCP 与 dsh 的端子工具共用 `@elecanvs/terminal-plugin` 引擎；涉及端子结构时优先使用专用工具，不要手拼 IR bridges。复杂多页或编辑器交互可使用 dsh / 编辑器。
 
 ## 标准流程
 
@@ -42,7 +42,7 @@ license: MIT
 5. **预览**：`terminal_shorting(write:false)`，读 `shortingGroups`、`bridgeCount`、`removed/added`、`preservedBridgeCount`、`deletionScope`。
 6. **确认后写入**：使用最新 `expectedHash/expectedRevision`；dsh 写前必须取最新 hash。
 7. **复核**：`terminal_check` + `erc`；必要时 trace 两侧端口确认网络合并。
-8. **导出/汇报**：dsh `terminal_export` 或编辑器；报告短接组、保留的旧桥、剩余问题和文件路径。
+8. **导出/汇报**：MCP / dsh `terminal_export` 或编辑器；报告短接组、保留的旧桥、剩余问题和文件路径。
 
 ## 短接语法与语义
 
@@ -65,12 +65,12 @@ license: MIT
 }
 ```
 
-| action | 作用 | 所需参数 |
-| --- | --- | --- |
-| `set`（默认） | 替换插件管理的 internal shorting_bar 组；可同时提供 `groups` 和 `text`，内容合并 | `groups` 或 `text` |
-| `add` | 追加新组，不删除既有桥 | `groups` 或 `text` |
-| `remove` | 删除指定组 | `groupIds`、`units` 或 `text` 至少一种 |
-| `clear` | 清空插件管理的内部短接片 | 无组参数 |
+| action        | 作用                                                                             | 所需参数                               |
+| ------------- | -------------------------------------------------------------------------------- | -------------------------------------- |
+| `set`（默认） | 替换插件管理的 internal shorting_bar 组；可同时提供 `groups` 和 `text`，内容合并 | `groups` 或 `text`                     |
+| `add`         | 追加新组，不删除既有桥                                                           | `groups` 或 `text`                     |
+| `remove`      | 删除指定组                                                                       | `groupIds`、`units` 或 `text` 至少一种 |
+| `clear`       | 清空插件管理的内部短接片                                                         | 无组参数                               |
 
 保护边界：
 
@@ -131,23 +131,23 @@ license: MIT
 
 ## 常见错误
 
-| 错误/校核 code | 含义 | 下一步 |
-| --- | --- | --- |
-| `STRIP_NOT_FOUND` | 端子排不存在 | list 后用真实 id/tag |
-| `SHORTING_INVALID` | 组太小、重复、未知端子、side/kind/输入非法 | 按 suggestion 修正参数 |
-| `SHORTING_NOT_FOUND` | remove 没找到指定组 | inspect 读最新 groupIds，不盲重试 |
-| `UNIT_CONFLICT` | 同侧端子已属于另一组 | 确认是否取消旧组或重新设计；不静默替换 |
-| `TERM_SINGLE_SIDED` | 端子只有一侧接线 | 核对真实柜内/柜外接线 |
-| `TERM_OVER_CRIMPED` | 单孔压接超过 2 根 | 检查实际线号/导线，不能靠隐藏导线消警 |
-| `TERM_CT_NOT_TEST_TYPE` | CT 回路端子不是 test 类型 | 核对设计，必要时在用户确认后改端子类型 |
-| `TERM_MIXED_NETS` | 桥两端网络不同 | 确认真实短接设计；错误桥接应移除 |
-| `TERM_INVALID_BRIDGE` | 桥接端点无效 | inspect 后修正端口 id |
-| `TERM_SPARE_NO_FLAG` | 备用端子未标记 | 确认确实备用后再处理标记 |
+| 错误/校核 code          | 含义                                       | 下一步                                 |
+| ----------------------- | ------------------------------------------ | -------------------------------------- |
+| `STRIP_NOT_FOUND`       | 端子排不存在                               | list 后用真实 id/tag                   |
+| `SHORTING_INVALID`      | 组太小、重复、未知端子、side/kind/输入非法 | 按 suggestion 修正参数                 |
+| `SHORTING_NOT_FOUND`    | remove 没找到指定组                        | inspect 读最新 groupIds，不盲重试      |
+| `UNIT_CONFLICT`         | 同侧端子已属于另一组                       | 确认是否取消旧组或重新设计；不静默替换 |
+| `TERM_SINGLE_SIDED`     | 端子只有一侧接线                           | 核对真实柜内/柜外接线                  |
+| `TERM_OVER_CRIMPED`     | 单孔压接超过 2 根                          | 检查实际线号/导线，不能靠隐藏导线消警  |
+| `TERM_CT_NOT_TEST_TYPE` | CT 回路端子不是 test 类型                  | 核对设计，必要时在用户确认后改端子类型 |
+| `TERM_MIXED_NETS`       | 桥两端网络不同                             | 确认真实短接设计；错误桥接应移除       |
+| `TERM_INVALID_BRIDGE`   | 桥接端点无效                               | inspect 后修正端口 id                  |
+| `TERM_SPARE_NO_FLAG`    | 备用端子未标记                             | 确认确实备用后再处理标记               |
 
 ## 导出
 
-- dsh：`terminal_export({path,strip,format:"svg|html|markdown|csv",outPath?,overwrite?,expectedHash?})`。
-- 不传 `outPath` 返回 `content`；传 `outPath` 才写文件，覆盖需 `overwrite:true`。
+- MCP / dsh：`terminal_export({path,strip,format:"svg|html|markdown|csv",outPath?,overwrite?,expectedHash?})`；MCP 写文件还需 `write:true`，并可传 `expectedRevision?` / `allowErcErrors?`。
+- 不传 `outPath` 返回 `content`；MCP 传 `outPath` 且 `write:true` 才写文件，覆盖需 `overwrite:true`。
 - 导出前再次 check/erc；导出物是报告/渲染结果，不是新的 IR 源文件。
 - 参数化孔位、DIN 导轨、编号、短接下划线/连接展示由端子渲染器生成；不要手工改 SVG 作为工程数据。
 

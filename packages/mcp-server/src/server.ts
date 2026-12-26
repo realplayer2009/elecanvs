@@ -26,6 +26,19 @@ const shortingGroupSchema = z.object({
   kind: z.enum(['jumper', 'shorting_bar']).optional(),
   label: z.string().optional(),
 })
+const terminalKindSchema = z.enum([
+  'feed_through',
+  'test',
+  'ground',
+  'fuse',
+  'disconnect',
+  'double_level',
+])
+const terminalWriteShape = {
+  write: z.boolean().optional().describe('默认仅预览；true 才原子写回原文件'),
+  ...concurrencyShape,
+  allowErcErrors: z.boolean().optional(),
+}
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- args are validated by the Zod inputSchema before reaching the handler
 type Handler = (args: any) => Promise<ToolPayload>
@@ -225,6 +238,99 @@ export function createElecanvsMcpServer(options: McpServerOptions = {}): McpServ
       allowErcErrors: z.boolean().optional(),
     },
     (args) => operations.terminalShorting(args),
+    false,
+  )
+  register(
+    'terminal_create',
+    '在已有文档中创建参数化端子排。默认 dry-run；write=true 才落盘，ERC error 默认阻止写入。',
+    {
+      path: pathSchema,
+      tag: z.string().min(1).describe('端子排位号'),
+      name: z.string().optional(),
+      location: z.string().optional(),
+      unitCount: z.number().int().min(1).max(64).optional(),
+      spec: z.string().optional().describe('可选：自定义设备规格文本'),
+      x: z.number().optional(),
+      y: z.number().optional(),
+      ...terminalWriteShape,
+    },
+    (args) => operations.terminalCreate(args),
+    false,
+  )
+  register(
+    'terminal_configure',
+    '配置端子排孔位、节距、编号、类型和管理的内部短接片；缩容会保护已接线端口。默认 dry-run。',
+    {
+      path: pathSchema,
+      strip: z.string().min(1),
+      unitCount: z.number().int().min(1).max(128).optional(),
+      unitPitch: z.number().int().min(20).max(500).optional(),
+      fontSize: z.number().min(8).max(48).optional(),
+      inCount: z.number().int().min(1).max(4).optional(),
+      outCount: z.number().int().min(1).max(4).optional(),
+      orientation: z.enum(['vertical', 'horizontal']).optional(),
+      numberStart: z.number().int().min(0).optional(),
+      numberPrefix: z.string().optional(),
+      numberStep: z.number().int().min(1).optional(),
+      kind: terminalKindSchema.optional(),
+      shorting: z.array(shortingGroupSchema).optional(),
+      ...terminalWriteShape,
+    },
+    (args) => operations.terminalConfigure(args),
+    false,
+  )
+  register(
+    'terminal_append',
+    '向端子排追加 1–32 个孔位，保留接线并重排几何。默认 dry-run；write=true 才落盘。',
+    {
+      path: pathSchema,
+      strip: z.string().min(1),
+      count: z.number().int().min(1).max(32).optional(),
+      kind: terminalKindSchema.optional(),
+      ...terminalWriteShape,
+    },
+    (args) => operations.terminalAppend(args),
+    false,
+  )
+  register(
+    'terminal_bridge',
+    '添加或移除端子排柜外侧跳线桥；add 幂等。默认 dry-run；write=true 才落盘。',
+    {
+      path: pathSchema,
+      strip: z.string().min(1),
+      action: z.enum(['add', 'remove']).optional(),
+      fromPortId: z.string().min(1),
+      toPortId: z.string().min(1),
+      kind: z.enum(['jumper', 'shorting_bar']).optional(),
+      label: z.string().optional(),
+      ...terminalWriteShape,
+    },
+    (args) => operations.terminalBridge(args),
+    false,
+  )
+  register(
+    'terminal_auto_renumber',
+    '按端子排配置重新生成端子编号并同步接线引用。默认 dry-run；write=true 才落盘。',
+    {
+      path: pathSchema,
+      strip: z.string().min(1),
+      ...terminalWriteShape,
+    },
+    (args) => operations.terminalAutoRenumber(args),
+    false,
+  )
+  register(
+    'terminal_export',
+    '导出端子排 SVG / HTML / CSV / Markdown；无 outPath 返回文本，提供 outPath 时仍需 write=true 才写文件。',
+    {
+      path: pathSchema,
+      strip: z.string().min(1),
+      format: z.enum(['svg', 'html', 'csv', 'markdown']).optional(),
+      outPath: pathSchema.optional(),
+      overwrite: z.boolean().optional(),
+      ...terminalWriteShape,
+    },
+    (args) => operations.terminalExport(args),
     false,
   )
 

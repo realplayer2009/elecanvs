@@ -5,7 +5,7 @@
 - **本地自建**：默认只绑 `127.0.0.1`，数据不出本机。
 - **三种驱动**：`stdio`（客户端拉起子进程）、`Streamable HTTP`（本机常驻服务）、`CLI`（脚本 / CI，JSON 输出）。
 - **一套实现**：三种入口共用同一份 operations 与同一套安全规则。
-- **只读优先**：`apply_patch` / `terminal_shorting` 默认只预览；`write:true` 才落盘。
+- **只读优先**：Patch、端子短接与端子变更默认只预览；`write:true` 才落盘。
 
 > 相关：[README](../README.md) · [Skills 套件](../skills/README.md) · [路线图](ROADMAP.md) · 包源码 [`packages/mcp-server`](../packages/mcp-server)
 
@@ -107,59 +107,59 @@ stdout 输出格式化 JSON；成功退出码 `0`，操作失败（`valid:false`
 
 ### 2.4 环境变量
 
-| 变量 | 作用 | 默认 |
-| --- | --- | --- |
-| `ELECANVS_MCP_ROOT` | 工作根目录（`--root` 优先） | 进程当前目录 |
-| `ELECANVS_MCP_HOST` | HTTP 监听地址（`--host` 优先） | `127.0.0.1` |
-| `ELECANVS_MCP_PORT` | HTTP 端口（`--port` 优先） | `7331` |
-| `ELECANVS_MCP_TOKEN` | HTTP Bearer token（`--token` 优先） | 未设置（不鉴权） |
-| `ELECANVS_MCP_READ_ONLY` | 设为 `1` 等同 `--read-only` | 未设置 |
+| 变量                     | 作用                                | 默认             |
+| ------------------------ | ----------------------------------- | ---------------- |
+| `ELECANVS_MCP_ROOT`      | 工作根目录（`--root` 优先）         | 进程当前目录     |
+| `ELECANVS_MCP_HOST`      | HTTP 监听地址（`--host` 优先）      | `127.0.0.1`      |
+| `ELECANVS_MCP_PORT`      | HTTP 端口（`--port` 优先）          | `7331`           |
+| `ELECANVS_MCP_TOKEN`     | HTTP Bearer token（`--token` 优先） | 未设置（不鉴权） |
+| `ELECANVS_MCP_READ_ONLY` | 设为 `1` 等同 `--read-only`         | 未设置           |
 
 ---
 
 ## 3. 安全模型
 
-| 机制 | 行为 |
-| --- | --- |
-| **root 沙箱** | 路径解析后必须仍在 `--root` 内；拒绝 `..` 越界，并沿最近的已存在祖先做 `realpath` 检查，防符号链接逃逸。越界返回 `PATH_OUTSIDE_ROOT`，不读不写。 |
-| **只读模式** | `--read-only`（或 `ELECANVS_MCP_READ_ONLY=1`）：`elecanvs_create`、`elecanvs_apply_patch`、`elecanvs_export`（带 `outPath`）、`elecanvs_import`（带 `outPath`）、`terminal_shorting` 的写入一律拒绝，返回 `READ_ONLY`。 |
-| **默认不写** | `elecanvs_apply_patch`、`terminal_shorting` 的 `write` 默认 `false`：只计算并返回 diff / 短接预览，磁盘不变。 |
-| **不覆盖** | `elecanvs_create` 目标必须不存在；`elecanvs_export` / `elecanvs_import` 带 `outPath` 时默认不覆盖已存在文件，需 `overwrite:true`。 |
-| **ERC 门禁** | 写入前运行 ERC；存在 `error` 时默认拒绝写入（`ERC_ERRORS`），除非显式 `allowErcErrors:true`。 |
-| **乐观并发** | 可传 `expectedHash`（文件 SHA-256）与 `expectedRevision`（`metadata.revision`）；写入前重新读取并校验，不匹配返回 `HASH_CONFLICT` / `REVISION_CONFLICT`，不写。 |
-| **原子写** | 同目录临时文件 + rename；保留 2 空格缩进与末尾换行。 |
-| **HTTP 收敛** | 默认只绑回环地址；可加 Bearer token；请求体上限 5 MiB；`/healthz` 不泄露文档内容。 |
-| **错误不崩溃** | 工具执行失败返回 `isError:true` + 结构化 JSON（`code` / `message` / `suggestion` 等），服务器继续运行。 |
+| 机制           | 行为                                                                                                                                                                                                                                   |
+| -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **root 沙箱**  | 路径解析后必须仍在 `--root` 内；拒绝 `..` 越界，并沿最近的已存在祖先做 `realpath` 检查，防符号链接逃逸。越界返回 `PATH_OUTSIDE_ROOT`，不读不写。                                                                                       |
+| **只读模式**   | `--read-only`（或 `ELECANVS_MCP_READ_ONLY=1`）：`elecanvs_create`、`elecanvs_apply_patch`、`elecanvs_export`（带 `outPath`）、`elecanvs_import`（带 `outPath`）及所有 `terminal_*` 写入一律拒绝，返回 `READ_ONLY`。                    |
+| **默认不写**   | `elecanvs_apply_patch`、`terminal_shorting`、`terminal_create`、`terminal_configure`、`terminal_append`、`terminal_bridge`、`terminal_auto_renumber`、`terminal_export`（带 `outPath`）的 `write` 默认 `false`：只返回预览，磁盘不变。 |
+| **不覆盖**     | `elecanvs_create` 目标必须不存在；`elecanvs_export` / `elecanvs_import` 带 `outPath` 时默认不覆盖已存在文件，需 `overwrite:true`。                                                                                                     |
+| **ERC 门禁**   | 写入前运行 ERC；存在 `error` 时默认拒绝写入（`ERC_ERRORS`），除非显式 `allowErcErrors:true`。                                                                                                                                          |
+| **乐观并发**   | 可传 `expectedHash`（文件 SHA-256）与 `expectedRevision`（`metadata.revision`）；写入前重新读取并校验，不匹配返回 `HASH_CONFLICT` / `REVISION_CONFLICT`，不写。                                                                        |
+| **原子写**     | 同目录临时文件 + rename；保留 2 空格缩进与末尾换行。                                                                                                                                                                                   |
+| **HTTP 收敛**  | 默认只绑回环地址；可加 Bearer token；请求体上限 5 MiB；`/healthz` 不泄露文档内容。                                                                                                                                                     |
+| **错误不崩溃** | 工具执行失败返回 `isError:true` + 结构化 JSON（`code` / `message` / `suggestion` 等），服务器继续运行。                                                                                                                                |
 
 > 这不是一套多租户鉴权系统：token 是单个共享密钥。不要把端口直接暴露到公网；远程访问请放在带 TLS 与访问控制的反向代理之后。审批流（谁批准了哪次写入）尚未进入 MCP v1，见 [ROADMAP](ROADMAP.md) T1 / T4。
 
 ---
 
-## 4. 工具参考（16 个）
+## 4. 工具参考（22 个）
 
 所有工具返回 JSON（`content[0].text` 为 JSON 字符串，同时提供 `structuredContent`）。失败时 `isError:true`。只读工具标注 `readOnlyHint:true`。
 
 ### 4.1 读图与诊断（8）
 
-| 工具 | 输入 | 返回 / 说明 |
-| --- | --- | --- |
-| `elecanvs_summary` | `{ path }` | `summarizeDocument` 摘要 + `hash` + `revision`：标题、domain、standard、设备/导线/网络/线束计数、设备列表（id、位号、名称、symbolId、端口数、已连端口数）等。 |
-| `elecanvs_validate` | `{ path }` | `{ valid, issues }`。schema 不合法时同样正常返回（不抛错）；文件不是 JSON 时 `valid:false` 且 issue 为 `INVALID_JSON`。 |
-| `elecanvs_erc` | `{ path }` | `{ errors, warnings, infos, total, issues }`（前三个是分组数组，`total` 是总数）。 |
-| `elecanvs_trace` | `{ path, from, port?, to? }` | 无 `to`：`{ found:true, ...traceConnectedComponent(doc, from, port?) }`；有 `to`：`{ found:true, ...tracePath(doc, from, to) }`，无通路时 `{ found:false, summary }`。`from` / `to` 可传设备 id 或位号。 |
-| `elecanvs_explain_device` | `{ path, device }` | `{ text }`：该设备 / 母线的端口连接、短接、跨页与导线关系的文字解释。 |
+| 工具                      | 输入                                     | 返回 / 说明                                                                                                                                                                                                                                                  |
+| ------------------------- | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `elecanvs_summary`        | `{ path }`                               | `summarizeDocument` 摘要 + `hash` + `revision`：标题、domain、standard、设备/导线/网络/线束计数、设备列表（id、位号、名称、symbolId、端口数、已连端口数）等。                                                                                                |
+| `elecanvs_validate`       | `{ path }`                               | `{ valid, issues }`。schema 不合法时同样正常返回（不抛错）；文件不是 JSON 时 `valid:false` 且 issue 为 `INVALID_JSON`。                                                                                                                                      |
+| `elecanvs_erc`            | `{ path }`                               | `{ errors, warnings, infos, total, issues }`（前三个是分组数组，`total` 是总数）。                                                                                                                                                                           |
+| `elecanvs_trace`          | `{ path, from, port?, to? }`             | 无 `to`：`{ found:true, ...traceConnectedComponent(doc, from, port?) }`；有 `to`：`{ found:true, ...tracePath(doc, from, to) }`，无通路时 `{ found:false, summary }`。`from` / `to` 可传设备 id 或位号。                                                     |
+| `elecanvs_explain_device` | `{ path, device }`                       | `{ text }`：该设备 / 母线的端口连接、短接、跨页与导线关系的文字解释。                                                                                                                                                                                        |
 | `elecanvs_search_symbols` | `{ query?, category?, domain?, limit? }` | `{ total, hits }`。`domain` 可 `power-secondary` / `robotics-harness` / `hybrid` / `all`；`limit` 1–50，默认 20。每条命中只返回摘要（id、name、nameEn、category、standard、description、score、matchedFields、portCount）。搜索范围 = 内置 105 + 扩展包 50。 |
-| `elecanvs_list_templates` | `{}` | `{ templates:[{ key, title, description, stats }] }`。`key`：`blank`、`10kv-feeder`、`vfd-cabinet`、`robot-cell`、`sample-10kv`、`sample-robotics`、`sample-cabinet`。 |
-| `elecanvs_list_documents` | `{ dir? }` | 递归列出 `*.elecanvs.json`（跳过 `node_modules` / `.git` / `dist`，跳过符号链接，最多 500 条并置 `truncated:true`）；每项 `{ path, title?, deviceCount?, modifiedAt, error? }`。 |
+| `elecanvs_list_templates` | `{}`                                     | `{ templates:[{ key, title, description, stats }] }`。`key`：`blank`、`10kv-feeder`、`vfd-cabinet`、`robot-cell`、`sample-10kv`、`sample-robotics`、`sample-cabinet`。                                                                                       |
+| `elecanvs_list_documents` | `{ dir? }`                               | 递归列出 `*.elecanvs.json`（跳过 `node_modules` / `.git` / `dist`，跳过符号链接，最多 500 条并置 `truncated:true`）；每项 `{ path, title?, deviceCount?, modifiedAt, error? }`。                                                                             |
 
 ### 4.2 变更与交付（4）
 
-| 工具 | 输入 | 返回 / 说明 |
-| --- | --- | --- |
-| `elecanvs_create` | `{ outPath, template?, title? }` | 从模板或内置样本创建新文档（`template` 默认 `blank`），`outPath` 必须不存在。返回 `{ outPath, title, ...统计, valid:true, hash, written:true }`。 |
-| `elecanvs_apply_patch` | `{ path, ops, write?, expectedHash?, expectedRevision?, allowErcErrors? }` | 见下方「Patch 语义」。 |
-| `elecanvs_export` | `{ path, format, outPath?, overwrite?, date?, source?, tool? }` | `format`：`bom` / `wirelist` / `wireviz` / `dxf` / `kicad-netlist`。无 `outPath` → `{ format, content }`；有 `outPath` → 写文件并返回 `{ format, outPath, bytes, hash }`。`date` / `source` / `tool` 可选，用于让 KiCad 网表可复现。 |
-| `elecanvs_import` | `{ format, inputPath, files?, outPath?, title?, scale?, overwrite? }` | `format`：`kicad` / `wireviz` / `qet`。KiCad 多文件可传 `files`（多个 `.kicad_sch`）。无 `outPath` → `{ format, document, valid, summary, erc, warnings }`；有 `outPath` → 校验通过才写，返回 `{ format, outPath, summary, valid, erc, written:true, hash, warnings }`；校验失败返回 `IMPORT_INVALID` 且不写。 |
+| 工具                   | 输入                                                                       | 返回 / 说明                                                                                                                                                                                                                                                                                                    |
+| ---------------------- | -------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `elecanvs_create`      | `{ outPath, template?, title? }`                                           | 从模板或内置样本创建新文档（`template` 默认 `blank`），`outPath` 必须不存在。返回 `{ outPath, title, ...统计, valid:true, hash, written:true }`。                                                                                                                                                              |
+| `elecanvs_apply_patch` | `{ path, ops, write?, expectedHash?, expectedRevision?, allowErcErrors? }` | 见下方「Patch 语义」。                                                                                                                                                                                                                                                                                         |
+| `elecanvs_export`      | `{ path, format, outPath?, overwrite?, date?, source?, tool? }`            | `format`：`bom` / `wirelist` / `wireviz` / `dxf` / `kicad-netlist`。无 `outPath` → `{ format, content }`；有 `outPath` → 写文件并返回 `{ format, outPath, bytes, hash }`。`date` / `source` / `tool` 可选，用于让 KiCad 网表可复现。                                                                           |
+| `elecanvs_import`      | `{ format, inputPath, files?, outPath?, title?, scale?, overwrite? }`      | `format`：`kicad` / `wireviz` / `qet`。KiCad 多文件可传 `files`（多个 `.kicad_sch`）。无 `outPath` → `{ format, document, valid, summary, erc, warnings }`；有 `outPath` → 校验通过才写，返回 `{ format, outPath, summary, valid, erc, written:true, hash, warnings }`；校验失败返回 `IMPORT_INVALID` 且不写。 |
 
 **Patch 语义**（`elecanvs_apply_patch`）
 
@@ -171,14 +171,44 @@ stdout 输出格式化 JSON；成功退出码 `0`，操作失败（`valid:false`
 
 `diff` 是 `diffDocuments(before, after)` 的结果。写入成功后文件 hash 变化；后续调用应使用新的 hash。
 
-### 4.3 端子排（4）
+### 4.3 端子排（10）
 
-| 工具 | 输入 | 返回 / 说明 |
-| --- | --- | --- |
-| `terminal_list` | `{ path }` | `{ strips:[{ deviceId, tag, name, spec?, location?, totalUnits, usedUnits, spareUnits, bridgeCount, shortingGroupCount }] }`。 |
-| `terminal_inspect` | `{ path, strip }` | 端子排详情（孔位、接线、短接组与桥）。`strip` 可传设备 id 或位号；未找到 → `STRIP_NOT_FOUND`。 |
-| `terminal_check` | `{ path, strip? }` | 端子专项校核，返回 `{ errors, warnings, infos, total, issues }`（省略 `strip` 则检查全部端子排）。 |
-| `terminal_shorting` | `{ path, strip, action?, groups?, text?, groupIds?, units?, side?, kind?, label?, write?, expectedHash?, expectedRevision?, allowErcErrors? }` | 见下方「短接语义」。 |
+| 工具                     | 输入                                                                                                                                                                                                           | 返回 / 说明                                                                                                                                                                                                         |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `terminal_list`          | `{ path }`                                                                                                                                                                                                     | `{ strips:[{ deviceId, tag, name, spec?, location?, totalUnits, usedUnits, spareUnits, bridgeCount, shortingGroupCount }] }`。                                                                                      |
+| `terminal_inspect`       | `{ path, strip }`                                                                                                                                                                                              | 端子排详情（孔位、接线、短接组与桥）。`strip` 可传设备 id 或位号；未找到 → `STRIP_NOT_FOUND`。                                                                                                                      |
+| `terminal_check`         | `{ path, strip? }`                                                                                                                                                                                             | 端子专项校核，返回 `{ errors, warnings, infos, total, issues }`（省略 `strip` 则检查全部端子排）。                                                                                                                  |
+| `terminal_shorting`      | `{ path, strip, action?, groups?, text?, groupIds?, units?, side?, kind?, label?, write?, expectedHash?, expectedRevision?, allowErcErrors? }`                                                                 | 见下方「短接语义」。                                                                                                                                                                                                |
+| `terminal_create`        | `{ path, tag, name?, location?, unitCount?, spec?, x?, y?, write?, expectedHash?, expectedRevision?, allowErcErrors? }`                                                                                        | 新建独立端子排；`unitCount` 1–64（默认 4）；`spec` 为型号文本。默认预览，`write:true` 才追加设备。                                                                                                                  |
+| `terminal_configure`     | `{ path, strip, unitCount?, unitPitch?, fontSize?, inCount?, outCount?, orientation?, numberStart?, numberPrefix?, numberStep?, kind?, shorting?, write?, expectedHash?, expectedRevision?, allowErcErrors? }` | 配置数量、节距、字体、双侧孔位、方向、编号和可选短接组。`unitCount` 1–128、`unitPitch` 20–500、`fontSize` 8–48、`inCount/outCount` 1–4；`kind` 仅 `feed_through/test/ground`。返回 `spec`、端子排详情与 `written`。 |
+| `terminal_append`        | `{ path, strip, count?, kind?, write?, expectedHash?, expectedRevision?, allowErcErrors? }`                                                                                                                    | 向既有端子排追加 1–32 个端子；`kind` 使用完整 `TerminalKind`。默认预览，返回 `totalUnits`。                                                                                                                         |
+| `terminal_bridge`        | `{ path, strip, fromPortId, toPortId, action?, kind?, label?, write?, expectedHash?, expectedRevision?, allowErcErrors? }`                                                                                     | 单对柜外桥接；`action` 为 `add`（默认）或 `remove`；端口 id 必须来自 `terminal_inspect` 的真实结果。默认预览。                                                                                                      |
+| `terminal_auto_renumber` | `{ path, strip, write?, expectedHash?, expectedRevision?, allowErcErrors? }`                                                                                                                                   | 按当前编号规格顺序重编号，同步维护桥与引用；默认预览，返回更新后的端子排与 `spec`。                                                                                                                                 |
+| `terminal_export`        | `{ path, strip, format?, outPath?, overwrite?, write?, expectedHash?, expectedRevision?, allowErcErrors? }`                                                                                                    | 端子排 SVG / HTML / CSV / Markdown；`format` 默认 `svg`。不传 `outPath` 直接返回 `content`；传 `outPath` 仍需 `write:true` 才落盘，覆盖需 `overwrite:true`。                                                        |
+
+**端子变更语义**：上述 6 个新工具复用 `@elecanvs/terminal-plugin` 的创建、配置、追加、桥接、重编号和渲染引擎，与 dsh 的 `terminal_*` 共用同一份 IR 转换逻辑。所有写工具标注 `readOnlyHint:false`，但默认只返回预览；`write:true` 前同样执行 ERC 门禁与 `expectedHash` / `expectedRevision` 乐观并发校验，并原子写入。`terminal_configure` 的可选 `shorting` 使用与 `terminal_shorting.groups` 相同的结构，例如 `[{"units":["1","2"],"side":"internal"}]`；编号调整后，短接位号必须引用重编号后的值。
+
+MCP 端子调用示例（先预览，确认后写入）：
+
+```json
+{
+  "path": "drawings/panel.elecanvs.json",
+  "tag": "X9",
+  "unitCount": 6,
+  "write": false
+}
+```
+
+```json
+{
+  "path": "drawings/panel.elecanvs.json",
+  "strip": "X9",
+  "unitPitch": 80,
+  "numberStart": 10,
+  "write": true,
+  "expectedRevision": "v0.1"
+}
+```
 
 **短接语义**（`terminal_shorting`）
 
@@ -188,7 +218,7 @@ stdout 输出格式化 JSON；成功退出码 `0`，操作失败（`valid:false`
 - `write` 默认 `false`：只返回预览（`ok:true, action, changed, written:false, shortingGroups, bridgeCount, shortingGroupCount, addedBridgeCount, removedBridgeCount, preservedBridgeCount, deletionScope, message`）；`write:true` 时先过 ERC 门禁与并发校验，再原子写入，并返回 `hash` / `revision`。
 - 非法参数 / 未知端子 / 组冲突 → `{ ok:false, code:"SHORTING_INVALID", message, errors?, suggestion? }`；端子排不存在 → `STRIP_NOT_FOUND`；ERC error → `ERC_ERRORS`。
 
-> **MCP v1 端子能力边界**：只有「查 + 短接」。`terminal_create`、`terminal_configure`、`terminal_append`、`terminal_bridge`、`terminal_auto_renumber`、`terminal_export` 目前只在 dsh 插件与编辑器里；MCP 里可先用模板 / `elecanvs_apply_patch` 完成，或用 dsh。这是 [ROADMAP](ROADMAP.md) T1 的补齐项。
+> **MCP 端子能力边界**：MCP 已提供查询、校核、短接以及创建 / 配置 / 追加 / 桥接 / 重编号 / 导出共 10 个端子工具。涉及端子结构时优先使用这些专用工具，不要手拼 IR bridges；复杂多页或编辑器交互仍可使用 dsh / 编辑器。
 
 ---
 
@@ -196,24 +226,30 @@ stdout 输出格式化 JSON；成功退出码 `0`，操作失败（`valid:false`
 
 前缀：`node packages/mcp-server/dist/cli.js cli`，全部命令都接受 `--root <dir>`、`--read-only`。
 
-| 命令 | 示例 | 说明 |
-| --- | --- | --- |
-| `summary <path>` | `cli summary examples/10kv-secondary.elecanvs.json` | 摘要 + hash |
-| `validate <path>` | `cli validate examples/cabinet-wiring.elecanvs.json` | 校验 |
-| `erc <path>` | `cli erc examples/10kv-secondary.elecanvs.json` | ERC |
-| `explain <path> <device>` | `cli explain examples/cabinet-wiring.elecanvs.json X1` | 设备解释 |
-| `trace <path> --from <ref> [--port <id>] [--to <ref>]` | `cli trace examples/robotics-harness.elecanvs.json --from K1 --to M1` | 追踪 / 找通路 |
-| `symbols [query] [--limit n]` | `cli symbols 断路器 --limit 5` | 符号搜索 |
-| `templates` | `cli templates` | 模板列表 |
-| `list [dir]` | `cli list examples` | 列出 `*.elecanvs.json` |
-| `create <outPath> [--template <key>] [--title <text>]` | `cli create out/my.elecanvs.json --template robot-cell` | 新建（不覆盖） |
-| `patch <path> --ops <ops.json> [--write] [--expected-hash <h>] [--expected-revision <r>] [--allow-erc-errors]` | `cli patch examples/x.elecanvs.json --ops ops.json` | 预览；加 `--write` 落盘 |
-| `export <path> <format> [--out <file>] [--overwrite]` | `cli export examples/x.elecanvs.json bom --out out/bom.csv` | 导出 5 种格式 |
-| `import <format> <inputPath> [--out <file>] [--title <t>] [--scale <n>] [--overwrite]` | `cli import kicad board.kicad_sch --out out/board.elecanvs.json` | 导入 kicad / wireviz / qet |
-| `terminal list <path>` | `cli terminal list examples/cabinet-wiring.elecanvs.json` | 端子排列表 |
-| `terminal inspect <path> <strip>` | `cli terminal inspect examples/cabinet-wiring.elecanvs.json X1` | 端子排详情 |
-| `terminal check <path> [strip]` | `cli terminal check examples/cabinet-wiring.elecanvs.json` | 端子校核 |
-| `terminal shorting <path> <strip> [--action set\|add\|remove\|clear] [--text "..."] [--units 1,2,3] [--group-ids id1,id2] [--write] [--allow-erc-errors]` | `cli terminal shorting examples/cabinet-wiring.elecanvs.json X1 --text "1-2" --write` | 短接预览 / 写入 |
+| 命令                                                                                                                                                                                                                                                 | 示例                                                                                    | 说明                       |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- | -------------------------- |
+| `summary <path>`                                                                                                                                                                                                                                     | `cli summary examples/10kv-secondary.elecanvs.json`                                     | 摘要 + hash                |
+| `validate <path>`                                                                                                                                                                                                                                    | `cli validate examples/cabinet-wiring.elecanvs.json`                                    | 校验                       |
+| `erc <path>`                                                                                                                                                                                                                                         | `cli erc examples/10kv-secondary.elecanvs.json`                                         | ERC                        |
+| `explain <path> <device>`                                                                                                                                                                                                                            | `cli explain examples/cabinet-wiring.elecanvs.json X1`                                  | 设备解释                   |
+| `trace <path> --from <ref> [--port <id>] [--to <ref>]`                                                                                                                                                                                               | `cli trace examples/robotics-harness.elecanvs.json --from K1 --to M1`                   | 追踪 / 找通路              |
+| `symbols [query] [--limit n]`                                                                                                                                                                                                                        | `cli symbols 断路器 --limit 5`                                                          | 符号搜索                   |
+| `templates`                                                                                                                                                                                                                                          | `cli templates`                                                                         | 模板列表                   |
+| `list [dir]`                                                                                                                                                                                                                                         | `cli list examples`                                                                     | 列出 `*.elecanvs.json`     |
+| `create <outPath> [--template <key>] [--title <text>]`                                                                                                                                                                                               | `cli create out/my.elecanvs.json --template robot-cell`                                 | 新建（不覆盖）             |
+| `patch <path> --ops <ops.json> [--write] [--expected-hash <h>] [--expected-revision <r>] [--allow-erc-errors]`                                                                                                                                       | `cli patch examples/x.elecanvs.json --ops ops.json`                                     | 预览；加 `--write` 落盘    |
+| `export <path> <format> [--out <file>] [--overwrite]`                                                                                                                                                                                                | `cli export examples/x.elecanvs.json bom --out out/bom.csv`                             | 导出 5 种格式              |
+| `import <format> <inputPath> [--out <file>] [--title <t>] [--scale <n>] [--overwrite]`                                                                                                                                                               | `cli import kicad board.kicad_sch --out out/board.elecanvs.json`                        | 导入 kicad / wireviz / qet |
+| `terminal list <path>`                                                                                                                                                                                                                               | `cli terminal list examples/cabinet-wiring.elecanvs.json`                               | 端子排列表                 |
+| `terminal inspect <path> <strip>`                                                                                                                                                                                                                    | `cli terminal inspect examples/cabinet-wiring.elecanvs.json X1`                         | 端子排详情                 |
+| `terminal check <path> [strip]`                                                                                                                                                                                                                      | `cli terminal check examples/cabinet-wiring.elecanvs.json`                              | 端子校核                   |
+| `terminal shorting <path> <strip> [--action set\|add\|remove\|clear] [--text "..."] [--units 1,2,3] [--group-ids id1,id2] [--write] [--allow-erc-errors]`                                                                                            | `cli terminal shorting examples/cabinet-wiring.elecanvs.json X1 --text "1-2" --write`   | 短接预览 / 写入            |
+| `terminal create <path> --tag <tag> [--name t] [--location t] [--count n] [--spec <text>] [--write]`                                                                                                                                                 | `cli terminal create examples/cabinet-wiring.elecanvs.json --tag X9 --count 6`          | 新建端子排预览             |
+| `terminal configure <path> <strip> [--count n] [--pitch n] [--font-size n] [--in-count n] [--out-count n] [--orientation vertical\|horizontal] [--number-start n] [--number-prefix t] [--number-step n] [--kind kind] [--shorting <json>] [--write]` | `cli terminal configure examples/cabinet-wiring.elecanvs.json X9 --pitch 80`            | 端子排配置预览             |
+| `terminal append <path> <strip> [--count n] [--kind kind] [--write]`                                                                                                                                                                                 | `cli terminal append examples/cabinet-wiring.elecanvs.json X9 --count 2 --write`        | 追加端子                   |
+| `terminal bridge <path> <strip> <fromPortId> <toPortId> [--action add\|remove] [--kind jumper\|shorting_bar] [--label t] [--write]`                                                                                                                  | `cli terminal bridge examples/cabinet-wiring.elecanvs.json X9 5R 6R --write`            | 单对桥接                   |
+| `terminal auto-renumber <path> <strip> [--write]`                                                                                                                                                                                                    | `cli terminal auto-renumber examples/cabinet-wiring.elecanvs.json X9`                   | 自动重编号预览             |
+| `terminal export <path> <strip> [svg\|html\|csv\|markdown] [--out file] [--overwrite] [--write]`                                                                                                                                                     | `cli terminal export examples/cabinet-wiring.elecanvs.json X9 svg --out X9.svg --write` | 端子排渲染 / 导出          |
 
 `patch` 的 `--ops` 指向一个 JSON 数组文件（`PatchOperation[]`）。CLI 下 `--ops` 文件路径相对当前进程 cwd，不是 `--root`；文档 `path` 仍相对 `--root`。
 
@@ -221,21 +257,23 @@ stdout 输出格式化 JSON；成功退出码 `0`，操作失败（`valid:false`
 
 ## 6. 错误码
 
-| code | 含义 | 下一步 |
-| --- | --- | --- |
-| `PATH_OUTSIDE_ROOT` | 路径越出 `--root`（含符号链接逃逸） | 改用 root 内相对路径 |
-| `INVALID_PATH` / `NOT_A_FILE` / `DIRECTORY_NOT_FOUND` | 路径为空 / 不是普通文件 / 目录不存在 | 检查参数 |
-| `FILE_NOT_FOUND` | 文档不存在 | 用 `elecanvs_list_documents` 找文件 |
-| `FILE_EXISTS` | 目标已存在（create / export / import 未 `overwrite`） | 换路径或 `overwrite:true` |
-| `READ_ONLY` | 只读模式拒绝写入 | 去掉 `--read-only` / 设置写入权限 |
-| `INVALID_JSON` / `INVALID_DOCUMENT` | 文件不是 JSON / 不是合法 IR | 用 `elecanvs_validate` 看 issues |
-| `PATCH_FAILED` | 原子 Patch 失败，已回滚 | 读 `issues[]` 的 `opIndex` / `code` / `message` / `suggestion` 修 ops |
-| `ERC_ERRORS` | 写入会产生 ERC error | 修 ops；确需保留时 `allowErcErrors:true` |
-| `HASH_CONFLICT` / `REVISION_CONFLICT` | 文件在你读取后被改动 | 重新 `summary` 取新 hash / revision 再重试 |
-| `IMPORT_INVALID` | 导入结果未通过校验，未写入 | 看 `issues`；调整 `scale` 或源文件 |
-| `STRIP_NOT_FOUND` / `SHORTING_INVALID` | 端子排不存在 / 短接参数不合法 | 先 `terminal_inspect`；看 `errors` |
-| `INVALID_ARGUMENT` / `OPERATION_FAILED` | 参数错误 / 未预期失败 | 看 `message` |
-| HTTP：`UNAUTHORIZED` / `PAYLOAD_TOO_LARGE` / `INVALID_JSON` / `NOT_FOUND` / `METHOD_NOT_ALLOWED` | 401 / 413 / 400 / 404 / 405 | 检查 token、请求体与端点 |
+| code                                                                                             | 含义                                                  | 下一步                                                                |
+| ------------------------------------------------------------------------------------------------ | ----------------------------------------------------- | --------------------------------------------------------------------- |
+| `PATH_OUTSIDE_ROOT`                                                                              | 路径越出 `--root`（含符号链接逃逸）                   | 改用 root 内相对路径                                                  |
+| `INVALID_PATH` / `NOT_A_FILE` / `DIRECTORY_NOT_FOUND`                                            | 路径为空 / 不是普通文件 / 目录不存在                  | 检查参数                                                              |
+| `FILE_NOT_FOUND`                                                                                 | 文档不存在                                            | 用 `elecanvs_list_documents` 找文件                                   |
+| `FILE_EXISTS`                                                                                    | 目标已存在（create / export / import 未 `overwrite`） | 换路径或 `overwrite:true`                                             |
+| `READ_ONLY`                                                                                      | 只读模式拒绝写入                                      | 去掉 `--read-only` / 设置写入权限                                     |
+| `INVALID_JSON` / `INVALID_DOCUMENT`                                                              | 文件不是 JSON / 不是合法 IR                           | 用 `elecanvs_validate` 看 issues                                      |
+| `PATCH_FAILED`                                                                                   | 原子 Patch 失败，已回滚                               | 读 `issues[]` 的 `opIndex` / `code` / `message` / `suggestion` 修 ops |
+| `ERC_ERRORS`                                                                                     | 写入会产生 ERC error                                  | 修 ops；确需保留时 `allowErcErrors:true`                              |
+| `HASH_CONFLICT` / `REVISION_CONFLICT`                                                            | 文件在你读取后被改动                                  | 重新 `summary` 取新 hash / revision 再重试                            |
+| `IMPORT_INVALID`                                                                                 | 导入结果未通过校验，未写入                            | 看 `issues`；调整 `scale` 或源文件                                    |
+| `STRIP_NOT_FOUND` / `SHORTING_INVALID`                                                           | 端子排不存在 / 短接参数不合法                         | 先 `terminal_inspect`；看 `errors`                                    |
+| `TERMINAL_INVALID` / `BRIDGE_INVALID`                                                            | 端子数量、位号或类型无效 / 桥接端口无效               | 检查数量范围；用 `terminal_inspect` 的真实端口 id                     |
+| `SAME_TARGET`                                                                                    | 端子导出试图覆盖源 IR                                 | 换一个输出路径                                                        |
+| `INVALID_ARGUMENT` / `OPERATION_FAILED`                                                          | 参数错误 / 未预期失败                                 | 看 `message`                                                          |
+| HTTP：`UNAUTHORIZED` / `PAYLOAD_TOO_LARGE` / `INVALID_JSON` / `NOT_FOUND` / `METHOD_NOT_ALLOWED` | 401 / 413 / 400 / 404 / 405                           | 检查 token、请求体与端点                                              |
 
 ---
 
@@ -269,16 +307,16 @@ AI 应该怎么选工具、怎么构造 ops、出错怎么办：见 [`skills/ele
 
 ## 8. 与 dsh 插件的差异
 
-| 能力 | MCP v1 | dsh 插件 |
-| --- | --- | --- |
-| 读图 / ERC / 追踪 / 解释 | ✅ 8 个只读工具 | ✅ `elecanvs_summary` / `erc` / `trace` / `explain_device` 等 |
-| Patch 预览 + 写入 | ✅ `write` 默认 false；ERC 门禁；hash / revision 乐观并发 | ✅ 同样语义 + 宿主写审批（`WriteGateway`） |
-| 导出 | ✅ 5 种格式（文本或文件） | ✅ 5 个独立 `export_*` 工具 |
-| 导入 | ✅ kicad / wireviz / qet（单工具） | ✅ 3 个独立 `import_*` 工具 |
-| 端子排 | 查询 / 校核 / 短接（4 个） | ✅ 10 个 `terminal_*`（含创建、配置、追加、桥、自动重排号、导出） |
-| 编辑器侧栏桥接 | ❌ | ✅ |
-| 写入审批 | 仅 `write:true` + 守卫（审批流见 Roadmap T4） | ✅ DSH 宿主审批卡 / 工作流守卫 |
-| 工作流编排提示词 | 依赖客户端 + Skills | ✅ 内置提示词、`planWorkflow`、运行时守卫 |
+| 能力                     | MCP v1                                                                                    | dsh 插件                                                      |
+| ------------------------ | ----------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| 读图 / ERC / 追踪 / 解释 | ✅ 8 个只读工具                                                                           | ✅ `elecanvs_summary` / `erc` / `trace` / `explain_device` 等 |
+| Patch 预览 + 写入        | ✅ `write` 默认 false；ERC 门禁；hash / revision 乐观并发                                 | ✅ 同样语义 + 宿主写审批（`WriteGateway`）                    |
+| 导出                     | ✅ 5 种格式（文本或文件）                                                                 | ✅ 5 个独立 `export_*` 工具                                   |
+| 导入                     | ✅ kicad / wireviz / qet（单工具）                                                        | ✅ 3 个独立 `import_*` 工具                                   |
+| 端子排                   | ✅ 10 个 `terminal_*`（查询 / 校核 / 短接 / 创建 / 配置 / 追加 / 桥 / 自动重排号 / 导出） | ✅ 同名 10 个 `terminal_*`                                    |
+| 编辑器侧栏桥接           | ❌                                                                                        | ✅                                                            |
+| 写入审批                 | 仅 `write:true` + 守卫（审批流见 Roadmap T4）                                             | ✅ DSH 宿主审批卡 / 工作流守卫                                |
+| 工作流编排提示词         | 依赖客户端 + Skills                                                                       | ✅ 内置提示词、`planWorkflow`、运行时守卫                     |
 
 两者可以同时挂载：dsh 用插件获得审批与侧栏，其他客户端用 MCP 获得同样的 IR 能力。
 
@@ -302,4 +340,4 @@ pnpm --filter @elecanvs/mcp-server typecheck
 pnpm --filter @elecanvs/mcp-server test
 ```
 
-测试覆盖 operations（路径越界、只读、Patch 预览 / 写入 / 冲突、ERC 门禁、模板、导出、端子短接）、MCP 协议（InMemoryTransport 的 `listTools` 16 个工具与 `callTool`）、HTTP（真实端口 + SDK Streamable HTTP 客户端、`/healthz`、401）等；以包内测试文件为准。
+测试覆盖 operations（路径越界、只读、Patch 预览 / 写入 / 冲突、ERC 门禁、模板、导出、端子短接及 6 个端子变更工具的预览 / 写入 / 失败 / 并发路径）、MCP 协议（InMemoryTransport 的 `listTools` 22 个工具、固定名称集合与 `callTool`）、HTTP（真实端口 + SDK Streamable HTTP 客户端、`/healthz`、401）等；以包内测试文件为准。

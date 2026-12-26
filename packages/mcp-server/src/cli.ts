@@ -26,6 +26,12 @@ CLI commands:
   import <format> <inputPath> [--out <file>] [--title <text>] [--scale <n>] [--overwrite]
   terminal list <path> | terminal inspect <path> <strip> | terminal check <path> [strip]
   terminal shorting <path> <strip> [--action set|add|remove|clear] [--text <text>] [--units 1,2,3] [--group-ids id1,id2] [--write] [--allow-erc-errors]
+  terminal create <path> --tag <tag> [--name <text>] [--location <text>] [--count n] [--spec <text>] [--write]
+  terminal configure <path> <strip> [--count n] [--pitch n] [--font-size n] [--in-count n] [--out-count n] [--orientation vertical|horizontal] [--number-start n] [--number-prefix <text>] [--number-step n] [--kind <kind>] [--shorting <json>] [--write]
+  terminal append <path> <strip> [--count n] [--kind <kind>] [--write]
+  terminal bridge <path> <strip> <fromPortId> <toPortId> [--action add|remove] [--kind jumper|shorting_bar] [--label <text>] [--write]
+  terminal auto-renumber <path> <strip> [--write]
+  terminal export <path> <strip> [svg|html|csv|markdown] [--out <file>] [--overwrite] [--write]
 `
 
 const values = {
@@ -57,6 +63,20 @@ const values = {
   side: { type: 'string' },
   kind: { type: 'string' },
   label: { type: 'string' },
+  tag: { type: 'string' },
+  name: { type: 'string' },
+  location: { type: 'string' },
+  count: { type: 'string' },
+  spec: { type: 'string' },
+  pitch: { type: 'string' },
+  'font-size': { type: 'string' },
+  'in-count': { type: 'string' },
+  'out-count': { type: 'string' },
+  orientation: { type: 'string' },
+  'number-start': { type: 'string' },
+  'number-prefix': { type: 'string' },
+  'number-step': { type: 'string' },
+  shorting: { type: 'string' },
   help: { type: 'boolean', short: 'h' },
   version: { type: 'boolean' },
 } as const
@@ -102,6 +122,22 @@ function csv(value: string | undefined): string[] | undefined {
         .map((item) => item.trim())
         .filter(Boolean)
 }
+
+function jsonOption(value: string | undefined, name: string): unknown {
+  if (value === undefined) return undefined
+  try {
+    return JSON.parse(value)
+  } catch {
+    usage(`${name} 必须是有效 JSON`)
+  }
+}
+
+const terminalWriteOptions = (values: ParsedFlags) => ({
+  write: values.write,
+  expectedHash: values['expected-hash'],
+  expectedRevision: values['expected-revision'],
+  allowErcErrors: values['allow-erc-errors'],
+})
 
 async function runCli(argv: string[]): Promise<number> {
   let parsed: { positionals: string[]; values: ParsedFlags }
@@ -255,6 +291,77 @@ async function runCli(argv: string[]): Promise<number> {
           expectedHash: parsed.values['expected-hash'],
           expectedRevision: parsed.values['expected-revision'],
           allowErcErrors: parsed.values['allow-erc-errors'],
+        })
+      } else if (subcommand === 'create') {
+        if (parsed.positionals.length !== 3) usage('terminal create 需要 path')
+        if (!parsed.values.tag) usage('terminal create 需要 --tag <tag>')
+        result = await operations.terminalCreate({
+          path: parsed.positionals[2],
+          tag: parsed.values.tag,
+          name: parsed.values.name,
+          location: parsed.values.location,
+          unitCount: numberOption(parsed.values.count, '--count'),
+          spec: parsed.values.spec,
+          ...terminalWriteOptions(parsed.values),
+        })
+      } else if (subcommand === 'configure') {
+        if (parsed.positionals.length !== 4) usage('terminal configure 需要 path 与 strip')
+        result = await operations.terminalConfigure({
+          path: parsed.positionals[2],
+          strip: parsed.positionals[3],
+          unitCount: numberOption(parsed.values.count, '--count'),
+          unitPitch: numberOption(parsed.values.pitch, '--pitch'),
+          fontSize: numberOption(parsed.values['font-size'], '--font-size'),
+          inCount: numberOption(parsed.values['in-count'], '--in-count'),
+          outCount: numberOption(parsed.values['out-count'], '--out-count'),
+          orientation: parsed.values.orientation as 'vertical' | 'horizontal' | undefined,
+          numberStart: numberOption(parsed.values['number-start'], '--number-start'),
+          numberPrefix: parsed.values['number-prefix'],
+          numberStep: numberOption(parsed.values['number-step'], '--number-step'),
+          kind: parsed.values.kind as Parameters<typeof operations.terminalConfigure>[0]['kind'],
+          shorting: jsonOption(parsed.values.shorting, '--shorting') as
+            Parameters<typeof operations.terminalConfigure>[0]['shorting'] | undefined,
+          ...terminalWriteOptions(parsed.values),
+        })
+      } else if (subcommand === 'append') {
+        if (parsed.positionals.length !== 4) usage('terminal append 需要 path 与 strip')
+        result = await operations.terminalAppend({
+          path: parsed.positionals[2],
+          strip: parsed.positionals[3],
+          count: numberOption(parsed.values.count, '--count'),
+          kind: parsed.values.kind as Parameters<typeof operations.terminalAppend>[0]['kind'],
+          ...terminalWriteOptions(parsed.values),
+        })
+      } else if (subcommand === 'bridge') {
+        if (parsed.positionals.length !== 6)
+          usage('terminal bridge 需要 path、strip、fromPortId 与 toPortId')
+        result = await operations.terminalBridge({
+          path: parsed.positionals[2],
+          strip: parsed.positionals[3],
+          fromPortId: parsed.positionals[4],
+          toPortId: parsed.positionals[5],
+          action: parsed.values.action as 'add' | 'remove' | undefined,
+          kind: parsed.values.kind as 'jumper' | 'shorting_bar' | undefined,
+          label: parsed.values.label,
+          ...terminalWriteOptions(parsed.values),
+        })
+      } else if (subcommand === 'auto-renumber') {
+        if (parsed.positionals.length !== 4) usage('terminal auto-renumber 需要 path 与 strip')
+        result = await operations.terminalAutoRenumber({
+          path: parsed.positionals[2],
+          strip: parsed.positionals[3],
+          ...terminalWriteOptions(parsed.values),
+        })
+      } else if (subcommand === 'export') {
+        if (parsed.positionals.length < 4 || parsed.positionals.length > 5)
+          usage('terminal export 需要 path 与 strip，可选 format')
+        result = await operations.terminalExport({
+          path: parsed.positionals[2],
+          strip: parsed.positionals[3],
+          format: parsed.positionals[4] as 'svg' | 'html' | 'csv' | 'markdown' | undefined,
+          outPath: parsed.values.out,
+          overwrite: parsed.values.overwrite,
+          ...terminalWriteOptions(parsed.values),
         })
       } else {
         usage(`未知 terminal 子命令: ${subcommand ?? '(missing)'}`)

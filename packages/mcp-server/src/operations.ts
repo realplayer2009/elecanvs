@@ -30,14 +30,27 @@ import {
   type SymbolDefinition,
 } from '@elecanvs/symbols'
 import {
+  addTerminalBridge,
+  appendTerminals,
+  autoRenumberTerminals,
+  buildTerminalSchedule,
+  configureTerminalStrip,
+  createTerminalStrip,
+  getTerminalStripSpec,
   TERMINAL_SHORTING_DELETION_SCOPE,
   checkTerminalStrips,
   clearTerminalShortings,
   inspectTerminalStrip,
   listTerminalStrips,
   parseTerminalShortingText,
+  removeTerminalBridge,
   removeTerminalShorting,
+  renderTerminalStripCsv,
+  renderTerminalStripHtml,
+  renderTerminalStripMarkdown,
+  renderTerminalStripSvg,
   setTerminalShortings,
+  type TerminalStripSpec,
   type TerminalShortingGroupInput,
 } from '@elecanvs/terminal-plugin'
 import { OperationError } from './errors.js'
@@ -52,6 +65,13 @@ import type {
   ServerOptions,
   SummaryInput,
   TemplateKey,
+  TerminalAppendInput,
+  TerminalAutoRenumberInput,
+  TerminalBridgeInput,
+  TerminalConfigureInput,
+  TerminalCreateInput,
+  TerminalExportInput,
+  TerminalWriteInput,
   ToolPayload,
   TraceInput,
 } from './types.js'
@@ -79,6 +99,55 @@ export function createOperations(options: ServerOptions = {}): Operations {
   const workspace = new Workspace(options)
 
   const load = (input: string) => workspace.loadDocument(input)
+
+  const writeTerminalMutation = async <T extends { ok?: boolean; code?: string }>(
+    input: TerminalWriteInput,
+    path: string,
+    next: ElecanvsDocument,
+    details: T,
+  ): Promise<ToolPayload> => {
+    const erc = ercResult(runErc(next))
+    const preview = { ...details, written: false, erc: ercCounts(erc.issues) }
+    if (input.write !== true) return preview
+    workspace.assertWritable()
+    if (details.ok === false) return { ...preview, code: details.code ?? 'TERMINAL_INVALID' }
+    if (erc.errors.length > 0 && input.allowErcErrors !== true) {
+      return {
+        ...preview,
+        ok: false,
+        code: 'ERC_ERRORS',
+        message: '端子操作产生 ERC error，未写入',
+        erc: ercCounts(erc.issues),
+        errors: erc.errors,
+      }
+    }
+    const current = await load(path)
+    workspace.checkConcurrency(
+      current.hash,
+      current.doc,
+      input.expectedHash,
+      input.expectedRevision,
+    )
+    const written = await workspace.writeDocument(path, next, {
+      overwrite: true,
+      expectedHash: input.expectedHash,
+      expectedRevision: input.expectedRevision,
+    })
+    return {
+      ...details,
+      written: true,
+      hash: written.hash,
+      revision: next.metadata.revision,
+      erc: ercCounts(erc.issues),
+      ...summary(next),
+    }
+  }
+
+  const terminalStrip = (doc: ElecanvsDocument, strip: string) => {
+    const view = inspectTerminalStrip(doc, strip)
+    if (!view) throw new OperationError('STRIP_NOT_FOUND', `未找到端子排: ${strip}`)
+    return view
+  }
 
   return {
     async summary(input: SummaryInput) {
@@ -561,6 +630,199 @@ export function createOperations(options: ServerOptions = {}): Operations {
         ...(hash ? { hash } : {}),
         ...(revision ? { revision } : {}),
       }
+    },
+
+    async terminalCreate(input: TerminalCreateInput) {
+      const loaded = await load(input.path)
+      if (!input.tag.trim()) {
+        throw new OperationError('TERMINAL_INVALID', '端子排位号不能为空')
+      }
+      const created = createTerminalStrip(loaded.doc, {
+        tag: input.tag,
+        name: input.name,
+        location: input.location,
+        unitCount: input.unitCount ?? 4,
+        spec: input.spec,
+        x: input.x,
+        y: input.y,
+      })
+      return writeTerminalMutation(input, input.path, created.document, {
+        ok: true,
+        tag: created.stripDevice.tag,
+        deviceId: created.stripDevice.id,
+        strip: inspectTerminalStrip(created.document, created.stripDevice.id),
+      })
+    },
+
+    async terminalConfigure(input: TerminalConfigureInput) {
+      const loaded = await load(input.path)
+      const numbering: Partial<TerminalStripSpec['numbering']> = {}
+      if (input.numberStart !== undefined) numbering.start = input.numberStart
+      if (input.numberPrefix !== undefined) numbering.prefix = input.numberPrefix
+      if (input.numberStep !== undefined) numbering.step = input.numberStep
+      const patch: Partial<TerminalStripSpec> = {}
+      if (input.unitCount !== undefined) patch.unitCount = input.unitCount
+      if (input.unitPitch !== undefined) patch.unitPitch = input.unitPitch
+      if (input.inCount !== undefined) patch.inCount = input.inCount as TerminalStripSpec['inCount']
+      if (input.outCount !== undefined)
+        patch.outCount = input.outCount as TerminalStripSpec['outCount']
+      if (input.orientation !== undefined) patch.orientation = input.orientation
+      if (input.kind !== undefined) patch.kind = input.kind
+      if (input.fontSize !== undefined) patch.fontSize = input.fontSize
+      if (Object.keys(numbering).length > 0)
+        patch.numbering = numbering as TerminalStripSpec['numbering']
+      const configured = configureTerminalStrip(loaded.doc, input.strip, patch)
+      let next = configured.document
+      if (configured.ok && input.shorting !== undefined) {
+        const shorted = setTerminalShortings(
+          next,
+          configured.stripDevice?.id ?? input.strip,
+          input.shorting,
+        )
+        if (!shorted.ok) {
+          return {
+            ok: false,
+            code: 'SHORTING_INVALID',
+            message: shorted.message,
+            errors: shorted.errors,
+            written: false,
+          }
+        }
+        next = shorted.document
+      }
+      return writeTerminalMutation(input, input.path, next, {
+        ok: configured.ok,
+        message: configured.message,
+        blockedPorts: configured.blockedPorts,
+        strip: configured.stripDevice
+          ? inspectTerminalStrip(next, configured.stripDevice.id)
+          : terminalStrip(configured.document, input.strip),
+        spec: configured.spec,
+      })
+    },
+
+    async terminalAppend(input: TerminalAppendInput) {
+      const loaded = await load(input.path)
+      terminalStrip(loaded.doc, input.strip)
+      let next: ElecanvsDocument
+      try {
+        next = appendTerminals(loaded.doc, input.strip, input.count ?? 1, input.kind)
+      } catch (error) {
+        throw new OperationError(
+          'TERMINAL_INVALID',
+          error instanceof Error ? error.message : String(error),
+        )
+      }
+      const strip = terminalStrip(next, input.strip)
+      return writeTerminalMutation(input, input.path, next, {
+        ok: true,
+        strip,
+        totalUnits: strip.totalUnits,
+      })
+    },
+
+    async terminalBridge(input: TerminalBridgeInput) {
+      const loaded = await load(input.path)
+      terminalStrip(loaded.doc, input.strip)
+      let next: ElecanvsDocument
+      try {
+        next =
+          input.action === 'remove'
+            ? removeTerminalBridge(loaded.doc, input.strip, input.fromPortId, input.toPortId)
+            : addTerminalBridge(
+                loaded.doc,
+                input.strip,
+                input.fromPortId,
+                input.toPortId,
+                input.kind,
+                input.label,
+              )
+      } catch (error) {
+        throw new OperationError(
+          'BRIDGE_INVALID',
+          error instanceof Error ? error.message : String(error),
+        )
+      }
+      const strip = terminalStrip(next, input.strip)
+      return writeTerminalMutation(input, input.path, next, {
+        ok: true,
+        strip,
+        bridgeCount: strip.bridgeCount,
+      })
+    },
+
+    async terminalAutoRenumber(input: TerminalAutoRenumberInput) {
+      const loaded = await load(input.path)
+      terminalStrip(loaded.doc, input.strip)
+      const next = autoRenumberTerminals(loaded.doc, input.strip)
+      const strip = terminalStrip(next, input.strip)
+      return writeTerminalMutation(input, input.path, next, {
+        ok: true,
+        strip,
+        spec: getTerminalStripSpec(next.devices.find((device) => device.id === strip.deviceId)!),
+      })
+    },
+
+    async terminalExport(input: TerminalExportInput) {
+      const loaded = await load(input.path)
+      const view = terminalStrip(loaded.doc, input.strip)
+      const format = input.format ?? 'svg'
+      const scheduleStrip =
+        format === 'csv'
+          ? buildTerminalSchedule(loaded.doc).strips.find(
+              (strip) => strip.deviceId === view.deviceId,
+            )
+          : undefined
+      if (format === 'csv' && !scheduleStrip) {
+        throw new OperationError('STRIP_NOT_FOUND', `未找到端子排: ${input.strip}`)
+      }
+      const content =
+        format === 'svg'
+          ? renderTerminalStripSvg(view)
+          : format === 'html'
+            ? renderTerminalStripHtml(view)
+            : format === 'csv'
+              ? renderTerminalStripCsv(scheduleStrip!)
+              : renderTerminalStripMarkdown(view)
+      const result: ToolPayload = {
+        ok: true,
+        format,
+        content,
+        written: false,
+        hash: loaded.hash,
+        ...(input.outPath !== undefined ? { path: input.outPath } : {}),
+      }
+      if (input.outPath === undefined) return result
+      if (
+        (await workspace.resolvePath(input.path)) === (await workspace.resolvePath(input.outPath))
+      ) {
+        throw new OperationError('SAME_TARGET', '导出输出不能覆盖输入文档', {
+          path: input.outPath,
+        })
+      }
+      if (input.write !== true) return result
+      workspace.assertWritable()
+      const erc = ercResult(runErc(loaded.doc))
+      if (erc.errors.length > 0 && input.allowErcErrors !== true) {
+        return {
+          ...result,
+          ok: false,
+          code: 'ERC_ERRORS',
+          message: '文档存在 ERC error，未写入导出文件',
+          erc: ercCounts(erc.issues),
+          errors: erc.errors,
+        }
+      }
+      workspace.checkConcurrency(
+        loaded.hash,
+        loaded.doc,
+        input.expectedHash,
+        input.expectedRevision,
+      )
+      const written = await workspace.writeText(input.outPath, content, {
+        overwrite: input.overwrite,
+      })
+      return { ...result, written: true, path: written.outPath, hash: written.hash }
     },
   }
 }

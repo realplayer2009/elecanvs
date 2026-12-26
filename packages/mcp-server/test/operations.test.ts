@@ -324,6 +324,14 @@ describe('export and import', () => {
 })
 
 describe('terminal operations', () => {
+  async function fixture() {
+    await operations.create({ outPath: 'cabinet.elecanvs.json', template: 'sample-cabinet' })
+  }
+
+  async function text() {
+    return readFile(path.join(root, 'cabinet.elecanvs.json'), 'utf8')
+  }
+
   it('lists, inspects, checks, previews and writes managed shortings', async () => {
     await operations.create({ outPath: 'cabinet.elecanvs.json', template: 'sample-cabinet' })
     expect(await operations.terminalList({ path: 'cabinet.elecanvs.json' })).toMatchObject({
@@ -375,5 +383,214 @@ describe('terminal operations', () => {
       write: true,
     })
     expect(invalid).toMatchObject({ ok: false, written: false, code: 'SHORTING_INVALID' })
+  })
+
+  it('creates a terminal strip with preview, write and invalid-tag failure paths', async () => {
+    await fixture()
+    const before = await text()
+    const preview = await operations.terminalCreate({
+      path: 'cabinet.elecanvs.json',
+      tag: 'X9',
+      unitCount: 6,
+    })
+    expect(preview).toMatchObject({ ok: true, written: false, tag: 'X9', strip: { totalUnits: 6 } })
+    expect(await text()).toBe(before)
+    const written = await operations.terminalCreate({
+      path: 'cabinet.elecanvs.json',
+      tag: 'X9',
+      unitCount: 6,
+      write: true,
+    })
+    expect(written).toMatchObject({ ok: true, written: true, deviceCount: 9 })
+    expect(await operations.terminalList({ path: 'cabinet.elecanvs.json' })).toMatchObject({
+      strips: expect.arrayContaining([expect.objectContaining({ tag: 'X9', totalUnits: 6 })]),
+    })
+    expect(
+      await rejection(
+        operations.terminalCreate({ path: 'cabinet.elecanvs.json', tag: '', write: true }),
+      ),
+    ).toMatchObject({ code: 'TERMINAL_INVALID' })
+  })
+
+  it('configures terminal geometry, numbering and shorting with preview and write', async () => {
+    await fixture()
+    const before = await text()
+    const input = {
+      path: 'cabinet.elecanvs.json',
+      strip: 'X1',
+      unitPitch: 80,
+      numberStart: 10,
+      shorting: [{ units: ['10', '11'] }],
+    }
+    const preview = await operations.terminalConfigure(input)
+    expect(preview).toMatchObject({
+      ok: true,
+      written: false,
+      spec: { unitPitch: 80, numbering: { start: 10 } },
+      strip: { shortingGroupCount: 1 },
+    })
+    expect(await text()).toBe(before)
+    expect(await operations.terminalConfigure({ ...input, write: true })).toMatchObject({
+      ok: true,
+      written: true,
+    })
+    expect(await operations.terminalInspect({ path: input.path, strip: 'X1' })).toMatchObject({
+      spec: 'UK-6N',
+      shortingGroupCount: 1,
+    })
+    expect(
+      await rejection(operations.terminalConfigure({ ...input, strip: 'NOPE', write: true })),
+    ).toMatchObject({ code: 'STRIP_NOT_FOUND' })
+  })
+
+  it('appends terminals without writing until requested and rejects invalid counts', async () => {
+    await fixture()
+    const before = await text()
+    const preview = await operations.terminalAppend({
+      path: 'cabinet.elecanvs.json',
+      strip: 'X1',
+      count: 2,
+    })
+    expect(preview).toMatchObject({ ok: true, written: false, totalUnits: 6 })
+    expect(await text()).toBe(before)
+    expect(
+      await operations.terminalAppend({
+        path: 'cabinet.elecanvs.json',
+        strip: 'X1',
+        count: 2,
+        write: true,
+      }),
+    ).toMatchObject({ ok: true, written: true, totalUnits: 6 })
+    expect(
+      await rejection(
+        operations.terminalAppend({ path: 'cabinet.elecanvs.json', strip: 'X1', count: 0 }),
+      ),
+    ).toMatchObject({ code: 'TERMINAL_INVALID' })
+  })
+
+  it('adds and removes an external terminal bridge with preview and write', async () => {
+    await fixture()
+    const view = await operations.terminalInspect({ path: 'cabinet.elecanvs.json', strip: 'X1' })
+    const units = view.units as unknown as Array<{ externalPortIds: string[] }>
+    const input = {
+      path: 'cabinet.elecanvs.json',
+      strip: 'X1',
+      fromPortId: units[0].externalPortIds[0],
+      toPortId: units[1].externalPortIds[0],
+    }
+    const before = await text()
+    expect(await operations.terminalBridge(input)).toMatchObject({
+      ok: true,
+      written: false,
+      bridgeCount: 1,
+    })
+    expect(await text()).toBe(before)
+    expect(await operations.terminalBridge({ ...input, write: true })).toMatchObject({
+      ok: true,
+      written: true,
+      bridgeCount: 1,
+    })
+    expect(
+      await operations.terminalBridge({ ...input, action: 'remove', write: true }),
+    ).toMatchObject({ ok: true, written: true, bridgeCount: 0 })
+    expect(
+      await rejection(operations.terminalBridge({ ...input, fromPortId: 'NOPE', write: true })),
+    ).toMatchObject({ code: 'BRIDGE_INVALID' })
+  })
+
+  it('auto-renumbers a terminal strip only on write and rejects missing strips', async () => {
+    await fixture()
+    await operations.terminalConfigure({
+      path: 'cabinet.elecanvs.json',
+      strip: 'X1',
+      numberStart: 20,
+      numberPrefix: 'T',
+      write: true,
+    })
+    await operations.terminalConfigure({
+      path: 'cabinet.elecanvs.json',
+      strip: 'X1',
+      numberPrefix: '',
+      write: true,
+    })
+    const input = { path: 'cabinet.elecanvs.json', strip: 'X1' }
+    const before = await text()
+    const preview = await operations.terminalAutoRenumber(input)
+    expect(preview).toMatchObject({
+      ok: true,
+      written: false,
+      spec: { numbering: { start: 20 } },
+    })
+    expect(await text()).toBe(before)
+    expect(await operations.terminalAutoRenumber({ ...input, write: true })).toMatchObject({
+      ok: true,
+      written: true,
+    })
+    expect(
+      await rejection(operations.terminalAutoRenumber({ ...input, strip: 'NOPE' })),
+    ).toMatchObject({ code: 'STRIP_NOT_FOUND' })
+  })
+
+  it('exports every terminal format and writes output only with write=true', async () => {
+    await fixture()
+    const input = { path: 'cabinet.elecanvs.json', strip: 'X1' }
+    for (const format of ['svg', 'html', 'csv', 'markdown'] as const) {
+      const preview = await operations.terminalExport({ ...input, format })
+      expect(preview).toMatchObject({ ok: true, written: false, format })
+      expect(String(preview.content).length).toBeGreaterThan(50)
+    }
+    const before = await text()
+    const preview = await operations.terminalExport({
+      ...input,
+      format: 'svg',
+      outPath: 'X1.svg',
+    })
+    expect(preview).toMatchObject({ ok: true, written: false, path: 'X1.svg' })
+    expect(await readdir(root)).not.toContain('X1.svg')
+    expect(
+      await operations.terminalExport({ ...input, outPath: 'X1.svg', write: true }),
+    ).toMatchObject({
+      ok: true,
+      written: true,
+      path: 'X1.svg',
+    })
+    expect(await readFile(path.join(root, 'X1.svg'), 'utf8')).toContain('<svg')
+    expect(
+      await rejection(operations.terminalExport({ ...input, outPath: input.path, write: true })),
+    ).toMatchObject({ code: 'SAME_TARGET' })
+    expect(await text()).toBe(before)
+  })
+
+  it('enforces read-only and optimistic concurrency for all new terminal writes', async () => {
+    await fixture()
+    const readOnly = createOperations({ root, readOnly: true })
+    const base = { path: 'cabinet.elecanvs.json', strip: 'X1', write: true }
+    const view = await operations.terminalInspect(base)
+    const units = view.units as unknown as Array<{ externalPortIds: string[] }>
+    const writes = [
+      () => readOnly.terminalCreate({ ...base, tag: 'X9' }),
+      () => readOnly.terminalConfigure({ ...base, unitPitch: 80 }),
+      () => readOnly.terminalAppend(base),
+      () =>
+        readOnly.terminalBridge({
+          ...base,
+          fromPortId: units[0].externalPortIds[0],
+          toPortId: units[1].externalPortIds[0],
+        }),
+      () => readOnly.terminalAutoRenumber(base),
+      () => readOnly.terminalExport({ ...base, outPath: 'X1.svg' }),
+    ]
+    for (const write of writes) {
+      expect(await rejection(write())).toMatchObject({ code: 'READ_ONLY' })
+    }
+    const stale = { ...base, expectedHash: '0'.repeat(64) }
+    expect(await rejection(operations.terminalAppend(stale))).toMatchObject({
+      code: 'HASH_CONFLICT',
+    })
+    expect(
+      await rejection(operations.terminalAppend({ ...base, expectedRevision: '0' })),
+    ).toMatchObject({
+      code: 'REVISION_CONFLICT',
+    })
   })
 })
