@@ -19,11 +19,12 @@
  */
 
 import { spawn, spawnSync } from 'node:child_process'
+import { unlinkSync } from 'node:fs'
 import { mkdir, readFile, readdir, rm, stat, writeFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
 import { homedir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 
 const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url))
 const REPO_DIR = resolve(SCRIPT_DIR, '..')
@@ -42,6 +43,36 @@ const EXPECTED_PATCH = Object.freeze([
   { op: 'rename_wire_label', id: 'wire_e2e_1', label: 'E2E-101' },
 ])
 
+/**
+ * Headless DSH has no human approval channel. Build a temporary overlay patch
+ * that keeps the caller's patch entries and appends the test-only answerer
+ * (`scripts/model-e2e-auto-approval.mjs`, allowed-once for elecanvs_apply_patch
+ * only). Written beside the caller's patch so its relative plugin names still
+ * anchor to the same directory; removed after the run.
+ */
+async function createAutoApprovalPatch(basePatchPath) {
+  const base = await readFile(basePatchPath, 'utf8')
+  const pluginUrl = pathToFileURL(join(SCRIPT_DIR, 'model-e2e-auto-approval.mjs')).href
+  const extra = [
+    '',
+    '# Test-only answerer appended by scripts/verify-model-e2e-write.mjs (headless has no approval channel).',
+    '- insert:',
+    '    - id: model-e2e-auto-approval',
+    `      name: ${JSON.stringify(pluginUrl)}`,
+    '',
+  ].join('\n')
+  const target = join(dirname(basePatchPath), `.model-e2e-auto-approval-${process.pid}.patch.yml`)
+  await writeFile(target, `${base}${extra}`, 'utf8')
+  process.once('exit', () => {
+    try {
+      unlinkSync(target)
+    } catch {
+      /* already removed or never written */
+    }
+  })
+  return target
+}
+
 function usage() {
   console.log(`用法: node scripts/verify-model-e2e-write.mjs [选项]
 
@@ -52,6 +83,10 @@ function usage() {
   --timeout <ms>         单次 dsh 子进程超时，默认 ${DEFAULT_TIMEOUT_MS}
   --profile <name>       dsh headless profile，默认 headless（也可用 DSH_PROFILE）
   -h, --help             显示帮助
+
+说明: 运行时会生成一个临时 overlay patch，在原 patch 后追加仅对
+      elecanvs_apply_patch 返回 allowed-once 的测试应答插件（headless 无人工审批通道），
+      运行结束后删除该临时文件。
 
 环境变量:
   DSH_REPO                dsh 源码仓库，默认 ${DSH_REPO}
@@ -559,13 +594,20 @@ async function main() {
   }
 
   const instruction = defaultInstruction(options.mode)
-  const args = ['--profile', options.profile, '--patch', options.patchPath, instruction]
+  const autoApprovalPatch = options.dryRun ? null : await createAutoApprovalPatch(options.patchPath)
+  const effectivePatchPath = autoApprovalPatch ?? options.patchPath
+  const args = ['--profile', options.profile, '--patch', effectivePatchPath, instruction]
   const documentJson = JSON.stringify(testDocument(), null, 2)
 
   console.log('Elecanvs 真实模型写路径 E2E')
   console.log(`模式: ${options.mode}`)
   console.log(`dsh 仓库: ${DSH_REPO}`)
   console.log(`cordis patch: ${options.patchPath}`)
+  console.log(
+    autoApprovalPatch
+      ? `审批应答: 测试专用 auto-approval 插件（${autoApprovalPatch}，仅对 elecanvs_apply_patch 返回 allowed-once）`
+      : '审批应答: dry-run 不挂载',
+  )
   console.log(`临时测试文件: ${TEST_ABSOLUTE_PATH}`)
   console.log(`指令:\n${instruction}`)
   console.log(`命令: ${commandPreview(args)}`)

@@ -1,14 +1,20 @@
 import type {
   Device,
   DevicePort,
-  ElecanvsDocument,
   ElectricalType,
   Net,
+  PowerBus,
   Sheet,
   SignalType,
   Wire,
 } from '@elecanvs/ir'
 import { createId, ELECANVS_SCHEMA_VERSION, validateDocument } from '@elecanvs/ir'
+import type {
+  KicadSchematicAnnotation,
+  KicadSchematicBusGeometry,
+  KicadSchematicDocument,
+  KicadSchematicExtensionMetadata,
+} from './kicadExport.js'
 
 export interface KicadImportStats {
   symbols: number
@@ -28,7 +34,9 @@ export interface KicadImportStats {
 }
 
 export interface KicadSchematicImportResult {
-  document: ElecanvsDocument
+  document: KicadSchematicDocument
+  /** Geometry without an IR representation; pass this back to the exporter. */
+  extensions?: KicadSchematicExtensionMetadata
   warnings: string[]
   stats: KicadImportStats
 }
@@ -85,6 +93,7 @@ interface PlacedSymbol {
   reference: string
   value: string
   footprint?: string
+  extensionKind?: string
 }
 
 interface PinEndpoint {
@@ -135,6 +144,7 @@ interface SheetScope {
 }
 
 interface ParsedSheetSymbol {
+  reference?: string
   name: string
   file: string
   at: Point
@@ -648,6 +658,18 @@ function parsePlacedSymbol(
       readInstanceReference(node, unit, instancePath) ?? readProperty(node, 'Reference') ?? '',
     value: readProperty(node, 'Value') ?? '',
     footprint: readProperty(node, 'Footprint'),
+    extensionKind: readElecanvsExtension(node)?.kind,
+  }
+}
+
+function readElecanvsExtension(node: ListNode): { kind?: string; id?: string } | undefined {
+  const value = readProperty(node, 'Elecanvs')
+  if (!value) return undefined
+  try {
+    const parsed = JSON.parse(value) as { kind?: string; id?: string }
+    return parsed && typeof parsed === 'object' ? parsed : undefined
+  } catch {
+    return undefined
   }
 }
 
@@ -991,6 +1013,7 @@ function parseSheetSymbol(
   index: number,
 ): ParsedSheetSymbol | undefined {
   const name = readProperty(node, 'Sheetname') ?? readProperty(node, 'Sheet name') ?? ''
+  const reference = readProperty(node, 'Reference')
   const file = readProperty(node, 'Sheetfile') ?? readProperty(node, 'Sheet file') ?? ''
   const atNode = namedChild(node, 'at')
   const sizeNode = namedChild(node, 'size')
@@ -1031,6 +1054,7 @@ function parseSheetSymbol(
     if (page) break
   }
   return {
+    reference,
     name,
     file,
     at,
@@ -1090,6 +1114,7 @@ export function importKicadSchematic(
     busEntryLinks: 0,
   }
   const devices: Device[] = []
+  const importedPowerBuses: PowerBus[] = []
   const pins: PinEndpoint[] = []
   const powerPoints: PowerPoint[] = []
   const labels: LabelPoint[] = []
@@ -1097,11 +1122,15 @@ export function importKicadSchematic(
   const busSegments: Segment[] = []
   const busEntrySegments: Segment[] = []
   const junctions: JunctionPoint[] = []
+  const annotations: Array<KicadSchematicAnnotation & { rawPoint: Point }> = []
+  const buses: Array<KicadSchematicBusGeometry & { rawPoints: Point[]; rawLabel?: Point }> = []
+  const busEntries: Array<{ id: string; sheetId: string; start: Point; end: Point }> = []
   const unsupported: Record<string, number> = {}
   let bounds: Box | undefined
   let deviceIndex = 0
   let hiddenPinsSkipped = 0
   let pinlessPowerSymbols = 0
+  const interfaceWireConnections: Wire[] = []
   let pinlessSymbols = 0
   const unknownLibraryIds = new Set<string>()
   const usedTags = new Set<string>()
@@ -1197,6 +1226,52 @@ export function importKicadSchematic(
           stats.skipped += 1
           pinlessPowerSymbols += 1
         }
+        continue
+      }
+
+      if (placed.extensionKind === 'powerBus') {
+        const point = {
+          x: placed.at.x,
+          y: placed.at.y,
+        }
+        const usedPortIds = new Map<string, number>()
+        const portLayouts = portLayout(visiblePins, box, placed.mirror)
+        const extensionPorts: DevicePort[] = visiblePins.map((pin, index) => {
+          const baseId = pin.number || `pin_${index + 1}`
+          const count = (usedPortIds.get(baseId) ?? 0) + 1
+          usedPortIds.set(baseId, count)
+          return {
+            id: count === 1 ? baseId : `${baseId}__${count}`,
+            label: pin.name && pin.name !== '~' ? pin.name : pin.number,
+            side: portLayouts[index].side,
+            offset: portLayouts[index].offset,
+            electricalType: pin.electricalType,
+            pinNumber: pin.number,
+          }
+        })
+        importedPowerBuses.push({
+          id:
+            readElecanvsExtension(placed.node)?.id || `power_bus_${importedPowerBuses.length + 1}`,
+          tag: placed.reference,
+          name: placed.value || symbol.shortName,
+          conductors: visiblePins.map((pin) => pin.number).filter(Boolean),
+          signalType: 'generic',
+          x: point.x,
+          y: point.y,
+          width: (transformed.maxX - transformed.minX) * scale,
+          height: (transformed.maxY - transformed.minY) * scale,
+          sheetId,
+          ports: extensionPorts,
+        })
+        visiblePins.forEach((pin, index) => {
+          pins.push({
+            point: transformPoint(pin, placed.at, placed.angle, placed.mirror),
+            definition: pin,
+            deviceId: importedPowerBuses[importedPowerBuses.length - 1].id,
+            portId: extensionPorts[index].id,
+            sheetId,
+          })
+        })
         continue
       }
 
@@ -1338,6 +1413,12 @@ export function importKicadSchematic(
       stats.busEntries += 1
       segments.push({ start: at, end, sheetId })
       busEntrySegments.push({ start: at, end, sheetId })
+      busEntries.push({
+        id: atom(namedChild(entry, 'uuid')) ?? `bus_entry_${busEntries.length + 1}`,
+        sheetId,
+        start: at,
+        end,
+      })
       bounds = addBounds(bounds, normalizeBox(at, end))
     }
 
@@ -1357,9 +1438,65 @@ export function importKicadSchematic(
       }
     }
 
-    for (const kind of ['no_connect', 'text', 'polyline', 'arc']) {
+    for (const noConnect of namedChildren(sheetRoot, 'no_connect')) {
+      const point = readAt(namedChild(noConnect, 'at'), 'no_connect 坐标')
+      annotations.push({
+        id: atom(namedChild(noConnect, 'uuid')) ?? `no_connect_${annotations.length + 1}`,
+        kind: 'no_connect',
+        sheetId,
+        x: point.x,
+        y: point.y,
+        rawPoint: point,
+      })
+      // Kept as a non-IR annotation extension; still counted for compatibility.
+      countUnsupported('no_connect')
+    }
+    for (const text of namedChildren(sheetRoot, 'text')) {
+      const point = readAt(namedChild(text, 'at'), 'text 坐标')
+      const atArgs = listArgs(namedChild(text, 'at') ?? { list: [] })
+      annotations.push({
+        id: atom(namedChild(text, 'uuid')) ?? `text_${annotations.length + 1}`,
+        kind: 'text',
+        sheetId,
+        x: point.x,
+        y: point.y,
+        text: atom(text) ?? '',
+        angle: Number(atArgs[2] ?? 0),
+        rawPoint: point,
+      })
+      countUnsupported('text')
+    }
+    for (const kind of ['polyline', 'arc']) {
       const count = namedChildren(sheetRoot, kind).length
       if (count > 0) countUnsupported(kind)
+    }
+    // elecanvs writes exact bus/bus_entry geometry in a namespaced property so
+    // it survives a round trip without pretending a KiCad bus is one net.
+    const busExtension = readProperty(sheetRoot, 'Elecanvs Buses')
+    if (busExtension) {
+      try {
+        const parsed = JSON.parse(busExtension) as Array<{
+          id: string
+          points: Point[]
+          label?: string
+          labelPosition?: Point
+        }>
+        for (const bus of parsed) {
+          if (!bus.id || !Array.isArray(bus.points) || bus.points.length < 2) continue
+          const rawPoints = bus.points
+          buses.push({
+            id: bus.id,
+            sheetId,
+            points: rawPoints.map((point) => ({ ...point })),
+            label: bus.label,
+            labelPosition: bus.labelPosition,
+            rawPoints,
+            rawLabel: bus.labelPosition,
+          })
+        }
+      } catch {
+        warnings.push('Elecanvs Buses 扩展不是有效 JSON，已忽略')
+      }
     }
 
     // 层次化图纸：父图纸中的 (sheet ...) 符号 → 块设备 + 子图纸入队递归导入。
@@ -1453,7 +1590,7 @@ export function importKicadSchematic(
         pinPorts.push({ pin, portId })
       }
       const blockId = `dev_${++deviceIndex}`
-      const blockTag = uniqueDeviceTag(sheetName, usedTags)
+      const blockTag = uniqueDeviceTag(parsedSheet.reference || sheetName, usedTags)
       devices.push({
         id: blockId,
         tag: blockTag,
@@ -1548,8 +1685,9 @@ export function importKicadSchematic(
           category: 'terminal',
           width: ifaceSize,
           height: ifaceSize,
-          x: label.point.x + ifaceSize / 2 / scale,
-          y: label.point.y,
+          // Device.x/y 是外框左上角；左端口锚点必须落在 hierarchical_label 上。
+          x: label.point.x,
+          y: label.point.y - ifaceSize / 2 / scale,
           sheetId,
           ports: [
             {
@@ -1582,6 +1720,25 @@ export function importKicadSchematic(
           portId: '1',
           sheetId,
         })
+        // KiCad 允许 hierarchical_label 与元件引脚同点直连；IR 的连通模型只读 Wire，
+        // 因此把这类同点连接固化为接口设备到引脚的显式导线，避免导出往返后丢失跨层网络。
+        for (const pin of pins) {
+          if (
+            pin.deviceId !== ifaceId &&
+            pin.sheetId === sheetId &&
+            Math.abs(pin.point.x - label.point.x) < 1e-6 &&
+            Math.abs(pin.point.y - label.point.y) < 1e-6
+          ) {
+            interfaceWireConnections.push({
+              id: `w_iface_${ifaceId}_${pin.deviceId}_${pin.portId}`,
+              label: '',
+              source: { deviceId: ifaceId, portId: '1' },
+              target: { deviceId: pin.deviceId, portId: pin.portId },
+              signalType: 'generic',
+              sheetId,
+            })
+          }
+        }
       }
       for (const label of hierarchicalLabels) {
         if (!scope.parentPinPorts.has(label.name)) {
@@ -1622,6 +1779,7 @@ export function importKicadSchematic(
 
   const nets: Net[] = []
   const wires: Wire[] = []
+  wires.push(...interfaceWireConnections)
   let autoNetIndex = 0
   let wireIndex = 0
   for (const sheet of sheets) {
@@ -1876,20 +2034,31 @@ export function importKicadSchematic(
   }
 
   const min = bounds ?? { minX: 0, minY: 0, maxX: 0, maxY: 0 }
+  const originX = Number(readProperty(root, 'Elecanvs Origin X'))
+  const originY = Number(readProperty(root, 'Elecanvs Origin Y'))
   const toCanvas = (point: Point): Point => ({
-    x: (point.x - min.minX) * scale + MIN_MARGIN,
-    y: (point.y - min.minY) * scale + MIN_MARGIN,
+    x: Number.isFinite(originX)
+      ? point.x * scale + originX
+      : (point.x - min.minX) * scale + MIN_MARGIN,
+    y: Number.isFinite(originY)
+      ? point.y * scale + originY
+      : (point.y - min.minY) * scale + MIN_MARGIN,
   })
   for (const device of devices) {
     const point = toCanvas(device)
     device.x = point.x - device.width / 2
     device.y = point.y - device.height / 2
   }
+  for (const bus of importedPowerBuses) {
+    const point = toCanvas(bus)
+    bus.x = point.x
+    bus.y = point.y
+  }
 
   const titleBlock = namedChild(root, 'title_block')
   const importedTitle = titleBlock ? atom(namedChild(titleBlock, 'title')) : undefined
   const revision = titleBlock ? atom(namedChild(titleBlock, 'rev')) : undefined
-  const document: ElecanvsDocument = {
+  const document: KicadSchematicDocument = {
     schemaVersion: ELECANVS_SCHEMA_VERSION,
     id: options.id ?? createId('kicad'),
     title: importedTitle || options.title || 'KiCad 导入图纸',
@@ -1906,13 +2075,34 @@ export function importKicadSchematic(
     wires,
     nets,
     harnesses: [],
+    ...(importedPowerBuses.length > 0 ? { powerBuses: importedPowerBuses } : {}),
   }
+  const extensions: KicadSchematicExtensionMetadata | undefined =
+    annotations.length > 0 || buses.length > 0 || busEntries.length > 0
+      ? {
+          annotations: annotations.map(({ rawPoint, ...annotation }) => ({
+            ...annotation,
+            x: toCanvas(rawPoint).x,
+            y: toCanvas(rawPoint).y,
+          })),
+          buses: buses.map(({ rawPoints, rawLabel, ...bus }) => ({
+            ...bus,
+            points: rawPoints.map(toCanvas),
+            ...(rawLabel ? { labelPosition: toCanvas(rawLabel) } : {}),
+          })),
+          busEntries: busEntries.map((entry) => ({
+            ...entry,
+            start: toCanvas(entry.start),
+            end: toCanvas(entry.end),
+          })),
+        }
+      : undefined
   const validation = validateDocument(document)
   if (!validation.valid) {
     const details = validation.issues.map((issue) => `${issue.path}: ${issue.message}`).join('；')
     throw new Error(`Invalid KiCad schematic: 导入结果未通过 IR 校验（${details}）`)
   }
-  return { document, warnings, stats }
+  return { document, ...(extensions ? { extensions } : {}), warnings, stats }
 }
 
 function labelPriority(kind: LabelPoint['kind']): number {

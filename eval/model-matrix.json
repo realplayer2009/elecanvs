@@ -9,9 +9,9 @@
       "writeCommand": "node scripts/verify-model-e2e-write.mjs --profile headless --mode write",
       "lastRun": {
         "date": "2026-12-26",
-        "status": "FAIL",
+        "status": "PASS",
         "evidence": "docs/MODEL_E2E.md#模型矩阵m12",
-        "note": "M12 真实重跑未通过：会话 cwd 已为 elecanvs，但 elecanvs_summary/erc 对隔离图纸返回 FILE_NOT_FOUND；未调用 apply_patch、未写盘。2026-12-24 历史 PASS 仍保留在上文。"
+        "note": "真实模型重跑 PASS（headless，会话 session-a692fa11-ada6-426f-a189-e18696663300，9.10s）：summary → ERC → 预览 applied=1/written=false → 同 ops write=true/written=true → 复核 ERC total=0，磁盘 wire_e2e_1.label=E2E-101；headless 无审批通道，E2E 用临时 overlay 的测试专用 auto-approval 应答（allowed-once，仅 elecanvs_apply_patch）。"
       }
     },
     {
