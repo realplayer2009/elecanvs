@@ -4,10 +4,10 @@
 
 ## 发布策略
 
-- 当前版本：**0.7.0**；根 `package.json` 与全部 `packages/*/package.json` 必须保持一致。
+- 当前版本以根 `package.json` 为准；根包与全部 `packages/*/package.json` 必须保持一致。
 - 遵循 [SemVer 2.0.0](https://semver.org/)：不兼容变更升 `major`，向后兼容的新功能升 `minor`，向后兼容的修复升 `patch`。
 - `0.x` 阶段仍按 SemVer 记录变更，但公共 API 尚在快速演进，升级前应阅读 `CHANGELOG.md`。
-- 当前脚本只接受稳定版 `x.y.z`，不接受 `v` 前缀、预发布后缀或构建元数据；Release tag 使用 `vX.Y.Z`。
+- 版本脚本与发布预检接受稳定版 `x.y.z` 或预发布版 `x.y.z-rc.1`，不接受 `v` 前缀或构建元数据；npm `latest` 只发稳定版，`next` 只发预发布版。正式 Release tag 使用 `vX.Y.Z`。
 - 工具链与 CI 一致：**Node.js ≥ 22.13**（GitHub Actions 使用 Node 22）与 **pnpm 11**。
 
 ## 1. 版本升级与 CHANGELOG
@@ -36,6 +36,8 @@ pnpm run version:bump 0.4.1 --dry-run
 脚本保留 package manifest 的现有排版，仅替换顶层 `version` 字段。若发现子包版本与根包不一致，会先警告，再统一到目标版本。
 
 默认情况下，脚本把已有的 `## [Unreleased]` 标题改成 `## [<version>] - <YYYY-MM-DD>`，并在其上方插入新的空 `## [Unreleased]`，因此应将已完成的变更先写入 Unreleased 段。目标版本段已经存在时不会重复创建；没有 Unreleased 段时只警告并跳过 CHANGELOG。
+
+预发布示例：`node scripts/version.mjs 0.9.0-rc.1 --dry-run`，确认后去掉 `--dry-run`。基于当前版本的 `patch` / `minor` / `major` 始终生成稳定版；预发布必须显式指定版本号。
 
 发布说明应覆盖：新增功能、行为变更、修复、已知问题，以及需要用户操作的迁移事项。不要把未决定或未交付的云同步等功能写入发布说明。
 
@@ -124,6 +126,21 @@ pnpm run test
 # 仅在获得明确发布确认后执行；--access public 适用于公开 scope 包
 pnpm -r publish --access public --no-git-checks
 ```
+
+预发布上传使用独立 dist-tag：
+
+```bash
+node scripts/version.mjs 0.9.0-rc.1
+pnpm install --frozen-lockfile
+pnpm run build
+pnpm run release:check
+pnpm run publish:check
+pnpm run test
+# 仅在维护者明确确认后执行
+pnpm -r publish --access public --no-git-checks --tag next
+```
+
+预发布完成后可用 `npx -y @elecanvs/mcp-server@next init --client claude-code --print` 验证新机器接入。GitHub Actions **npm publish** 的 `dist_tag` 输入同样支持 `next`，并与 `confirm` 的版本号交叉校验。`next` 不创建 Git tag / GitHub Release；稳定版发布仍走第 3 节。
 
 `pnpm run publish:check` 对每个公开包做 `npm pack --dry-run` 并校验入口、LICENSE/README、私有包排除；发布方式、Docker 与 `create-elecanvs` 见 [DISTRIBUTION.md](DISTRIBUTION.md)。
 

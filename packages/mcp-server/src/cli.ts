@@ -7,6 +7,13 @@ import { errorPayload } from './errors.js'
 import { startHttpServer, closeHttpServer } from './http.js'
 import { createOperations } from './operations.js'
 import { VERSION, type PatchOperation } from './index.js'
+import {
+  initClients,
+  normalizeRoot,
+  renderInitConfigs,
+  writeInitConfig,
+  type InitClient,
+} from './init.js'
 import type { ExportInput, ImportInput, TemplateKey, TerminalShortingInput } from './types.js'
 
 const help = `elecanvs-mcp ${VERSION} — local Elecanvs IR MCP server
@@ -14,9 +21,11 @@ const help = `elecanvs-mcp ${VERSION} — local Elecanvs IR MCP server
 Usage:
   elecanvs-mcp [stdio] [--root <dir>] [--read-only]
   elecanvs-mcp http [--host 127.0.0.1] [--port 7331] [--root <dir>] [--read-only] [--token <token>]
+  elecanvs-mcp init [--client claude-code|codex-cli|cursor|deepseek-harness|gemini-cli|all] [--root <dir>] [--http] [--token <token>] [--out <file>|-] [--force]
   elecanvs-mcp cli <command> [arguments] [--root <dir>] [--read-only]
 
 CLI commands:
+  init [--client <client>|all] [--root <dir>] [--http] [--token <token>] [--out <file>|-] [--force]  # 生成客户端配置；默认只打印
   summary <path> | validate <path> | erc <path> | explain <path> <device>
   trace <path> --from <ref> [--port <id>] [--to <ref>]
   symbols [query] [--limit n] | templates | list [dir]
@@ -79,6 +88,10 @@ const values = {
   shorting: { type: 'string' },
   help: { type: 'boolean', short: 'h' },
   version: { type: 'boolean' },
+  client: { type: 'string' },
+  http: { type: 'boolean' },
+  print: { type: 'boolean' },
+  force: { type: 'boolean' },
 } as const
 
 type ParsedFlags = {
@@ -152,6 +165,39 @@ async function runCli(argv: string[]): Promise<number> {
   }
   if (parsed.values.version) {
     process.stdout.write(`${VERSION}\n`)
+    return 0
+  }
+  if (argv[0] === 'init') {
+    if (parsed.positionals.length > 1) usage(`未知 init 参数: ${parsed.positionals[1]}`)
+    const client = parsed.values.client ?? 'all'
+    if (client !== 'all' && !initClients.includes(client as InitClient)) {
+      usage(`未知客户端: ${client}；可选 ${initClients.join(', ')}, all`)
+    }
+    if (parsed.values.token !== undefined && !parsed.values.http) {
+      usage('--token 需要与 --http 一起使用')
+    }
+    if (parsed.values.token === '') usage('--token 不能为空')
+    const options = {
+      client: client as InitClient | 'all',
+      root: normalizeRoot(parsed.values.root ?? process.cwd()),
+      http: parsed.values.http === true,
+      token: parsed.values.token,
+    }
+    const content = renderInitConfigs(options)
+    const output = parsed.values.out
+    if (output === undefined || output === '-') {
+      process.stdout.write(content)
+    } else {
+      try {
+        await writeInitConfig(output, content, parsed.values.force === true)
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code === 'EEXIST') {
+          usage(`输出文件已存在: ${output}；如确认覆盖请加 --force`)
+        }
+        throw error
+      }
+      process.stdout.write(`已写入 ${path.resolve(output)}\n`)
+    }
     return 0
   }
   const command = String(parsed.positionals[0] ?? '')
@@ -383,6 +429,7 @@ async function runCli(argv: string[]): Promise<number> {
 
 async function main(): Promise<number> {
   const argv = process.argv.slice(2)
+  if (argv[0] === 'init') return runCli(argv)
   if (argv.includes('--version') && argv.length === 1) {
     process.stdout.write(`${VERSION}\n`)
     return 0
@@ -455,5 +502,5 @@ main()
   })
 
 function modeIsCli(argv: string[]): boolean {
-  return argv[2] === 'cli'
+  return argv[2] === 'cli' || argv[2] === 'init'
 }

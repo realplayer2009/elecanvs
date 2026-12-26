@@ -140,9 +140,21 @@ pnpm run verify         # 格式 + lint + 架构门禁 + 构建 + 类型 + 测�
 
 #### 1）MCP：本地自建，stdio 或 Streamable HTTP
 
-```bash
-pnpm run build
+一条命令生成客户端配置（默认只打印，不修改任何客户端文件）：
 
+```bash
+# npm `next` 预发布可用后，新机器可直接运行（需 Node.js ≥ 22.13）
+npx -y @elecanvs/mcp-server@next init --client claude-code --root /abs/path/to/drawings --print
+
+# 源码方式：先 pnpm install && pnpm run build
+node packages/mcp-server/dist/cli.js init --client claude-code --root ./examples --print
+```
+
+支持 `claude-code`、`codex-cli`、`cursor`、`deepseek-harness`、`gemini-cli` 与 `all`；加 `--http --token "$ELECANVS_MCP_TOKEN"` 可生成 HTTP 配置，加 `--out <file>` 显式写文件（默认拒绝覆盖，`--force` 才覆盖）。DeepSeek Harness 输出的是 YAML 片段，需合并到目标 profile 的 `cordis.yml`；`--client all` 输出以客户端名为键的 JSON 映射。详见 [docs/MCP.md](docs/MCP.md#21-一条命令生成客户端配置)。
+
+启动服务器：
+
+```bash
 # stdio：由 MCP 客户端按需拉起子进程（推荐，零端口暴露）
 node packages/mcp-server/dist/cli.js stdio --root ./examples
 

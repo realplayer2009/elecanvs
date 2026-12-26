@@ -30,9 +30,23 @@ elecanvs-mcp cli create draft.elecanvs.json --template robot-cell
 elecanvs-mcp cli patch draft.elecanvs.json --ops ops.json --write
 ```
 
+## 一条命令生成客户端配置
+
+```sh
+# npm next 预发布可用后（需 Node.js ≥22.13）
+npx -y @elecanvs/mcp-server@next init --client claude-code --root /path/to/project --print
+
+# 本地源码构建后
+node packages/mcp-server/dist/cli.js init --client claude-code --root ./examples --print
+```
+
+支持 `claude-code`、`codex-cli`、`cursor`、`deepseek-harness`、`gemini-cli` 和 `all`。默认只打印，不写文件；`--out <file>` 才写入，默认拒绝覆盖（`--force` 覆盖），`--out -` 打印。`--root` 会校验为已存在目录并转为绝对路径。加 `--http` 生成 Streamable HTTP 配置；`--token` 仅用于 HTTP，会把 token 明文嵌入输出。Codex 输出 TOML 片段，DeepSeek Harness 输出合并到 profile `cordis.yml` 的 YAML 片段，其余为 JSON。详见 [docs/MCP.md](../../docs/MCP.md#21-一条命令生成客户端配置)。
+
 环境变量：`ELECANVS_MCP_ROOT`、`ELECANVS_MCP_READ_ONLY=1`、`ELECANVS_MCP_HOST`、`ELECANVS_MCP_PORT`、`ELECANVS_MCP_TOKEN`、`ELECANVS_MCP_MAX_BODY_BYTES`、`ELECANVS_MCP_RATE_LIMIT_REQUESTS`、`ELECANVS_MCP_RATE_LIMIT_WINDOW_MS`，以及下节的审批/审计变量。HTTP 健康检查为 `GET /healthz`，MCP 端点为 `POST /mcp`；默认请求体上限 1 MiB（超限 413），默认每 TCP 对端 120 次/60 秒（超限 429 + `Retry-After`）。
 
 ## 客户端配置
+
+以下为手动配置示例；推荐先用 `init` 生成与当前安装路径匹配的配置。
 
 stdio：
 

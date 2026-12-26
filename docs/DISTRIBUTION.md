@@ -76,7 +76,7 @@ docker stop elecanvs
 - 发布包：`@elecanvs/ir`、`@elecanvs/bridge-protocol`、`@elecanvs/symbols`、`@elecanvs/importers`、`@elecanvs/dsh-utils`、`@elecanvs/terminal-plugin`、`@elecanvs/dsh-plugin`、`@elecanvs/mcp-server`、`create-elecanvs`。
 - `@elecanvs/editor` 保持 `private: true`：它是 Vite 应用而非库，通过 `create-elecanvs` 的内置构建、Docker 和 Release 归档分发。
 - 所有包与根版本一致；Git tag 为 `vX.Y.Z`，npm 版本为 `X.Y.Z`，Docker 示例 tag 为 `X.Y.Z`。
-- 只发布稳定 SemVer。npm `latest` 对应最新稳定版；预发布流程未启用，不使用 `next` 自动覆盖。
+- 稳定版使用 npm `latest`；SemVer 预发布版（如 `0.9.0-rc.1`）使用 `next`。工作流强制稳定版与 `latest`、预发布版与 `next` 配对，不允许预发布版覆盖 `latest`。
 - 内部依赖在源码中使用 `workspace:*`，由 pnpm 发布时转换为同版本 SemVer。必须先发布被依赖的包。
 
 ### 3.2 凭据检查
@@ -107,6 +107,25 @@ pnpm run test
 npm whoami
 pnpm -r publish --access public --no-git-checks
 ```
+
+### 3.5 npm `next` 预发布
+
+用于发布前的客户端接入验证，不需要移动稳定版或 Git tag。预发布版本必须带 SemVer 后缀，并统一到所有 workspace 包：
+
+```bash
+node scripts/version.mjs 0.9.0-rc.1 --dry-run
+node scripts/version.mjs 0.9.0-rc.1
+pnpm install --frozen-lockfile
+pnpm run build
+pnpm run release:check
+pnpm run publish:check
+pnpm run test
+
+# 仅在维护者明确确认后上传；凭据不可用时不要执行
+pnpm -r publish --access public --no-git-checks --tag next
+```
+
+发布后新机器可按 README 运行 `npx -y @elecanvs/mcp-server@next init --client claude-code --print`。重复发布同一版本会被 npm 拒绝，必须使用新的预发布版本号。GitHub Actions 的 **npm publish** 流程可选择 `dist_tag=next` 并填写完全一致的预发布版本确认值；选择 `latest` 时只能发布稳定版本。预发布不会触发 Git tag / GitHub Release（由 L7 收口处理）。
 
 不要移动或复用已发布版本的 npm 内容。错误版本优先发布修复版本；`npm unpublish` / `npm deprecate` 会影响下游，必须单独确认。
 

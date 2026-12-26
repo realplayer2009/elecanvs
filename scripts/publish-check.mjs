@@ -5,7 +5,8 @@ import { dirname, isAbsolute, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
-const STABLE_VERSION = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/
+const PUBLISHABLE_VERSION =
+  /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-((?:0|[1-9]\d*|\d*[A-Za-z-][0-9A-Za-z-]*)(?:\.(?:0|[1-9]\d*|\d*[A-Za-z-][0-9A-Za-z-]*))*))?$/
 
 function readManifest(path) {
   return JSON.parse(readFileSync(path, 'utf8'))
@@ -28,7 +29,7 @@ function parsePackJson(stdout) {
 
 function checkManifest(manifest, path, version) {
   const errors = []
-  if (!STABLE_VERSION.test(manifest.version ?? ''))
+  if (!PUBLISHABLE_VERSION.test(manifest.version ?? ''))
     errors.push(`invalid version ${manifest.version}`)
   else if (manifest.version !== version)
     errors.push(`version ${manifest.version} != root ${version}`)

@@ -27,7 +27,33 @@ node packages/mcp-server/dist/cli.js --help
 
 ---
 
-## 2. 三种启动方式
+## 2. 启动方式与一条命令接入
+
+### 2.1 一条命令生成客户端配置
+
+安装 npm `next` 预发布后（预发布尚未上传时请使用下方源码命令）：
+
+```bash
+npx -y @elecanvs/mcp-server@next init --client claude-code --root /abs/path/to/drawings --print
+
+# 源码方式
+pnpm install && pnpm run build
+node packages/mcp-server/dist/cli.js init --client claude-code --root ./examples --print
+```
+
+`init` 默认输出五种客户端配置的 JSON 映射（`--client all` 可显式指定），**只写 stdout，不改用户 home 或客户端文件**。`--client` 可选 `claude-code`、`codex-cli`、`cursor`、`deepseek-harness`、`gemini-cli`、`all`。`--root` 必须是已存在的目录，会归一化为绝对路径；省略时为当前目录。stdio 配置使用当前安装的绝对 `dist/cli.js` 路径。
+
+```bash
+# 显式写单个客户端配置；已存在时拒绝覆盖，--force 才覆盖
+node packages/mcp-server/dist/cli.js init --client cursor --print
+
+# HTTP：默认 127.0.0.1:7331/mcp；token 可省略，由客户端环境变量提供
+node packages/mcp-server/dist/cli.js init --client claude-code --http --out .mcp.json
+```
+
+`--out -` 等价于默认打印。`--token` 仅与 `--http` 一起使用，会把明文 token 嵌入输出，建议优先使用客户端环境变量。Codex 输出 TOML 片段（`~/.codex/config.toml`）；DeepSeek Harness 输出 YAML 插件片段（目标 profile 的 `cordis.yml`）；其余客户端输出对应 JSON。HTTP 配置仍要求先启动 `elecanvs-mcp http`。生成配置不等于客户端 GUI 已实测；协议矩阵见 [CLIENT_MATRIX.md](CLIENT_MATRIX.md)。
+
+### 2.2 stdio（推荐，零端口）
 
 ### 2.1 stdio（推荐，零端口）
 
@@ -56,7 +82,7 @@ node packages/mcp-server/dist/cli.js --root ./examples        # 等价：stdio �
 }
 ```
 
-### 2.2 Streamable HTTP（本机常驻服务）
+### 2.3 Streamable HTTP（本机常驻服务）
 
 ```bash
 node packages/mcp-server/dist/cli.js http --host 127.0.0.1 --port 7331 --root ./examples
@@ -98,7 +124,7 @@ node packages/mcp-server/dist/cli.js http --host 127.0.0.1 --port 7331 --root ./
         failOnStartupError: true
 ```
 
-### 2.3 CLI（脚本 / CI）
+### 2.4 CLI（脚本 / CI）
 
 ```bash
 node packages/mcp-server/dist/cli.js cli <command> [arguments] [--root <dir>] [--read-only]
@@ -292,6 +318,7 @@ MCP 端子调用示例（先预览，确认后写入）：
 
 | 命令                                                                                                                                                                                                                                                 | 示例                                                                                    | 说明                       |
 | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- | -------------------------- |
+| `init [--client <client>\|all] [--root <dir>] [--http] [--token <token>] [--out <file>\|-] [--force]`                                                                                                                                                | `cli init --client claude-code --print`                                                 | 生成客户端配置；默认只打印 |
 | `summary <path>`                                                                                                                                                                                                                                     | `cli summary examples/10kv-secondary.elecanvs.json`                                     | 摘要 + hash                |
 | `validate <path>`                                                                                                                                                                                                                                    | `cli validate examples/cabinet-wiring.elecanvs.json`                                    | 校验                       |
 | `erc <path>`                                                                                                                                                                                                                                         | `cli erc examples/10kv-secondary.elecanvs.json`                                         | ERC                        |
