@@ -5,6 +5,7 @@
 - [`real-world/`](real-world/)：4 个去标识化工程示例（60 个设备、90 条导线），覆盖小型控制柜、10kV 馈线改造、变频水泵柜与机器人工作站。
 - `10kv-secondary.elecanvs.json`、`robotics-harness.elecanvs.json`、`cabinet-wiring.elecanvs.json`：既有 10kV、机器人及通用控制柜样例。
 - `nested-control-cabinet.elecanvs.json`：三层嵌套、跨图引用与多页图册示例。
+- `iec-designation-cross-references.elecanvs.json`：IEC 81346 / GB/T 5094 结构代号与线圈—触点跨页互引示例，见[代号与图纸约定](../docs/DESIGNATION.md)。
 - `ld-b10-field-wiring.json`、`ld-b10-terminal-wiring.json`：编辑器现场接线与端子布局测试数据。
 - `robotics-harness.yml`：WireViz 导入示例。
 - `symbols/`、`symbol-packs/`：QET / KiCad / SVG / Symblr 符号与符号包导入示例。
