@@ -1,4 +1,4 @@
-import type { PatchOperation, TerminalKind } from '@elecanvs/ir'
+import type { DomainTemplateKey, PatchOperation, TerminalKind } from '@elecanvs/ir'
 import type { SimpleTerminalKind } from '@elecanvs/terminal-plugin'
 
 export const VERSION = '0.8.0'
@@ -23,13 +23,7 @@ export interface ToolPayload {
 }
 
 export type TemplateKey =
-  | 'blank'
-  | '10kv-feeder'
-  | 'vfd-cabinet'
-  | 'robot-cell'
-  | 'sample-10kv'
-  | 'sample-robotics'
-  | 'sample-cabinet'
+  'blank' | DomainTemplateKey | 'sample-10kv' | 'sample-robotics' | 'sample-cabinet'
 
 export interface SummaryInput {
   path: string

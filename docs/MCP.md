@@ -1,6 +1,6 @@
 # elecanvs 本地 MCP 服务器
 
-`@elecanvs/mcp-server` 把 elecanvs 的电气 IR 能力暴露成 **Model Context Protocol** 工具，让任何支持 MCP 的 Agent（Claude Code、Codex、Cursor、DeepSeek Harness 等）都能读图、查线、跑 ERC、预览并写入 Patch、导出 BOM / 接线表。
+`@elecanvs/mcp-server` 把 elecanvs 的电气 IR 能力暴露成 **Model Context Protocol** 工具，让任何支持 MCP 的 Agent（Claude Code、Codex、Cursor、DeepSeek Harness 等）都能读图、查线、跑 ERC、预览并写入 Patch、导出 BOM / 接线表。另提供 **resources**（模板、示例、ERC 规则与工具速查）和 **prompts**（新建、ERC 修复、端子接线工作流）。
 
 - **本地自建**：默认只绑 `127.0.0.1`，数据不出本机。
 - **三种驱动**：`stdio`（客户端拉起子进程）、`Streamable HTTP`（本机常驻服务）、`CLI`（脚本 / CI，JSON 输出）。
@@ -132,6 +132,60 @@ stdout 输出格式化 JSON；成功退出码 `0`，操作失败（`valid:false`
 | **错误不崩溃** | 工具执行失败返回 `isError:true` + 结构化 JSON（`code` / `message` / `suggestion` 等），服务器继续运行。                                                                                                                                |
 
 > 这不是一套多租户鉴权系统：token 是单个共享密钥。不要把端口直接暴露到公网；远程访问请放在带 TLS 与访问控制的反向代理之后。审批流（谁批准了哪次写入）尚未进入 MCP v1，见 [ROADMAP](ROADMAP.md) T1 / T4。
+
+---
+
+### 3.1 Resources / Prompts（stdio 与 HTTP 均可用）
+
+Resources 是按需读取的上下文，不执行写操作，也不受 `--read-only` 限制。所有 URI 都是固定的 `elecanvs://` 命名空间，不把用户输入拼成文件路径；示例只读仓库 `examples/` 下的三个固定文件，发布包缺文件时回退到同源的内置 IR 样本。`elecanvs://tools` 与 `tools/list` 共用 `TOOL_REFERENCE`，模板与 ERC 资源分别复用 `@elecanvs/ir` 的模板、`ERC_RULE_CATALOG`、`RULE_PACKS`。
+
+| URI                                      | 内容                                                          |
+| ---------------------------------------- | ------------------------------------------------------------- |
+| `elecanvs://templates`                   | 空白图、7 个领域模板与 3 个内置示例的目录和统计。             |
+| `elecanvs://templates/10kv-feeder`       | 10 kV 馈线保护完整 IR。                                       |
+| `elecanvs://templates/vfd-cabinet`       | 变频伺服柜完整 IR。                                           |
+| `elecanvs://templates/robot-cell`        | 机器人工作站完整 IR。                                         |
+| `elecanvs://templates/protection-device` | 保护装置完整 IR（`DOMAIN_TEMPLATES` 同源）。                  |
+| `elecanvs://templates/inverter-drive`    | 变频器完整 IR（`DOMAIN_TEMPLATES` 同源）。                    |
+| `elecanvs://templates/servo-drive`       | 伺服驱动器完整 IR（`DOMAIN_TEMPLATES` 同源）。                |
+| `elecanvs://templates/connector-harness` | 连接器线束完整 IR（`DOMAIN_TEMPLATES` 同源）。                |
+| `elecanvs://examples`                    | `examples/` 真实示例文件索引与对应 resource URI。             |
+| `elecanvs://examples/10kv`               | `examples/10kv-secondary.elecanvs.json` 完整 IR。             |
+| `elecanvs://examples/robotics`           | `examples/robotics-harness.elecanvs.json` 完整 IR。           |
+| `elecanvs://examples/cabinet`            | `examples/cabinet-wiring.elecanvs.json` 完整 IR。             |
+| `elecanvs://erc/rules`                   | ERC 稳定规则 id、问题码、默认严重级别和说明。                 |
+| `elecanvs://erc/rule-packs`              | `10kv` / `robot` / `general-cabinet` 规则包配置。             |
+| `elecanvs://tools`                       | 22 个工具的名称、分类、只读标记与简述，与 `tools/list` 同源。 |
+
+每条 resource 都有 `name` / `description` / `mimeType`；正文为 `application/json`。协议调用示例：
+
+```json
+{ "jsonrpc": "2.0", "id": 1, "method": "resources/list", "params": {} }
+{ "jsonrpc": "2.0", "id": 2, "method": "resources/read", "params": { "uri": "elecanvs://erc/rules" } }
+```
+
+Prompts 返回标准 `messages`，只指导后续工具调用，不自行读写文件；三个 prompt 都接受参数：
+
+| Prompt                  | 必填参数 | 可选参数                | 用途                                                               |
+| ----------------------- | -------- | ----------------------- | ------------------------------------------------------------------ |
+| `create-feeder-diagram` | `path`   | `title`、`notes`        | 复用 10 kV 模板创建，运行 validate / ERC，报告路径、统计和 hash。  |
+| `erc-review-and-fix`    | `path`   | `rulePack`、`goal`      | 读取规则表，最小修复，`write=false` 预览，确认后用最新 hash 写入。 |
+| `terminal-wiring`       | `path`   | `strip`、`requirements` | 检查端子排，规划短接/桥接/孔位变更，全部先预览再确认写回。         |
+
+```json
+{ "jsonrpc": "2.0", "id": 3, "method": "prompts/list", "params": {} }
+{
+  "jsonrpc": "2.0",
+  "id": 4,
+  "method": "prompts/get",
+  "params": {
+    "name": "create-feeder-diagram",
+    "arguments": { "path": "drawings/new.elecanvs.json", "title": "101 馈线", "notes": "CT 600/5" }
+  }
+}
+```
+
+未知 resource URI 或 prompt 名返回 MCP `InvalidParams`（`-32602`），例如 `Resource elecanvs://missing not found`、`Prompt missing not found`；缺少必填 prompt 参数也会返回参数错误。资源与工具的关系是：**resources 提供事实上下文，prompts 提供流程，tools 执行实际查询和变更**。不要用资源正文代替 `elecanvs_apply_patch` 或端子写工具，也不要因资源可读就跳过 `write`、ERC 与并发守卫。
 
 ---
 
@@ -280,6 +334,7 @@ MCP 端子调用示例（先预览，确认后写入）：
 ## 7. 一次完整的 AI 工作流
 
 ```text
+0. resources/read elecanvs://examples/10kv             → 获取同源示例上下文（需要时）
 1. elecanvs_list_documents { dir: "." }                → 找到 examples/10kv-secondary.elecanvs.json
 2. elecanvs_summary { path }                            → 13 设备 / 15 导线 / 7 网络，hash=…
 3. elecanvs_erc { path }                                → 告警清单与规则码
@@ -316,7 +371,7 @@ AI 应该怎么选工具、怎么构造 ops、出错怎么办：见 [`skills/ele
 | 端子排                   | ✅ 10 个 `terminal_*`（查询 / 校核 / 短接 / 创建 / 配置 / 追加 / 桥 / 自动重排号 / 导出） | ✅ 同名 10 个 `terminal_*`                                    |
 | 编辑器侧栏桥接           | ❌                                                                                        | ✅                                                            |
 | 写入审批                 | 仅 `write:true` + 守卫（审批流见 Roadmap T4）                                             | ✅ DSH 宿主审批卡 / 工作流守卫                                |
-| 工作流编排提示词         | 依赖客户端 + Skills                                                                       | ✅ 内置提示词、`planWorkflow`、运行时守卫                     |
+| 工作流编排提示词         | ✅ 3 个参数化 prompts + 客户端 / Skills                                                   | ✅ 内置提示词、`planWorkflow`、运行时守卫                     |
 
 两者可以同时挂载：dsh 用插件获得审批与侧栏，其他客户端用 MCP 获得同样的 IR 能力。
 
@@ -324,7 +379,7 @@ AI 应该怎么选工具、怎么构造 ops、出错怎么办：见 [`skills/ele
 
 ## 9. 已知限制
 
-- 端子 MCP 面只有查 + 短接（见上）；`elecanvs_export` 不生成端子接线卡（用 dsh `terminal_export` 或编辑器）。
+- `elecanvs_export` 不生成端子接线卡；MCP 端子排渲染使用 `terminal_export`。
 - HTTP 无状态、单 token，无用户体系、无审批记录、无速率限制。
 - 文件监听 / 热重载：无。并发冲突靠 `expectedHash` / `expectedRevision`。
 - `elecanvs_list_documents` 只列 `*.elecanvs.json`，不列 `.elecanvs` 项目包。
@@ -340,4 +395,4 @@ pnpm --filter @elecanvs/mcp-server typecheck
 pnpm --filter @elecanvs/mcp-server test
 ```
 
-测试覆盖 operations（路径越界、只读、Patch 预览 / 写入 / 冲突、ERC 门禁、模板、导出、端子短接及 6 个端子变更工具的预览 / 写入 / 失败 / 并发路径）、MCP 协议（InMemoryTransport 的 `listTools` 22 个工具、固定名称集合与 `callTool`）、HTTP（真实端口 + SDK Streamable HTTP 客户端、`/healthz`、401）等；以包内测试文件为准。
+测试覆盖 operations（路径越界、只读、Patch 预览 / 写入 / 冲突、ERC 门禁、模板、导出、端子短接及 6 个端子变更工具的预览 / 写入 / 失败 / 并发路径）、MCP 协议（InMemoryTransport 的 `listTools` 22 个工具、固定名称集合与 `callTool`；resources 列表 / 读取、prompts 列表 / 获取、未知 URI / prompt 错误）、HTTP（真实端口 + SDK Streamable HTTP 客户端、`/healthz`、401，以及同样的 resources / prompts 调用）等；以包内测试文件为准。

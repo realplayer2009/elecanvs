@@ -5,6 +5,7 @@ import path from 'node:path'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js'
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
+import { DOMAIN_TEMPLATES } from '@elecanvs/ir'
 import { createElecanvsMcpServer } from '../src/server.js'
 import { createOperations } from '../src/operations.js'
 import { startHttpServer, closeHttpServer } from '../src/http.js'
@@ -50,7 +51,8 @@ async function fixture() {
 }
 
 function payload(result: any) {
-  return JSON.parse(result.content[0].text)
+  const content = result.contents?.[0] ?? result.content?.[0]
+  return JSON.parse(content.text)
 }
 
 describe('MCP protocol', () => {
@@ -117,6 +119,99 @@ describe('MCP protocol', () => {
     }
   })
 
+  it('resources and prompts expose repository-backed context with standard errors', async () => {
+    const server = createElecanvsMcpServer()
+    const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair()
+    const client = new Client({ name: 'resource-test', version: '1.0.0' })
+    await server.connect(serverTransport)
+    await client.connect(clientTransport)
+    try {
+      const resources = await client.listResources()
+      expect(resources.resources).toHaveLength(DOMAIN_TEMPLATES.length + 8)
+      expect(resources.resources.map((resource) => resource.uri)).toEqual(
+        expect.arrayContaining([
+          'elecanvs://templates',
+          'elecanvs://templates/10kv-feeder',
+          'elecanvs://examples/10kv',
+          'elecanvs://erc/rules',
+          'elecanvs://erc/rule-packs',
+          'elecanvs://tools',
+        ]),
+      )
+      for (const resource of resources.resources) {
+        expect(resource.name).not.toBe('')
+        expect(resource.description).not.toBe('')
+        expect(resource.mimeType).toBe('application/json')
+      }
+
+      const tools = await client.readResource({ uri: 'elecanvs://tools' })
+      expect(tools.contents[0]?.mimeType).toBe('application/json')
+      expect(payload(tools)).toMatchObject({
+        total: 22,
+        counts: { read: 8, change: 4, terminal: 10 },
+      })
+      expect(payload(tools).tools).toHaveLength(22)
+      const templateIndex = await client.readResource({ uri: 'elecanvs://templates' })
+      expect(payload(templateIndex).templates).toHaveLength(DOMAIN_TEMPLATES.length + 4)
+      for (const template of DOMAIN_TEMPLATES) {
+        const detail = await client.readResource({
+          uri: `elecanvs://templates/${template.key}`,
+        })
+        expect(payload(detail).devices).toBeInstanceOf(Array)
+      }
+      const example = await client.readResource({ uri: 'elecanvs://examples/10kv' })
+      expect(payload(example).domain).toBe('power-secondary')
+      const rules = await client.readResource({ uri: 'elecanvs://erc/rules' })
+      expect(payload(rules).rules.length).toBeGreaterThan(0)
+      const packs = await client.readResource({ uri: 'elecanvs://erc/rule-packs' })
+      expect(Object.values(payload(packs).packs).map((pack: any) => pack.id)).toEqual([
+        '10kv',
+        'robot',
+        'general-cabinet',
+      ])
+
+      const prompts = await client.listPrompts()
+      expect(prompts.prompts.map((prompt) => prompt.name)).toEqual([
+        'create-feeder-diagram',
+        'erc-review-and-fix',
+        'terminal-wiring',
+      ])
+      expect(prompts.prompts.every((prompt) => prompt.arguments?.length === 3)).toBe(true)
+      const prompt = await client.getPrompt({
+        name: 'create-feeder-diagram',
+        arguments: { path: 'new.elecanvs.json', title: '101 馈线', notes: 'CT 变比 600/5' },
+      })
+      expect(prompt.messages).toHaveLength(1)
+      expect(prompt.messages[0]?.role).toBe('user')
+      expect(prompt.messages[0]?.content).toMatchObject({
+        type: 'text',
+        text: expect.stringContaining('new.elecanvs.json'),
+      })
+      expect(JSON.stringify(prompt)).toContain('CT 变比 600/5')
+      expect(JSON.stringify(prompt)).toContain('elecanvs://templates/10kv-feeder')
+      const erc = await client.getPrompt({
+        name: 'erc-review-and-fix',
+        arguments: { path: 'a.elecanvs.json', rulePack: '10kv' },
+      })
+      expect(JSON.stringify(erc)).toContain('elecanvs_apply_patch(write=false)')
+      const terminal = await client.getPrompt({
+        name: 'terminal-wiring',
+        arguments: { path: 'a.elecanvs.json', strip: 'X1' },
+      })
+      expect(JSON.stringify(terminal)).toContain('terminal_inspect')
+
+      await expect(client.readResource({ uri: 'elecanvs://missing' })).rejects.toThrow(
+        /Resource elecanvs:\/\/missing not found/,
+      )
+      await expect(client.getPrompt({ name: 'missing' })).rejects.toThrow(
+        /Prompt missing not found/,
+      )
+    } finally {
+      await client.close()
+      await server.close()
+    }
+  })
+
   it('real HTTP server completes initialize/listTools/callTool and health/auth/405', async () => {
     const root = await fixture()
     const running = await startHttpServer({ root, host: '127.0.0.1', port: 0, token: 'secret' })
@@ -147,6 +242,26 @@ describe('MCP protocol', () => {
       ).toBe(401)
       await client.connect(transport)
       expect((await client.listTools()).tools).toHaveLength(22)
+      expect((await client.listResources()).resources).toHaveLength(DOMAIN_TEMPLATES.length + 8)
+      expect((await client.readResource({ uri: 'elecanvs://tools' })).contents).toHaveLength(1)
+      expect(
+        (await client.readResource({ uri: 'elecanvs://examples/10kv' })).contents,
+      ).toHaveLength(1)
+      expect((await client.listPrompts()).prompts).toHaveLength(3)
+      expect(
+        (
+          await client.getPrompt({
+            name: 'create-feeder-diagram',
+            arguments: { path: 'new.elecanvs.json' },
+          })
+        ).messages,
+      ).toHaveLength(1)
+      await expect(client.readResource({ uri: 'elecanvs://missing' })).rejects.toThrow(
+        /Resource elecanvs:\/\/missing not found/,
+      )
+      await expect(client.getPrompt({ name: 'missing' })).rejects.toThrow(
+        /Prompt missing not found/,
+      )
       const result = await client.callTool({
         name: 'elecanvs_summary',
         arguments: { path: 'a.elecanvs.json' },

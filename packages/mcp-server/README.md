@@ -1,6 +1,6 @@
 # @elecanvs/mcp-server
 
-本地 MCP 服务器与 CLI，把 Elecanvs IR 的查询、校验、追踪、补丁、导入导出和端子排操作暴露为 22 个工具（8 只读 + 4 通用变更交付 + 10 端子）。所有路径均受 `root` 边界与 symlink 逃逸检查约束。
+本地 MCP 服务器与 CLI，把 Elecanvs IR 的查询、校验、追踪、补丁、导入导出和端子排操作暴露为 22 个工具（8 只读 + 4 通用变更交付 + 10 端子），另提供 15 个只读 resources 与 3 个参数化 prompts。所有路径均受 `root` 边界与 symlink 逃逸检查约束。
 
 ## 安装与构建
 
@@ -61,7 +61,52 @@ HTTP：
 }
 ```
 
-## 工具与 CLI 命令
+## Resources / Prompts
+
+stdio 与 Streamable HTTP 都支持 `resources/list`、`resources/read`、`prompts/list`、`prompts/get`。Resources 是固定 URI 的只读上下文，`--read-only` 不影响读取：
+
+| URI                                      | 内容                                          |
+| ---------------------------------------- | --------------------------------------------- |
+| `elecanvs://templates`                   | 空白图、7 个领域模板与 3 个示例目录。         |
+| `elecanvs://templates/10kv-feeder`       | 10 kV 馈线保护完整 IR。                       |
+| `elecanvs://templates/vfd-cabinet`       | 变频伺服柜完整 IR。                           |
+| `elecanvs://templates/robot-cell`        | 机器人工作站完整 IR。                         |
+| `elecanvs://templates/protection-device` | 保护装置完整 IR。                             |
+| `elecanvs://templates/inverter-drive`    | 变频器完整 IR。                               |
+| `elecanvs://templates/servo-drive`       | 伺服驱动器完整 IR。                           |
+| `elecanvs://templates/connector-harness` | 连接器线束完整 IR。                           |
+| `elecanvs://examples`                    | `examples/` 真实文件索引。                    |
+| `elecanvs://examples/10kv`               | `examples/10kv-secondary.elecanvs.json`。     |
+| `elecanvs://examples/robotics`           | `examples/robotics-harness.elecanvs.json`。   |
+| `elecanvs://examples/cabinet`            | `examples/cabinet-wiring.elecanvs.json`。     |
+| `elecanvs://erc/rules`                   | `ERC_RULE_CATALOG` 规则表。                   |
+| `elecanvs://erc/rule-packs`              | `10kv` / `robot` / `general-cabinet` 规则包。 |
+| `elecanvs://tools`                       | 与 `tools/list` 同源的 22 工具速查。          |
+
+所有 resource 均带 `name` / `description` / `mimeType`，正文为 JSON。模板、示例与 ERC 规则来自仓库现有事实源；示例发布包缺文件时回退到内置 IR 样本，不维护第二份数据。
+
+| Prompt                  | 必填参数 | 可选参数                | 用途                                         |
+| ----------------------- | -------- | ----------------------- | -------------------------------------------- |
+| `create-feeder-diagram` | `path`   | `title`、`notes`        | 新建 10 kV 馈线图，校验并跑 ERC。            |
+| `erc-review-and-fix`    | `path`   | `rulePack`、`goal`      | ERC 诊断、最小修复、预览后再确认写回。       |
+| `terminal-wiring`       | `path`   | `strip`、`requirements` | 检查端子排并规划短接、桥接、孔位和编号变更。 |
+
+```json
+{ "jsonrpc": "2.0", "id": 1, "method": "resources/read", "params": { "uri": "elecanvs://tools" } }
+{
+  "jsonrpc": "2.0",
+  "id": 2,
+  "method": "prompts/get",
+  "params": {
+    "name": "erc-review-and-fix",
+    "arguments": { "path": "a.elecanvs.json", "rulePack": "10kv", "goal": "清零 error" }
+  }
+}
+```
+
+未知 URI / prompt 返回 MCP `InvalidParams`（`-32602`）。Resources 只提供上下文，Prompts 只返回标准 `messages`，真正查询和变更仍调用 22 个 tools；资源可读不代表可以跳过 `write`、ERC 门禁或乐观并发检查。
+
+### 工具与 CLI 命令
 
 | 工具                                                             | CLI                                                              |
 | ---------------------------------------------------------------- | ---------------------------------------------------------------- |

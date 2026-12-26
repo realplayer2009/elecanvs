@@ -4,6 +4,8 @@ import { z } from 'zod'
 import type { ErcIssue } from '@elecanvs/ir'
 import { errorPayload } from './errors.js'
 import { createOperations } from './operations.js'
+import { registerElecanvsPrompts } from './prompts.js'
+import { registerElecanvsResources, TOOL_REFERENCE } from './resources.js'
 import type { Operations, ServerOptions, ToolPayload } from './types.js'
 
 const pathSchema = z.string().min(1).describe('相对 root 的文件路径（也接受 root 内绝对路径）')
@@ -12,6 +14,10 @@ const templateSchema = z.enum([
   '10kv-feeder',
   'vfd-cabinet',
   'robot-cell',
+  'protection-device',
+  'inverter-drive',
+  'servo-drive',
+  'connector-harness',
   'sample-10kv',
   'sample-robotics',
   'sample-cabinet',
@@ -55,6 +61,8 @@ export interface McpServerOptions extends ServerOptions {
 export function createElecanvsMcpServer(options: McpServerOptions = {}): McpServer {
   const operations = options.operations ?? createOperations(options)
   const server = new McpServer({ name: 'elecanvs-mcp', version: '0.8.0' })
+  registerElecanvsResources(server)
+  registerElecanvsPrompts(server)
 
   const register = (
     name: string,
@@ -97,25 +105,22 @@ export function createElecanvsMcpServer(options: McpServerOptions = {}): McpServ
 
   register(
     'elecanvs_summary',
-    '汇总 Elecanvs 文档结构、设备、导线、网络，并返回文件 SHA-256 与 revision。',
+    TOOL_REFERENCE.elecanvs_summary.description,
     { path: pathSchema },
     (args) => operations.summary(args),
   )
   register(
     'elecanvs_validate',
-    '校验 JSON 是否符合 Elecanvs schema；schema 不合法时返回 issues，不中断服务器。',
+    TOOL_REFERENCE.elecanvs_validate.description,
     { path: pathSchema },
     (args) => operations.validate(args),
   )
-  register(
-    'elecanvs_erc',
-    '运行 ERC，按 error/warning/info 分组返回完整问题清单与统计。',
-    { path: pathSchema },
-    (args) => operations.erc(args),
+  register('elecanvs_erc', TOOL_REFERENCE.elecanvs_erc.description, { path: pathSchema }, (args) =>
+    operations.erc(args),
   )
   register(
     'elecanvs_trace',
-    '追踪设备连通分量，或在 from 与 to 之间寻找电气通路。',
+    TOOL_REFERENCE.elecanvs_trace.description,
     {
       path: pathSchema,
       from: z.string().min(1),
@@ -126,13 +131,13 @@ export function createElecanvsMcpServer(options: McpServerOptions = {}): McpServ
   )
   register(
     'elecanvs_explain_device',
-    '解释设备/母线的端口连接、短接、跨页与导线关系。',
+    TOOL_REFERENCE.elecanvs_explain_device.description,
     { path: pathSchema, device: z.string().min(1) },
     (args) => operations.explainDevice(args),
   )
   register(
     'elecanvs_search_symbols',
-    '搜索内置及扩展电气符号，仅返回摘要与端口数。',
+    TOOL_REFERENCE.elecanvs_search_symbols.description,
     {
       query: z.string().optional(),
       category: z.string().optional(),
@@ -141,18 +146,18 @@ export function createElecanvsMcpServer(options: McpServerOptions = {}): McpServ
     },
     (args) => operations.searchSymbols(args),
   )
-  register('elecanvs_list_templates', '列出空白、领域模板及内置示例。', {}, () =>
+  register('elecanvs_list_templates', TOOL_REFERENCE.elecanvs_list_templates.description, {}, () =>
     operations.listTemplates(),
   )
   register(
     'elecanvs_list_documents',
-    '递归列出 root 下 *.elecanvs.json，跳过 node_modules/.git/dist。',
+    TOOL_REFERENCE.elecanvs_list_documents.description,
     { dir: z.string().optional() },
     (args) => operations.listDocuments(args),
   )
   register(
     'elecanvs_create',
-    '从模板创建新文档；目标必须不存在，不覆盖已有文件。',
+    TOOL_REFERENCE.elecanvs_create.description,
     {
       outPath: pathSchema,
       template: templateSchema.optional(),
@@ -163,7 +168,7 @@ export function createElecanvsMcpServer(options: McpServerOptions = {}): McpServ
   )
   register(
     'elecanvs_apply_patch',
-    '原子应用 IR Patch。默认 dry-run；write=true 才落盘，ERC error 默认阻止写入。',
+    TOOL_REFERENCE.elecanvs_apply_patch.description,
     {
       path: pathSchema,
       ops: z.array(z.record(z.string(), z.unknown())),
@@ -176,7 +181,7 @@ export function createElecanvsMcpServer(options: McpServerOptions = {}): McpServ
   )
   register(
     'elecanvs_export',
-    '导出 BOM、接线表、WireViz、DXF 或 KiCad 网表；无 outPath 时返回文本。',
+    TOOL_REFERENCE.elecanvs_export.description,
     {
       path: pathSchema,
       format: z.enum(['bom', 'wirelist', 'wireviz', 'dxf', 'kicad-netlist']),
@@ -191,7 +196,7 @@ export function createElecanvsMcpServer(options: McpServerOptions = {}): McpServ
   )
   register(
     'elecanvs_import',
-    '导入 KiCad/WireViz/QET；可选写盘。校验失败不写入。',
+    TOOL_REFERENCE.elecanvs_import.description,
     {
       format: z.enum(['kicad', 'wireviz', 'qet']),
       inputPath: pathSchema,
@@ -204,24 +209,27 @@ export function createElecanvsMcpServer(options: McpServerOptions = {}): McpServ
     (args) => operations.import(args),
     false,
   )
-  register('terminal_list', '列出文档中的端子排。', { path: pathSchema }, (args) =>
-    operations.terminalList(args),
+  register(
+    'terminal_list',
+    TOOL_REFERENCE.terminal_list.description,
+    { path: pathSchema },
+    (args) => operations.terminalList(args),
   )
   register(
     'terminal_inspect',
-    '检查端子排孔位、接线、短接组与桥。',
+    TOOL_REFERENCE.terminal_inspect.description,
     { path: pathSchema, strip: z.string().min(1) },
     (args) => operations.terminalInspect(args),
   )
   register(
     'terminal_check',
-    '校核端子排单侧接线、重压、CT、混合网络与桥问题。',
+    TOOL_REFERENCE.terminal_check.description,
     { path: pathSchema, strip: z.string().optional() },
     (args) => operations.terminalCheck(args),
   )
   register(
     'terminal_shorting',
-    '预览或写回端子短接：set 替换管理的内部短接片，add 增量，remove 取消指定组，clear 仅清管理的内部短接片。',
+    TOOL_REFERENCE.terminal_shorting.description,
     {
       path: pathSchema,
       strip: z.string().min(1),
@@ -242,7 +250,7 @@ export function createElecanvsMcpServer(options: McpServerOptions = {}): McpServ
   )
   register(
     'terminal_create',
-    '在已有文档中创建参数化端子排。默认 dry-run；write=true 才落盘，ERC error 默认阻止写入。',
+    TOOL_REFERENCE.terminal_create.description,
     {
       path: pathSchema,
       tag: z.string().min(1).describe('端子排位号'),
@@ -259,7 +267,7 @@ export function createElecanvsMcpServer(options: McpServerOptions = {}): McpServ
   )
   register(
     'terminal_configure',
-    '配置端子排孔位、节距、编号、类型和管理的内部短接片；缩容会保护已接线端口。默认 dry-run。',
+    TOOL_REFERENCE.terminal_configure.description,
     {
       path: pathSchema,
       strip: z.string().min(1),
@@ -281,7 +289,7 @@ export function createElecanvsMcpServer(options: McpServerOptions = {}): McpServ
   )
   register(
     'terminal_append',
-    '向端子排追加 1–32 个孔位，保留接线并重排几何。默认 dry-run；write=true 才落盘。',
+    TOOL_REFERENCE.terminal_append.description,
     {
       path: pathSchema,
       strip: z.string().min(1),
@@ -294,7 +302,7 @@ export function createElecanvsMcpServer(options: McpServerOptions = {}): McpServ
   )
   register(
     'terminal_bridge',
-    '添加或移除端子排柜外侧跳线桥；add 幂等。默认 dry-run；write=true 才落盘。',
+    TOOL_REFERENCE.terminal_bridge.description,
     {
       path: pathSchema,
       strip: z.string().min(1),
@@ -310,7 +318,7 @@ export function createElecanvsMcpServer(options: McpServerOptions = {}): McpServ
   )
   register(
     'terminal_auto_renumber',
-    '按端子排配置重新生成端子编号并同步接线引用。默认 dry-run；write=true 才落盘。',
+    TOOL_REFERENCE.terminal_auto_renumber.description,
     {
       path: pathSchema,
       strip: z.string().min(1),
@@ -321,7 +329,7 @@ export function createElecanvsMcpServer(options: McpServerOptions = {}): McpServ
   )
   register(
     'terminal_export',
-    '导出端子排 SVG / HTML / CSV / Markdown；无 outPath 返回文本，提供 outPath 时仍需 write=true 才写文件。',
+    TOOL_REFERENCE.terminal_export.description,
     {
       path: pathSchema,
       strip: z.string().min(1),

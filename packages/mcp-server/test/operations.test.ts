@@ -3,7 +3,7 @@ import { mkdtemp, readFile, readdir, rm, symlink, writeFile } from 'node:fs/prom
 import { fileURLToPath } from 'node:url'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
-import { validateDocument } from '@elecanvs/ir'
+import { DOMAIN_TEMPLATES, validateDocument } from '@elecanvs/ir'
 import { createOperations } from '../src/operations.js'
 import { Workspace, sha256 } from '../src/workspace.js'
 import { errorPayload } from '../src/errors.js'
@@ -65,7 +65,7 @@ describe('workspace safety', () => {
     await expect(
       readOnly.import({ format: 'wireviz', inputPath: 'x.yaml', outPath: 'x.json' }),
     ).rejects.toMatchObject({ code: 'READ_ONLY' })
-    expect((await readOnly.listTemplates()).templates).toHaveLength(7)
+    expect((await readOnly.listTemplates()).templates).toHaveLength(DOMAIN_TEMPLATES.length + 4)
   })
 
   it('writeDocument writes atomic JSON with newline and enforces optimistic concurrency', async () => {

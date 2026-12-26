@@ -31,15 +31,6 @@ export function buildTemplate(key: TemplateKey, title?: string): ElecanvsDocumen
     case 'blank':
       doc = blank(title)
       break
-    case '10kv-feeder':
-      doc = DOMAIN_TEMPLATES.find((template) => template.key === '10kv-feeder')!.build(title)
-      break
-    case 'vfd-cabinet':
-      doc = DOMAIN_TEMPLATES.find((template) => template.key === 'vfd-cabinet')!.build(title)
-      break
-    case 'robot-cell':
-      doc = DOMAIN_TEMPLATES.find((template) => template.key === 'robot-cell')!.build(title)
-      break
     case 'sample-10kv':
       doc = structuredClone(SAMPLE_10KV_SECONDARY)
       if (title) doc.title = title
@@ -55,8 +46,11 @@ export function buildTemplate(key: TemplateKey, title?: string): ElecanvsDocumen
       if (title) doc.title = title
       else doc.title = `示例：${doc.title}`
       break
-    default:
-      throw new Error(`UNKNOWN_TEMPLATE: ${String(key)}`)
+    default: {
+      const template = DOMAIN_TEMPLATES.find((candidate) => candidate.key === key)
+      if (!template) throw new Error(`UNKNOWN_TEMPLATE: ${String(key)}`)
+      doc = template.build(title)
+    }
   }
   if (!validateDocument(doc).valid) {
     const validation = validateDocument(doc)
