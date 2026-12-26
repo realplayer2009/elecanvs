@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { DOMAIN_TEMPLATES, type DomainTemplateKey } from './domainTemplates.js'
 import { runErc } from './erc.js'
@@ -32,15 +34,45 @@ const USED_SYMBOL_IDS = new Set([
   'inverter',
   'contact_no',
   'dcdc_converter',
+  'generic_component',
 ])
 
-const EXPECTED_KEYS: DomainTemplateKey[] = ['10kv-feeder', 'vfd-cabinet', 'robot-cell']
+const EXPECTED_KEYS: DomainTemplateKey[] = [
+  '10kv-feeder',
+  'vfd-cabinet',
+  'robot-cell',
+  'protection-device',
+  'inverter-drive',
+  'servo-drive',
+  'connector-harness',
+]
 
 describe('domainTemplates', () => {
-  it('提供三个唯一且稳定的领域模板', () => {
+  it('提供七个唯一且稳定的领域模板', () => {
     expect(DOMAIN_TEMPLATES.map((template) => template.key)).toEqual(EXPECTED_KEYS)
-    expect(new Set(DOMAIN_TEMPLATES.map((template) => template.key)).size).toBe(3)
+    expect(new Set(DOMAIN_TEMPLATES.map((template) => template.key)).size).toBe(
+      EXPECTED_KEYS.length,
+    )
   })
+
+  it.each(['protection-device', 'inverter-drive', 'servo-drive', 'connector-harness'])(
+    '%s 的独立 JSON 示例通过校验与 ERC',
+    (key) => {
+      const path = resolve(
+        import.meta.dirname,
+        `../../../examples/device-templates/${key}.elecanvs.json`,
+      )
+      const doc = JSON.parse(readFileSync(path, 'utf8')) as ElecanvsDocument
+      const template = DOMAIN_TEMPLATES.find((candidate) => candidate.key === key)!
+      expect(template.stats).toEqual({
+        sheets: doc.sheets?.length ?? 0,
+        devices: doc.devices.length,
+        wires: doc.wires.length,
+      })
+      expect(validateDocument(doc).issues).toEqual([])
+      expect(runErc(doc)).toEqual([])
+    },
+  )
 
   describe.each(DOMAIN_TEMPLATES)('$key', (template) => {
     it('元数据齐全且统计与实际结果一致', () => {

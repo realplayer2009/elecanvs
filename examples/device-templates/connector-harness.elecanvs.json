@@ -1,0 +1,641 @@
+{
+  "schemaVersion": "0.1.0",
+  "id": "domain-connector-harness_7ba7894d-d747-4710-8a7a-99a86d0f19d7-8",
+  "title": "工业接插件与现场线束",
+  "domain": "robotics-harness",
+  "standard": "IEC 60617",
+  "metadata": {
+    "author": "elecanvs",
+    "project": "Domain Template",
+    "revision": "v0.1",
+    "updatedAt": "2026-12-26T05:53:13.656Z",
+    "description": "8 针工业接插件柜内外接线，覆盖电源、开关量、模拟量、屏蔽与保护地。 / Eight-pin industrial connector with power, digital and analog I/O, shield and protective earth."
+  },
+  "sheets": [
+    {
+      "id": "harness",
+      "name": "S1 接插件线束",
+      "folioNumber": "01",
+      "description": "柜内控制器、8 针接插件与现场设备",
+      "paperSize": "A3",
+      "standard": "GB/T 4728"
+    }
+  ],
+  "devices": [
+    {
+      "id": "plc1",
+      "tag": "PLC1",
+      "symbolId": "generic_component",
+      "name": "柜内控制器",
+      "category": "控制模块",
+      "width": 200,
+      "height": 180,
+      "x": 80,
+      "y": 240,
+      "sheetId": "harness",
+      "spec": "8 路接口",
+      "ports": [
+        {
+          "id": "1",
+          "label": "1",
+          "side": "right",
+          "offset": 0.0625,
+          "electricalType": "power_pos"
+        },
+        {
+          "id": "2",
+          "label": "2",
+          "side": "right",
+          "offset": 0.1875,
+          "electricalType": "power_neg"
+        },
+        {
+          "id": "3",
+          "label": "3",
+          "side": "right",
+          "offset": 0.3125,
+          "electricalType": "signal_io"
+        },
+        {
+          "id": "4",
+          "label": "4",
+          "side": "right",
+          "offset": 0.4375,
+          "electricalType": "signal_io"
+        },
+        {
+          "id": "5",
+          "label": "5",
+          "side": "right",
+          "offset": 0.5625,
+          "electricalType": "signal_io"
+        },
+        {
+          "id": "6",
+          "label": "6",
+          "side": "right",
+          "offset": 0.6875,
+          "electricalType": "signal_io"
+        },
+        {
+          "id": "7",
+          "label": "7",
+          "side": "right",
+          "offset": 0.8125,
+          "electricalType": "shield"
+        },
+        {
+          "id": "8",
+          "label": "8",
+          "side": "right",
+          "offset": 0.9375,
+          "electricalType": "ground"
+        }
+      ]
+    },
+    {
+      "id": "x1",
+      "tag": "X1",
+      "symbolId": "generic_component",
+      "name": "柜内接插件",
+      "category": "接插件与线束",
+      "width": 140,
+      "height": 180,
+      "x": 520,
+      "y": 240,
+      "sheetId": "harness",
+      "spec": "M12 8 针",
+      "ports": [
+        {
+          "id": "1",
+          "label": "1",
+          "side": "left",
+          "offset": 0.0625,
+          "electricalType": "power_pos"
+        },
+        {
+          "id": "2",
+          "label": "2",
+          "side": "left",
+          "offset": 0.1875,
+          "electricalType": "power_neg"
+        },
+        {
+          "id": "3",
+          "label": "3",
+          "side": "left",
+          "offset": 0.3125,
+          "electricalType": "signal_io"
+        },
+        {
+          "id": "4",
+          "label": "4",
+          "side": "left",
+          "offset": 0.4375,
+          "electricalType": "signal_io"
+        },
+        {
+          "id": "5",
+          "label": "5",
+          "side": "left",
+          "offset": 0.5625,
+          "electricalType": "signal_io"
+        },
+        {
+          "id": "6",
+          "label": "6",
+          "side": "left",
+          "offset": 0.6875,
+          "electricalType": "signal_io"
+        },
+        {
+          "id": "7",
+          "label": "7",
+          "side": "left",
+          "offset": 0.8125,
+          "electricalType": "shield"
+        },
+        {
+          "id": "8",
+          "label": "8",
+          "side": "left",
+          "offset": 0.9375,
+          "electricalType": "ground"
+        },
+        {
+          "id": "1F",
+          "label": "1",
+          "side": "right",
+          "offset": 0.0625,
+          "electricalType": "power_pos"
+        },
+        {
+          "id": "2F",
+          "label": "2",
+          "side": "right",
+          "offset": 0.1875,
+          "electricalType": "power_neg"
+        },
+        {
+          "id": "3F",
+          "label": "3",
+          "side": "right",
+          "offset": 0.3125,
+          "electricalType": "signal_io"
+        },
+        {
+          "id": "4F",
+          "label": "4",
+          "side": "right",
+          "offset": 0.4375,
+          "electricalType": "signal_io"
+        },
+        {
+          "id": "5F",
+          "label": "5",
+          "side": "right",
+          "offset": 0.5625,
+          "electricalType": "signal_io"
+        },
+        {
+          "id": "6F",
+          "label": "6",
+          "side": "right",
+          "offset": 0.6875,
+          "electricalType": "signal_io"
+        },
+        {
+          "id": "7F",
+          "label": "7",
+          "side": "right",
+          "offset": 0.8125,
+          "electricalType": "shield"
+        },
+        {
+          "id": "8F",
+          "label": "8",
+          "side": "right",
+          "offset": 0.9375,
+          "electricalType": "ground"
+        }
+      ]
+    },
+    {
+      "id": "field1",
+      "tag": "FIELD1",
+      "symbolId": "generic_component",
+      "name": "现场设备",
+      "category": "现场设备",
+      "width": 220,
+      "height": 180,
+      "x": 980,
+      "y": 240,
+      "sheetId": "harness",
+      "spec": "24V / 4–20mA",
+      "ports": [
+        {
+          "id": "1",
+          "label": "1",
+          "side": "left",
+          "offset": 0.0625,
+          "electricalType": "power_pos"
+        },
+        {
+          "id": "2",
+          "label": "2",
+          "side": "left",
+          "offset": 0.1875,
+          "electricalType": "power_neg"
+        },
+        {
+          "id": "3",
+          "label": "3",
+          "side": "left",
+          "offset": 0.3125,
+          "electricalType": "signal_io"
+        },
+        {
+          "id": "4",
+          "label": "4",
+          "side": "left",
+          "offset": 0.4375,
+          "electricalType": "signal_io"
+        },
+        {
+          "id": "5",
+          "label": "5",
+          "side": "left",
+          "offset": 0.5625,
+          "electricalType": "signal_io"
+        },
+        {
+          "id": "6",
+          "label": "6",
+          "side": "left",
+          "offset": 0.6875,
+          "electricalType": "signal_io"
+        },
+        {
+          "id": "7",
+          "label": "7",
+          "side": "left",
+          "offset": 0.8125,
+          "electricalType": "shield"
+        },
+        {
+          "id": "8",
+          "label": "8",
+          "side": "left",
+          "offset": 0.9375,
+          "electricalType": "ground"
+        }
+      ]
+    },
+    {
+      "id": "pe1",
+      "tag": "PE1",
+      "symbolId": "ground_symbol",
+      "name": "柜内保护地",
+      "category": "端子与接地",
+      "width": 64,
+      "height": 54,
+      "x": 520,
+      "y": 540,
+      "sheetId": "harness",
+      "ports": [
+        {
+          "id": "G",
+          "label": "PE",
+          "side": "top",
+          "offset": 0.5,
+          "electricalType": "ground"
+        }
+      ]
+    }
+  ],
+  "nets": [
+    {
+      "id": "net_pin_1",
+      "name": "W101",
+      "signalType": "power_24v",
+      "voltage": "DC24V"
+    },
+    {
+      "id": "net_pin_2",
+      "name": "W102",
+      "signalType": "power_gnd",
+      "voltage": "DC24V"
+    },
+    {
+      "id": "net_pin_3",
+      "name": "W103",
+      "signalType": "io_signal",
+      "voltage": "DC24V"
+    },
+    {
+      "id": "net_pin_4",
+      "name": "W104",
+      "signalType": "io_signal",
+      "voltage": "DC24V"
+    },
+    {
+      "id": "net_pin_5",
+      "name": "W105",
+      "signalType": "io_signal",
+      "voltage": "DC24V"
+    },
+    {
+      "id": "net_pin_6",
+      "name": "W106",
+      "signalType": "io_signal",
+      "voltage": "DC24V"
+    },
+    {
+      "id": "net_pin_7",
+      "name": "W107",
+      "signalType": "shield",
+      "voltage": "DC24V"
+    },
+    {
+      "id": "net_pin_8",
+      "name": "W108",
+      "signalType": "ground",
+      "voltage": "DC24V"
+    }
+  ],
+  "wires": [
+    {
+      "id": "wire_1",
+      "label": "W101",
+      "netId": "net_pin_1",
+      "source": {
+        "deviceId": "plc1",
+        "portId": "1"
+      },
+      "target": {
+        "deviceId": "x1",
+        "portId": "1"
+      },
+      "signalType": "power_24v",
+      "voltage": "DC24V",
+      "gauge": "0.5mm²"
+    },
+    {
+      "id": "wire_2",
+      "label": "W201",
+      "netId": "net_pin_1",
+      "source": {
+        "deviceId": "x1",
+        "portId": "1F"
+      },
+      "target": {
+        "deviceId": "field1",
+        "portId": "1"
+      },
+      "signalType": "power_24v",
+      "voltage": "DC24V",
+      "gauge": "0.5mm²"
+    },
+    {
+      "id": "wire_3",
+      "label": "W102",
+      "netId": "net_pin_2",
+      "source": {
+        "deviceId": "plc1",
+        "portId": "2"
+      },
+      "target": {
+        "deviceId": "x1",
+        "portId": "2"
+      },
+      "signalType": "power_gnd",
+      "voltage": "DC24V",
+      "gauge": "0.5mm²"
+    },
+    {
+      "id": "wire_4",
+      "label": "W202",
+      "netId": "net_pin_2",
+      "source": {
+        "deviceId": "x1",
+        "portId": "2F"
+      },
+      "target": {
+        "deviceId": "field1",
+        "portId": "2"
+      },
+      "signalType": "power_gnd",
+      "voltage": "DC24V",
+      "gauge": "0.5mm²"
+    },
+    {
+      "id": "wire_5",
+      "label": "W103",
+      "netId": "net_pin_3",
+      "source": {
+        "deviceId": "plc1",
+        "portId": "3"
+      },
+      "target": {
+        "deviceId": "x1",
+        "portId": "3"
+      },
+      "signalType": "io_signal",
+      "voltage": "DC24V",
+      "gauge": "0.5mm²"
+    },
+    {
+      "id": "wire_6",
+      "label": "W203",
+      "netId": "net_pin_3",
+      "source": {
+        "deviceId": "x1",
+        "portId": "3F"
+      },
+      "target": {
+        "deviceId": "field1",
+        "portId": "3"
+      },
+      "signalType": "io_signal",
+      "voltage": "DC24V",
+      "gauge": "0.5mm²"
+    },
+    {
+      "id": "wire_7",
+      "label": "W104",
+      "netId": "net_pin_4",
+      "source": {
+        "deviceId": "plc1",
+        "portId": "4"
+      },
+      "target": {
+        "deviceId": "x1",
+        "portId": "4"
+      },
+      "signalType": "io_signal",
+      "voltage": "DC24V",
+      "gauge": "0.5mm²"
+    },
+    {
+      "id": "wire_8",
+      "label": "W204",
+      "netId": "net_pin_4",
+      "source": {
+        "deviceId": "x1",
+        "portId": "4F"
+      },
+      "target": {
+        "deviceId": "field1",
+        "portId": "4"
+      },
+      "signalType": "io_signal",
+      "voltage": "DC24V",
+      "gauge": "0.5mm²"
+    },
+    {
+      "id": "wire_9",
+      "label": "W105",
+      "netId": "net_pin_5",
+      "source": {
+        "deviceId": "plc1",
+        "portId": "5"
+      },
+      "target": {
+        "deviceId": "x1",
+        "portId": "5"
+      },
+      "signalType": "io_signal",
+      "voltage": "DC24V",
+      "gauge": "0.5mm²"
+    },
+    {
+      "id": "wire_10",
+      "label": "W205",
+      "netId": "net_pin_5",
+      "source": {
+        "deviceId": "x1",
+        "portId": "5F"
+      },
+      "target": {
+        "deviceId": "field1",
+        "portId": "5"
+      },
+      "signalType": "io_signal",
+      "voltage": "DC24V",
+      "gauge": "0.5mm²"
+    },
+    {
+      "id": "wire_11",
+      "label": "W106",
+      "netId": "net_pin_6",
+      "source": {
+        "deviceId": "plc1",
+        "portId": "6"
+      },
+      "target": {
+        "deviceId": "x1",
+        "portId": "6"
+      },
+      "signalType": "io_signal",
+      "voltage": "DC24V",
+      "gauge": "0.5mm²"
+    },
+    {
+      "id": "wire_12",
+      "label": "W206",
+      "netId": "net_pin_6",
+      "source": {
+        "deviceId": "x1",
+        "portId": "6F"
+      },
+      "target": {
+        "deviceId": "field1",
+        "portId": "6"
+      },
+      "signalType": "io_signal",
+      "voltage": "DC24V",
+      "gauge": "0.5mm²"
+    },
+    {
+      "id": "wire_13",
+      "label": "W107",
+      "netId": "net_pin_7",
+      "source": {
+        "deviceId": "plc1",
+        "portId": "7"
+      },
+      "target": {
+        "deviceId": "x1",
+        "portId": "7"
+      },
+      "signalType": "shield",
+      "voltage": "DC24V",
+      "gauge": "0.5mm²"
+    },
+    {
+      "id": "wire_14",
+      "label": "W207",
+      "netId": "net_pin_7",
+      "source": {
+        "deviceId": "x1",
+        "portId": "7F"
+      },
+      "target": {
+        "deviceId": "field1",
+        "portId": "7"
+      },
+      "signalType": "shield",
+      "voltage": "DC24V",
+      "gauge": "0.5mm²"
+    },
+    {
+      "id": "wire_15",
+      "label": "W108",
+      "netId": "net_pin_8",
+      "source": {
+        "deviceId": "plc1",
+        "portId": "8"
+      },
+      "target": {
+        "deviceId": "x1",
+        "portId": "8"
+      },
+      "signalType": "ground",
+      "voltage": "DC24V",
+      "gauge": "0.5mm²"
+    },
+    {
+      "id": "wire_16",
+      "label": "W208",
+      "netId": "net_pin_8",
+      "source": {
+        "deviceId": "x1",
+        "portId": "8F"
+      },
+      "target": {
+        "deviceId": "field1",
+        "portId": "8"
+      },
+      "signalType": "ground",
+      "voltage": "DC24V",
+      "gauge": "0.5mm²"
+    },
+    {
+      "id": "wire_17",
+      "label": "PE-INT",
+      "netId": "net_pin_8",
+      "source": {
+        "deviceId": "x1",
+        "portId": "8F"
+      },
+      "target": {
+        "deviceId": "pe1",
+        "portId": "G"
+      },
+      "signalType": "ground",
+      "gauge": "1.5mm²",
+      "color": "GNYE"
+    }
+  ],
+  "harnesses": []
+}

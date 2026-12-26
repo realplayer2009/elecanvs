@@ -1,0 +1,858 @@
+{
+  "schemaVersion": "0.1.0",
+  "id": "domain-inverter-drive_2ef3789b-f642-41ac-b13c-9683c2ddc8ce-6",
+  "title": "变频器主回路与启停控制",
+  "domain": "power-secondary",
+  "standard": "GB/T 4728",
+  "metadata": {
+    "author": "elecanvs",
+    "project": "Domain Template",
+    "revision": "v0.1",
+    "updatedAt": "2026-12-26T05:53:13.655Z",
+    "description": "单台变频器主回路及 24V 启停控制，适合泵风机类设备选型与接线。 / Single-inverter main circuit with 24V start/stop control for pumps and fans."
+  },
+  "sheets": [
+    {
+      "id": "drive",
+      "name": "S1 变频驱动",
+      "folioNumber": "01",
+      "description": "三相输入、断路器、变频器、电动机与 24V 启停",
+      "paperSize": "A3",
+      "standard": "GB/T 4728"
+    }
+  ],
+  "devices": [
+    {
+      "id": "x1",
+      "tag": "X1",
+      "symbolId": "terminal_strip",
+      "name": "三相进线端子排",
+      "category": "端子与接地",
+      "width": 112,
+      "height": 314,
+      "x": 60,
+      "y": 80,
+      "sheetId": "drive",
+      "spec": "UK2.5B 4位",
+      "ports": [
+        {
+          "id": "1L",
+          "label": "1",
+          "side": "left",
+          "offset": 0.28888888888888886,
+          "electricalType": "terminal",
+          "pinNumber": "1",
+          "terminalKind": "feed_through",
+          "terminalSide": "internal"
+        },
+        {
+          "id": "1R",
+          "label": "1",
+          "side": "right",
+          "offset": 0.28888888888888886,
+          "electricalType": "terminal",
+          "pinNumber": "1",
+          "terminalKind": "feed_through",
+          "terminalSide": "external"
+        },
+        {
+          "id": "2L",
+          "label": "2",
+          "side": "left",
+          "offset": 0.5166666666666667,
+          "electricalType": "terminal",
+          "pinNumber": "2",
+          "terminalKind": "feed_through",
+          "terminalSide": "internal"
+        },
+        {
+          "id": "2R",
+          "label": "2",
+          "side": "right",
+          "offset": 0.5166666666666667,
+          "electricalType": "terminal",
+          "pinNumber": "2",
+          "terminalKind": "feed_through",
+          "terminalSide": "external"
+        },
+        {
+          "id": "3L",
+          "label": "3",
+          "side": "left",
+          "offset": 0.7444444444444445,
+          "electricalType": "terminal",
+          "pinNumber": "3",
+          "terminalKind": "feed_through",
+          "terminalSide": "internal"
+        },
+        {
+          "id": "3R",
+          "label": "3",
+          "side": "right",
+          "offset": 0.7444444444444445,
+          "electricalType": "terminal",
+          "pinNumber": "3",
+          "terminalKind": "feed_through",
+          "terminalSide": "external"
+        },
+        {
+          "id": "4L",
+          "label": "4",
+          "side": "left",
+          "offset": 0.9166666666666666,
+          "electricalType": "terminal",
+          "pinNumber": "4",
+          "terminalKind": "feed_through",
+          "terminalSide": "internal"
+        },
+        {
+          "id": "4R",
+          "label": "4",
+          "side": "right",
+          "offset": 0.9166666666666666,
+          "electricalType": "terminal",
+          "pinNumber": "4",
+          "terminalKind": "feed_through",
+          "terminalSide": "external"
+        }
+      ]
+    },
+    {
+      "id": "qf1",
+      "tag": "QF1",
+      "symbolId": "breaker_qf",
+      "name": "变频器输入断路器",
+      "category": "开关设备",
+      "width": 92,
+      "height": 80,
+      "x": 340,
+      "y": 100,
+      "sheetId": "drive",
+      "spec": "3P 32A",
+      "ports": [
+        {
+          "id": "1",
+          "label": "1",
+          "side": "top",
+          "offset": 0.5,
+          "electricalType": "ac_phase",
+          "voltage": "10kV"
+        },
+        {
+          "id": "2",
+          "label": "2",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "ac_phase",
+          "voltage": "10kV"
+        },
+        {
+          "id": "AUX1",
+          "label": "13",
+          "side": "right",
+          "offset": 0.35,
+          "electricalType": "contact_no",
+          "optional": true
+        },
+        {
+          "id": "AUX2",
+          "label": "14",
+          "side": "right",
+          "offset": 0.65,
+          "electricalType": "contact_no",
+          "optional": true
+        }
+      ]
+    },
+    {
+      "id": "uf1",
+      "tag": "UF1",
+      "symbolId": "inverter",
+      "name": "变频器",
+      "category": "动力设备",
+      "width": 156,
+      "height": 116,
+      "x": 640,
+      "y": 180,
+      "sheetId": "drive",
+      "spec": "AC380V 7.5kW",
+      "ports": [
+        {
+          "id": "L1",
+          "label": "L1",
+          "side": "left",
+          "offset": 0.2,
+          "electricalType": "ac_phase",
+          "voltage": "AC380V"
+        },
+        {
+          "id": "L2",
+          "label": "L2",
+          "side": "left",
+          "offset": 0.5,
+          "electricalType": "ac_phase",
+          "voltage": "AC380V"
+        },
+        {
+          "id": "L3",
+          "label": "L3",
+          "side": "left",
+          "offset": 0.8,
+          "electricalType": "ac_phase",
+          "voltage": "AC380V"
+        },
+        {
+          "id": "U",
+          "label": "U",
+          "side": "right",
+          "offset": 0.25,
+          "electricalType": "ac_phase"
+        },
+        {
+          "id": "V",
+          "label": "V",
+          "side": "right",
+          "offset": 0.5,
+          "electricalType": "ac_phase"
+        },
+        {
+          "id": "W",
+          "label": "W",
+          "side": "right",
+          "offset": 0.75,
+          "electricalType": "ac_phase"
+        },
+        {
+          "id": "DI",
+          "label": "DI",
+          "side": "bottom",
+          "offset": 0.35,
+          "electricalType": "signal_io",
+          "optional": true
+        },
+        {
+          "id": "COM",
+          "label": "COM",
+          "side": "bottom",
+          "offset": 0.65,
+          "electricalType": "generic",
+          "optional": true
+        }
+      ]
+    },
+    {
+      "id": "m1",
+      "tag": "M1",
+      "symbolId": "motor",
+      "name": "三相异步电动机",
+      "category": "动力设备",
+      "width": 112,
+      "height": 92,
+      "x": 1040,
+      "y": 200,
+      "sheetId": "drive",
+      "spec": "AC380V 7.5kW",
+      "ports": [
+        {
+          "id": "U",
+          "label": "U",
+          "side": "left",
+          "offset": 0.25,
+          "electricalType": "ac_phase",
+          "voltage": "AC380V"
+        },
+        {
+          "id": "V",
+          "label": "V",
+          "side": "left",
+          "offset": 0.5,
+          "electricalType": "ac_phase",
+          "voltage": "AC380V"
+        },
+        {
+          "id": "W",
+          "label": "W",
+          "side": "left",
+          "offset": 0.75,
+          "electricalType": "ac_phase",
+          "voltage": "AC380V"
+        },
+        {
+          "id": "PE",
+          "label": "PE",
+          "side": "right",
+          "offset": 0.7,
+          "electricalType": "ground"
+        }
+      ]
+    },
+    {
+      "id": "ps1",
+      "tag": "PS1",
+      "symbolId": "power_supply",
+      "name": "24V 控制电源",
+      "category": "电源与配电",
+      "width": 132,
+      "height": 92,
+      "x": 60,
+      "y": 540,
+      "sheetId": "drive",
+      "spec": "AC220V/DC24V",
+      "ports": [
+        {
+          "id": "L",
+          "label": "L",
+          "side": "left",
+          "offset": 0.3,
+          "electricalType": "ac_phase",
+          "voltage": "AC220V",
+          "optional": true
+        },
+        {
+          "id": "N",
+          "label": "N",
+          "side": "left",
+          "offset": 0.7,
+          "electricalType": "ac_neutral",
+          "voltage": "AC220V",
+          "optional": true
+        },
+        {
+          "id": "V+",
+          "label": "+24V",
+          "side": "right",
+          "offset": 0.3,
+          "electricalType": "power_pos",
+          "voltage": "DC24V"
+        },
+        {
+          "id": "V-",
+          "label": "0V",
+          "side": "right",
+          "offset": 0.7,
+          "electricalType": "power_neg",
+          "voltage": "DC24V"
+        },
+        {
+          "id": "PE",
+          "label": "PE",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "ground"
+        }
+      ]
+    },
+    {
+      "id": "plc1",
+      "tag": "PLC1",
+      "symbolId": "functional_module",
+      "name": "启停控制模块",
+      "category": "控制与保护",
+      "width": 220,
+      "height": 160,
+      "x": 420,
+      "y": 500,
+      "sheetId": "drive",
+      "spec": "24V DC DO",
+      "ports": [
+        {
+          "id": "1",
+          "label": "1",
+          "side": "left",
+          "offset": 0.14,
+          "electricalType": "power_pos"
+        },
+        {
+          "id": "2",
+          "label": "2",
+          "side": "left",
+          "offset": 0.25,
+          "electricalType": "power_neg"
+        },
+        {
+          "id": "3",
+          "label": "3",
+          "side": "left",
+          "offset": 0.36,
+          "electricalType": "signal_io"
+        },
+        {
+          "id": "4",
+          "label": "4",
+          "side": "left",
+          "offset": 0.47,
+          "electricalType": "signal_io",
+          "optional": true
+        },
+        {
+          "id": "5",
+          "label": "5",
+          "side": "left",
+          "offset": 0.58,
+          "electricalType": "terminal",
+          "optional": true
+        },
+        {
+          "id": "6",
+          "label": "6",
+          "side": "left",
+          "offset": 0.69,
+          "electricalType": "generic",
+          "optional": true
+        },
+        {
+          "id": "7",
+          "label": "7",
+          "side": "left",
+          "offset": 0.8,
+          "electricalType": "rs485",
+          "optional": true
+        },
+        {
+          "id": "8",
+          "label": "8",
+          "side": "left",
+          "offset": 0.91,
+          "electricalType": "ground",
+          "optional": true
+        },
+        {
+          "id": "9",
+          "label": "9",
+          "side": "right",
+          "offset": 0.14,
+          "electricalType": "contact_no",
+          "optional": true
+        },
+        {
+          "id": "10",
+          "label": "10",
+          "side": "right",
+          "offset": 0.25,
+          "electricalType": "contact_nc",
+          "optional": true
+        },
+        {
+          "id": "11",
+          "label": "11",
+          "side": "right",
+          "offset": 0.36,
+          "electricalType": "signal_io",
+          "optional": true
+        },
+        {
+          "id": "12",
+          "label": "12",
+          "side": "right",
+          "offset": 0.47,
+          "electricalType": "signal_io",
+          "optional": true
+        },
+        {
+          "id": "13",
+          "label": "13",
+          "side": "right",
+          "offset": 0.58,
+          "electricalType": "terminal",
+          "optional": true
+        },
+        {
+          "id": "14",
+          "label": "14",
+          "side": "right",
+          "offset": 0.69,
+          "electricalType": "can_h",
+          "optional": true
+        },
+        {
+          "id": "15",
+          "label": "15",
+          "side": "right",
+          "offset": 0.8,
+          "electricalType": "can_l",
+          "optional": true
+        },
+        {
+          "id": "16",
+          "label": "16",
+          "side": "right",
+          "offset": 0.91,
+          "electricalType": "shield",
+          "optional": true
+        }
+      ]
+    },
+    {
+      "id": "xpe",
+      "tag": "XPE",
+      "symbolId": "terminal_block",
+      "name": "保护接地端子",
+      "category": "端子与接地",
+      "width": 88,
+      "height": 92,
+      "x": 880,
+      "y": 480,
+      "sheetId": "drive",
+      "ports": [
+        {
+          "id": "1L",
+          "label": "1L",
+          "side": "left",
+          "offset": 0.3,
+          "electricalType": "terminal"
+        },
+        {
+          "id": "2L",
+          "label": "2L",
+          "side": "left",
+          "offset": 0.7,
+          "electricalType": "terminal",
+          "optional": true
+        },
+        {
+          "id": "1R",
+          "label": "1R",
+          "side": "right",
+          "offset": 0.3,
+          "electricalType": "terminal",
+          "optional": true
+        },
+        {
+          "id": "2R",
+          "label": "2R",
+          "side": "right",
+          "offset": 0.7,
+          "electricalType": "terminal",
+          "optional": true
+        },
+        {
+          "id": "3L",
+          "label": "备用",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "terminal",
+          "optional": true
+        }
+      ]
+    },
+    {
+      "id": "pe1",
+      "tag": "PE1",
+      "symbolId": "ground_symbol",
+      "name": "保护地",
+      "category": "端子与接地",
+      "width": 64,
+      "height": 54,
+      "x": 1080,
+      "y": 500,
+      "sheetId": "drive",
+      "ports": [
+        {
+          "id": "G",
+          "label": "PE",
+          "side": "top",
+          "offset": 0.5,
+          "electricalType": "ground"
+        }
+      ]
+    }
+  ],
+  "nets": [
+    {
+      "id": "net_l1",
+      "name": "L1",
+      "signalType": "ac_power",
+      "voltage": "AC380V"
+    },
+    {
+      "id": "net_l1_out",
+      "name": "L11",
+      "signalType": "ac_power",
+      "voltage": "AC380V"
+    },
+    {
+      "id": "net_l2",
+      "name": "L2",
+      "signalType": "ac_power",
+      "voltage": "AC380V"
+    },
+    {
+      "id": "net_l3",
+      "name": "L3",
+      "signalType": "ac_power",
+      "voltage": "AC380V"
+    },
+    {
+      "id": "net_motor_u",
+      "name": "U",
+      "signalType": "ac_power",
+      "voltage": "AC380V"
+    },
+    {
+      "id": "net_motor_v",
+      "name": "V",
+      "signalType": "ac_power",
+      "voltage": "AC380V"
+    },
+    {
+      "id": "net_motor_w",
+      "name": "W",
+      "signalType": "ac_power",
+      "voltage": "AC380V"
+    },
+    {
+      "id": "net_p24",
+      "name": "+24V",
+      "signalType": "power_24v",
+      "voltage": "DC24V"
+    },
+    {
+      "id": "net_n24",
+      "name": "0V",
+      "signalType": "power_24v",
+      "voltage": "DC24V"
+    },
+    {
+      "id": "net_run",
+      "name": "RUN",
+      "signalType": "io_signal",
+      "voltage": "DC24V"
+    },
+    {
+      "id": "net_pe",
+      "name": "PE-M",
+      "signalType": "ground"
+    }
+  ],
+  "wires": [
+    {
+      "id": "wire_1",
+      "label": "L1",
+      "netId": "net_l1",
+      "source": {
+        "deviceId": "x1",
+        "portId": "1R"
+      },
+      "target": {
+        "deviceId": "qf1",
+        "portId": "1"
+      },
+      "signalType": "ac_power",
+      "voltage": "AC380V",
+      "gauge": "2.5mm²"
+    },
+    {
+      "id": "wire_2",
+      "label": "L11",
+      "netId": "net_l1_out",
+      "source": {
+        "deviceId": "qf1",
+        "portId": "2"
+      },
+      "target": {
+        "deviceId": "uf1",
+        "portId": "L1"
+      },
+      "signalType": "ac_power",
+      "voltage": "AC380V",
+      "gauge": "2.5mm²"
+    },
+    {
+      "id": "wire_3",
+      "label": "L2",
+      "netId": "net_l2",
+      "source": {
+        "deviceId": "x1",
+        "portId": "2R"
+      },
+      "target": {
+        "deviceId": "uf1",
+        "portId": "L2"
+      },
+      "signalType": "ac_power",
+      "voltage": "AC380V",
+      "gauge": "2.5mm²"
+    },
+    {
+      "id": "wire_4",
+      "label": "L3",
+      "netId": "net_l3",
+      "source": {
+        "deviceId": "x1",
+        "portId": "3R"
+      },
+      "target": {
+        "deviceId": "uf1",
+        "portId": "L3"
+      },
+      "signalType": "ac_power",
+      "voltage": "AC380V",
+      "gauge": "2.5mm²"
+    },
+    {
+      "id": "wire_5",
+      "label": "U",
+      "netId": "net_motor_u",
+      "source": {
+        "deviceId": "uf1",
+        "portId": "U"
+      },
+      "target": {
+        "deviceId": "m1",
+        "portId": "U"
+      },
+      "signalType": "ac_power",
+      "voltage": "AC380V",
+      "gauge": "2.5mm²"
+    },
+    {
+      "id": "wire_6",
+      "label": "V",
+      "netId": "net_motor_v",
+      "source": {
+        "deviceId": "uf1",
+        "portId": "V"
+      },
+      "target": {
+        "deviceId": "m1",
+        "portId": "V"
+      },
+      "signalType": "ac_power",
+      "voltage": "AC380V",
+      "gauge": "2.5mm²"
+    },
+    {
+      "id": "wire_7",
+      "label": "W",
+      "netId": "net_motor_w",
+      "source": {
+        "deviceId": "uf1",
+        "portId": "W"
+      },
+      "target": {
+        "deviceId": "m1",
+        "portId": "W"
+      },
+      "signalType": "ac_power",
+      "voltage": "AC380V",
+      "gauge": "2.5mm²"
+    },
+    {
+      "id": "wire_8",
+      "label": "+24V",
+      "netId": "net_p24",
+      "source": {
+        "deviceId": "ps1",
+        "portId": "V+"
+      },
+      "target": {
+        "deviceId": "plc1",
+        "portId": "1"
+      },
+      "signalType": "power_24v",
+      "voltage": "DC24V",
+      "gauge": "1.5mm²",
+      "color": "RD"
+    },
+    {
+      "id": "wire_9",
+      "label": "0V",
+      "netId": "net_n24",
+      "source": {
+        "deviceId": "ps1",
+        "portId": "V-"
+      },
+      "target": {
+        "deviceId": "plc1",
+        "portId": "2"
+      },
+      "signalType": "power_24v",
+      "voltage": "DC24V",
+      "gauge": "1.5mm²",
+      "color": "BU"
+    },
+    {
+      "id": "wire_10",
+      "label": "0V-DI",
+      "netId": "net_n24",
+      "source": {
+        "deviceId": "plc1",
+        "portId": "2"
+      },
+      "target": {
+        "deviceId": "uf1",
+        "portId": "COM"
+      },
+      "signalType": "power_24v",
+      "voltage": "DC24V",
+      "gauge": "1.5mm²",
+      "color": "BU"
+    },
+    {
+      "id": "wire_11",
+      "label": "RUN",
+      "netId": "net_run",
+      "source": {
+        "deviceId": "plc1",
+        "portId": "3"
+      },
+      "target": {
+        "deviceId": "uf1",
+        "portId": "DI"
+      },
+      "signalType": "io_signal",
+      "voltage": "DC24V",
+      "gauge": "1.5mm²",
+      "color": "OG"
+    },
+    {
+      "id": "wire_12",
+      "label": "PE-M",
+      "netId": "net_pe",
+      "source": {
+        "deviceId": "m1",
+        "portId": "PE"
+      },
+      "target": {
+        "deviceId": "xpe",
+        "portId": "1L"
+      },
+      "signalType": "ground",
+      "gauge": "4mm²",
+      "color": "GNYE"
+    },
+    {
+      "id": "wire_13",
+      "label": "PE-PS",
+      "netId": "net_pe",
+      "source": {
+        "deviceId": "ps1",
+        "portId": "PE"
+      },
+      "target": {
+        "deviceId": "xpe",
+        "portId": "1L"
+      },
+      "signalType": "ground",
+      "gauge": "1.5mm²",
+      "color": "GNYE"
+    },
+    {
+      "id": "wire_14",
+      "label": "PE-B",
+      "netId": "net_pe",
+      "source": {
+        "deviceId": "xpe",
+        "portId": "1L"
+      },
+      "target": {
+        "deviceId": "pe1",
+        "portId": "G"
+      },
+      "signalType": "ground",
+      "gauge": "4mm²",
+      "color": "GNYE"
+    }
+  ],
+  "harnesses": []
+}

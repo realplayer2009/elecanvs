@@ -1,0 +1,808 @@
+{
+  "schemaVersion": "0.1.0",
+  "id": "domain-servo-drive_93790c22-acd2-4580-98af-7a77b9ad0d9f-7",
+  "title": "伺服驱动器动力与编码器回路",
+  "domain": "robotics-harness",
+  "standard": "IEC 60617",
+  "metadata": {
+    "author": "elecanvs",
+    "project": "Domain Template",
+    "revision": "v0.1",
+    "updatedAt": "2026-12-26T05:53:13.655Z",
+    "description": "单轴伺服驱动器电源、电机动力、编码器与制动控制典型连接。 / Typical single-axis servo supply, motor power and encoder connections with a reserved brake relay."
+  },
+  "sheets": [
+    {
+      "id": "servo",
+      "name": "S1 伺服驱动",
+      "folioNumber": "01",
+      "description": "24V 控制、伺服驱动、电机动力与编码器",
+      "paperSize": "A3",
+      "standard": "GB/T 4728"
+    }
+  ],
+  "devices": [
+    {
+      "id": "ps1",
+      "tag": "PS1",
+      "symbolId": "power_supply",
+      "name": "24V 控制电源",
+      "category": "电源与配电",
+      "width": 132,
+      "height": 92,
+      "x": 60,
+      "y": 160,
+      "sheetId": "servo",
+      "spec": "AC220V/DC24V 10A",
+      "ports": [
+        {
+          "id": "L",
+          "label": "L",
+          "side": "left",
+          "offset": 0.3,
+          "electricalType": "ac_phase",
+          "voltage": "AC220V",
+          "optional": true
+        },
+        {
+          "id": "N",
+          "label": "N",
+          "side": "left",
+          "offset": 0.7,
+          "electricalType": "ac_neutral",
+          "voltage": "AC220V",
+          "optional": true
+        },
+        {
+          "id": "V+",
+          "label": "+24V",
+          "side": "right",
+          "offset": 0.3,
+          "electricalType": "power_pos",
+          "voltage": "DC24V"
+        },
+        {
+          "id": "V-",
+          "label": "0V",
+          "side": "right",
+          "offset": 0.7,
+          "electricalType": "power_neg",
+          "voltage": "DC24V"
+        },
+        {
+          "id": "PE",
+          "label": "PE",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "ground"
+        }
+      ]
+    },
+    {
+      "id": "drv1",
+      "tag": "DRV1",
+      "symbolId": "servo_driver",
+      "name": "伺服驱动器",
+      "category": "动力设备",
+      "width": 180,
+      "height": 160,
+      "x": 480,
+      "y": 180,
+      "sheetId": "servo",
+      "spec": "DC24V 控制 / AC380V 动力",
+      "ports": [
+        {
+          "id": "DC+",
+          "label": "DC+",
+          "side": "left",
+          "offset": 0.2,
+          "electricalType": "power_pos"
+        },
+        {
+          "id": "DC-",
+          "label": "DC-",
+          "side": "left",
+          "offset": 0.42,
+          "electricalType": "power_neg"
+        },
+        {
+          "id": "CAN_H",
+          "label": "CAN_H",
+          "side": "left",
+          "offset": 0.68,
+          "electricalType": "can_h",
+          "optional": true
+        },
+        {
+          "id": "CAN_L",
+          "label": "CAN_L",
+          "side": "left",
+          "offset": 0.86,
+          "electricalType": "can_l",
+          "optional": true
+        },
+        {
+          "id": "U",
+          "label": "U",
+          "side": "right",
+          "offset": 0.25,
+          "electricalType": "ac_phase"
+        },
+        {
+          "id": "V",
+          "label": "V",
+          "side": "right",
+          "offset": 0.5,
+          "electricalType": "ac_phase"
+        },
+        {
+          "id": "W",
+          "label": "W",
+          "side": "right",
+          "offset": 0.75,
+          "electricalType": "ac_phase"
+        }
+      ]
+    },
+    {
+      "id": "m1",
+      "tag": "M1",
+      "symbolId": "motor",
+      "name": "永磁同步伺服电机",
+      "category": "动力设备",
+      "width": 120,
+      "height": 100,
+      "x": 980,
+      "y": 200,
+      "sheetId": "servo",
+      "spec": "AC380V 1.5kW",
+      "ports": [
+        {
+          "id": "U",
+          "label": "U",
+          "side": "left",
+          "offset": 0.25,
+          "electricalType": "ac_phase",
+          "voltage": "AC380V"
+        },
+        {
+          "id": "V",
+          "label": "V",
+          "side": "left",
+          "offset": 0.5,
+          "electricalType": "ac_phase",
+          "voltage": "AC380V"
+        },
+        {
+          "id": "W",
+          "label": "W",
+          "side": "left",
+          "offset": 0.75,
+          "electricalType": "ac_phase",
+          "voltage": "AC380V"
+        },
+        {
+          "id": "PE",
+          "label": "PE",
+          "side": "right",
+          "offset": 0.7,
+          "electricalType": "ground"
+        }
+      ]
+    },
+    {
+      "id": "enc1",
+      "tag": "ENC1",
+      "symbolId": "encoder_enc",
+      "name": "电机编码器",
+      "category": "检测与传感",
+      "width": 96,
+      "height": 76,
+      "x": 980,
+      "y": 420,
+      "sheetId": "servo",
+      "spec": "5V 增量式",
+      "ports": [
+        {
+          "id": "VCC",
+          "label": "5V",
+          "side": "left",
+          "offset": 0.25,
+          "electricalType": "power_pos",
+          "voltage": "5V"
+        },
+        {
+          "id": "GND",
+          "label": "GND",
+          "side": "left",
+          "offset": 0.5,
+          "electricalType": "power_neg",
+          "voltage": "0V"
+        },
+        {
+          "id": "DATA",
+          "label": "SIG",
+          "side": "left",
+          "offset": 0.75,
+          "electricalType": "signal_io"
+        }
+      ]
+    },
+    {
+      "id": "dcdc1",
+      "tag": "DC1",
+      "symbolId": "dcdc_converter",
+      "name": "编码器 5V 电源",
+      "category": "电源与配电",
+      "width": 128,
+      "height": 88,
+      "x": 700,
+      "y": 560,
+      "sheetId": "servo",
+      "spec": "24V/5V",
+      "ports": [
+        {
+          "id": "VIN+",
+          "label": "VIN+",
+          "side": "left",
+          "offset": 0.3,
+          "electricalType": "power_pos"
+        },
+        {
+          "id": "VIN-",
+          "label": "VIN-",
+          "side": "left",
+          "offset": 0.7,
+          "electricalType": "power_neg"
+        },
+        {
+          "id": "VOUT+",
+          "label": "+12V",
+          "side": "right",
+          "offset": 0.3,
+          "electricalType": "power_pos"
+        },
+        {
+          "id": "VOUT-",
+          "label": "GND",
+          "side": "right",
+          "offset": 0.7,
+          "electricalType": "power_neg"
+        }
+      ]
+    },
+    {
+      "id": "ka1",
+      "tag": "KA1",
+      "symbolId": "relay_module",
+      "name": "制动解除继电器",
+      "category": "执行机构",
+      "width": 120,
+      "height": 144,
+      "x": 300,
+      "y": 480,
+      "sheetId": "servo",
+      "spec": "DC24V",
+      "ports": [
+        {
+          "id": "A1",
+          "label": "A1",
+          "side": "top",
+          "offset": 0.25,
+          "electricalType": "coil",
+          "voltage": "DC24V"
+        },
+        {
+          "id": "A2",
+          "label": "A2",
+          "side": "bottom",
+          "offset": 0.25,
+          "electricalType": "coil",
+          "voltage": "DC24V"
+        },
+        {
+          "id": "11",
+          "label": "11",
+          "side": "left",
+          "offset": 0.26,
+          "electricalType": "contact_no",
+          "optional": true
+        },
+        {
+          "id": "12",
+          "label": "12",
+          "side": "right",
+          "offset": 0.35,
+          "electricalType": "contact_nc",
+          "optional": true
+        },
+        {
+          "id": "14",
+          "label": "14",
+          "side": "right",
+          "offset": 0.26,
+          "electricalType": "contact_no",
+          "optional": true
+        },
+        {
+          "id": "21",
+          "label": "21",
+          "side": "left",
+          "offset": 0.62,
+          "electricalType": "contact_nc",
+          "optional": true
+        },
+        {
+          "id": "22",
+          "label": "22",
+          "side": "right",
+          "offset": 0.62,
+          "electricalType": "contact_nc",
+          "optional": true
+        },
+        {
+          "id": "24",
+          "label": "24",
+          "side": "right",
+          "offset": 0.71,
+          "electricalType": "contact_no",
+          "optional": true
+        }
+      ]
+    },
+    {
+      "id": "plc1",
+      "tag": "PLC1",
+      "symbolId": "functional_module",
+      "name": "位置反馈接口",
+      "category": "控制与保护",
+      "width": 180,
+      "height": 120,
+      "x": 260,
+      "y": 320,
+      "sheetId": "servo",
+      "spec": "5V 脉冲输入",
+      "ports": [
+        {
+          "id": "1",
+          "label": "1",
+          "side": "left",
+          "offset": 0.14,
+          "electricalType": "power_pos",
+          "optional": true
+        },
+        {
+          "id": "2",
+          "label": "2",
+          "side": "left",
+          "offset": 0.25,
+          "electricalType": "power_neg",
+          "optional": true
+        },
+        {
+          "id": "3",
+          "label": "3",
+          "side": "left",
+          "offset": 0.36,
+          "electricalType": "signal_io"
+        },
+        {
+          "id": "4",
+          "label": "4",
+          "side": "left",
+          "offset": 0.47,
+          "electricalType": "signal_io",
+          "optional": true
+        },
+        {
+          "id": "5",
+          "label": "5",
+          "side": "left",
+          "offset": 0.58,
+          "electricalType": "terminal",
+          "optional": true
+        },
+        {
+          "id": "6",
+          "label": "6",
+          "side": "left",
+          "offset": 0.69,
+          "electricalType": "generic",
+          "optional": true
+        },
+        {
+          "id": "7",
+          "label": "7",
+          "side": "left",
+          "offset": 0.8,
+          "electricalType": "rs485",
+          "optional": true
+        },
+        {
+          "id": "8",
+          "label": "8",
+          "side": "left",
+          "offset": 0.91,
+          "electricalType": "ground",
+          "optional": true
+        },
+        {
+          "id": "9",
+          "label": "9",
+          "side": "right",
+          "offset": 0.14,
+          "electricalType": "contact_no",
+          "optional": true
+        },
+        {
+          "id": "10",
+          "label": "10",
+          "side": "right",
+          "offset": 0.25,
+          "electricalType": "contact_nc",
+          "optional": true
+        },
+        {
+          "id": "11",
+          "label": "11",
+          "side": "right",
+          "offset": 0.36,
+          "electricalType": "signal_io",
+          "optional": true
+        },
+        {
+          "id": "12",
+          "label": "12",
+          "side": "right",
+          "offset": 0.47,
+          "electricalType": "signal_io",
+          "optional": true
+        },
+        {
+          "id": "13",
+          "label": "13",
+          "side": "right",
+          "offset": 0.58,
+          "electricalType": "terminal",
+          "optional": true
+        },
+        {
+          "id": "14",
+          "label": "14",
+          "side": "right",
+          "offset": 0.69,
+          "electricalType": "can_h",
+          "optional": true
+        },
+        {
+          "id": "15",
+          "label": "15",
+          "side": "right",
+          "offset": 0.8,
+          "electricalType": "can_l",
+          "optional": true
+        },
+        {
+          "id": "16",
+          "label": "16",
+          "side": "right",
+          "offset": 0.91,
+          "electricalType": "shield",
+          "optional": true
+        }
+      ]
+    },
+    {
+      "id": "pe1",
+      "tag": "PE1",
+      "symbolId": "ground_symbol",
+      "name": "保护地",
+      "category": "端子与接地",
+      "width": 64,
+      "height": 54,
+      "x": 120,
+      "y": 500,
+      "sheetId": "servo",
+      "ports": [
+        {
+          "id": "G",
+          "label": "PE",
+          "side": "top",
+          "offset": 0.5,
+          "electricalType": "ground"
+        }
+      ]
+    }
+  ],
+  "nets": [
+    {
+      "id": "net_p24",
+      "name": "+24V",
+      "signalType": "power_24v",
+      "voltage": "DC24V"
+    },
+    {
+      "id": "net_n24",
+      "name": "0V",
+      "signalType": "power_24v",
+      "voltage": "DC24V"
+    },
+    {
+      "id": "net_v5",
+      "name": "5V",
+      "signalType": "power_24v",
+      "voltage": "5V"
+    },
+    {
+      "id": "net_v0",
+      "name": "GND",
+      "signalType": "power_gnd",
+      "voltage": "0V"
+    },
+    {
+      "id": "net_encoder_fb",
+      "name": "FB",
+      "signalType": "io_signal",
+      "voltage": "5V"
+    },
+    {
+      "id": "net_motor_u",
+      "name": "U",
+      "signalType": "ac_power",
+      "voltage": "AC380V"
+    },
+    {
+      "id": "net_motor_v",
+      "name": "V",
+      "signalType": "ac_power",
+      "voltage": "AC380V"
+    },
+    {
+      "id": "net_motor_w",
+      "name": "W",
+      "signalType": "ac_power",
+      "voltage": "AC380V"
+    },
+    {
+      "id": "net_pe",
+      "name": "PE",
+      "signalType": "ground"
+    }
+  ],
+  "wires": [
+    {
+      "id": "wire_1",
+      "label": "+24V",
+      "netId": "net_p24",
+      "source": {
+        "deviceId": "ps1",
+        "portId": "V+"
+      },
+      "target": {
+        "deviceId": "drv1",
+        "portId": "DC+"
+      },
+      "signalType": "power_24v",
+      "voltage": "DC24V",
+      "gauge": "1.5mm²",
+      "color": "RD"
+    },
+    {
+      "id": "wire_2",
+      "label": "0V",
+      "netId": "net_n24",
+      "source": {
+        "deviceId": "ps1",
+        "portId": "V-"
+      },
+      "target": {
+        "deviceId": "drv1",
+        "portId": "DC-"
+      },
+      "signalType": "power_24v",
+      "voltage": "DC24V",
+      "gauge": "1.5mm²",
+      "color": "BU"
+    },
+    {
+      "id": "wire_3",
+      "label": "+24V-K",
+      "netId": "net_p24",
+      "source": {
+        "deviceId": "ps1",
+        "portId": "V+"
+      },
+      "target": {
+        "deviceId": "ka1",
+        "portId": "A1"
+      },
+      "signalType": "power_24v",
+      "voltage": "DC24V",
+      "gauge": "1.5mm²",
+      "color": "RD"
+    },
+    {
+      "id": "wire_4",
+      "label": "0V-K",
+      "netId": "net_n24",
+      "source": {
+        "deviceId": "ka1",
+        "portId": "A2"
+      },
+      "target": {
+        "deviceId": "ps1",
+        "portId": "V-"
+      },
+      "signalType": "power_24v",
+      "voltage": "DC24V",
+      "gauge": "1.5mm²",
+      "color": "BU"
+    },
+    {
+      "id": "wire_5",
+      "label": "+24V-DC",
+      "netId": "net_p24",
+      "source": {
+        "deviceId": "ps1",
+        "portId": "V+"
+      },
+      "target": {
+        "deviceId": "dcdc1",
+        "portId": "VIN+"
+      },
+      "signalType": "power_24v",
+      "voltage": "DC24V",
+      "gauge": "1.5mm²",
+      "color": "RD"
+    },
+    {
+      "id": "wire_6",
+      "label": "0V-DC",
+      "netId": "net_n24",
+      "source": {
+        "deviceId": "ps1",
+        "portId": "V-"
+      },
+      "target": {
+        "deviceId": "dcdc1",
+        "portId": "VIN-"
+      },
+      "signalType": "power_24v",
+      "voltage": "DC24V",
+      "gauge": "1.5mm²",
+      "color": "BU"
+    },
+    {
+      "id": "wire_7",
+      "label": "5V",
+      "netId": "net_v5",
+      "source": {
+        "deviceId": "dcdc1",
+        "portId": "VOUT+"
+      },
+      "target": {
+        "deviceId": "enc1",
+        "portId": "VCC"
+      },
+      "signalType": "power_24v",
+      "voltage": "5V",
+      "gauge": "1.5mm²",
+      "color": "RD"
+    },
+    {
+      "id": "wire_8",
+      "label": "GND",
+      "netId": "net_v0",
+      "source": {
+        "deviceId": "dcdc1",
+        "portId": "VOUT-"
+      },
+      "target": {
+        "deviceId": "enc1",
+        "portId": "GND"
+      },
+      "signalType": "power_gnd",
+      "voltage": "0V",
+      "gauge": "1.5mm²",
+      "color": "BU"
+    },
+    {
+      "id": "wire_9",
+      "label": "FB",
+      "netId": "net_encoder_fb",
+      "source": {
+        "deviceId": "enc1",
+        "portId": "DATA"
+      },
+      "target": {
+        "deviceId": "plc1",
+        "portId": "3"
+      },
+      "signalType": "io_signal",
+      "voltage": "5V",
+      "gauge": "1.5mm²",
+      "shielded": true
+    },
+    {
+      "id": "wire_10",
+      "label": "U",
+      "netId": "net_motor_u",
+      "source": {
+        "deviceId": "drv1",
+        "portId": "U"
+      },
+      "target": {
+        "deviceId": "m1",
+        "portId": "U"
+      },
+      "signalType": "ac_power",
+      "voltage": "AC380V",
+      "gauge": "1.5mm²"
+    },
+    {
+      "id": "wire_11",
+      "label": "V",
+      "netId": "net_motor_v",
+      "source": {
+        "deviceId": "drv1",
+        "portId": "V"
+      },
+      "target": {
+        "deviceId": "m1",
+        "portId": "V"
+      },
+      "signalType": "ac_power",
+      "voltage": "AC380V",
+      "gauge": "1.5mm²"
+    },
+    {
+      "id": "wire_12",
+      "label": "W",
+      "netId": "net_motor_w",
+      "source": {
+        "deviceId": "drv1",
+        "portId": "W"
+      },
+      "target": {
+        "deviceId": "m1",
+        "portId": "W"
+      },
+      "signalType": "ac_power",
+      "voltage": "AC380V",
+      "gauge": "1.5mm²"
+    },
+    {
+      "id": "wire_13",
+      "label": "PE",
+      "netId": "net_pe",
+      "source": {
+        "deviceId": "ps1",
+        "portId": "PE"
+      },
+      "target": {
+        "deviceId": "pe1",
+        "portId": "G"
+      },
+      "signalType": "ground",
+      "gauge": "1.5mm²",
+      "color": "GNYE"
+    },
+    {
+      "id": "wire_14",
+      "label": "PE-M",
+      "netId": "net_pe",
+      "source": {
+        "deviceId": "m1",
+        "portId": "PE"
+      },
+      "target": {
+        "deviceId": "pe1",
+        "portId": "G"
+      },
+      "signalType": "ground",
+      "gauge": "2.5mm²",
+      "color": "GNYE"
+    }
+  ],
+  "harnesses": []
+}

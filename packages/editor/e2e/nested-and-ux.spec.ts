@@ -57,7 +57,7 @@ test.describe('Phase B & C: templates, UX, ERC filter, and nested wiring', () =>
     await page.locator('.btn-open-templates').click()
     const dialog = page.getByRole('dialog', { name: '新建图纸' })
     await expect(dialog).toBeVisible()
-    await expect(dialog.locator('[data-template-key]')).toHaveCount(7)
+    await expect(dialog.locator('[data-template-key]')).toHaveCount(11)
 
     await dialog.locator('[data-template-key="device-block"]').click()
     await dialog.getByRole('button', { name: '创建图纸' }).click()

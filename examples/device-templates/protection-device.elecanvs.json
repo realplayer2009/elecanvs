@@ -1,0 +1,563 @@
+{
+  "schemaVersion": "0.1.0",
+  "id": "domain-protection-device_d9d85a2f-7523-4ad7-9977-971d31bb9524-5",
+  "title": "微机保护装置二次接线",
+  "domain": "power-secondary",
+  "standard": "GB/T 4728",
+  "metadata": {
+    "author": "elecanvs",
+    "project": "Domain Template",
+    "revision": "v0.1",
+    "updatedAt": "2026-12-26T05:53:13.653Z",
+    "description": "微机保护装置典型输入与跳闸回路，含 CT 一点接地和直流控制电源。 / Typical microprocessor protection relay inputs and trip circuit with grounded CT and DC supply."
+  },
+  "sheets": [
+    {
+      "id": "protection",
+      "name": "S1 保护与跳闸",
+      "folioNumber": "01",
+      "description": "CT 输入、保护电源、跳闸出口与接地",
+      "paperSize": "A3",
+      "standard": "GB/T 4728"
+    }
+  ],
+  "devices": [
+    {
+      "id": "ct1",
+      "tag": "CT1",
+      "symbolId": "ct_secondary",
+      "name": "测量电流互感器",
+      "category": "互感器",
+      "width": 96,
+      "height": 76,
+      "x": 80,
+      "y": 140,
+      "sheetId": "protection",
+      "spec": "5A 二次",
+      "ports": [
+        {
+          "id": "S1",
+          "label": "S1",
+          "side": "right",
+          "offset": 0.3,
+          "electricalType": "ct_s1",
+          "voltage": "5A"
+        },
+        {
+          "id": "S2",
+          "label": "S2",
+          "side": "right",
+          "offset": 0.7,
+          "electricalType": "ct_s2",
+          "voltage": "5A"
+        }
+      ]
+    },
+    {
+      "id": "k1",
+      "tag": "K1",
+      "symbolId": "protection_relay",
+      "name": "微机保护装置",
+      "category": "控制与保护",
+      "width": 180,
+      "height": 140,
+      "x": 420,
+      "y": 100,
+      "sheetId": "protection",
+      "spec": "2 路 CT / 2 路跳闸",
+      "ports": [
+        {
+          "id": "PWR+",
+          "label": "+KM",
+          "side": "top",
+          "offset": 0.35,
+          "electricalType": "power_pos",
+          "voltage": "DC220V"
+        },
+        {
+          "id": "PWR-",
+          "label": "-KM",
+          "side": "top",
+          "offset": 0.65,
+          "electricalType": "power_neg",
+          "voltage": "DC220V"
+        },
+        {
+          "id": "IA",
+          "label": "IA",
+          "side": "left",
+          "offset": 0.3,
+          "electricalType": "ct_s1",
+          "optional": true
+        },
+        {
+          "id": "IN",
+          "label": "IN",
+          "side": "left",
+          "offset": 0.55,
+          "electricalType": "ct_s2",
+          "optional": true
+        },
+        {
+          "id": "UA",
+          "label": "UA",
+          "side": "left",
+          "offset": 0.8,
+          "electricalType": "vt_sec",
+          "optional": true
+        },
+        {
+          "id": "TRIP1",
+          "label": "TJ1",
+          "side": "right",
+          "offset": 0.3,
+          "electricalType": "contact_no"
+        },
+        {
+          "id": "TRIP2",
+          "label": "TJ2",
+          "side": "right",
+          "offset": 0.55,
+          "electricalType": "contact_no"
+        },
+        {
+          "id": "RS485",
+          "label": "485",
+          "side": "right",
+          "offset": 0.8,
+          "electricalType": "rs485",
+          "optional": true
+        }
+      ]
+    },
+    {
+      "id": "ps1",
+      "tag": "PS1",
+      "symbolId": "power_supply",
+      "name": "保护直流电源",
+      "category": "电源与配电",
+      "width": 132,
+      "height": 92,
+      "x": 80,
+      "y": 480,
+      "sheetId": "protection",
+      "spec": "AC220V/DC220V",
+      "ports": [
+        {
+          "id": "L",
+          "label": "L",
+          "side": "left",
+          "offset": 0.3,
+          "electricalType": "ac_phase",
+          "voltage": "AC220V",
+          "optional": true
+        },
+        {
+          "id": "N",
+          "label": "N",
+          "side": "left",
+          "offset": 0.7,
+          "electricalType": "ac_neutral",
+          "voltage": "AC220V",
+          "optional": true
+        },
+        {
+          "id": "V+",
+          "label": "+220V",
+          "side": "right",
+          "offset": 0.3,
+          "electricalType": "power_pos",
+          "voltage": "DC220V"
+        },
+        {
+          "id": "V-",
+          "label": "0V",
+          "side": "right",
+          "offset": 0.7,
+          "electricalType": "power_neg",
+          "voltage": "DC220V"
+        },
+        {
+          "id": "PE",
+          "label": "PE",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "ground"
+        }
+      ]
+    },
+    {
+      "id": "yt1",
+      "tag": "YT1",
+      "symbolId": "coil",
+      "name": "断路器跳闸线圈",
+      "category": "开关设备",
+      "width": 92,
+      "height": 80,
+      "x": 900,
+      "y": 100,
+      "sheetId": "protection",
+      "spec": "DC220V 跳闸",
+      "ports": [
+        {
+          "id": "A1",
+          "label": "A1",
+          "side": "top",
+          "offset": 0.5,
+          "electricalType": "coil",
+          "voltage": "DC220V"
+        },
+        {
+          "id": "A2",
+          "label": "A2",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "coil",
+          "voltage": "DC220V"
+        }
+      ]
+    },
+    {
+      "id": "xpe",
+      "tag": "XPE",
+      "symbolId": "terminal_block",
+      "name": "CT 与电源接地端子",
+      "category": "端子与接地",
+      "width": 88,
+      "height": 92,
+      "x": 420,
+      "y": 620,
+      "sheetId": "protection",
+      "ports": [
+        {
+          "id": "1L",
+          "label": "1L",
+          "side": "left",
+          "offset": 0.3,
+          "electricalType": "terminal"
+        },
+        {
+          "id": "2L",
+          "label": "2L",
+          "side": "left",
+          "offset": 0.7,
+          "electricalType": "terminal",
+          "optional": true
+        },
+        {
+          "id": "1R",
+          "label": "1R",
+          "side": "right",
+          "offset": 0.3,
+          "electricalType": "terminal",
+          "optional": true
+        },
+        {
+          "id": "2R",
+          "label": "2R",
+          "side": "right",
+          "offset": 0.7,
+          "electricalType": "terminal",
+          "optional": true
+        },
+        {
+          "id": "3L",
+          "label": "备用",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "terminal",
+          "optional": true
+        }
+      ]
+    },
+    {
+      "id": "pe1",
+      "tag": "PE1",
+      "symbolId": "ground_symbol",
+      "name": "保护地",
+      "category": "端子与接地",
+      "width": 64,
+      "height": 54,
+      "x": 650,
+      "y": 650,
+      "sheetId": "protection",
+      "ports": [
+        {
+          "id": "G",
+          "label": "PE",
+          "side": "top",
+          "offset": 0.5,
+          "electricalType": "ground"
+        }
+      ]
+    },
+    {
+      "id": "hl1",
+      "tag": "HL1",
+      "symbolId": "indicator_lamp",
+      "name": "保护运行指示灯",
+      "category": "信号指示",
+      "width": 40,
+      "height": 48,
+      "x": 980,
+      "y": 500,
+      "sheetId": "protection",
+      "spec": "DC220V",
+      "ports": [
+        {
+          "id": "X1",
+          "label": "X1",
+          "side": "top",
+          "offset": 0.5,
+          "electricalType": "generic"
+        },
+        {
+          "id": "X2",
+          "label": "X2",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "generic"
+        }
+      ]
+    }
+  ],
+  "nets": [
+    {
+      "id": "net_ct_ia",
+      "name": "IA",
+      "signalType": "ct_current",
+      "voltage": "5A"
+    },
+    {
+      "id": "net_ct_in",
+      "name": "IN",
+      "signalType": "ct_current",
+      "voltage": "5A"
+    },
+    {
+      "id": "net_p220",
+      "name": "+KM",
+      "signalType": "dc_control",
+      "voltage": "DC220V"
+    },
+    {
+      "id": "net_n220",
+      "name": "-KM",
+      "signalType": "dc_control",
+      "voltage": "DC220V"
+    },
+    {
+      "id": "net_trip",
+      "name": "TRIP",
+      "signalType": "dc_control",
+      "voltage": "DC220V"
+    },
+    {
+      "id": "net_pe",
+      "name": "PE",
+      "signalType": "ground"
+    }
+  ],
+  "wires": [
+    {
+      "id": "wire_1",
+      "label": "IA",
+      "netId": "net_ct_ia",
+      "source": {
+        "deviceId": "ct1",
+        "portId": "S1"
+      },
+      "target": {
+        "deviceId": "k1",
+        "portId": "IA"
+      },
+      "signalType": "ct_current",
+      "voltage": "5A",
+      "gauge": "1.5mm²"
+    },
+    {
+      "id": "wire_2",
+      "label": "IN",
+      "netId": "net_ct_in",
+      "source": {
+        "deviceId": "ct1",
+        "portId": "S2"
+      },
+      "target": {
+        "deviceId": "k1",
+        "portId": "IN"
+      },
+      "signalType": "ct_current",
+      "voltage": "5A",
+      "gauge": "1.5mm²"
+    },
+    {
+      "id": "wire_3",
+      "label": "IN-PE",
+      "netId": "net_ct_in",
+      "source": {
+        "deviceId": "k1",
+        "portId": "IN"
+      },
+      "target": {
+        "deviceId": "xpe",
+        "portId": "1L"
+      },
+      "signalType": "ct_current",
+      "voltage": "5A",
+      "gauge": "1.5mm²"
+    },
+    {
+      "id": "wire_4",
+      "label": "+KM",
+      "netId": "net_p220",
+      "source": {
+        "deviceId": "ps1",
+        "portId": "V+"
+      },
+      "target": {
+        "deviceId": "k1",
+        "portId": "PWR+"
+      },
+      "signalType": "dc_control",
+      "voltage": "DC220V",
+      "gauge": "1.5mm²",
+      "color": "RD"
+    },
+    {
+      "id": "wire_5",
+      "label": "-KM",
+      "netId": "net_n220",
+      "source": {
+        "deviceId": "ps1",
+        "portId": "V-"
+      },
+      "target": {
+        "deviceId": "k1",
+        "portId": "PWR-"
+      },
+      "signalType": "dc_control",
+      "voltage": "DC220V",
+      "gauge": "1.5mm²",
+      "color": "BU"
+    },
+    {
+      "id": "wire_6",
+      "label": "TRIP-COM",
+      "netId": "net_p220",
+      "source": {
+        "deviceId": "k1",
+        "portId": "TRIP1"
+      },
+      "target": {
+        "deviceId": "k1",
+        "portId": "PWR+"
+      },
+      "signalType": "dc_control",
+      "voltage": "DC220V",
+      "gauge": "1.5mm²",
+      "color": "RD"
+    },
+    {
+      "id": "wire_7",
+      "label": "TRIP",
+      "netId": "net_trip",
+      "source": {
+        "deviceId": "k1",
+        "portId": "TRIP2"
+      },
+      "target": {
+        "deviceId": "yt1",
+        "portId": "A1"
+      },
+      "signalType": "dc_control",
+      "voltage": "DC220V",
+      "gauge": "1.5mm²",
+      "color": "RD"
+    },
+    {
+      "id": "wire_8",
+      "label": "TRIP-RET",
+      "netId": "net_n220",
+      "source": {
+        "deviceId": "yt1",
+        "portId": "A2"
+      },
+      "target": {
+        "deviceId": "k1",
+        "portId": "PWR-"
+      },
+      "signalType": "dc_control",
+      "voltage": "DC220V",
+      "gauge": "1.5mm²",
+      "color": "BU"
+    },
+    {
+      "id": "wire_9",
+      "label": "+KM-L",
+      "netId": "net_p220",
+      "source": {
+        "deviceId": "k1",
+        "portId": "PWR+"
+      },
+      "target": {
+        "deviceId": "hl1",
+        "portId": "X1"
+      },
+      "signalType": "dc_control",
+      "voltage": "DC220V",
+      "gauge": "1.5mm²",
+      "color": "RD"
+    },
+    {
+      "id": "wire_10",
+      "label": "-KM-L",
+      "netId": "net_n220",
+      "source": {
+        "deviceId": "hl1",
+        "portId": "X2"
+      },
+      "target": {
+        "deviceId": "k1",
+        "portId": "PWR-"
+      },
+      "signalType": "dc_control",
+      "voltage": "DC220V",
+      "gauge": "1.5mm²",
+      "color": "BU"
+    },
+    {
+      "id": "wire_11",
+      "label": "PE",
+      "netId": "net_pe",
+      "source": {
+        "deviceId": "xpe",
+        "portId": "1L"
+      },
+      "target": {
+        "deviceId": "pe1",
+        "portId": "G"
+      },
+      "signalType": "ground",
+      "gauge": "1.5mm²",
+      "color": "GNYE"
+    },
+    {
+      "id": "wire_12",
+      "label": "PE-PS",
+      "netId": "net_pe",
+      "source": {
+        "deviceId": "ps1",
+        "portId": "PE"
+      },
+      "target": {
+        "deviceId": "xpe",
+        "portId": "1L"
+      },
+      "signalType": "ground",
+      "gauge": "1.5mm²",
+      "color": "GNYE"
+    }
+  ],
+  "harnesses": []
+}

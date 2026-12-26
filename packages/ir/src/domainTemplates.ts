@@ -14,7 +14,14 @@ import type {
   Wire,
 } from './types.js'
 
-export type DomainTemplateKey = '10kv-feeder' | 'vfd-cabinet' | 'robot-cell'
+export type DomainTemplateKey =
+  | '10kv-feeder'
+  | 'vfd-cabinet'
+  | 'robot-cell'
+  | 'protection-device'
+  | 'inverter-drive'
+  | 'servo-drive'
+  | 'connector-harness'
 
 export interface DomainTemplate {
   key: DomainTemplateKey
@@ -1459,6 +1466,717 @@ function buildRobotCell(title?: string): ElecanvsDocument {
   return b.finish()
 }
 
+function buildProtectionDevice(title?: string): ElecanvsDocument {
+  const b = new TemplateDocumentBuilder(
+    'protection-device',
+    title ?? '微机保护装置二次接线',
+    'power-secondary',
+    'GB/T 4728',
+    [sheet('protection', 'S1 保护与跳闸', '01', 'CT 输入、保护电源、跳闸出口与接地')],
+    '微机保护装置典型输入与跳闸回路，含 CT 一点接地和直流控制电源。',
+    'Typical microprocessor protection relay inputs and trip circuit with grounded CT and DC supply.',
+  )
+  const s1 = 'protection'
+  b.device({
+    id: 'ct1',
+    tag: 'CT1',
+    symbolId: 'ct_secondary',
+    name: '测量电流互感器',
+    category: '互感器',
+    width: 96,
+    height: 76,
+    x: 80,
+    y: 140,
+    sheetId: s1,
+    spec: '5A 二次',
+    ports: PORTS.ctSecondary,
+  })
+  b.device({
+    id: 'k1',
+    tag: 'K1',
+    symbolId: 'protection_relay',
+    name: '微机保护装置',
+    category: '控制与保护',
+    width: 180,
+    height: 140,
+    x: 420,
+    y: 100,
+    sheetId: s1,
+    spec: '2 路 CT / 2 路跳闸',
+    ports: PORTS.protectionRelay,
+    optionalPorts: ['UA', 'RS485'],
+  })
+  b.device({
+    id: 'ps1',
+    tag: 'PS1',
+    symbolId: 'power_supply',
+    name: '保护直流电源',
+    category: '电源与配电',
+    width: 132,
+    height: 92,
+    x: 80,
+    y: 480,
+    sheetId: s1,
+    spec: 'AC220V/DC220V',
+    ports: PROTECTION_POWER_SUPPLY,
+    optionalPorts: ['L', 'N'],
+  })
+  b.device({
+    id: 'yt1',
+    tag: 'YT1',
+    symbolId: 'coil',
+    name: '断路器跳闸线圈',
+    category: '开关设备',
+    width: 92,
+    height: 80,
+    x: 900,
+    y: 100,
+    sheetId: s1,
+    spec: 'DC220V 跳闸',
+    ports: PORTS.coil,
+  })
+  b.device({
+    id: 'xpe',
+    tag: 'XPE',
+    symbolId: 'terminal_block',
+    name: 'CT 与电源接地端子',
+    category: '端子与接地',
+    width: 88,
+    height: 92,
+    x: 420,
+    y: 620,
+    sheetId: s1,
+    ports: PORTS.terminalBlock,
+    optionalPorts: ['1R', '2L', '2R'],
+  })
+  b.device({
+    id: 'pe1',
+    tag: 'PE1',
+    symbolId: 'ground_symbol',
+    name: '保护地',
+    category: '端子与接地',
+    width: 64,
+    height: 54,
+    x: 650,
+    y: 650,
+    sheetId: s1,
+    ports: PORTS.ground,
+  })
+  b.device({
+    id: 'hl1',
+    tag: 'HL1',
+    symbolId: 'indicator_lamp',
+    name: '保护运行指示灯',
+    category: '信号指示',
+    width: 40,
+    height: 48,
+    x: 980,
+    y: 500,
+    sheetId: s1,
+    spec: 'DC220V',
+    ports: PORTS.indicatorLamp,
+  })
+
+  const dc = (
+    from: [string, string],
+    to: [string, string],
+    label: string,
+    net: string,
+    color = 'RD',
+  ) => b.wire({ from, to, label, net, signalType: 'dc_control', voltage: 'DC220V', color })
+  b.wire({
+    from: ['ct1', 'S1'],
+    to: ['k1', 'IA'],
+    label: 'IA',
+    net: 'ct_ia',
+    signalType: 'ct_current',
+    voltage: '5A',
+  })
+  b.wire({
+    from: ['ct1', 'S2'],
+    to: ['k1', 'IN'],
+    label: 'IN',
+    net: 'ct_in',
+    signalType: 'ct_current',
+    voltage: '5A',
+  })
+  b.wire({
+    from: ['k1', 'IN'],
+    to: ['xpe', '1L'],
+    label: 'IN-PE',
+    net: 'ct_in',
+    signalType: 'ct_current',
+    voltage: '5A',
+  })
+  dc(['ps1', 'V+'], ['k1', 'PWR+'], '+KM', 'p220')
+  dc(['ps1', 'V-'], ['k1', 'PWR-'], '-KM', 'n220', 'BU')
+  dc(['k1', 'TRIP1'], ['k1', 'PWR+'], 'TRIP-COM', 'p220')
+  dc(['k1', 'TRIP2'], ['yt1', 'A1'], 'TRIP', 'trip')
+  dc(['yt1', 'A2'], ['k1', 'PWR-'], 'TRIP-RET', 'n220', 'BU')
+  dc(['k1', 'PWR+'], ['hl1', 'X1'], '+KM-L', 'p220')
+  dc(['hl1', 'X2'], ['k1', 'PWR-'], '-KM-L', 'n220', 'BU')
+  b.wire({
+    from: ['xpe', '1L'],
+    to: ['pe1', 'G'],
+    label: 'PE',
+    net: 'pe',
+    signalType: 'ground',
+    color: 'GNYE',
+  })
+  b.wire({
+    from: ['ps1', 'PE'],
+    to: ['xpe', '1L'],
+    label: 'PE-PS',
+    net: 'pe',
+    signalType: 'ground',
+    color: 'GNYE',
+  })
+  return b.finish()
+}
+
+function buildInverterDrive(title?: string): ElecanvsDocument {
+  const b = new TemplateDocumentBuilder(
+    'inverter-drive',
+    title ?? '变频器主回路与启停控制',
+    'power-secondary',
+    'GB/T 4728',
+    [sheet('drive', 'S1 变频驱动', '01', '三相输入、断路器、变频器、电动机与 24V 启停')],
+    '单台变频器主回路及 24V 启停控制，适合泵风机类设备选型与接线。',
+    'Single-inverter main circuit with 24V start/stop control for pumps and fans.',
+  )
+  const s1 = 'drive'
+  b.device({
+    id: 'x1',
+    tag: 'X1',
+    symbolId: 'terminal_strip',
+    name: '三相进线端子排',
+    category: '端子与接地',
+    width: 112,
+    height: 314,
+    x: 60,
+    y: 80,
+    sheetId: s1,
+    spec: 'UK2.5B 4位',
+    ports: PORTS.terminalStrip,
+  })
+  b.device({
+    id: 'qf1',
+    tag: 'QF1',
+    symbolId: 'breaker_qf',
+    name: '变频器输入断路器',
+    category: '开关设备',
+    width: 92,
+    height: 80,
+    x: 340,
+    y: 100,
+    sheetId: s1,
+    spec: '3P 32A',
+    ports: PORTS.breakerQf,
+    optionalPorts: ['AUX1', 'AUX2'],
+  })
+  b.device({
+    id: 'uf1',
+    tag: 'UF1',
+    symbolId: 'inverter',
+    name: '变频器',
+    category: '动力设备',
+    width: 156,
+    height: 116,
+    x: 640,
+    y: 180,
+    sheetId: s1,
+    spec: 'AC380V 7.5kW',
+    ports: PORTS.inverter,
+  })
+  b.device({
+    id: 'm1',
+    tag: 'M1',
+    symbolId: 'motor',
+    name: '三相异步电动机',
+    category: '动力设备',
+    width: 112,
+    height: 92,
+    x: 1040,
+    y: 200,
+    sheetId: s1,
+    spec: 'AC380V 7.5kW',
+    ports: PORTS.motor,
+  })
+  b.device({
+    id: 'ps1',
+    tag: 'PS1',
+    symbolId: 'power_supply',
+    name: '24V 控制电源',
+    category: '电源与配电',
+    width: 132,
+    height: 92,
+    x: 60,
+    y: 540,
+    sheetId: s1,
+    spec: 'AC220V/DC24V',
+    ports: PORTS.powerSupply,
+    optionalPorts: ['L', 'N'],
+  })
+  b.device({
+    id: 'plc1',
+    tag: 'PLC1',
+    symbolId: 'functional_module',
+    name: '启停控制模块',
+    category: '控制与保护',
+    width: 220,
+    height: 160,
+    x: 420,
+    y: 500,
+    sheetId: s1,
+    spec: '24V DC DO',
+    ports: PORTS.functionalModule,
+    optionalPorts: ['4', '5', '6', '7', '8', '9', '10', '11', '12', '13', '14', '15', '16'],
+  })
+  b.device({
+    id: 'xpe',
+    tag: 'XPE',
+    symbolId: 'terminal_block',
+    name: '保护接地端子',
+    category: '端子与接地',
+    width: 88,
+    height: 92,
+    x: 880,
+    y: 480,
+    sheetId: s1,
+    ports: PORTS.terminalBlock,
+    optionalPorts: ['1R', '2L', '2R'],
+  })
+  b.device({
+    id: 'pe1',
+    tag: 'PE1',
+    symbolId: 'ground_symbol',
+    name: '保护地',
+    category: '端子与接地',
+    width: 64,
+    height: 54,
+    x: 1080,
+    y: 500,
+    sheetId: s1,
+    ports: PORTS.ground,
+  })
+  const ac = (from: [string, string], to: [string, string], label: string, net: string) =>
+    b.wire({ from, to, label, net, signalType: 'ac_power', voltage: 'AC380V', gauge: '2.5mm²' })
+  const dc = (
+    from: [string, string],
+    to: [string, string],
+    label: string,
+    net: string,
+    color = 'RD',
+  ) => b.wire({ from, to, label, net, signalType: 'power_24v', voltage: 'DC24V', color })
+  ac(['x1', '1R'], ['qf1', '1'], 'L1', 'l1')
+  ac(['qf1', '2'], ['uf1', 'L1'], 'L11', 'l1_out')
+  ac(['x1', '2R'], ['uf1', 'L2'], 'L2', 'l2')
+  ac(['x1', '3R'], ['uf1', 'L3'], 'L3', 'l3')
+  ac(['uf1', 'U'], ['m1', 'U'], 'U', 'motor_u')
+  ac(['uf1', 'V'], ['m1', 'V'], 'V', 'motor_v')
+  ac(['uf1', 'W'], ['m1', 'W'], 'W', 'motor_w')
+  dc(['ps1', 'V+'], ['plc1', '1'], '+24V', 'p24')
+  dc(['ps1', 'V-'], ['plc1', '2'], '0V', 'n24', 'BU')
+  dc(['plc1', '2'], ['uf1', 'COM'], '0V-DI', 'n24', 'BU')
+  b.wire({
+    from: ['plc1', '3'],
+    to: ['uf1', 'DI'],
+    label: 'RUN',
+    net: 'run',
+    signalType: 'io_signal',
+    voltage: 'DC24V',
+    color: 'OG',
+  })
+  b.wire({
+    from: ['m1', 'PE'],
+    to: ['xpe', '1L'],
+    label: 'PE-M',
+    net: 'pe',
+    signalType: 'ground',
+    gauge: '4mm²',
+    color: 'GNYE',
+  })
+  b.wire({
+    from: ['ps1', 'PE'],
+    to: ['xpe', '1L'],
+    label: 'PE-PS',
+    net: 'pe',
+    signalType: 'ground',
+    color: 'GNYE',
+  })
+  b.wire({
+    from: ['xpe', '1L'],
+    to: ['pe1', 'G'],
+    label: 'PE-B',
+    net: 'pe',
+    signalType: 'ground',
+    gauge: '4mm²',
+    color: 'GNYE',
+  })
+  return b.finish()
+}
+
+const CONNECTOR_PORTS = Array.from({ length: 8 }, (_, index) => {
+  const number = index + 1
+  const electricalTypes: ElectricalType[] = [
+    'power_pos',
+    'power_neg',
+    'signal_io',
+    'signal_io',
+    'signal_io',
+    'signal_io',
+    'shield',
+    'ground',
+  ]
+  return port(String(number), String(number), 'right', (number - 0.5) / 8, electricalTypes[index])
+})
+
+const PROTECTION_POWER_SUPPLY = [
+  port('L', 'L', 'left', 0.3, 'ac_phase', { voltage: 'AC220V' }),
+  port('N', 'N', 'left', 0.7, 'ac_neutral', { voltage: 'AC220V' }),
+  port('V+', '+220V', 'right', 0.3, 'power_pos', { voltage: 'DC220V' }),
+  port('V-', '0V', 'right', 0.7, 'power_neg', { voltage: 'DC220V' }),
+  port('PE', 'PE', 'bottom', 0.5, 'ground'),
+]
+
+function buildServoDrive(title?: string): ElecanvsDocument {
+  const b = new TemplateDocumentBuilder(
+    'servo-drive',
+    title ?? '伺服驱动器动力与编码器回路',
+    'robotics-harness',
+    'IEC 60617',
+    [sheet('servo', 'S1 伺服驱动', '01', '24V 控制、伺服驱动、电机动力与编码器')],
+    '单轴伺服驱动器电源、电机动力、编码器与制动控制典型连接。',
+    'Typical single-axis servo supply, motor power and encoder connections with a reserved brake relay.',
+  )
+  const s1 = 'servo'
+  b.device({
+    id: 'ps1',
+    tag: 'PS1',
+    symbolId: 'power_supply',
+    name: '24V 控制电源',
+    category: '电源与配电',
+    width: 132,
+    height: 92,
+    x: 60,
+    y: 160,
+    sheetId: s1,
+    spec: 'AC220V/DC24V 10A',
+    ports: PORTS.powerSupply,
+    optionalPorts: ['L', 'N'],
+  })
+  b.device({
+    id: 'drv1',
+    tag: 'DRV1',
+    symbolId: 'servo_driver',
+    name: '伺服驱动器',
+    category: '动力设备',
+    width: 180,
+    height: 160,
+    x: 480,
+    y: 180,
+    sheetId: s1,
+    spec: 'DC24V 控制 / AC380V 动力',
+    ports: PORTS.servoDriver,
+    optionalPorts: ['CAN_H', 'CAN_L'],
+  })
+  b.device({
+    id: 'm1',
+    tag: 'M1',
+    symbolId: 'motor',
+    name: '永磁同步伺服电机',
+    category: '动力设备',
+    width: 120,
+    height: 100,
+    x: 980,
+    y: 200,
+    sheetId: s1,
+    spec: 'AC380V 1.5kW',
+    ports: PORTS.motor,
+  })
+  b.device({
+    id: 'enc1',
+    tag: 'ENC1',
+    symbolId: 'encoder_enc',
+    name: '电机编码器',
+    category: '检测与传感',
+    width: 96,
+    height: 76,
+    x: 980,
+    y: 420,
+    sheetId: s1,
+    spec: '5V 增量式',
+    ports: PORTS.encoder,
+  })
+  b.device({
+    id: 'dcdc1',
+    tag: 'DC1',
+    symbolId: 'dcdc_converter',
+    name: '编码器 5V 电源',
+    category: '电源与配电',
+    width: 128,
+    height: 88,
+    x: 700,
+    y: 560,
+    sheetId: s1,
+    spec: '24V/5V',
+    ports: PORTS.dcdcConverter,
+  })
+  b.device({
+    id: 'ka1',
+    tag: 'KA1',
+    symbolId: 'relay_module',
+    name: '制动解除继电器',
+    category: '执行机构',
+    width: 120,
+    height: 144,
+    x: 300,
+    y: 480,
+    sheetId: s1,
+    spec: 'DC24V',
+    ports: PORTS.relayModule,
+    optionalPorts: ['11', '12', '14', '21', '22', '24'],
+  })
+  b.device({
+    id: 'plc1',
+    tag: 'PLC1',
+    symbolId: 'functional_module',
+    name: '位置反馈接口',
+    category: '控制与保护',
+    width: 180,
+    height: 120,
+    x: 260,
+    y: 320,
+    sheetId: s1,
+    spec: '5V 脉冲输入',
+    ports: PORTS.functionalModule,
+    optionalPorts: [
+      '1',
+      '2',
+      '4',
+      '5',
+      '6',
+      '7',
+      '8',
+      '9',
+      '10',
+      '11',
+      '12',
+      '13',
+      '14',
+      '15',
+      '16',
+    ],
+  })
+  b.device({
+    id: 'pe1',
+    tag: 'PE1',
+    symbolId: 'ground_symbol',
+    name: '保护地',
+    category: '端子与接地',
+    width: 64,
+    height: 54,
+    x: 120,
+    y: 500,
+    sheetId: s1,
+    ports: PORTS.ground,
+  })
+  const dc24 = (
+    from: [string, string],
+    to: [string, string],
+    label: string,
+    net: string,
+    color = 'RD',
+  ) => b.wire({ from, to, label, net, signalType: 'power_24v', voltage: 'DC24V', color })
+  dc24(['ps1', 'V+'], ['drv1', 'DC+'], '+24V', 'p24')
+  dc24(['ps1', 'V-'], ['drv1', 'DC-'], '0V', 'n24', 'BU')
+  dc24(['ps1', 'V+'], ['ka1', 'A1'], '+24V-K', 'p24')
+  dc24(['ka1', 'A2'], ['ps1', 'V-'], '0V-K', 'n24', 'BU')
+  dc24(['ps1', 'V+'], ['dcdc1', 'VIN+'], '+24V-DC', 'p24')
+  dc24(['ps1', 'V-'], ['dcdc1', 'VIN-'], '0V-DC', 'n24', 'BU')
+  b.wire({
+    from: ['dcdc1', 'VOUT+'],
+    to: ['enc1', 'VCC'],
+    label: '5V',
+    net: 'v5',
+    signalType: 'power_24v',
+    voltage: '5V',
+    color: 'RD',
+  })
+  b.wire({
+    from: ['dcdc1', 'VOUT-'],
+    to: ['enc1', 'GND'],
+    label: 'GND',
+    net: 'v0',
+    signalType: 'power_gnd',
+    voltage: '0V',
+    color: 'BU',
+  })
+  b.wire({
+    from: ['enc1', 'DATA'],
+    to: ['plc1', '3'],
+    label: 'FB',
+    net: 'encoder_fb',
+    signalType: 'io_signal',
+    voltage: '5V',
+    shielded: true,
+  })
+  for (const phase of ['U', 'V', 'W'] as const) {
+    b.wire({
+      from: ['drv1', phase],
+      to: ['m1', phase],
+      label: phase,
+      net: `motor_${phase.toLowerCase()}`,
+      signalType: 'ac_power',
+      voltage: 'AC380V',
+      gauge: '1.5mm²',
+    })
+  }
+  b.wire({
+    from: ['ps1', 'PE'],
+    to: ['pe1', 'G'],
+    label: 'PE',
+    net: 'pe',
+    signalType: 'ground',
+    color: 'GNYE',
+  })
+  b.wire({
+    from: ['m1', 'PE'],
+    to: ['pe1', 'G'],
+    label: 'PE-M',
+    net: 'pe',
+    signalType: 'ground',
+    gauge: '2.5mm²',
+    color: 'GNYE',
+  })
+  return b.finish()
+}
+
+function buildConnectorHarness(title?: string): ElecanvsDocument {
+  const b = new TemplateDocumentBuilder(
+    'connector-harness',
+    title ?? '工业接插件与现场线束',
+    'robotics-harness',
+    'IEC 60617',
+    [sheet('harness', 'S1 接插件线束', '01', '柜内控制器、8 针接插件与现场设备')],
+    '8 针工业接插件柜内外接线，覆盖电源、开关量、模拟量、屏蔽与保护地。',
+    'Eight-pin industrial connector with power, digital and analog I/O, shield and protective earth.',
+  )
+  const s1 = 'harness'
+  b.device({
+    id: 'plc1',
+    tag: 'PLC1',
+    symbolId: 'generic_component',
+    name: '柜内控制器',
+    category: '控制模块',
+    width: 200,
+    height: 180,
+    x: 80,
+    y: 240,
+    sheetId: s1,
+    spec: '8 路接口',
+    ports: CONNECTOR_PORTS.map((p) => ({ ...p, side: 'right' })),
+  })
+  b.device({
+    id: 'x1',
+    tag: 'X1',
+    symbolId: 'generic_component',
+    name: '柜内接插件',
+    category: '接插件与线束',
+    width: 140,
+    height: 180,
+    x: 520,
+    y: 240,
+    sheetId: s1,
+    spec: 'M12 8 针',
+    ports: [
+      ...CONNECTOR_PORTS.map((p) => ({ ...p, side: 'left' as const })),
+      ...CONNECTOR_PORTS.map((p) => ({ ...p, id: `${p.id}F`, side: 'right' as const })),
+    ],
+  })
+  b.device({
+    id: 'field1',
+    tag: 'FIELD1',
+    symbolId: 'generic_component',
+    name: '现场设备',
+    category: '现场设备',
+    width: 220,
+    height: 180,
+    x: 980,
+    y: 240,
+    sheetId: s1,
+    spec: '24V / 4–20mA',
+    ports: CONNECTOR_PORTS.map((p) => ({ ...p, side: 'left' })),
+  })
+  b.device({
+    id: 'pe1',
+    tag: 'PE1',
+    symbolId: 'ground_symbol',
+    name: '柜内保护地',
+    category: '端子与接地',
+    width: 64,
+    height: 54,
+    x: 520,
+    y: 540,
+    sheetId: s1,
+    ports: PORTS.ground,
+  })
+  const names = ['+24V', '0V', 'DI', 'DO', 'AI', 'AO', 'SHIELD', 'PE']
+  for (let index = 0; index < names.length; index += 1) {
+    const pin = String(index + 1)
+    const net = `pin_${pin}`
+    const signalType: SignalType =
+      index === 0
+        ? 'power_24v'
+        : index === 1
+          ? 'power_gnd'
+          : index === 6
+            ? 'shield'
+            : index === 7
+              ? 'ground'
+              : 'io_signal'
+    b.wire({
+      from: ['plc1', pin],
+      to: ['x1', pin],
+      label: `W${101 + index}`,
+      net,
+      signalType,
+      voltage: 'DC24V',
+      gauge: '0.5mm²',
+    })
+    b.wire({
+      from: ['x1', `${pin}F`],
+      to: ['field1', pin],
+      label: `W${201 + index}`,
+      net,
+      signalType,
+      voltage: 'DC24V',
+      gauge: '0.5mm²',
+    })
+  }
+  b.wire({
+    from: ['x1', '8F'],
+    to: ['pe1', 'G'],
+    label: 'PE-INT',
+    net: 'pin_8',
+    signalType: 'ground',
+    color: 'GNYE',
+  })
+  return b.finish()
+}
+
+function domainTemplate(input: Omit<DomainTemplate, 'stats'>): DomainTemplate {
+  const doc = input.build()
+  return {
+    ...input,
+    stats: {
+      sheets: doc.sheets?.length ?? 0,
+      devices: doc.devices.length,
+      wires: doc.wires.length,
+    },
+  }
+}
+
 export const DOMAIN_TEMPLATES: DomainTemplate[] = [
   {
     key: '10kv-feeder',
@@ -1494,4 +2212,45 @@ export const DOMAIN_TEMPLATES: DomainTemplate[] = [
     stats: { sheets: 2, devices: 18, wires: 38 },
     build: buildRobotCell,
   },
+  domainTemplate({
+    key: 'protection-device',
+    titleZh: '微机保护装置二次接线',
+    titleEn: 'Microprocessor Protection Relay Wiring',
+    descZh: 'CT 一点接地、保护电源、跳闸出口与运行指示的典型接线。',
+    descEn: 'Typical grounded CT, protection supply, trip output and running indication wiring.',
+    tagsZh: ['微机保护', 'CT', '跳闸', '二次回路'],
+    tagsEn: ['protection relay', 'CT', 'trip', 'secondary circuit'],
+    build: buildProtectionDevice,
+  }),
+  domainTemplate({
+    key: 'inverter-drive',
+    titleZh: '变频器主回路与启停控制',
+    titleEn: 'Inverter Main Circuit and Start/Stop Control',
+    descZh: '三相输入、断路器、变频器、电动机与 24V 启停控制。',
+    descEn: 'Three-phase input, breaker, inverter, motor and 24V start/stop control.',
+    tagsZh: ['变频器', '主回路', '电动机', '启停'],
+    tagsEn: ['inverter', 'main circuit', 'motor', 'start/stop'],
+    build: buildInverterDrive,
+  }),
+  domainTemplate({
+    key: 'servo-drive',
+    titleZh: '伺服驱动器动力与编码器回路',
+    titleEn: 'Servo Drive Power and Encoder Circuit',
+    descZh: '单轴伺服 24V 控制、电机动力、5V 编码器与制动继电器。',
+    descEn: 'Single-axis servo with 24V control, motor power, 5V encoder and brake relay.',
+    tagsZh: ['伺服', '驱动器', '编码器', '制动'],
+    tagsEn: ['servo', 'drive', 'encoder', 'brake'],
+    build: buildServoDrive,
+  }),
+  domainTemplate({
+    key: 'connector-harness',
+    titleZh: '工业接插件与现场线束',
+    titleEn: 'Industrial Connector and Field Harness',
+    descZh: '8 针接插件连接柜内控制器与现场设备，含电源、I/O、屏蔽和 PE。',
+    descEn:
+      'Eight-pin connector between cabinet controller and field equipment, including power, I/O, shield and PE.',
+    tagsZh: ['接插件', '线束', 'M12', '屏蔽'],
+    tagsEn: ['connector', 'harness', 'M12', 'shield'],
+    build: buildConnectorHarness,
+  }),
 ]
