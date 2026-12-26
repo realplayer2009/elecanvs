@@ -1,0 +1,1599 @@
+{
+  "schemaVersion": "0.1.0",
+  "id": "vfd-pump-skid",
+  "title": "变频水泵机组柜（脱敏示例）",
+  "domain": "hybrid",
+  "standard": "GB/T 4728",
+  "metadata": {
+    "author": "elecanvs contributors",
+    "project": "水泵机组",
+    "revision": "r1",
+    "updatedAt": "2026-12-26T00:00:00.000Z",
+    "description": "动力、控制与保护接地分页的变频水泵控制柜；脱敏示例：拓扑按常见工程重构，客户、地址、联系人与厂商型号均已移除或替换。仅用于演示与教学，不构成施工图。"
+  },
+  "sheets": [
+    {
+      "id": "main",
+      "name": "S1 主回路",
+      "folioNumber": "01",
+      "description": "三相进线、断路器、变频器与电动机",
+      "paperSize": "A3",
+      "standard": "GB/T 4728"
+    },
+    {
+      "id": "control",
+      "name": "S2 控制回路",
+      "folioNumber": "02",
+      "description": "24V 控制电源、PLC 与变频器使能",
+      "paperSize": "A3",
+      "standard": "GB/T 4728"
+    }
+  ],
+  "devices": [
+    {
+      "id": "vfd-pump-skid-x11",
+      "tag": "X11",
+      "symbolId": "terminal_block",
+      "name": "L1 进线端子",
+      "category": "端子与接地",
+      "width": 88,
+      "height": 92,
+      "x": 120,
+      "y": 80,
+      "sheetId": "main",
+      "ports": [
+        {
+          "id": "1L",
+          "label": "1L",
+          "side": "left",
+          "offset": 0.3,
+          "electricalType": "terminal",
+          "optional": true
+        },
+        {
+          "id": "2L",
+          "label": "2L",
+          "side": "left",
+          "offset": 0.7,
+          "electricalType": "terminal",
+          "optional": true
+        },
+        {
+          "id": "1R",
+          "label": "1R",
+          "side": "right",
+          "offset": 0.3,
+          "electricalType": "terminal"
+        },
+        {
+          "id": "2R",
+          "label": "2R",
+          "side": "right",
+          "offset": 0.7,
+          "electricalType": "terminal",
+          "optional": true
+        },
+        {
+          "id": "3L",
+          "label": "备用",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "terminal",
+          "optional": true
+        }
+      ],
+      "meta": {
+        "sourceType": "deidentified-fictional"
+      }
+    },
+    {
+      "id": "vfd-pump-skid-x21",
+      "tag": "X21",
+      "symbolId": "terminal_block",
+      "name": "L2 进线端子",
+      "category": "端子与接地",
+      "width": 88,
+      "height": 92,
+      "x": 120,
+      "y": 280,
+      "sheetId": "main",
+      "ports": [
+        {
+          "id": "1L",
+          "label": "1L",
+          "side": "left",
+          "offset": 0.3,
+          "electricalType": "terminal",
+          "optional": true
+        },
+        {
+          "id": "2L",
+          "label": "2L",
+          "side": "left",
+          "offset": 0.7,
+          "electricalType": "terminal",
+          "optional": true
+        },
+        {
+          "id": "1R",
+          "label": "1R",
+          "side": "right",
+          "offset": 0.3,
+          "electricalType": "terminal"
+        },
+        {
+          "id": "2R",
+          "label": "2R",
+          "side": "right",
+          "offset": 0.7,
+          "electricalType": "terminal",
+          "optional": true
+        },
+        {
+          "id": "3L",
+          "label": "备用",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "terminal",
+          "optional": true
+        }
+      ],
+      "meta": {
+        "sourceType": "deidentified-fictional"
+      }
+    },
+    {
+      "id": "vfd-pump-skid-x31",
+      "tag": "X31",
+      "symbolId": "terminal_block",
+      "name": "L3 进线端子",
+      "category": "端子与接地",
+      "width": 88,
+      "height": 92,
+      "x": 120,
+      "y": 480,
+      "sheetId": "main",
+      "ports": [
+        {
+          "id": "1L",
+          "label": "1L",
+          "side": "left",
+          "offset": 0.3,
+          "electricalType": "terminal",
+          "optional": true
+        },
+        {
+          "id": "2L",
+          "label": "2L",
+          "side": "left",
+          "offset": 0.7,
+          "electricalType": "terminal",
+          "optional": true
+        },
+        {
+          "id": "1R",
+          "label": "1R",
+          "side": "right",
+          "offset": 0.3,
+          "electricalType": "terminal"
+        },
+        {
+          "id": "2R",
+          "label": "2R",
+          "side": "right",
+          "offset": 0.7,
+          "electricalType": "terminal",
+          "optional": true
+        },
+        {
+          "id": "3L",
+          "label": "备用",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "terminal",
+          "optional": true
+        }
+      ],
+      "meta": {
+        "sourceType": "deidentified-fictional"
+      }
+    },
+    {
+      "id": "vfd-pump-skid-qf1",
+      "tag": "QF1",
+      "symbolId": "breaker_qf",
+      "name": "L1 相断路器",
+      "category": "开关设备",
+      "width": 92,
+      "height": 80,
+      "x": 360,
+      "y": 80,
+      "sheetId": "main",
+      "spec": "3P 32A（L1）",
+      "ports": [
+        {
+          "id": "1",
+          "label": "1",
+          "side": "top",
+          "offset": 0.5,
+          "electricalType": "ac_phase",
+          "voltage": "10kV"
+        },
+        {
+          "id": "2",
+          "label": "2",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "ac_phase",
+          "voltage": "10kV"
+        },
+        {
+          "id": "AUX1",
+          "label": "13",
+          "side": "right",
+          "offset": 0.35,
+          "electricalType": "contact_no",
+          "optional": true
+        },
+        {
+          "id": "AUX2",
+          "label": "14",
+          "side": "right",
+          "offset": 0.65,
+          "electricalType": "contact_no",
+          "optional": true
+        }
+      ],
+      "meta": {
+        "sourceType": "deidentified-fictional"
+      }
+    },
+    {
+      "id": "vfd-pump-skid-qf2",
+      "tag": "QF2",
+      "symbolId": "breaker_qf",
+      "name": "L2 相断路器",
+      "category": "开关设备",
+      "width": 92,
+      "height": 80,
+      "x": 360,
+      "y": 280,
+      "sheetId": "main",
+      "spec": "3P 32A（L2）",
+      "ports": [
+        {
+          "id": "1",
+          "label": "1",
+          "side": "top",
+          "offset": 0.5,
+          "electricalType": "ac_phase",
+          "voltage": "10kV"
+        },
+        {
+          "id": "2",
+          "label": "2",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "ac_phase",
+          "voltage": "10kV"
+        },
+        {
+          "id": "AUX1",
+          "label": "13",
+          "side": "right",
+          "offset": 0.35,
+          "electricalType": "contact_no",
+          "optional": true
+        },
+        {
+          "id": "AUX2",
+          "label": "14",
+          "side": "right",
+          "offset": 0.65,
+          "electricalType": "contact_no",
+          "optional": true
+        }
+      ],
+      "meta": {
+        "sourceType": "deidentified-fictional"
+      }
+    },
+    {
+      "id": "vfd-pump-skid-qf3",
+      "tag": "QF3",
+      "symbolId": "breaker_qf",
+      "name": "L3 相断路器",
+      "category": "开关设备",
+      "width": 92,
+      "height": 80,
+      "x": 360,
+      "y": 480,
+      "sheetId": "main",
+      "spec": "3P 32A（L3）",
+      "ports": [
+        {
+          "id": "1",
+          "label": "1",
+          "side": "top",
+          "offset": 0.5,
+          "electricalType": "ac_phase",
+          "voltage": "10kV"
+        },
+        {
+          "id": "2",
+          "label": "2",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "ac_phase",
+          "voltage": "10kV"
+        },
+        {
+          "id": "AUX1",
+          "label": "13",
+          "side": "right",
+          "offset": 0.35,
+          "electricalType": "contact_no",
+          "optional": true
+        },
+        {
+          "id": "AUX2",
+          "label": "14",
+          "side": "right",
+          "offset": 0.65,
+          "electricalType": "contact_no",
+          "optional": true
+        }
+      ],
+      "meta": {
+        "sourceType": "deidentified-fictional"
+      }
+    },
+    {
+      "id": "vfd-pump-skid-uf1",
+      "tag": "UF1",
+      "symbolId": "inverter",
+      "name": "变频器主回路",
+      "category": "动力设备",
+      "width": 156,
+      "height": 116,
+      "x": 680,
+      "y": 260,
+      "sheetId": "main",
+      "spec": "AC380V 7.5kW",
+      "ports": [
+        {
+          "id": "L1",
+          "label": "L1",
+          "side": "left",
+          "offset": 0.2,
+          "electricalType": "ac_phase",
+          "voltage": "AC380V"
+        },
+        {
+          "id": "L2",
+          "label": "L2",
+          "side": "left",
+          "offset": 0.5,
+          "electricalType": "ac_phase",
+          "voltage": "AC380V"
+        },
+        {
+          "id": "L3",
+          "label": "L3",
+          "side": "left",
+          "offset": 0.8,
+          "electricalType": "ac_phase",
+          "voltage": "AC380V"
+        },
+        {
+          "id": "U",
+          "label": "U",
+          "side": "right",
+          "offset": 0.25,
+          "electricalType": "ac_phase"
+        },
+        {
+          "id": "V",
+          "label": "V",
+          "side": "right",
+          "offset": 0.5,
+          "electricalType": "ac_phase"
+        },
+        {
+          "id": "W",
+          "label": "W",
+          "side": "right",
+          "offset": 0.75,
+          "electricalType": "ac_phase"
+        },
+        {
+          "id": "DI",
+          "label": "DI",
+          "side": "bottom",
+          "offset": 0.35,
+          "electricalType": "signal_io",
+          "optional": true
+        },
+        {
+          "id": "COM",
+          "label": "COM",
+          "side": "bottom",
+          "offset": 0.65,
+          "electricalType": "generic",
+          "optional": true
+        }
+      ],
+      "meta": {
+        "sourceType": "deidentified-fictional"
+      }
+    },
+    {
+      "id": "vfd-pump-skid-m1",
+      "tag": "M1",
+      "symbolId": "motor",
+      "name": "三相异步电动机",
+      "category": "动力设备",
+      "width": 112,
+      "height": 92,
+      "x": 1080,
+      "y": 280,
+      "sheetId": "main",
+      "spec": "AC380V 7.5kW",
+      "ports": [
+        {
+          "id": "U",
+          "label": "U",
+          "side": "left",
+          "offset": 0.25,
+          "electricalType": "ac_phase",
+          "voltage": "AC380V"
+        },
+        {
+          "id": "V",
+          "label": "V",
+          "side": "left",
+          "offset": 0.5,
+          "electricalType": "ac_phase",
+          "voltage": "AC380V"
+        },
+        {
+          "id": "W",
+          "label": "W",
+          "side": "left",
+          "offset": 0.75,
+          "electricalType": "ac_phase",
+          "voltage": "AC380V"
+        },
+        {
+          "id": "PE",
+          "label": "PE",
+          "side": "right",
+          "offset": 0.7,
+          "electricalType": "ground"
+        }
+      ],
+      "meta": {
+        "sourceType": "deidentified-fictional"
+      }
+    },
+    {
+      "id": "vfd-pump-skid-pe1",
+      "tag": "PE1",
+      "symbolId": "ground_symbol",
+      "name": "电动机保护接地",
+      "category": "端子与接地",
+      "width": 64,
+      "height": 54,
+      "x": 1100,
+      "y": 480,
+      "sheetId": "main",
+      "ports": [
+        {
+          "id": "G",
+          "label": "PE",
+          "side": "top",
+          "offset": 0.5,
+          "electricalType": "ground"
+        }
+      ],
+      "meta": {
+        "sourceType": "deidentified-fictional"
+      }
+    },
+    {
+      "id": "vfd-pump-skid-xpe1",
+      "tag": "XPE1",
+      "symbolId": "terminal_block",
+      "name": "柜内 PE 端子",
+      "category": "端子与接地",
+      "width": 88,
+      "height": 92,
+      "x": 880,
+      "y": 480,
+      "sheetId": "main",
+      "ports": [
+        {
+          "id": "1L",
+          "label": "1L",
+          "side": "left",
+          "offset": 0.3,
+          "electricalType": "terminal"
+        },
+        {
+          "id": "2L",
+          "label": "2L",
+          "side": "left",
+          "offset": 0.7,
+          "electricalType": "terminal",
+          "optional": true
+        },
+        {
+          "id": "1R",
+          "label": "1R",
+          "side": "right",
+          "offset": 0.3,
+          "electricalType": "terminal",
+          "optional": true
+        },
+        {
+          "id": "2R",
+          "label": "2R",
+          "side": "right",
+          "offset": 0.7,
+          "electricalType": "terminal",
+          "optional": true
+        },
+        {
+          "id": "3L",
+          "label": "备用",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "terminal",
+          "optional": true
+        }
+      ],
+      "meta": {
+        "sourceType": "deidentified-fictional"
+      }
+    },
+    {
+      "id": "vfd-pump-skid-ps1",
+      "tag": "PS1",
+      "symbolId": "power_supply",
+      "name": "24V 开关电源",
+      "category": "电源与配电",
+      "width": 132,
+      "height": 92,
+      "x": 80,
+      "y": 360,
+      "sheetId": "control",
+      "spec": "AC220V/DC24V 10A",
+      "ports": [
+        {
+          "id": "L",
+          "label": "L",
+          "side": "left",
+          "offset": 0.3,
+          "electricalType": "ac_phase",
+          "voltage": "AC220V"
+        },
+        {
+          "id": "N",
+          "label": "N",
+          "side": "left",
+          "offset": 0.7,
+          "electricalType": "ac_neutral",
+          "voltage": "AC220V"
+        },
+        {
+          "id": "V+",
+          "label": "+24V",
+          "side": "right",
+          "offset": 0.3,
+          "electricalType": "power_pos",
+          "voltage": "DC24V"
+        },
+        {
+          "id": "V-",
+          "label": "0V",
+          "side": "right",
+          "offset": 0.7,
+          "electricalType": "power_neg",
+          "voltage": "DC24V"
+        },
+        {
+          "id": "PE",
+          "label": "PE",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "ground"
+        }
+      ],
+      "meta": {
+        "sourceType": "deidentified-fictional"
+      }
+    },
+    {
+      "id": "vfd-pump-skid-xac1",
+      "tag": "XAC1",
+      "symbolId": "terminal_block",
+      "name": "控制电源 AC 端子",
+      "category": "端子与接地",
+      "width": 88,
+      "height": 92,
+      "x": 340,
+      "y": 340,
+      "sheetId": "control",
+      "ports": [
+        {
+          "id": "1L",
+          "label": "1L",
+          "side": "left",
+          "offset": 0.3,
+          "electricalType": "terminal",
+          "optional": true
+        },
+        {
+          "id": "2L",
+          "label": "2L",
+          "side": "left",
+          "offset": 0.7,
+          "electricalType": "terminal",
+          "optional": true
+        },
+        {
+          "id": "1R",
+          "label": "1R",
+          "side": "right",
+          "offset": 0.3,
+          "electricalType": "terminal"
+        },
+        {
+          "id": "2R",
+          "label": "2R",
+          "side": "right",
+          "offset": 0.7,
+          "electricalType": "terminal"
+        },
+        {
+          "id": "3L",
+          "label": "备用",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "terminal",
+          "optional": true
+        }
+      ],
+      "meta": {
+        "sourceType": "deidentified-fictional"
+      }
+    },
+    {
+      "id": "vfd-pump-skid-x24",
+      "tag": "X24",
+      "symbolId": "terminal_block",
+      "name": "+24V 端子",
+      "category": "端子与接地",
+      "width": 88,
+      "height": 92,
+      "x": 600,
+      "y": 100,
+      "sheetId": "control",
+      "ports": [
+        {
+          "id": "1L",
+          "label": "1L",
+          "side": "left",
+          "offset": 0.3,
+          "electricalType": "terminal"
+        },
+        {
+          "id": "2L",
+          "label": "2L",
+          "side": "left",
+          "offset": 0.7,
+          "electricalType": "terminal",
+          "optional": true
+        },
+        {
+          "id": "1R",
+          "label": "1R",
+          "side": "right",
+          "offset": 0.3,
+          "electricalType": "terminal"
+        },
+        {
+          "id": "2R",
+          "label": "2R",
+          "side": "right",
+          "offset": 0.7,
+          "electricalType": "terminal",
+          "optional": true
+        },
+        {
+          "id": "3L",
+          "label": "备用",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "terminal",
+          "optional": true
+        }
+      ],
+      "meta": {
+        "sourceType": "deidentified-fictional"
+      }
+    },
+    {
+      "id": "vfd-pump-skid-x0",
+      "tag": "X0",
+      "symbolId": "terminal_block",
+      "name": "0V 端子",
+      "category": "端子与接地",
+      "width": 88,
+      "height": 92,
+      "x": 600,
+      "y": 520,
+      "sheetId": "control",
+      "ports": [
+        {
+          "id": "1L",
+          "label": "1L",
+          "side": "left",
+          "offset": 0.3,
+          "electricalType": "terminal"
+        },
+        {
+          "id": "2L",
+          "label": "2L",
+          "side": "left",
+          "offset": 0.7,
+          "electricalType": "terminal",
+          "optional": true
+        },
+        {
+          "id": "1R",
+          "label": "1R",
+          "side": "right",
+          "offset": 0.3,
+          "electricalType": "terminal"
+        },
+        {
+          "id": "2R",
+          "label": "2R",
+          "side": "right",
+          "offset": 0.7,
+          "electricalType": "terminal",
+          "optional": true
+        },
+        {
+          "id": "3L",
+          "label": "备用",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "terminal",
+          "optional": true
+        }
+      ],
+      "meta": {
+        "sourceType": "deidentified-fictional"
+      }
+    },
+    {
+      "id": "vfd-pump-skid-xen",
+      "tag": "XEN",
+      "symbolId": "terminal_block",
+      "name": "变频器使能端子",
+      "category": "端子与接地",
+      "width": 88,
+      "height": 92,
+      "x": 840,
+      "y": 100,
+      "sheetId": "control",
+      "ports": [
+        {
+          "id": "1L",
+          "label": "1L",
+          "side": "left",
+          "offset": 0.3,
+          "electricalType": "terminal"
+        },
+        {
+          "id": "2L",
+          "label": "2L",
+          "side": "left",
+          "offset": 0.7,
+          "electricalType": "terminal",
+          "optional": true
+        },
+        {
+          "id": "1R",
+          "label": "1R",
+          "side": "right",
+          "offset": 0.3,
+          "electricalType": "terminal"
+        },
+        {
+          "id": "2R",
+          "label": "2R",
+          "side": "right",
+          "offset": 0.7,
+          "electricalType": "terminal",
+          "optional": true
+        },
+        {
+          "id": "3L",
+          "label": "备用",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "terminal",
+          "optional": true
+        }
+      ],
+      "meta": {
+        "sourceType": "deidentified-fictional"
+      }
+    },
+    {
+      "id": "vfd-pump-skid-plc1",
+      "tag": "PLC1",
+      "symbolId": "functional_module",
+      "name": "PLC 调速控制模块",
+      "category": "控制与保护",
+      "width": 220,
+      "height": 160,
+      "x": 1000,
+      "y": 100,
+      "sheetId": "control",
+      "spec": "24V DC DO",
+      "ports": [
+        {
+          "id": "1",
+          "label": "1",
+          "side": "left",
+          "offset": 0.14,
+          "electricalType": "power_pos"
+        },
+        {
+          "id": "2",
+          "label": "2",
+          "side": "left",
+          "offset": 0.25,
+          "electricalType": "power_neg"
+        },
+        {
+          "id": "3",
+          "label": "3",
+          "side": "left",
+          "offset": 0.36,
+          "electricalType": "signal_io"
+        },
+        {
+          "id": "4",
+          "label": "4",
+          "side": "left",
+          "offset": 0.47,
+          "electricalType": "signal_io",
+          "optional": true
+        },
+        {
+          "id": "5",
+          "label": "5",
+          "side": "left",
+          "offset": 0.58,
+          "electricalType": "terminal",
+          "optional": true
+        },
+        {
+          "id": "6",
+          "label": "6",
+          "side": "left",
+          "offset": 0.69,
+          "electricalType": "generic",
+          "optional": true
+        },
+        {
+          "id": "7",
+          "label": "7",
+          "side": "left",
+          "offset": 0.8,
+          "electricalType": "rs485",
+          "optional": true
+        },
+        {
+          "id": "8",
+          "label": "8",
+          "side": "left",
+          "offset": 0.91,
+          "electricalType": "ground",
+          "optional": true
+        },
+        {
+          "id": "9",
+          "label": "9",
+          "side": "right",
+          "offset": 0.14,
+          "electricalType": "contact_no",
+          "optional": true
+        },
+        {
+          "id": "10",
+          "label": "10",
+          "side": "right",
+          "offset": 0.25,
+          "electricalType": "contact_nc",
+          "optional": true
+        },
+        {
+          "id": "11",
+          "label": "11",
+          "side": "right",
+          "offset": 0.36,
+          "electricalType": "signal_io",
+          "optional": true
+        },
+        {
+          "id": "12",
+          "label": "12",
+          "side": "right",
+          "offset": 0.47,
+          "electricalType": "signal_io",
+          "optional": true
+        },
+        {
+          "id": "13",
+          "label": "13",
+          "side": "right",
+          "offset": 0.58,
+          "electricalType": "terminal",
+          "optional": true
+        },
+        {
+          "id": "14",
+          "label": "14",
+          "side": "right",
+          "offset": 0.69,
+          "electricalType": "can_h",
+          "optional": true
+        },
+        {
+          "id": "15",
+          "label": "15",
+          "side": "right",
+          "offset": 0.8,
+          "electricalType": "can_l",
+          "optional": true
+        },
+        {
+          "id": "16",
+          "label": "16",
+          "side": "right",
+          "offset": 0.91,
+          "electricalType": "shield",
+          "optional": true
+        }
+      ],
+      "meta": {
+        "sourceType": "deidentified-fictional"
+      }
+    },
+    {
+      "id": "vfd-pump-skid-uf2",
+      "tag": "UF1",
+      "symbolId": "inverter",
+      "name": "变频器控制端子",
+      "category": "动力设备",
+      "width": 156,
+      "height": 116,
+      "x": 840,
+      "y": 360,
+      "sheetId": "control",
+      "spec": "DI 使能 / COM 0V",
+      "ports": [
+        {
+          "id": "L1",
+          "label": "L1",
+          "side": "left",
+          "offset": 0.2,
+          "electricalType": "ac_phase",
+          "voltage": "AC380V",
+          "optional": true
+        },
+        {
+          "id": "L2",
+          "label": "L2",
+          "side": "left",
+          "offset": 0.5,
+          "electricalType": "ac_phase",
+          "voltage": "AC380V",
+          "optional": true
+        },
+        {
+          "id": "L3",
+          "label": "L3",
+          "side": "left",
+          "offset": 0.8,
+          "electricalType": "ac_phase",
+          "voltage": "AC380V",
+          "optional": true
+        },
+        {
+          "id": "U",
+          "label": "U",
+          "side": "right",
+          "offset": 0.25,
+          "electricalType": "ac_phase",
+          "optional": true
+        },
+        {
+          "id": "V",
+          "label": "V",
+          "side": "right",
+          "offset": 0.5,
+          "electricalType": "ac_phase",
+          "optional": true
+        },
+        {
+          "id": "W",
+          "label": "W",
+          "side": "right",
+          "offset": 0.75,
+          "electricalType": "ac_phase",
+          "optional": true
+        },
+        {
+          "id": "DI",
+          "label": "DI",
+          "side": "bottom",
+          "offset": 0.35,
+          "electricalType": "signal_io",
+          "optional": true
+        },
+        {
+          "id": "COM",
+          "label": "COM",
+          "side": "bottom",
+          "offset": 0.65,
+          "electricalType": "generic",
+          "optional": true
+        }
+      ],
+      "meta": {
+        "sourceType": "deidentified-fictional"
+      }
+    },
+    {
+      "id": "vfd-pump-skid-pe2",
+      "tag": "PE2",
+      "symbolId": "ground_symbol",
+      "name": "电源保护接地",
+      "category": "端子与接地",
+      "width": 64,
+      "height": 54,
+      "x": 1000,
+      "y": 520,
+      "sheetId": "control",
+      "ports": [
+        {
+          "id": "G",
+          "label": "PE",
+          "side": "top",
+          "offset": 0.5,
+          "electricalType": "ground"
+        }
+      ],
+      "meta": {
+        "sourceType": "deidentified-fictional"
+      }
+    },
+    {
+      "id": "vfd-pump-skid-hl1",
+      "tag": "HL1",
+      "symbolId": "indicator_lamp",
+      "name": "24V 电源指示灯",
+      "category": "信号指示",
+      "width": 40,
+      "height": 48,
+      "x": 622,
+      "y": 310,
+      "sheetId": "control",
+      "spec": "LED DC24V",
+      "ports": [
+        {
+          "id": "X1",
+          "label": "X1",
+          "side": "top",
+          "offset": 0.5,
+          "electricalType": "generic"
+        },
+        {
+          "id": "X2",
+          "label": "X2",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "generic"
+        }
+      ],
+      "meta": {
+        "sourceType": "deidentified-fictional"
+      }
+    }
+  ],
+  "nets": [
+    {
+      "id": "vfd-pump-skid-net_l1_in",
+      "name": "L11",
+      "signalType": "ac_power",
+      "voltage": "AC380V"
+    },
+    {
+      "id": "vfd-pump-skid-net_l1_out",
+      "name": "L12",
+      "signalType": "ac_power",
+      "voltage": "AC380V"
+    },
+    {
+      "id": "vfd-pump-skid-net_l2_in",
+      "name": "L21",
+      "signalType": "ac_power",
+      "voltage": "AC380V"
+    },
+    {
+      "id": "vfd-pump-skid-net_l2_out",
+      "name": "L22",
+      "signalType": "ac_power",
+      "voltage": "AC380V"
+    },
+    {
+      "id": "vfd-pump-skid-net_l3_in",
+      "name": "L31",
+      "signalType": "ac_power",
+      "voltage": "AC380V"
+    },
+    {
+      "id": "vfd-pump-skid-net_l3_out",
+      "name": "L32",
+      "signalType": "ac_power",
+      "voltage": "AC380V"
+    },
+    {
+      "id": "vfd-pump-skid-net_motor_u",
+      "name": "U",
+      "signalType": "ac_power",
+      "voltage": "AC380V"
+    },
+    {
+      "id": "vfd-pump-skid-net_motor_v",
+      "name": "V",
+      "signalType": "ac_power",
+      "voltage": "AC380V"
+    },
+    {
+      "id": "vfd-pump-skid-net_motor_w",
+      "name": "W",
+      "signalType": "ac_power",
+      "voltage": "AC380V"
+    },
+    {
+      "id": "vfd-pump-skid-net_pe_main",
+      "name": "PE-M",
+      "signalType": "ground"
+    },
+    {
+      "id": "vfd-pump-skid-net_ac_l",
+      "name": "AC-L",
+      "signalType": "ac_power",
+      "voltage": "AC220V"
+    },
+    {
+      "id": "vfd-pump-skid-net_ac_n",
+      "name": "AC-N",
+      "signalType": "ac_power",
+      "voltage": "AC220V"
+    },
+    {
+      "id": "vfd-pump-skid-net_pe_control",
+      "name": "PE-C",
+      "signalType": "ground"
+    },
+    {
+      "id": "vfd-pump-skid-net_p24",
+      "name": "+24V",
+      "signalType": "power_24v",
+      "voltage": "DC24V"
+    },
+    {
+      "id": "vfd-pump-skid-net_n24",
+      "name": "0V",
+      "signalType": "power_24v",
+      "voltage": "DC24V"
+    },
+    {
+      "id": "vfd-pump-skid-net_enable",
+      "name": "DO1",
+      "signalType": "io_signal",
+      "voltage": "DC24V"
+    }
+  ],
+  "wires": [
+    {
+      "id": "vfd-pump-skid-wire_1",
+      "label": "L11",
+      "netId": "vfd-pump-skid-net_l1_in",
+      "source": {
+        "deviceId": "vfd-pump-skid-x11",
+        "portId": "1R"
+      },
+      "target": {
+        "deviceId": "vfd-pump-skid-qf1",
+        "portId": "1"
+      },
+      "signalType": "ac_power",
+      "voltage": "AC380V",
+      "gauge": "4mm²"
+    },
+    {
+      "id": "vfd-pump-skid-wire_2",
+      "label": "L12",
+      "netId": "vfd-pump-skid-net_l1_out",
+      "source": {
+        "deviceId": "vfd-pump-skid-qf1",
+        "portId": "2"
+      },
+      "target": {
+        "deviceId": "vfd-pump-skid-uf1",
+        "portId": "L1"
+      },
+      "signalType": "ac_power",
+      "voltage": "AC380V",
+      "gauge": "4mm²"
+    },
+    {
+      "id": "vfd-pump-skid-wire_3",
+      "label": "L21",
+      "netId": "vfd-pump-skid-net_l2_in",
+      "source": {
+        "deviceId": "vfd-pump-skid-x21",
+        "portId": "1R"
+      },
+      "target": {
+        "deviceId": "vfd-pump-skid-qf2",
+        "portId": "1"
+      },
+      "signalType": "ac_power",
+      "voltage": "AC380V",
+      "gauge": "4mm²"
+    },
+    {
+      "id": "vfd-pump-skid-wire_4",
+      "label": "L22",
+      "netId": "vfd-pump-skid-net_l2_out",
+      "source": {
+        "deviceId": "vfd-pump-skid-qf2",
+        "portId": "2"
+      },
+      "target": {
+        "deviceId": "vfd-pump-skid-uf1",
+        "portId": "L2"
+      },
+      "signalType": "ac_power",
+      "voltage": "AC380V",
+      "gauge": "4mm²"
+    },
+    {
+      "id": "vfd-pump-skid-wire_5",
+      "label": "L31",
+      "netId": "vfd-pump-skid-net_l3_in",
+      "source": {
+        "deviceId": "vfd-pump-skid-x31",
+        "portId": "1R"
+      },
+      "target": {
+        "deviceId": "vfd-pump-skid-qf3",
+        "portId": "1"
+      },
+      "signalType": "ac_power",
+      "voltage": "AC380V",
+      "gauge": "4mm²"
+    },
+    {
+      "id": "vfd-pump-skid-wire_6",
+      "label": "L32",
+      "netId": "vfd-pump-skid-net_l3_out",
+      "source": {
+        "deviceId": "vfd-pump-skid-qf3",
+        "portId": "2"
+      },
+      "target": {
+        "deviceId": "vfd-pump-skid-uf1",
+        "portId": "L3"
+      },
+      "signalType": "ac_power",
+      "voltage": "AC380V",
+      "gauge": "4mm²"
+    },
+    {
+      "id": "vfd-pump-skid-wire_7",
+      "label": "U",
+      "netId": "vfd-pump-skid-net_motor_u",
+      "source": {
+        "deviceId": "vfd-pump-skid-uf1",
+        "portId": "U"
+      },
+      "target": {
+        "deviceId": "vfd-pump-skid-m1",
+        "portId": "U"
+      },
+      "signalType": "ac_power",
+      "voltage": "AC380V",
+      "gauge": "4mm²"
+    },
+    {
+      "id": "vfd-pump-skid-wire_8",
+      "label": "V",
+      "netId": "vfd-pump-skid-net_motor_v",
+      "source": {
+        "deviceId": "vfd-pump-skid-uf1",
+        "portId": "V"
+      },
+      "target": {
+        "deviceId": "vfd-pump-skid-m1",
+        "portId": "V"
+      },
+      "signalType": "ac_power",
+      "voltage": "AC380V",
+      "gauge": "4mm²"
+    },
+    {
+      "id": "vfd-pump-skid-wire_9",
+      "label": "W",
+      "netId": "vfd-pump-skid-net_motor_w",
+      "source": {
+        "deviceId": "vfd-pump-skid-uf1",
+        "portId": "W"
+      },
+      "target": {
+        "deviceId": "vfd-pump-skid-m1",
+        "portId": "W"
+      },
+      "signalType": "ac_power",
+      "voltage": "AC380V",
+      "gauge": "4mm²"
+    },
+    {
+      "id": "vfd-pump-skid-wire_10",
+      "label": "PE-M",
+      "netId": "vfd-pump-skid-net_pe_main",
+      "source": {
+        "deviceId": "vfd-pump-skid-m1",
+        "portId": "PE"
+      },
+      "target": {
+        "deviceId": "vfd-pump-skid-xpe1",
+        "portId": "1L"
+      },
+      "signalType": "ground",
+      "gauge": "4mm²",
+      "color": "GNYE"
+    },
+    {
+      "id": "vfd-pump-skid-wire_11",
+      "label": "PE-B",
+      "netId": "vfd-pump-skid-net_pe_main",
+      "source": {
+        "deviceId": "vfd-pump-skid-xpe1",
+        "portId": "1L"
+      },
+      "target": {
+        "deviceId": "vfd-pump-skid-pe1",
+        "portId": "G"
+      },
+      "signalType": "ground",
+      "gauge": "4mm²",
+      "color": "GNYE"
+    },
+    {
+      "id": "vfd-pump-skid-wire_12",
+      "label": "AC-L",
+      "netId": "vfd-pump-skid-net_ac_l",
+      "source": {
+        "deviceId": "vfd-pump-skid-xac1",
+        "portId": "1R"
+      },
+      "target": {
+        "deviceId": "vfd-pump-skid-ps1",
+        "portId": "L"
+      },
+      "signalType": "ac_power",
+      "voltage": "AC220V",
+      "gauge": "1.5mm²",
+      "color": "BK"
+    },
+    {
+      "id": "vfd-pump-skid-wire_13",
+      "label": "AC-N",
+      "netId": "vfd-pump-skid-net_ac_n",
+      "source": {
+        "deviceId": "vfd-pump-skid-xac1",
+        "portId": "2R"
+      },
+      "target": {
+        "deviceId": "vfd-pump-skid-ps1",
+        "portId": "N"
+      },
+      "signalType": "ac_power",
+      "voltage": "AC220V",
+      "gauge": "1.5mm²",
+      "color": "BU"
+    },
+    {
+      "id": "vfd-pump-skid-wire_14",
+      "label": "PE-C",
+      "netId": "vfd-pump-skid-net_pe_control",
+      "source": {
+        "deviceId": "vfd-pump-skid-ps1",
+        "portId": "PE"
+      },
+      "target": {
+        "deviceId": "vfd-pump-skid-pe2",
+        "portId": "G"
+      },
+      "signalType": "ground",
+      "gauge": "1.5mm²",
+      "color": "GNYE"
+    },
+    {
+      "id": "vfd-pump-skid-wire_15",
+      "label": "+24V",
+      "netId": "vfd-pump-skid-net_p24",
+      "source": {
+        "deviceId": "vfd-pump-skid-ps1",
+        "portId": "V+"
+      },
+      "target": {
+        "deviceId": "vfd-pump-skid-x24",
+        "portId": "1L"
+      },
+      "signalType": "power_24v",
+      "voltage": "DC24V",
+      "gauge": "1.5mm²",
+      "color": "RD"
+    },
+    {
+      "id": "vfd-pump-skid-wire_16",
+      "label": "+24V",
+      "netId": "vfd-pump-skid-net_p24",
+      "source": {
+        "deviceId": "vfd-pump-skid-x24",
+        "portId": "1R"
+      },
+      "target": {
+        "deviceId": "vfd-pump-skid-plc1",
+        "portId": "1"
+      },
+      "signalType": "power_24v",
+      "voltage": "DC24V",
+      "gauge": "1.5mm²",
+      "color": "RD"
+    },
+    {
+      "id": "vfd-pump-skid-wire_17",
+      "label": "+24V",
+      "netId": "vfd-pump-skid-net_p24",
+      "source": {
+        "deviceId": "vfd-pump-skid-x24",
+        "portId": "1R"
+      },
+      "target": {
+        "deviceId": "vfd-pump-skid-hl1",
+        "portId": "X1"
+      },
+      "signalType": "power_24v",
+      "voltage": "DC24V",
+      "gauge": "1.5mm²",
+      "color": "RD"
+    },
+    {
+      "id": "vfd-pump-skid-wire_18",
+      "label": "0V",
+      "netId": "vfd-pump-skid-net_n24",
+      "source": {
+        "deviceId": "vfd-pump-skid-ps1",
+        "portId": "V-"
+      },
+      "target": {
+        "deviceId": "vfd-pump-skid-x0",
+        "portId": "1L"
+      },
+      "signalType": "power_24v",
+      "voltage": "DC24V",
+      "gauge": "1.5mm²",
+      "color": "BU"
+    },
+    {
+      "id": "vfd-pump-skid-wire_19",
+      "label": "0V",
+      "netId": "vfd-pump-skid-net_n24",
+      "source": {
+        "deviceId": "vfd-pump-skid-x0",
+        "portId": "1R"
+      },
+      "target": {
+        "deviceId": "vfd-pump-skid-plc1",
+        "portId": "2"
+      },
+      "signalType": "power_24v",
+      "voltage": "DC24V",
+      "gauge": "1.5mm²",
+      "color": "BU"
+    },
+    {
+      "id": "vfd-pump-skid-wire_20",
+      "label": "0V",
+      "netId": "vfd-pump-skid-net_n24",
+      "source": {
+        "deviceId": "vfd-pump-skid-x0",
+        "portId": "1R"
+      },
+      "target": {
+        "deviceId": "vfd-pump-skid-hl1",
+        "portId": "X2"
+      },
+      "signalType": "power_24v",
+      "voltage": "DC24V",
+      "gauge": "1.5mm²",
+      "color": "BU"
+    },
+    {
+      "id": "vfd-pump-skid-wire_21",
+      "label": "0V",
+      "netId": "vfd-pump-skid-net_n24",
+      "source": {
+        "deviceId": "vfd-pump-skid-x0",
+        "portId": "1R"
+      },
+      "target": {
+        "deviceId": "vfd-pump-skid-uf2",
+        "portId": "COM"
+      },
+      "signalType": "power_24v",
+      "voltage": "DC24V",
+      "gauge": "1.5mm²",
+      "color": "BU"
+    },
+    {
+      "id": "vfd-pump-skid-wire_22",
+      "label": "DO1",
+      "netId": "vfd-pump-skid-net_enable",
+      "source": {
+        "deviceId": "vfd-pump-skid-plc1",
+        "portId": "3"
+      },
+      "target": {
+        "deviceId": "vfd-pump-skid-xen",
+        "portId": "1L"
+      },
+      "signalType": "io_signal",
+      "voltage": "DC24V",
+      "gauge": "1.5mm²",
+      "color": "OG"
+    },
+    {
+      "id": "vfd-pump-skid-wire_23",
+      "label": "EN",
+      "netId": "vfd-pump-skid-net_enable",
+      "source": {
+        "deviceId": "vfd-pump-skid-xen",
+        "portId": "1R"
+      },
+      "target": {
+        "deviceId": "vfd-pump-skid-uf2",
+        "portId": "DI"
+      },
+      "signalType": "io_signal",
+      "voltage": "DC24V",
+      "gauge": "1.5mm²",
+      "color": "OG"
+    }
+  ],
+  "harnesses": []
+}

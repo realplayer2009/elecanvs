@@ -3,10 +3,19 @@
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { dirname, relative, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { verifyRealWorldExamples } from './verify-examples.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const QUIET = process.argv.includes('--quiet')
-const stats = { files: 0, links: 0, commands: 0, examples: 0, toolNames: 0 }
+const stats = {
+  files: 0,
+  links: 0,
+  anchors: 0,
+  structures: 0,
+  commands: 0,
+  examples: 0,
+  toolNames: 0,
+}
 const failures = []
 
 function display(path) {
@@ -49,13 +58,35 @@ const tutorialFiles = [
 ].map((name) => resolve(ROOT, 'docs/tutorials', name))
 const README = resolve(ROOT, 'README.md')
 const docs = [...tutorialFiles, README]
-for (const extra of ['docs/MCP.md', 'docs/ROADMAP.md', 'skills/README.md']) {
+const planningDocs = new Set()
+for (const extra of [
+  'docs/MCP.md',
+  'docs/ROADMAP.md',
+  'docs/LONG_TERM_PLAN.md',
+  'docs/EXAMPLES.md',
+  'examples/README.md',
+  'skills/README.md',
+]) {
   const path = resolve(ROOT, extra)
-  if (existsSync(path)) docs.push(path)
+  if (existsSync(path)) {
+    docs.push(path)
+    planningDocs.add(path)
+  }
 }
 const skillsDir = resolve(ROOT, 'skills')
 if (existsSync(skillsDir)) {
   for (const path of walk(skillsDir)) if (path.endsWith('.md')) docs.push(path)
+}
+// RFC directories are optional while drafts are in progress.
+for (const dir of ['docs/rfc', 'docs/rfcs']) {
+  const rfcDir = resolve(ROOT, dir)
+  if (!existsSync(rfcDir)) continue
+  for (const path of walk(rfcDir)) {
+    if (path.endsWith('.md')) {
+      docs.push(path)
+      planningDocs.add(path)
+    }
+  }
 }
 
 const sections = {
@@ -138,6 +169,81 @@ for (const path of docs) {
   if (existsSync(path)) contents.set(path, read(path))
 }
 
+function markdownAnchors(text) {
+  const anchors = new Set()
+  const used = new Map()
+  for (const line of text.split(/\r?\n/)) {
+    const heading = line.match(/^#{1,6}\s+(.+?)\s*#*\s*$/)
+    const html = line.match(/<a\s+(?:[^>]*\s)?id=["']([^"']+)["']/i)
+    if (html) anchors.add(html[1])
+    if (!heading) continue
+    const slug = heading[1]
+      .replace(/<[^>]*>/g, '')
+      .toLowerCase()
+      .replace(/[^\p{L}\p{N}\p{M}_\-\s]/gu, '')
+      .trim()
+      .replace(/\s/g, '-')
+    const count = used.get(slug) ?? 0
+    anchors.add(count === 0 ? slug : `${slug}-${count}`)
+    used.set(slug, count + 1)
+  }
+  return anchors
+}
+
+for (const relativePath of ['docs/LONG_TERM_PLAN.md']) {
+  const path = resolve(ROOT, relativePath)
+  if (!existsSync(path)) continue
+  const text = read(path)
+  const lines = text.split(/\r?\n/)
+  const fences = parseFences(text)
+  let expected = null
+  const malformed = []
+  const taskIds = new Set()
+  for (let i = 0; i < lines.length; i++) {
+    if (inFence(i + 1, fences)) continue
+    const line = lines[i].trim()
+    if (!line.startsWith('|') || !line.endsWith('|')) {
+      expected = null
+      continue
+    }
+    const cells = line.slice(1, -1).split(/(?<!\\)\|/)
+    expected ??= cells.length
+    if (cells.length !== expected)
+      malformed.push(`line ${i + 1}: expected ${expected}, found ${cells.length}`)
+    const taskId = line.match(/^\|\s*(?:✅\s*)?(E\d+)\s*\|/)?.[1]
+    if (taskId) taskIds.add(taskId)
+  }
+  if (malformed.length > 0) {
+    fail(`Malformed task table: ${relativePath}`, malformed.join('; '))
+  } else {
+    stats.structures++
+    pass(`Task tables have consistent columns: ${relativePath}`)
+  }
+  const missingTaskIds = Array.from({ length: 12 }, (_, index) => `E${index + 1}`).filter(
+    (taskId) => !taskIds.has(taskId),
+  )
+  if (missingTaskIds.length > 0) {
+    fail(`Missing E1–E12 task rows: ${relativePath}`, missingTaskIds.join(', '))
+  } else {
+    stats.structures++
+    pass(`Ecology task rows are parseable: ${relativePath}`)
+  }
+}
+
+for (const relativePath of ['docs/ROADMAP.md']) {
+  const path = resolve(ROOT, relativePath)
+  if (!existsSync(path)) continue
+  const text = read(path)
+  const missing = Array.from({ length: 7 }, (_, index) => `T${index + 1}`).filter(
+    (topic) => !new RegExp(`^###\\s+${topic}\\s+[·.]`, 'm').test(text),
+  )
+  if (missing.length > 0) fail(`Roadmap topics are missing: ${relativePath}`, missing.join(', '))
+  else {
+    stats.structures++
+    pass(`T1–T7 topic headings are present: ${relativePath}`)
+  }
+}
+
 const rootPackage = JSON.parse(read(resolve(ROOT, 'package.json')))
 const workspacePackages = new Map()
 for (const group of readdirSync(resolve(ROOT, 'packages'), { withFileTypes: true })) {
@@ -169,6 +275,21 @@ for (const [path, text] of contents) {
     const absolute = resolve(dirname(path), target)
     if (!existsSync(absolute)) {
       fail(`Broken relative link: ${display(path)}:${line}`, `${raw} → ${display(absolute)}`)
+      continue
+    }
+    const anchor = raw.split('#')[1]
+    if (!anchor || !planningDocs.has(path)) continue
+    stats.anchors++
+    const fragment = decodeURIComponent(anchor)
+    // Only Markdown anchors have a stable, repository-owned slug contract.
+    if (absolute.endsWith('.md') && statSync(absolute).isFile()) {
+      const targetText = contents.get(absolute) ?? read(absolute)
+      if (!markdownAnchors(targetText).has(fragment)) {
+        fail(
+          `Broken Markdown anchor: ${display(path)}:${line}`,
+          `${raw} → ${display(absolute)}#${fragment}`,
+        )
+      }
     }
   }
 
@@ -224,7 +345,7 @@ for (const [path, text] of contents) {
 }
 
 pass(
-  `Checked ${docs.filter((path) => existsSync(path)).length} Markdown files, ${stats.links} relative links, and ${stats.commands} commands`,
+  `Checked ${docs.filter((path) => existsSync(path)).length} Markdown files, ${stats.links} relative links, ${stats.anchors} anchors, ${stats.structures} structures, and ${stats.commands} commands`,
 )
 
 const irEntry = resolve(ROOT, 'packages/ir/dist/index.js')
@@ -243,6 +364,14 @@ if (!existsSync(irEntry)) {
 }
 
 if (ir) {
+  const library = await verifyRealWorldExamples({ ir })
+  if (library.failures.length > 0) {
+    for (const detail of library.failures) fail('Real-world example library failed', detail)
+  } else {
+    pass(
+      `Validated ${library.files} de-identified real-world examples (${library.devices} devices, ${library.wires} wires)`,
+    )
+  }
   let patchExamples = 0
   let documentExamples = 0
   for (const path of tutorialFiles.filter(
@@ -352,7 +481,7 @@ else
 
 console.log('\n📊 Summary')
 console.log(
-  `   Files: ${stats.files} | Links: ${stats.links} | Commands: ${stats.commands} | Examples: ${stats.examples} | Tool names: ${stats.toolNames}`,
+  `   Files: ${stats.files} | Links: ${stats.links} | Anchors: ${stats.anchors} | Structures: ${stats.structures} | Commands: ${stats.commands} | Examples: ${stats.examples} | Tool names: ${stats.toolNames}`,
 )
 if (failures.length > 0) {
   console.log(`\n❌ ${failures.length} check(s) failed.`)

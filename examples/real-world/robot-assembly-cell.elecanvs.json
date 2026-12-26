@@ -1,0 +1,1711 @@
+{
+  "schemaVersion": "0.1.0",
+  "id": "robot-assembly-cell",
+  "title": "机器人装配工作站（脱敏示例）",
+  "domain": "robotics-harness",
+  "standard": "IEC 60617",
+  "metadata": {
+    "author": "elecanvs contributors",
+    "project": "装配工位",
+    "revision": "r1",
+    "updatedAt": "2026-12-26T00:00:00.000Z",
+    "description": "伺服驱动、编码器、CAN 与安全急停的机器人工作站；脱敏示例：拓扑按常见工程重构，客户、地址、联系人与厂商型号均已移除或替换。仅用于演示与教学，不构成施工图。"
+  },
+  "sheets": [
+    {
+      "id": "safety",
+      "name": "S1 安全与急停",
+      "folioNumber": "01",
+      "description": "24V 急停、门联锁与驱动使能",
+      "paperSize": "A3",
+      "standard": "IEC 60617"
+    },
+    {
+      "id": "network",
+      "name": "S2 CAN、编码器与动力",
+      "folioNumber": "02",
+      "description": "CAN 双终端、编码器供电与伺服动力",
+      "paperSize": "A3",
+      "standard": "IEC 60617"
+    }
+  ],
+  "devices": [
+    {
+      "id": "robot-assembly-cell-ps1",
+      "tag": "PS1",
+      "symbolId": "power_supply",
+      "name": "24V 安全电源",
+      "category": "电源与配电",
+      "width": 132,
+      "height": 92,
+      "x": 80,
+      "y": 320,
+      "sheetId": "safety",
+      "spec": "AC220V/DC24V 10A",
+      "ports": [
+        {
+          "id": "L",
+          "label": "L",
+          "side": "left",
+          "offset": 0.3,
+          "electricalType": "ac_phase",
+          "voltage": "AC220V",
+          "optional": true
+        },
+        {
+          "id": "N",
+          "label": "N",
+          "side": "left",
+          "offset": 0.7,
+          "electricalType": "ac_neutral",
+          "voltage": "AC220V",
+          "optional": true
+        },
+        {
+          "id": "V+",
+          "label": "+24V",
+          "side": "right",
+          "offset": 0.3,
+          "electricalType": "power_pos",
+          "voltage": "DC24V"
+        },
+        {
+          "id": "V-",
+          "label": "0V",
+          "side": "right",
+          "offset": 0.7,
+          "electricalType": "power_neg",
+          "voltage": "DC24V"
+        },
+        {
+          "id": "PE",
+          "label": "PE",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "ground"
+        }
+      ],
+      "meta": {
+        "sourceType": "deidentified-fictional"
+      }
+    },
+    {
+      "id": "robot-assembly-cell-f1",
+      "tag": "F1",
+      "symbolId": "fuse_fu",
+      "name": "安全回路熔断器",
+      "category": "控制与保护",
+      "width": 84,
+      "height": 60,
+      "x": 340,
+      "y": 300,
+      "sheetId": "safety",
+      "spec": "RT18-32 2A",
+      "ports": [
+        {
+          "id": "1",
+          "label": "1",
+          "side": "top",
+          "offset": 0.5,
+          "electricalType": "generic"
+        },
+        {
+          "id": "2",
+          "label": "2",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "generic"
+        }
+      ],
+      "meta": {
+        "sourceType": "deidentified-fictional"
+      }
+    },
+    {
+      "id": "robot-assembly-cell-x1",
+      "tag": "X1",
+      "symbolId": "terminal_block",
+      "name": "安全回路端子",
+      "category": "端子与接地",
+      "width": 88,
+      "height": 92,
+      "x": 560,
+      "y": 280,
+      "sheetId": "safety",
+      "ports": [
+        {
+          "id": "1L",
+          "label": "1L",
+          "side": "left",
+          "offset": 0.3,
+          "electricalType": "terminal"
+        },
+        {
+          "id": "2L",
+          "label": "2L",
+          "side": "left",
+          "offset": 0.7,
+          "electricalType": "terminal"
+        },
+        {
+          "id": "1R",
+          "label": "1R",
+          "side": "right",
+          "offset": 0.3,
+          "electricalType": "terminal"
+        },
+        {
+          "id": "2R",
+          "label": "2R",
+          "side": "right",
+          "offset": 0.7,
+          "electricalType": "terminal"
+        },
+        {
+          "id": "3L",
+          "label": "备用",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "terminal",
+          "optional": true
+        }
+      ],
+      "meta": {
+        "sourceType": "deidentified-fictional"
+      }
+    },
+    {
+      "id": "robot-assembly-cell-sb1",
+      "tag": "SB1",
+      "symbolId": "estop_button",
+      "name": "急停按钮",
+      "category": "机器人电源与安全",
+      "width": 96,
+      "height": 68,
+      "x": 780,
+      "y": 240,
+      "sheetId": "safety",
+      "spec": "NC 双通道",
+      "ports": [
+        {
+          "id": "1",
+          "label": "11",
+          "side": "left",
+          "offset": 0.5,
+          "electricalType": "contact_nc"
+        },
+        {
+          "id": "2",
+          "label": "12",
+          "side": "right",
+          "offset": 0.5,
+          "electricalType": "contact_nc"
+        }
+      ],
+      "meta": {
+        "sourceType": "deidentified-fictional"
+      }
+    },
+    {
+      "id": "robot-assembly-cell-sq1",
+      "tag": "SQ1",
+      "symbolId": "limit_switch",
+      "name": "安全门联锁开关",
+      "category": "操作器件",
+      "width": 92,
+      "height": 80,
+      "x": 1000,
+      "y": 240,
+      "sheetId": "safety",
+      "spec": "NC 门联锁",
+      "ports": [
+        {
+          "id": "11",
+          "label": "11",
+          "side": "left",
+          "offset": 0.625,
+          "electricalType": "contact_nc"
+        },
+        {
+          "id": "12",
+          "label": "12",
+          "side": "right",
+          "offset": 0.625,
+          "electricalType": "contact_nc"
+        }
+      ],
+      "meta": {
+        "sourceType": "deidentified-fictional"
+      }
+    },
+    {
+      "id": "robot-assembly-cell-k1",
+      "tag": "K1",
+      "symbolId": "relay_module",
+      "name": "安全继电器",
+      "category": "控制与保护",
+      "width": 144,
+      "height": 100,
+      "x": 780,
+      "y": 480,
+      "sheetId": "safety",
+      "spec": "DC24V 安全输出",
+      "ports": [
+        {
+          "id": "A1",
+          "label": "A1",
+          "side": "top",
+          "offset": 0.25,
+          "electricalType": "coil",
+          "voltage": "DC24V"
+        },
+        {
+          "id": "A2",
+          "label": "A2",
+          "side": "bottom",
+          "offset": 0.25,
+          "electricalType": "coil",
+          "voltage": "DC24V"
+        },
+        {
+          "id": "11",
+          "label": "11",
+          "side": "left",
+          "offset": 0.26,
+          "electricalType": "contact_no"
+        },
+        {
+          "id": "12",
+          "label": "12",
+          "side": "right",
+          "offset": 0.35,
+          "electricalType": "contact_nc",
+          "optional": true
+        },
+        {
+          "id": "14",
+          "label": "14",
+          "side": "right",
+          "offset": 0.26,
+          "electricalType": "contact_no"
+        },
+        {
+          "id": "21",
+          "label": "21",
+          "side": "left",
+          "offset": 0.62,
+          "electricalType": "contact_nc",
+          "optional": true
+        },
+        {
+          "id": "22",
+          "label": "22",
+          "side": "right",
+          "offset": 0.62,
+          "electricalType": "contact_nc",
+          "optional": true
+        },
+        {
+          "id": "24",
+          "label": "24",
+          "side": "right",
+          "offset": 0.71,
+          "electricalType": "contact_no",
+          "optional": true
+        }
+      ],
+      "meta": {
+        "sourceType": "deidentified-fictional"
+      }
+    },
+    {
+      "id": "robot-assembly-cell-pe1",
+      "tag": "PE1",
+      "symbolId": "ground_symbol",
+      "name": "电源保护接地",
+      "category": "端子与接地",
+      "width": 64,
+      "height": 54,
+      "x": 1100,
+      "y": 520,
+      "sheetId": "safety",
+      "ports": [
+        {
+          "id": "G",
+          "label": "PE",
+          "side": "top",
+          "offset": 0.5,
+          "electricalType": "ground"
+        }
+      ],
+      "meta": {
+        "sourceType": "deidentified-fictional"
+      }
+    },
+    {
+      "id": "robot-assembly-cell-ipc1",
+      "tag": "IPC1",
+      "symbolId": "controller_ipc",
+      "name": "机器人主控",
+      "category": "机器人控制与驱动",
+      "width": 146,
+      "height": 112,
+      "x": 80,
+      "y": 80,
+      "sheetId": "network",
+      "spec": "CANopen 主站",
+      "ports": [
+        {
+          "id": "PWR+",
+          "label": "12V",
+          "side": "left",
+          "offset": 0.3,
+          "electricalType": "power_pos",
+          "optional": true
+        },
+        {
+          "id": "PWR-",
+          "label": "GND",
+          "side": "left",
+          "offset": 0.7,
+          "electricalType": "power_neg",
+          "optional": true
+        },
+        {
+          "id": "CAN_H",
+          "label": "CAN_H",
+          "side": "right",
+          "offset": 0.32,
+          "electricalType": "can_h"
+        },
+        {
+          "id": "CAN_L",
+          "label": "CAN_L",
+          "side": "right",
+          "offset": 0.62,
+          "electricalType": "can_l"
+        },
+        {
+          "id": "SHD",
+          "label": "SHD",
+          "side": "right",
+          "offset": 0.85,
+          "electricalType": "shield",
+          "optional": true
+        }
+      ],
+      "meta": {
+        "sourceType": "deidentified-fictional"
+      }
+    },
+    {
+      "id": "robot-assembly-cell-hub1",
+      "tag": "HUB1",
+      "symbolId": "can_hub",
+      "name": "CAN 分线盒",
+      "category": "机器人接插件与线束",
+      "width": 120,
+      "height": 92,
+      "x": 360,
+      "y": 80,
+      "sheetId": "network",
+      "ports": [
+        {
+          "id": "IN_H",
+          "label": "IH",
+          "side": "left",
+          "offset": 0.35,
+          "electricalType": "can_h"
+        },
+        {
+          "id": "IN_L",
+          "label": "IL",
+          "side": "left",
+          "offset": 0.65,
+          "electricalType": "can_l"
+        },
+        {
+          "id": "O1_H",
+          "label": "1H",
+          "side": "right",
+          "offset": 0.2,
+          "electricalType": "can_h"
+        },
+        {
+          "id": "O1_L",
+          "label": "1L",
+          "side": "right",
+          "offset": 0.4,
+          "electricalType": "can_l"
+        },
+        {
+          "id": "O2_H",
+          "label": "2H",
+          "side": "right",
+          "offset": 0.65,
+          "electricalType": "can_h",
+          "optional": true
+        },
+        {
+          "id": "O2_L",
+          "label": "2L",
+          "side": "right",
+          "offset": 0.85,
+          "electricalType": "can_l",
+          "optional": true
+        }
+      ],
+      "meta": {
+        "sourceType": "deidentified-fictional"
+      }
+    },
+    {
+      "id": "robot-assembly-cell-encif1",
+      "tag": "ENCIF1",
+      "symbolId": "functional_module",
+      "name": "编码器信号与 CAN 接口",
+      "category": "柜内通用图元",
+      "width": 220,
+      "height": 160,
+      "x": 720,
+      "y": 80,
+      "sheetId": "network",
+      "spec": "24V CANopen 接口",
+      "ports": [
+        {
+          "id": "1",
+          "label": "1",
+          "side": "left",
+          "offset": 0.14,
+          "electricalType": "power_pos"
+        },
+        {
+          "id": "2",
+          "label": "2",
+          "side": "left",
+          "offset": 0.25,
+          "electricalType": "power_neg"
+        },
+        {
+          "id": "3",
+          "label": "3",
+          "side": "left",
+          "offset": 0.36,
+          "electricalType": "signal_io"
+        },
+        {
+          "id": "4",
+          "label": "4",
+          "side": "left",
+          "offset": 0.47,
+          "electricalType": "signal_io",
+          "optional": true
+        },
+        {
+          "id": "5",
+          "label": "5",
+          "side": "left",
+          "offset": 0.58,
+          "electricalType": "terminal",
+          "optional": true
+        },
+        {
+          "id": "6",
+          "label": "6",
+          "side": "left",
+          "offset": 0.69,
+          "electricalType": "generic",
+          "optional": true
+        },
+        {
+          "id": "7",
+          "label": "7",
+          "side": "left",
+          "offset": 0.8,
+          "electricalType": "rs485",
+          "optional": true
+        },
+        {
+          "id": "8",
+          "label": "8",
+          "side": "left",
+          "offset": 0.91,
+          "electricalType": "ground"
+        },
+        {
+          "id": "9",
+          "label": "9",
+          "side": "right",
+          "offset": 0.14,
+          "electricalType": "contact_no",
+          "optional": true
+        },
+        {
+          "id": "10",
+          "label": "10",
+          "side": "right",
+          "offset": 0.25,
+          "electricalType": "contact_nc",
+          "optional": true
+        },
+        {
+          "id": "11",
+          "label": "11",
+          "side": "right",
+          "offset": 0.36,
+          "electricalType": "signal_io",
+          "optional": true
+        },
+        {
+          "id": "12",
+          "label": "12",
+          "side": "right",
+          "offset": 0.47,
+          "electricalType": "signal_io",
+          "optional": true
+        },
+        {
+          "id": "13",
+          "label": "13",
+          "side": "right",
+          "offset": 0.58,
+          "electricalType": "terminal",
+          "optional": true
+        },
+        {
+          "id": "14",
+          "label": "14",
+          "side": "right",
+          "offset": 0.69,
+          "electricalType": "can_h"
+        },
+        {
+          "id": "15",
+          "label": "15",
+          "side": "right",
+          "offset": 0.8,
+          "electricalType": "can_l"
+        },
+        {
+          "id": "16",
+          "label": "16",
+          "side": "right",
+          "offset": 0.91,
+          "electricalType": "shield",
+          "optional": true
+        }
+      ],
+      "meta": {
+        "sourceType": "deidentified-fictional"
+      }
+    },
+    {
+      "id": "robot-assembly-cell-rt1",
+      "tag": "RT1",
+      "symbolId": "can_terminator",
+      "name": "CAN 首端终端电阻",
+      "category": "机器人控制与驱动",
+      "width": 92,
+      "height": 64,
+      "x": 1040,
+      "y": 80,
+      "sheetId": "network",
+      "ports": [
+        {
+          "id": "H",
+          "label": "H",
+          "side": "left",
+          "offset": 0.35,
+          "electricalType": "can_h"
+        },
+        {
+          "id": "L",
+          "label": "L",
+          "side": "left",
+          "offset": 0.65,
+          "electricalType": "can_l"
+        }
+      ],
+      "meta": {
+        "sourceType": "deidentified-fictional"
+      }
+    },
+    {
+      "id": "robot-assembly-cell-rt2",
+      "tag": "RT2",
+      "symbolId": "can_terminator",
+      "name": "CAN 末端终端电阻",
+      "category": "机器人控制与驱动",
+      "width": 92,
+      "height": 64,
+      "x": 1040,
+      "y": 300,
+      "sheetId": "network",
+      "ports": [
+        {
+          "id": "H",
+          "label": "H",
+          "side": "left",
+          "offset": 0.35,
+          "electricalType": "can_h"
+        },
+        {
+          "id": "L",
+          "label": "L",
+          "side": "left",
+          "offset": 0.65,
+          "electricalType": "can_l"
+        }
+      ],
+      "meta": {
+        "sourceType": "deidentified-fictional"
+      }
+    },
+    {
+      "id": "robot-assembly-cell-drv1",
+      "tag": "DRV1",
+      "symbolId": "servo_driver",
+      "name": "伺服驱动器",
+      "category": "机器人控制与驱动",
+      "width": 132,
+      "height": 112,
+      "x": 720,
+      "y": 360,
+      "sheetId": "network",
+      "spec": "24V CANopen",
+      "ports": [
+        {
+          "id": "DC+",
+          "label": "DC+",
+          "side": "left",
+          "offset": 0.2,
+          "electricalType": "power_pos"
+        },
+        {
+          "id": "DC-",
+          "label": "DC-",
+          "side": "left",
+          "offset": 0.42,
+          "electricalType": "power_neg"
+        },
+        {
+          "id": "CAN_H",
+          "label": "CAN_H",
+          "side": "left",
+          "offset": 0.68,
+          "electricalType": "can_h"
+        },
+        {
+          "id": "CAN_L",
+          "label": "CAN_L",
+          "side": "left",
+          "offset": 0.86,
+          "electricalType": "can_l"
+        },
+        {
+          "id": "U",
+          "label": "U",
+          "side": "right",
+          "offset": 0.25,
+          "electricalType": "ac_phase"
+        },
+        {
+          "id": "V",
+          "label": "V",
+          "side": "right",
+          "offset": 0.5,
+          "electricalType": "ac_phase"
+        },
+        {
+          "id": "W",
+          "label": "W",
+          "side": "right",
+          "offset": 0.75,
+          "electricalType": "ac_phase"
+        }
+      ],
+      "meta": {
+        "sourceType": "deidentified-fictional"
+      }
+    },
+    {
+      "id": "robot-assembly-cell-m1",
+      "tag": "M1",
+      "symbolId": "bldc_motor",
+      "name": "无刷伺服电机",
+      "category": "机器人执行器",
+      "width": 96,
+      "height": 92,
+      "x": 1040,
+      "y": 520,
+      "sheetId": "network",
+      "spec": "400W 24V BLDC",
+      "ports": [
+        {
+          "id": "U",
+          "label": "U",
+          "side": "left",
+          "offset": 0.25,
+          "electricalType": "ac_phase"
+        },
+        {
+          "id": "V",
+          "label": "V",
+          "side": "left",
+          "offset": 0.5,
+          "electricalType": "ac_phase"
+        },
+        {
+          "id": "W",
+          "label": "W",
+          "side": "left",
+          "offset": 0.75,
+          "electricalType": "ac_phase"
+        }
+      ],
+      "meta": {
+        "sourceType": "deidentified-fictional"
+      }
+    },
+    {
+      "id": "robot-assembly-cell-enc1",
+      "tag": "ENC1",
+      "symbolId": "encoder_enc",
+      "name": "电机编码器",
+      "category": "机器人执行器",
+      "width": 108,
+      "height": 82,
+      "x": 440,
+      "y": 360,
+      "sheetId": "network",
+      "spec": "5V ABZ",
+      "ports": [
+        {
+          "id": "VCC",
+          "label": "5V",
+          "side": "left",
+          "offset": 0.25,
+          "electricalType": "power_pos",
+          "voltage": "5V"
+        },
+        {
+          "id": "GND",
+          "label": "GND",
+          "side": "left",
+          "offset": 0.5,
+          "electricalType": "power_neg",
+          "voltage": "0V"
+        },
+        {
+          "id": "DATA",
+          "label": "SIG",
+          "side": "left",
+          "offset": 0.75,
+          "electricalType": "signal_io"
+        }
+      ],
+      "meta": {
+        "sourceType": "deidentified-fictional"
+      }
+    },
+    {
+      "id": "robot-assembly-cell-dc1",
+      "tag": "DC1",
+      "symbolId": "dcdc_converter",
+      "name": "编码器 5V 电源",
+      "category": "机器人电源与安全",
+      "width": 120,
+      "height": 76,
+      "x": 80,
+      "y": 520,
+      "sheetId": "network",
+      "spec": "24V→5V 1A",
+      "ports": [
+        {
+          "id": "VIN+",
+          "label": "VIN+",
+          "side": "left",
+          "offset": 0.3,
+          "electricalType": "power_pos"
+        },
+        {
+          "id": "VIN-",
+          "label": "VIN-",
+          "side": "left",
+          "offset": 0.7,
+          "electricalType": "power_neg"
+        },
+        {
+          "id": "VOUT+",
+          "label": "+12V",
+          "side": "right",
+          "offset": 0.3,
+          "electricalType": "power_pos"
+        },
+        {
+          "id": "VOUT-",
+          "label": "GND",
+          "side": "right",
+          "offset": 0.7,
+          "electricalType": "power_neg"
+        }
+      ],
+      "meta": {
+        "sourceType": "deidentified-fictional"
+      }
+    },
+    {
+      "id": "robot-assembly-cell-x2",
+      "tag": "X2",
+      "symbolId": "terminal_strip",
+      "name": "跨页电源端子排",
+      "category": "端子与接地",
+      "width": 140,
+      "height": 180,
+      "x": 360,
+      "y": 520,
+      "sheetId": "network",
+      "ports": [
+        {
+          "id": "1L",
+          "label": "1",
+          "side": "left",
+          "offset": 0.28888888888888886,
+          "electricalType": "terminal",
+          "pinNumber": "1",
+          "terminalKind": "feed_through",
+          "terminalSide": "internal"
+        },
+        {
+          "id": "1R",
+          "label": "1",
+          "side": "right",
+          "offset": 0.28888888888888886,
+          "electricalType": "terminal",
+          "pinNumber": "1",
+          "terminalKind": "feed_through",
+          "terminalSide": "external"
+        },
+        {
+          "id": "2L",
+          "label": "2",
+          "side": "left",
+          "offset": 0.5166666666666667,
+          "electricalType": "terminal",
+          "pinNumber": "2",
+          "terminalKind": "feed_through",
+          "terminalSide": "internal"
+        },
+        {
+          "id": "2R",
+          "label": "2",
+          "side": "right",
+          "offset": 0.5166666666666667,
+          "electricalType": "terminal",
+          "pinNumber": "2",
+          "terminalKind": "feed_through",
+          "terminalSide": "external"
+        },
+        {
+          "id": "3L",
+          "label": "3",
+          "side": "left",
+          "offset": 0.7444444444444445,
+          "electricalType": "terminal",
+          "pinNumber": "3",
+          "terminalKind": "feed_through",
+          "terminalSide": "internal"
+        },
+        {
+          "id": "3R",
+          "label": "3",
+          "side": "right",
+          "offset": 0.7444444444444445,
+          "electricalType": "terminal",
+          "pinNumber": "3",
+          "terminalKind": "feed_through",
+          "terminalSide": "external",
+          "optional": true
+        },
+        {
+          "id": "4L",
+          "label": "4",
+          "side": "left",
+          "offset": 0.9166666666666666,
+          "electricalType": "terminal",
+          "pinNumber": "4",
+          "terminalKind": "feed_through",
+          "terminalSide": "internal"
+        },
+        {
+          "id": "4R",
+          "label": "4",
+          "side": "right",
+          "offset": 0.9166666666666666,
+          "electricalType": "terminal",
+          "pinNumber": "4",
+          "terminalKind": "feed_through",
+          "terminalSide": "external",
+          "optional": true
+        }
+      ],
+      "meta": {
+        "sourceType": "deidentified-fictional"
+      }
+    },
+    {
+      "id": "robot-assembly-cell-pe2",
+      "tag": "PE2",
+      "symbolId": "ground_symbol",
+      "name": "接口保护接地",
+      "category": "端子与接地",
+      "width": 64,
+      "height": 54,
+      "x": 80,
+      "y": 700,
+      "sheetId": "network",
+      "ports": [
+        {
+          "id": "G",
+          "label": "PE",
+          "side": "top",
+          "offset": 0.5,
+          "electricalType": "ground"
+        }
+      ],
+      "meta": {
+        "sourceType": "deidentified-fictional"
+      }
+    }
+  ],
+  "nets": [
+    {
+      "id": "robot-assembly-cell-net_p24",
+      "name": "+24V",
+      "signalType": "power_24v",
+      "voltage": "DC24V"
+    },
+    {
+      "id": "robot-assembly-cell-net_sf24",
+      "name": "SF24",
+      "signalType": "safety",
+      "voltage": "DC24V"
+    },
+    {
+      "id": "robot-assembly-cell-net_estop_out",
+      "name": "SF2",
+      "signalType": "safety",
+      "voltage": "DC24V"
+    },
+    {
+      "id": "robot-assembly-cell-net_door_out",
+      "name": "SF4",
+      "signalType": "safety",
+      "voltage": "DC24V"
+    },
+    {
+      "id": "robot-assembly-cell-net_n24",
+      "name": "0V",
+      "signalType": "power_24v",
+      "voltage": "DC24V"
+    },
+    {
+      "id": "robot-assembly-cell-net_sto_enable",
+      "name": "STO-EN",
+      "signalType": "safety",
+      "voltage": "DC24V"
+    },
+    {
+      "id": "robot-assembly-cell-net_pe_safety",
+      "name": "PE-S",
+      "signalType": "ground"
+    },
+    {
+      "id": "robot-assembly-cell-net_encoder_5v",
+      "name": "5V",
+      "signalType": "power_24v",
+      "voltage": "5V"
+    },
+    {
+      "id": "robot-assembly-cell-net_encoder_0v",
+      "name": "ENC-0V",
+      "signalType": "power_gnd",
+      "voltage": "0V"
+    },
+    {
+      "id": "robot-assembly-cell-net_encoder_data",
+      "name": "ENC-A",
+      "signalType": "io_signal"
+    },
+    {
+      "id": "robot-assembly-cell-net_pe_network",
+      "name": "PE-N",
+      "signalType": "ground"
+    },
+    {
+      "id": "robot-assembly-cell-net_motor_u",
+      "name": "U",
+      "signalType": "ac_power"
+    },
+    {
+      "id": "robot-assembly-cell-net_motor_v",
+      "name": "V",
+      "signalType": "ac_power"
+    },
+    {
+      "id": "robot-assembly-cell-net_motor_w",
+      "name": "W",
+      "signalType": "ac_power"
+    },
+    {
+      "id": "robot-assembly-cell-net_can_h",
+      "name": "CAN_H",
+      "signalType": "can_bus"
+    },
+    {
+      "id": "robot-assembly-cell-net_can_l",
+      "name": "CAN_L",
+      "signalType": "can_bus"
+    }
+  ],
+  "wires": [
+    {
+      "id": "robot-assembly-cell-wire_1",
+      "label": "+24V",
+      "netId": "robot-assembly-cell-net_p24",
+      "source": {
+        "deviceId": "robot-assembly-cell-ps1",
+        "portId": "V+"
+      },
+      "target": {
+        "deviceId": "robot-assembly-cell-f1",
+        "portId": "1"
+      },
+      "signalType": "power_24v",
+      "voltage": "DC24V",
+      "gauge": "1.5mm²",
+      "color": "RD"
+    },
+    {
+      "id": "robot-assembly-cell-wire_2",
+      "label": "SF24",
+      "netId": "robot-assembly-cell-net_sf24",
+      "source": {
+        "deviceId": "robot-assembly-cell-f1",
+        "portId": "2"
+      },
+      "target": {
+        "deviceId": "robot-assembly-cell-x1",
+        "portId": "1L"
+      },
+      "signalType": "safety",
+      "voltage": "DC24V",
+      "gauge": "1.5mm²",
+      "color": "RD"
+    },
+    {
+      "id": "robot-assembly-cell-wire_3",
+      "label": "SF1",
+      "netId": "robot-assembly-cell-net_sf24",
+      "source": {
+        "deviceId": "robot-assembly-cell-x1",
+        "portId": "1R"
+      },
+      "target": {
+        "deviceId": "robot-assembly-cell-sb1",
+        "portId": "1"
+      },
+      "signalType": "safety",
+      "voltage": "DC24V",
+      "gauge": "1.5mm²",
+      "color": "RD"
+    },
+    {
+      "id": "robot-assembly-cell-wire_4",
+      "label": "SF24",
+      "netId": "robot-assembly-cell-net_sf24",
+      "source": {
+        "deviceId": "robot-assembly-cell-x1",
+        "portId": "1L"
+      },
+      "target": {
+        "deviceId": "robot-assembly-cell-k1",
+        "portId": "11"
+      },
+      "signalType": "safety",
+      "voltage": "DC24V",
+      "gauge": "1.5mm²",
+      "color": "RD"
+    },
+    {
+      "id": "robot-assembly-cell-wire_5",
+      "label": "SF2",
+      "netId": "robot-assembly-cell-net_estop_out",
+      "source": {
+        "deviceId": "robot-assembly-cell-sb1",
+        "portId": "2"
+      },
+      "target": {
+        "deviceId": "robot-assembly-cell-x1",
+        "portId": "2L"
+      },
+      "signalType": "safety",
+      "voltage": "DC24V",
+      "gauge": "1.5mm²",
+      "color": "RD"
+    },
+    {
+      "id": "robot-assembly-cell-wire_6",
+      "label": "SF3",
+      "netId": "robot-assembly-cell-net_estop_out",
+      "source": {
+        "deviceId": "robot-assembly-cell-x1",
+        "portId": "2R"
+      },
+      "target": {
+        "deviceId": "robot-assembly-cell-sq1",
+        "portId": "11"
+      },
+      "signalType": "safety",
+      "voltage": "DC24V",
+      "gauge": "1.5mm²",
+      "color": "RD"
+    },
+    {
+      "id": "robot-assembly-cell-wire_7",
+      "label": "SF4",
+      "netId": "robot-assembly-cell-net_door_out",
+      "source": {
+        "deviceId": "robot-assembly-cell-sq1",
+        "portId": "12"
+      },
+      "target": {
+        "deviceId": "robot-assembly-cell-k1",
+        "portId": "A1"
+      },
+      "signalType": "safety",
+      "voltage": "DC24V",
+      "gauge": "1.5mm²",
+      "color": "RD"
+    },
+    {
+      "id": "robot-assembly-cell-wire_8",
+      "label": "0V",
+      "netId": "robot-assembly-cell-net_n24",
+      "source": {
+        "deviceId": "robot-assembly-cell-k1",
+        "portId": "A2"
+      },
+      "target": {
+        "deviceId": "robot-assembly-cell-ps1",
+        "portId": "V-"
+      },
+      "signalType": "power_24v",
+      "voltage": "DC24V",
+      "gauge": "1.5mm²",
+      "color": "BU"
+    },
+    {
+      "id": "robot-assembly-cell-wire_9",
+      "label": "STO-EN",
+      "netId": "robot-assembly-cell-net_sto_enable",
+      "source": {
+        "deviceId": "robot-assembly-cell-k1",
+        "portId": "14"
+      },
+      "target": {
+        "deviceId": "robot-assembly-cell-drv1",
+        "portId": "DC+"
+      },
+      "signalType": "safety",
+      "voltage": "DC24V",
+      "gauge": "1.5mm²",
+      "color": "RD"
+    },
+    {
+      "id": "robot-assembly-cell-wire_10",
+      "label": "0V",
+      "netId": "robot-assembly-cell-net_n24",
+      "source": {
+        "deviceId": "robot-assembly-cell-ps1",
+        "portId": "V-"
+      },
+      "target": {
+        "deviceId": "robot-assembly-cell-drv1",
+        "portId": "DC-"
+      },
+      "signalType": "power_24v",
+      "voltage": "DC24V",
+      "gauge": "1.5mm²",
+      "color": "BU"
+    },
+    {
+      "id": "robot-assembly-cell-wire_11",
+      "label": "PE-S",
+      "netId": "robot-assembly-cell-net_pe_safety",
+      "source": {
+        "deviceId": "robot-assembly-cell-ps1",
+        "portId": "PE"
+      },
+      "target": {
+        "deviceId": "robot-assembly-cell-pe1",
+        "portId": "G"
+      },
+      "signalType": "ground",
+      "gauge": "1.5mm²",
+      "color": "GNYE"
+    },
+    {
+      "id": "robot-assembly-cell-wire_12",
+      "label": "+24V",
+      "netId": "robot-assembly-cell-net_p24",
+      "source": {
+        "deviceId": "robot-assembly-cell-ps1",
+        "portId": "V+"
+      },
+      "target": {
+        "deviceId": "robot-assembly-cell-x2",
+        "portId": "1L"
+      },
+      "signalType": "power_24v",
+      "voltage": "DC24V",
+      "gauge": "1.5mm²",
+      "color": "RD"
+    },
+    {
+      "id": "robot-assembly-cell-wire_13",
+      "label": "0V",
+      "netId": "robot-assembly-cell-net_n24",
+      "source": {
+        "deviceId": "robot-assembly-cell-ps1",
+        "portId": "V-"
+      },
+      "target": {
+        "deviceId": "robot-assembly-cell-x2",
+        "portId": "2L"
+      },
+      "signalType": "power_24v",
+      "voltage": "DC24V",
+      "gauge": "1.5mm²",
+      "color": "BU"
+    },
+    {
+      "id": "robot-assembly-cell-wire_14",
+      "label": "+24V",
+      "netId": "robot-assembly-cell-net_p24",
+      "source": {
+        "deviceId": "robot-assembly-cell-x2",
+        "portId": "1R"
+      },
+      "target": {
+        "deviceId": "robot-assembly-cell-dc1",
+        "portId": "VIN+"
+      },
+      "signalType": "power_24v",
+      "voltage": "DC24V",
+      "gauge": "1.5mm²",
+      "color": "RD"
+    },
+    {
+      "id": "robot-assembly-cell-wire_15",
+      "label": "0V",
+      "netId": "robot-assembly-cell-net_n24",
+      "source": {
+        "deviceId": "robot-assembly-cell-x2",
+        "portId": "2R"
+      },
+      "target": {
+        "deviceId": "robot-assembly-cell-dc1",
+        "portId": "VIN-"
+      },
+      "signalType": "power_24v",
+      "voltage": "DC24V",
+      "gauge": "1.5mm²",
+      "color": "BU"
+    },
+    {
+      "id": "robot-assembly-cell-wire_16",
+      "label": "+24V",
+      "netId": "robot-assembly-cell-net_p24",
+      "source": {
+        "deviceId": "robot-assembly-cell-x2",
+        "portId": "3L"
+      },
+      "target": {
+        "deviceId": "robot-assembly-cell-encif1",
+        "portId": "1"
+      },
+      "signalType": "power_24v",
+      "voltage": "DC24V",
+      "gauge": "1.5mm²",
+      "color": "RD"
+    },
+    {
+      "id": "robot-assembly-cell-wire_17",
+      "label": "0V",
+      "netId": "robot-assembly-cell-net_n24",
+      "source": {
+        "deviceId": "robot-assembly-cell-x2",
+        "portId": "4L"
+      },
+      "target": {
+        "deviceId": "robot-assembly-cell-encif1",
+        "portId": "2"
+      },
+      "signalType": "power_24v",
+      "voltage": "DC24V",
+      "gauge": "1.5mm²",
+      "color": "BU"
+    },
+    {
+      "id": "robot-assembly-cell-wire_18",
+      "label": "5V",
+      "netId": "robot-assembly-cell-net_encoder_5v",
+      "source": {
+        "deviceId": "robot-assembly-cell-dc1",
+        "portId": "VOUT+"
+      },
+      "target": {
+        "deviceId": "robot-assembly-cell-enc1",
+        "portId": "VCC"
+      },
+      "signalType": "power_24v",
+      "voltage": "5V",
+      "gauge": "0.75mm²",
+      "color": "RD"
+    },
+    {
+      "id": "robot-assembly-cell-wire_19",
+      "label": "ENC-0V",
+      "netId": "robot-assembly-cell-net_encoder_0v",
+      "source": {
+        "deviceId": "robot-assembly-cell-dc1",
+        "portId": "VOUT-"
+      },
+      "target": {
+        "deviceId": "robot-assembly-cell-enc1",
+        "portId": "GND"
+      },
+      "signalType": "power_gnd",
+      "voltage": "0V",
+      "gauge": "0.75mm²",
+      "color": "BK"
+    },
+    {
+      "id": "robot-assembly-cell-wire_20",
+      "label": "ENC-A",
+      "netId": "robot-assembly-cell-net_encoder_data",
+      "source": {
+        "deviceId": "robot-assembly-cell-enc1",
+        "portId": "DATA"
+      },
+      "target": {
+        "deviceId": "robot-assembly-cell-encif1",
+        "portId": "3"
+      },
+      "signalType": "io_signal",
+      "gauge": "0.75mm²",
+      "shielded": true
+    },
+    {
+      "id": "robot-assembly-cell-wire_21",
+      "label": "PE-N",
+      "netId": "robot-assembly-cell-net_pe_network",
+      "source": {
+        "deviceId": "robot-assembly-cell-encif1",
+        "portId": "8"
+      },
+      "target": {
+        "deviceId": "robot-assembly-cell-pe2",
+        "portId": "G"
+      },
+      "signalType": "ground",
+      "gauge": "1.5mm²",
+      "color": "GNYE"
+    },
+    {
+      "id": "robot-assembly-cell-wire_22",
+      "label": "U",
+      "netId": "robot-assembly-cell-net_motor_u",
+      "source": {
+        "deviceId": "robot-assembly-cell-drv1",
+        "portId": "U"
+      },
+      "target": {
+        "deviceId": "robot-assembly-cell-m1",
+        "portId": "U"
+      },
+      "signalType": "ac_power",
+      "gauge": "1.5mm²"
+    },
+    {
+      "id": "robot-assembly-cell-wire_23",
+      "label": "V",
+      "netId": "robot-assembly-cell-net_motor_v",
+      "source": {
+        "deviceId": "robot-assembly-cell-drv1",
+        "portId": "V"
+      },
+      "target": {
+        "deviceId": "robot-assembly-cell-m1",
+        "portId": "V"
+      },
+      "signalType": "ac_power",
+      "gauge": "1.5mm²"
+    },
+    {
+      "id": "robot-assembly-cell-wire_24",
+      "label": "W",
+      "netId": "robot-assembly-cell-net_motor_w",
+      "source": {
+        "deviceId": "robot-assembly-cell-drv1",
+        "portId": "W"
+      },
+      "target": {
+        "deviceId": "robot-assembly-cell-m1",
+        "portId": "W"
+      },
+      "signalType": "ac_power",
+      "gauge": "1.5mm²"
+    },
+    {
+      "id": "robot-assembly-cell-wire_25",
+      "label": "CAN_H",
+      "netId": "robot-assembly-cell-net_can_h",
+      "source": {
+        "deviceId": "robot-assembly-cell-ipc1",
+        "portId": "CAN_H"
+      },
+      "target": {
+        "deviceId": "robot-assembly-cell-hub1",
+        "portId": "IN_H"
+      },
+      "signalType": "can_bus",
+      "gauge": "0.5mm²",
+      "shielded": true,
+      "twistedPair": true
+    },
+    {
+      "id": "robot-assembly-cell-wire_26",
+      "label": "CAN_L",
+      "netId": "robot-assembly-cell-net_can_l",
+      "source": {
+        "deviceId": "robot-assembly-cell-ipc1",
+        "portId": "CAN_L"
+      },
+      "target": {
+        "deviceId": "robot-assembly-cell-hub1",
+        "portId": "IN_L"
+      },
+      "signalType": "can_bus",
+      "gauge": "0.5mm²",
+      "shielded": true,
+      "twistedPair": true
+    },
+    {
+      "id": "robot-assembly-cell-wire_27",
+      "label": "CAN-H-INT1",
+      "netId": "robot-assembly-cell-net_can_h",
+      "source": {
+        "deviceId": "robot-assembly-cell-hub1",
+        "portId": "IN_H"
+      },
+      "target": {
+        "deviceId": "robot-assembly-cell-hub1",
+        "portId": "O1_H"
+      },
+      "signalType": "can_bus",
+      "gauge": "0.5mm²",
+      "shielded": true,
+      "twistedPair": true
+    },
+    {
+      "id": "robot-assembly-cell-wire_28",
+      "label": "CAN-H-INT2",
+      "netId": "robot-assembly-cell-net_can_h",
+      "source": {
+        "deviceId": "robot-assembly-cell-hub1",
+        "portId": "IN_H"
+      },
+      "target": {
+        "deviceId": "robot-assembly-cell-hub1",
+        "portId": "O2_H"
+      },
+      "signalType": "can_bus",
+      "gauge": "0.5mm²",
+      "shielded": true,
+      "twistedPair": true
+    },
+    {
+      "id": "robot-assembly-cell-wire_29",
+      "label": "CAN-L-INT1",
+      "netId": "robot-assembly-cell-net_can_l",
+      "source": {
+        "deviceId": "robot-assembly-cell-hub1",
+        "portId": "IN_L"
+      },
+      "target": {
+        "deviceId": "robot-assembly-cell-hub1",
+        "portId": "O1_L"
+      },
+      "signalType": "can_bus",
+      "gauge": "0.5mm²",
+      "shielded": true,
+      "twistedPair": true
+    },
+    {
+      "id": "robot-assembly-cell-wire_30",
+      "label": "CAN-L-INT2",
+      "netId": "robot-assembly-cell-net_can_l",
+      "source": {
+        "deviceId": "robot-assembly-cell-hub1",
+        "portId": "IN_L"
+      },
+      "target": {
+        "deviceId": "robot-assembly-cell-hub1",
+        "portId": "O2_L"
+      },
+      "signalType": "can_bus",
+      "gauge": "0.5mm²",
+      "shielded": true,
+      "twistedPair": true
+    },
+    {
+      "id": "robot-assembly-cell-wire_31",
+      "label": "CAN_H",
+      "netId": "robot-assembly-cell-net_can_h",
+      "source": {
+        "deviceId": "robot-assembly-cell-hub1",
+        "portId": "O1_H"
+      },
+      "target": {
+        "deviceId": "robot-assembly-cell-drv1",
+        "portId": "CAN_H"
+      },
+      "signalType": "can_bus",
+      "gauge": "0.5mm²",
+      "shielded": true,
+      "twistedPair": true
+    },
+    {
+      "id": "robot-assembly-cell-wire_32",
+      "label": "CAN_L",
+      "netId": "robot-assembly-cell-net_can_l",
+      "source": {
+        "deviceId": "robot-assembly-cell-hub1",
+        "portId": "O1_L"
+      },
+      "target": {
+        "deviceId": "robot-assembly-cell-drv1",
+        "portId": "CAN_L"
+      },
+      "signalType": "can_bus",
+      "gauge": "0.5mm²",
+      "shielded": true,
+      "twistedPair": true
+    },
+    {
+      "id": "robot-assembly-cell-wire_33",
+      "label": "CAN_H",
+      "netId": "robot-assembly-cell-net_can_h",
+      "source": {
+        "deviceId": "robot-assembly-cell-drv1",
+        "portId": "CAN_H"
+      },
+      "target": {
+        "deviceId": "robot-assembly-cell-rt1",
+        "portId": "H"
+      },
+      "signalType": "can_bus",
+      "gauge": "0.5mm²",
+      "shielded": true,
+      "twistedPair": true
+    },
+    {
+      "id": "robot-assembly-cell-wire_34",
+      "label": "CAN_L",
+      "netId": "robot-assembly-cell-net_can_l",
+      "source": {
+        "deviceId": "robot-assembly-cell-drv1",
+        "portId": "CAN_L"
+      },
+      "target": {
+        "deviceId": "robot-assembly-cell-rt1",
+        "portId": "L"
+      },
+      "signalType": "can_bus",
+      "gauge": "0.5mm²",
+      "shielded": true,
+      "twistedPair": true
+    },
+    {
+      "id": "robot-assembly-cell-wire_35",
+      "label": "CAN_H",
+      "netId": "robot-assembly-cell-net_can_h",
+      "source": {
+        "deviceId": "robot-assembly-cell-hub1",
+        "portId": "O2_H"
+      },
+      "target": {
+        "deviceId": "robot-assembly-cell-encif1",
+        "portId": "14"
+      },
+      "signalType": "can_bus",
+      "gauge": "0.5mm²",
+      "shielded": true,
+      "twistedPair": true
+    },
+    {
+      "id": "robot-assembly-cell-wire_36",
+      "label": "CAN_L",
+      "netId": "robot-assembly-cell-net_can_l",
+      "source": {
+        "deviceId": "robot-assembly-cell-hub1",
+        "portId": "O2_L"
+      },
+      "target": {
+        "deviceId": "robot-assembly-cell-encif1",
+        "portId": "15"
+      },
+      "signalType": "can_bus",
+      "gauge": "0.5mm²",
+      "shielded": true,
+      "twistedPair": true
+    },
+    {
+      "id": "robot-assembly-cell-wire_37",
+      "label": "CAN_H",
+      "netId": "robot-assembly-cell-net_can_h",
+      "source": {
+        "deviceId": "robot-assembly-cell-encif1",
+        "portId": "14"
+      },
+      "target": {
+        "deviceId": "robot-assembly-cell-rt2",
+        "portId": "H"
+      },
+      "signalType": "can_bus",
+      "gauge": "0.5mm²",
+      "shielded": true,
+      "twistedPair": true
+    },
+    {
+      "id": "robot-assembly-cell-wire_38",
+      "label": "CAN_L",
+      "netId": "robot-assembly-cell-net_can_l",
+      "source": {
+        "deviceId": "robot-assembly-cell-encif1",
+        "portId": "15"
+      },
+      "target": {
+        "deviceId": "robot-assembly-cell-rt2",
+        "portId": "L"
+      },
+      "signalType": "can_bus",
+      "gauge": "0.5mm²",
+      "shielded": true,
+      "twistedPair": true
+    }
+  ],
+  "harnesses": []
+}

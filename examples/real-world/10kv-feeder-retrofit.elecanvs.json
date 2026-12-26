@@ -1,0 +1,1144 @@
+{
+  "schemaVersion": "0.1.0",
+  "id": "10kv-feeder-retrofit",
+  "title": "10kV 馈线保护改造（脱敏示例）",
+  "domain": "power-secondary",
+  "standard": "GB/T 4728",
+  "metadata": {
+    "author": "elecanvs contributors",
+    "project": "馈线改造",
+    "revision": "r1",
+    "updatedAt": "2026-12-26T00:00:00.000Z",
+    "description": "10kV 母线、断路器、互感器与保护测控装置的二次回路；脱敏示例：拓扑按常见工程重构，客户、地址、联系人与厂商型号均已移除或替换。仅用于演示与教学，不构成施工图。"
+  },
+  "sheets": [
+    {
+      "id": "s1",
+      "name": "S1 交流电流与保护电源",
+      "folioNumber": "01",
+      "description": "CT 二次、保护装置电源与指示灯",
+      "paperSize": "A3",
+      "standard": "GB/T 4728"
+    },
+    {
+      "id": "s2",
+      "name": "S2 直流跳闸控制",
+      "folioNumber": "02",
+      "description": "保护出口、断路器辅助触点与跳闸线圈",
+      "paperSize": "A3",
+      "standard": "GB/T 4728"
+    }
+  ],
+  "devices": [
+    {
+      "id": "10kv-feeder-retrofit-pkm1",
+      "tag": "+KM",
+      "symbolId": "dc_bus_pos",
+      "name": "直流正母线",
+      "category": "电源与母线",
+      "width": 120,
+      "height": 44,
+      "x": 80,
+      "y": 60,
+      "sheetId": "s1",
+      "ports": [
+        {
+          "id": "P1",
+          "label": "1",
+          "side": "bottom",
+          "offset": 0.25,
+          "electricalType": "power_pos",
+          "voltage": "DC220V"
+        },
+        {
+          "id": "P2",
+          "label": "2",
+          "side": "bottom",
+          "offset": 0.55,
+          "electricalType": "power_pos",
+          "voltage": "DC220V"
+        },
+        {
+          "id": "P3",
+          "label": "3",
+          "side": "bottom",
+          "offset": 0.85,
+          "electricalType": "power_pos",
+          "voltage": "DC220V",
+          "optional": true
+        }
+      ],
+      "meta": {
+        "sourceType": "deidentified-fictional"
+      }
+    },
+    {
+      "id": "10kv-feeder-retrofit-nkm1",
+      "tag": "-KM",
+      "symbolId": "dc_bus_neg",
+      "name": "直流负母线",
+      "category": "电源与母线",
+      "width": 120,
+      "height": 44,
+      "x": 80,
+      "y": 520,
+      "sheetId": "s1",
+      "ports": [
+        {
+          "id": "N1",
+          "label": "1",
+          "side": "top",
+          "offset": 0.25,
+          "electricalType": "power_neg",
+          "voltage": "DC220V"
+        },
+        {
+          "id": "N2",
+          "label": "2",
+          "side": "top",
+          "offset": 0.55,
+          "electricalType": "power_neg",
+          "voltage": "DC220V"
+        },
+        {
+          "id": "N3",
+          "label": "3",
+          "side": "top",
+          "offset": 0.85,
+          "electricalType": "power_neg",
+          "voltage": "DC220V",
+          "optional": true
+        }
+      ],
+      "meta": {
+        "sourceType": "deidentified-fictional"
+      }
+    },
+    {
+      "id": "10kv-feeder-retrofit-fu1",
+      "tag": "FU1",
+      "symbolId": "fuse_fu",
+      "name": "保护电源熔断器",
+      "category": "电源与母线",
+      "width": 84,
+      "height": 60,
+      "x": 360,
+      "y": 140,
+      "sheetId": "s1",
+      "spec": "RT18-32 4A",
+      "ports": [
+        {
+          "id": "1",
+          "label": "1",
+          "side": "top",
+          "offset": 0.5,
+          "electricalType": "generic"
+        },
+        {
+          "id": "2",
+          "label": "2",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "generic"
+        }
+      ],
+      "meta": {
+        "sourceType": "deidentified-fictional"
+      }
+    },
+    {
+      "id": "10kv-feeder-retrofit-pr1",
+      "tag": "PR1",
+      "symbolId": "protection_relay",
+      "name": "微机保护装置",
+      "category": "测量保护",
+      "width": 146,
+      "height": 120,
+      "x": 820,
+      "y": 100,
+      "sheetId": "s1",
+      "spec": "PCS-9611 线路保护",
+      "ports": [
+        {
+          "id": "PWR+",
+          "label": "+KM",
+          "side": "top",
+          "offset": 0.35,
+          "electricalType": "power_pos",
+          "voltage": "DC220V"
+        },
+        {
+          "id": "PWR-",
+          "label": "-KM",
+          "side": "top",
+          "offset": 0.65,
+          "electricalType": "power_neg",
+          "voltage": "DC220V"
+        },
+        {
+          "id": "IA",
+          "label": "IA",
+          "side": "left",
+          "offset": 0.3,
+          "electricalType": "ct_s1",
+          "optional": true
+        },
+        {
+          "id": "IN",
+          "label": "IN",
+          "side": "left",
+          "offset": 0.55,
+          "electricalType": "ct_s2",
+          "optional": true
+        },
+        {
+          "id": "UA",
+          "label": "UA",
+          "side": "left",
+          "offset": 0.8,
+          "electricalType": "vt_sec",
+          "optional": true
+        },
+        {
+          "id": "TRIP1",
+          "label": "TJ1",
+          "side": "right",
+          "offset": 0.3,
+          "electricalType": "contact_no",
+          "optional": true
+        },
+        {
+          "id": "TRIP2",
+          "label": "TJ2",
+          "side": "right",
+          "offset": 0.55,
+          "electricalType": "contact_no",
+          "optional": true
+        },
+        {
+          "id": "RS485",
+          "label": "485",
+          "side": "right",
+          "offset": 0.8,
+          "electricalType": "rs485",
+          "optional": true
+        }
+      ],
+      "meta": {
+        "sourceType": "deidentified-fictional"
+      }
+    },
+    {
+      "id": "10kv-feeder-retrofit-x1",
+      "tag": "X1",
+      "symbolId": "terminal_block",
+      "name": "保护电源端子",
+      "category": "端子与接地",
+      "width": 88,
+      "height": 92,
+      "x": 560,
+      "y": 120,
+      "sheetId": "s1",
+      "ports": [
+        {
+          "id": "1L",
+          "label": "1L",
+          "side": "left",
+          "offset": 0.3,
+          "electricalType": "terminal"
+        },
+        {
+          "id": "2L",
+          "label": "2L",
+          "side": "left",
+          "offset": 0.7,
+          "electricalType": "terminal",
+          "optional": true
+        },
+        {
+          "id": "1R",
+          "label": "1R",
+          "side": "right",
+          "offset": 0.3,
+          "electricalType": "terminal"
+        },
+        {
+          "id": "2R",
+          "label": "2R",
+          "side": "right",
+          "offset": 0.7,
+          "electricalType": "terminal",
+          "optional": true
+        },
+        {
+          "id": "3L",
+          "label": "备用",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "terminal",
+          "optional": true
+        }
+      ],
+      "meta": {
+        "sourceType": "deidentified-fictional"
+      }
+    },
+    {
+      "id": "10kv-feeder-retrofit-x2",
+      "tag": "X2",
+      "symbolId": "terminal_block",
+      "name": "保护电源负端子",
+      "category": "端子与接地",
+      "width": 88,
+      "height": 92,
+      "x": 560,
+      "y": 340,
+      "sheetId": "s1",
+      "ports": [
+        {
+          "id": "1L",
+          "label": "1L",
+          "side": "left",
+          "offset": 0.3,
+          "electricalType": "terminal"
+        },
+        {
+          "id": "2L",
+          "label": "2L",
+          "side": "left",
+          "offset": 0.7,
+          "electricalType": "terminal",
+          "optional": true
+        },
+        {
+          "id": "1R",
+          "label": "1R",
+          "side": "right",
+          "offset": 0.3,
+          "electricalType": "terminal"
+        },
+        {
+          "id": "2R",
+          "label": "2R",
+          "side": "right",
+          "offset": 0.7,
+          "electricalType": "terminal",
+          "optional": true
+        },
+        {
+          "id": "3L",
+          "label": "备用",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "terminal",
+          "optional": true
+        }
+      ],
+      "meta": {
+        "sourceType": "deidentified-fictional"
+      }
+    },
+    {
+      "id": "10kv-feeder-retrofit-x3",
+      "tag": "X3",
+      "symbolId": "terminal_block",
+      "name": "CT 试验端子",
+      "category": "端子与接地",
+      "width": 88,
+      "height": 92,
+      "x": 600,
+      "y": 440,
+      "sheetId": "s1",
+      "ports": [
+        {
+          "id": "1L",
+          "label": "1L",
+          "side": "left",
+          "offset": 0.3,
+          "electricalType": "terminal"
+        },
+        {
+          "id": "2L",
+          "label": "2L",
+          "side": "left",
+          "offset": 0.7,
+          "electricalType": "terminal",
+          "optional": true
+        },
+        {
+          "id": "1R",
+          "label": "1R",
+          "side": "right",
+          "offset": 0.3,
+          "electricalType": "terminal"
+        },
+        {
+          "id": "2R",
+          "label": "2R",
+          "side": "right",
+          "offset": 0.7,
+          "electricalType": "terminal",
+          "optional": true
+        },
+        {
+          "id": "3L",
+          "label": "备用",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "terminal",
+          "optional": true
+        }
+      ],
+      "meta": {
+        "sourceType": "deidentified-fictional"
+      }
+    },
+    {
+      "id": "10kv-feeder-retrofit-ct1",
+      "tag": "TA1",
+      "symbolId": "ct_secondary",
+      "name": "A 相电流互感器",
+      "category": "测量保护",
+      "width": 112,
+      "height": 76,
+      "x": 360,
+      "y": 420,
+      "sheetId": "s1",
+      "spec": "400/5A 10P10",
+      "ports": [
+        {
+          "id": "S1",
+          "label": "S1",
+          "side": "right",
+          "offset": 0.3,
+          "electricalType": "ct_s1",
+          "voltage": "5A"
+        },
+        {
+          "id": "S2",
+          "label": "S2",
+          "side": "right",
+          "offset": 0.7,
+          "electricalType": "ct_s2",
+          "voltage": "5A"
+        }
+      ],
+      "meta": {
+        "sourceType": "deidentified-fictional"
+      }
+    },
+    {
+      "id": "10kv-feeder-retrofit-hl1",
+      "tag": "HL1",
+      "symbolId": "indicator_lamp",
+      "name": "保护电源指示灯",
+      "category": "信号指示",
+      "width": 40,
+      "height": 48,
+      "x": 1062,
+      "y": 90,
+      "sheetId": "s1",
+      "spec": "LED DC220V",
+      "ports": [
+        {
+          "id": "X1",
+          "label": "X1",
+          "side": "top",
+          "offset": 0.5,
+          "electricalType": "generic"
+        },
+        {
+          "id": "X2",
+          "label": "X2",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "generic"
+        }
+      ],
+      "meta": {
+        "sourceType": "deidentified-fictional"
+      }
+    },
+    {
+      "id": "10kv-feeder-retrofit-pe1",
+      "tag": "PE1",
+      "symbolId": "ground_symbol",
+      "name": "CT 一点接地",
+      "category": "端子与接地",
+      "width": 64,
+      "height": 54,
+      "x": 1100,
+      "y": 500,
+      "sheetId": "s1",
+      "ports": [
+        {
+          "id": "G",
+          "label": "PE",
+          "side": "top",
+          "offset": 0.5,
+          "electricalType": "ground"
+        }
+      ],
+      "meta": {
+        "sourceType": "deidentified-fictional"
+      }
+    },
+    {
+      "id": "10kv-feeder-retrofit-pkm2",
+      "tag": "+KM",
+      "symbolId": "dc_bus_pos",
+      "name": "直流正母线",
+      "category": "电源与母线",
+      "width": 120,
+      "height": 44,
+      "x": 80,
+      "y": 60,
+      "sheetId": "s2",
+      "ports": [
+        {
+          "id": "P1",
+          "label": "1",
+          "side": "bottom",
+          "offset": 0.25,
+          "electricalType": "power_pos",
+          "voltage": "DC220V"
+        },
+        {
+          "id": "P2",
+          "label": "2",
+          "side": "bottom",
+          "offset": 0.55,
+          "electricalType": "power_pos",
+          "voltage": "DC220V",
+          "optional": true
+        },
+        {
+          "id": "P3",
+          "label": "3",
+          "side": "bottom",
+          "offset": 0.85,
+          "electricalType": "power_pos",
+          "voltage": "DC220V",
+          "optional": true
+        }
+      ],
+      "meta": {
+        "sourceType": "deidentified-fictional"
+      }
+    },
+    {
+      "id": "10kv-feeder-retrofit-nkm2",
+      "tag": "-KM",
+      "symbolId": "dc_bus_neg",
+      "name": "直流负母线",
+      "category": "电源与母线",
+      "width": 120,
+      "height": 44,
+      "x": 80,
+      "y": 520,
+      "sheetId": "s2",
+      "ports": [
+        {
+          "id": "N1",
+          "label": "1",
+          "side": "top",
+          "offset": 0.25,
+          "electricalType": "power_neg",
+          "voltage": "DC220V"
+        },
+        {
+          "id": "N2",
+          "label": "2",
+          "side": "top",
+          "offset": 0.55,
+          "electricalType": "power_neg",
+          "voltage": "DC220V"
+        },
+        {
+          "id": "N3",
+          "label": "3",
+          "side": "top",
+          "offset": 0.85,
+          "electricalType": "power_neg",
+          "voltage": "DC220V",
+          "optional": true
+        }
+      ],
+      "meta": {
+        "sourceType": "deidentified-fictional"
+      }
+    },
+    {
+      "id": "10kv-feeder-retrofit-x4",
+      "tag": "X4",
+      "symbolId": "terminal_block",
+      "name": "跳闸回路端子",
+      "category": "端子与接地",
+      "width": 88,
+      "height": 92,
+      "x": 360,
+      "y": 80,
+      "sheetId": "s2",
+      "ports": [
+        {
+          "id": "1L",
+          "label": "1L",
+          "side": "left",
+          "offset": 0.3,
+          "electricalType": "terminal"
+        },
+        {
+          "id": "2L",
+          "label": "2L",
+          "side": "left",
+          "offset": 0.7,
+          "electricalType": "terminal",
+          "optional": true
+        },
+        {
+          "id": "1R",
+          "label": "1R",
+          "side": "right",
+          "offset": 0.3,
+          "electricalType": "terminal"
+        },
+        {
+          "id": "2R",
+          "label": "2R",
+          "side": "right",
+          "offset": 0.7,
+          "electricalType": "terminal",
+          "optional": true
+        },
+        {
+          "id": "3L",
+          "label": "备用",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "terminal",
+          "optional": true
+        }
+      ],
+      "meta": {
+        "sourceType": "deidentified-fictional"
+      }
+    },
+    {
+      "id": "10kv-feeder-retrofit-qf1",
+      "tag": "QF1",
+      "symbolId": "breaker_qf",
+      "name": "断路器辅助触点",
+      "category": "开关设备",
+      "width": 92,
+      "height": 80,
+      "x": 560,
+      "y": 60,
+      "sheetId": "s2",
+      "spec": "VS1-12 辅助接点",
+      "ports": [
+        {
+          "id": "1",
+          "label": "1",
+          "side": "top",
+          "offset": 0.5,
+          "electricalType": "ac_phase",
+          "voltage": "10kV",
+          "optional": true
+        },
+        {
+          "id": "2",
+          "label": "2",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "ac_phase",
+          "voltage": "10kV",
+          "optional": true
+        },
+        {
+          "id": "AUX1",
+          "label": "13",
+          "side": "right",
+          "offset": 0.35,
+          "electricalType": "contact_no",
+          "optional": true
+        },
+        {
+          "id": "AUX2",
+          "label": "14",
+          "side": "right",
+          "offset": 0.65,
+          "electricalType": "contact_no",
+          "optional": true
+        }
+      ],
+      "meta": {
+        "sourceType": "deidentified-fictional"
+      }
+    },
+    {
+      "id": "10kv-feeder-retrofit-k1",
+      "tag": "K1",
+      "symbolId": "contact_no",
+      "name": "保护出口常开触点",
+      "category": "控制触点",
+      "width": 92,
+      "height": 64,
+      "x": 780,
+      "y": 80,
+      "sheetId": "s2",
+      "spec": "NO 220VDC 5A",
+      "crossRefGroup": "PR1",
+      "ports": [
+        {
+          "id": "13",
+          "label": "13",
+          "side": "top",
+          "offset": 0.5,
+          "electricalType": "contact_no"
+        },
+        {
+          "id": "14",
+          "label": "14",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "contact_no"
+        }
+      ],
+      "meta": {
+        "sourceType": "deidentified-fictional"
+      }
+    },
+    {
+      "id": "10kv-feeder-retrofit-yt1",
+      "tag": "YT1",
+      "symbolId": "coil",
+      "name": "断路器跳闸线圈",
+      "category": "执行机构",
+      "width": 96,
+      "height": 68,
+      "x": 1000,
+      "y": 100,
+      "sheetId": "s2",
+      "spec": "DC220V 1.5A",
+      "crossRefGroup": "QF1",
+      "ports": [
+        {
+          "id": "A1",
+          "label": "A1",
+          "side": "top",
+          "offset": 0.5,
+          "electricalType": "coil",
+          "voltage": "DC220V"
+        },
+        {
+          "id": "A2",
+          "label": "A2",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "coil",
+          "voltage": "DC220V"
+        }
+      ],
+      "meta": {
+        "sourceType": "deidentified-fictional"
+      }
+    },
+    {
+      "id": "10kv-feeder-retrofit-hr1",
+      "tag": "HR1",
+      "symbolId": "indicator_lamp",
+      "name": "跳闸回路监视灯",
+      "category": "信号指示",
+      "width": 40,
+      "height": 48,
+      "x": 802,
+      "y": 350,
+      "sheetId": "s2",
+      "spec": "LED DC220V",
+      "ports": [
+        {
+          "id": "X1",
+          "label": "X1",
+          "side": "top",
+          "offset": 0.5,
+          "electricalType": "generic"
+        },
+        {
+          "id": "X2",
+          "label": "X2",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "generic"
+        }
+      ],
+      "meta": {
+        "sourceType": "deidentified-fictional"
+      }
+    }
+  ],
+  "nets": [
+    {
+      "id": "10kv-feeder-retrofit-net_pkm",
+      "name": "101",
+      "signalType": "dc_control",
+      "voltage": "DC220V"
+    },
+    {
+      "id": "10kv-feeder-retrofit-net_fu_out",
+      "name": "103",
+      "signalType": "dc_control",
+      "voltage": "DC220V"
+    },
+    {
+      "id": "10kv-feeder-retrofit-net_pr_neg",
+      "name": "104",
+      "signalType": "dc_control",
+      "voltage": "DC220V"
+    },
+    {
+      "id": "10kv-feeder-retrofit-net_nkm",
+      "name": "102",
+      "signalType": "dc_control",
+      "voltage": "DC220V"
+    },
+    {
+      "id": "10kv-feeder-retrofit-net_ct_s1",
+      "name": "A411",
+      "signalType": "ct_current",
+      "voltage": "5A"
+    },
+    {
+      "id": "10kv-feeder-retrofit-net_ct_s2",
+      "name": "N411",
+      "signalType": "ct_current",
+      "voltage": "5A"
+    },
+    {
+      "id": "10kv-feeder-retrofit-net_qf_aux_in",
+      "name": "105",
+      "signalType": "dc_control",
+      "voltage": "DC220V"
+    },
+    {
+      "id": "10kv-feeder-retrofit-net_trip_branch",
+      "name": "106",
+      "signalType": "dc_control",
+      "voltage": "DC220V"
+    },
+    {
+      "id": "10kv-feeder-retrofit-net_trip_out",
+      "name": "107",
+      "signalType": "dc_control",
+      "voltage": "DC220V"
+    }
+  ],
+  "wires": [
+    {
+      "id": "10kv-feeder-retrofit-wire_1",
+      "label": "101",
+      "netId": "10kv-feeder-retrofit-net_pkm",
+      "source": {
+        "deviceId": "10kv-feeder-retrofit-pkm1",
+        "portId": "P1"
+      },
+      "target": {
+        "deviceId": "10kv-feeder-retrofit-fu1",
+        "portId": "1"
+      },
+      "signalType": "dc_control",
+      "voltage": "DC220V",
+      "gauge": "1.5mm²",
+      "color": "RD"
+    },
+    {
+      "id": "10kv-feeder-retrofit-wire_2",
+      "label": "103",
+      "netId": "10kv-feeder-retrofit-net_fu_out",
+      "source": {
+        "deviceId": "10kv-feeder-retrofit-fu1",
+        "portId": "2"
+      },
+      "target": {
+        "deviceId": "10kv-feeder-retrofit-x1",
+        "portId": "1L"
+      },
+      "signalType": "dc_control",
+      "voltage": "DC220V",
+      "gauge": "1.5mm²",
+      "color": "RD"
+    },
+    {
+      "id": "10kv-feeder-retrofit-wire_3",
+      "label": "103",
+      "netId": "10kv-feeder-retrofit-net_fu_out",
+      "source": {
+        "deviceId": "10kv-feeder-retrofit-x1",
+        "portId": "1R"
+      },
+      "target": {
+        "deviceId": "10kv-feeder-retrofit-pr1",
+        "portId": "PWR+"
+      },
+      "signalType": "dc_control",
+      "voltage": "DC220V",
+      "gauge": "1.5mm²",
+      "color": "RD"
+    },
+    {
+      "id": "10kv-feeder-retrofit-wire_4",
+      "label": "104",
+      "netId": "10kv-feeder-retrofit-net_pr_neg",
+      "source": {
+        "deviceId": "10kv-feeder-retrofit-pr1",
+        "portId": "PWR-"
+      },
+      "target": {
+        "deviceId": "10kv-feeder-retrofit-x2",
+        "portId": "1L"
+      },
+      "signalType": "dc_control",
+      "voltage": "DC220V",
+      "gauge": "1.5mm²",
+      "color": "RD"
+    },
+    {
+      "id": "10kv-feeder-retrofit-wire_5",
+      "label": "102",
+      "netId": "10kv-feeder-retrofit-net_nkm",
+      "source": {
+        "deviceId": "10kv-feeder-retrofit-x2",
+        "portId": "1R"
+      },
+      "target": {
+        "deviceId": "10kv-feeder-retrofit-nkm1",
+        "portId": "N1"
+      },
+      "signalType": "dc_control",
+      "voltage": "DC220V",
+      "gauge": "1.5mm²",
+      "color": "RD"
+    },
+    {
+      "id": "10kv-feeder-retrofit-wire_6",
+      "label": "101",
+      "netId": "10kv-feeder-retrofit-net_pkm",
+      "source": {
+        "deviceId": "10kv-feeder-retrofit-pkm1",
+        "portId": "P2"
+      },
+      "target": {
+        "deviceId": "10kv-feeder-retrofit-hl1",
+        "portId": "X1"
+      },
+      "signalType": "dc_control",
+      "voltage": "DC220V",
+      "gauge": "1.5mm²",
+      "color": "RD"
+    },
+    {
+      "id": "10kv-feeder-retrofit-wire_7",
+      "label": "102",
+      "netId": "10kv-feeder-retrofit-net_nkm",
+      "source": {
+        "deviceId": "10kv-feeder-retrofit-hl1",
+        "portId": "X2"
+      },
+      "target": {
+        "deviceId": "10kv-feeder-retrofit-nkm1",
+        "portId": "N2"
+      },
+      "signalType": "dc_control",
+      "voltage": "DC220V",
+      "gauge": "1.5mm²",
+      "color": "RD"
+    },
+    {
+      "id": "10kv-feeder-retrofit-wire_8",
+      "label": "A411",
+      "netId": "10kv-feeder-retrofit-net_ct_s1",
+      "source": {
+        "deviceId": "10kv-feeder-retrofit-ct1",
+        "portId": "S1"
+      },
+      "target": {
+        "deviceId": "10kv-feeder-retrofit-x3",
+        "portId": "1L"
+      },
+      "signalType": "ct_current",
+      "voltage": "5A",
+      "gauge": "2.5mm²",
+      "color": "GN"
+    },
+    {
+      "id": "10kv-feeder-retrofit-wire_9",
+      "label": "A411-M",
+      "netId": "10kv-feeder-retrofit-net_ct_s1",
+      "source": {
+        "deviceId": "10kv-feeder-retrofit-x3",
+        "portId": "1R"
+      },
+      "target": {
+        "deviceId": "10kv-feeder-retrofit-pr1",
+        "portId": "IA"
+      },
+      "signalType": "ct_current",
+      "voltage": "5A",
+      "gauge": "2.5mm²",
+      "color": "GN"
+    },
+    {
+      "id": "10kv-feeder-retrofit-wire_10",
+      "label": "N411",
+      "netId": "10kv-feeder-retrofit-net_ct_s2",
+      "source": {
+        "deviceId": "10kv-feeder-retrofit-ct1",
+        "portId": "S2"
+      },
+      "target": {
+        "deviceId": "10kv-feeder-retrofit-pr1",
+        "portId": "IN"
+      },
+      "signalType": "ct_current",
+      "voltage": "5A",
+      "gauge": "2.5mm²",
+      "color": "BK"
+    },
+    {
+      "id": "10kv-feeder-retrofit-wire_11",
+      "label": "N411-PE",
+      "netId": "10kv-feeder-retrofit-net_ct_s2",
+      "source": {
+        "deviceId": "10kv-feeder-retrofit-ct1",
+        "portId": "S2"
+      },
+      "target": {
+        "deviceId": "10kv-feeder-retrofit-pe1",
+        "portId": "G"
+      },
+      "signalType": "ct_current",
+      "voltage": "5A",
+      "gauge": "2.5mm²",
+      "color": "GNYE"
+    },
+    {
+      "id": "10kv-feeder-retrofit-wire_12",
+      "label": "101",
+      "netId": "10kv-feeder-retrofit-net_pkm",
+      "source": {
+        "deviceId": "10kv-feeder-retrofit-pkm2",
+        "portId": "P1"
+      },
+      "target": {
+        "deviceId": "10kv-feeder-retrofit-x4",
+        "portId": "1L"
+      },
+      "signalType": "dc_control",
+      "voltage": "DC220V",
+      "gauge": "1.5mm²",
+      "color": "RD"
+    },
+    {
+      "id": "10kv-feeder-retrofit-wire_13",
+      "label": "105",
+      "netId": "10kv-feeder-retrofit-net_qf_aux_in",
+      "source": {
+        "deviceId": "10kv-feeder-retrofit-x4",
+        "portId": "1R"
+      },
+      "target": {
+        "deviceId": "10kv-feeder-retrofit-qf1",
+        "portId": "AUX1"
+      },
+      "signalType": "dc_control",
+      "voltage": "DC220V",
+      "gauge": "1.5mm²",
+      "color": "RD"
+    },
+    {
+      "id": "10kv-feeder-retrofit-wire_14",
+      "label": "106",
+      "netId": "10kv-feeder-retrofit-net_trip_branch",
+      "source": {
+        "deviceId": "10kv-feeder-retrofit-qf1",
+        "portId": "AUX2"
+      },
+      "target": {
+        "deviceId": "10kv-feeder-retrofit-k1",
+        "portId": "13"
+      },
+      "signalType": "dc_control",
+      "voltage": "DC220V",
+      "gauge": "1.5mm²",
+      "color": "RD"
+    },
+    {
+      "id": "10kv-feeder-retrofit-wire_15",
+      "label": "106",
+      "netId": "10kv-feeder-retrofit-net_trip_branch",
+      "source": {
+        "deviceId": "10kv-feeder-retrofit-qf1",
+        "portId": "AUX2"
+      },
+      "target": {
+        "deviceId": "10kv-feeder-retrofit-hr1",
+        "portId": "X1"
+      },
+      "signalType": "dc_control",
+      "voltage": "DC220V",
+      "gauge": "1.5mm²",
+      "color": "RD"
+    },
+    {
+      "id": "10kv-feeder-retrofit-wire_16",
+      "label": "107",
+      "netId": "10kv-feeder-retrofit-net_trip_out",
+      "source": {
+        "deviceId": "10kv-feeder-retrofit-k1",
+        "portId": "14"
+      },
+      "target": {
+        "deviceId": "10kv-feeder-retrofit-yt1",
+        "portId": "A1"
+      },
+      "signalType": "dc_control",
+      "voltage": "DC220V",
+      "gauge": "1.5mm²",
+      "color": "RD"
+    },
+    {
+      "id": "10kv-feeder-retrofit-wire_17",
+      "label": "102",
+      "netId": "10kv-feeder-retrofit-net_nkm",
+      "source": {
+        "deviceId": "10kv-feeder-retrofit-yt1",
+        "portId": "A2"
+      },
+      "target": {
+        "deviceId": "10kv-feeder-retrofit-nkm2",
+        "portId": "N1"
+      },
+      "signalType": "dc_control",
+      "voltage": "DC220V",
+      "gauge": "1.5mm²",
+      "color": "RD"
+    },
+    {
+      "id": "10kv-feeder-retrofit-wire_18",
+      "label": "102",
+      "netId": "10kv-feeder-retrofit-net_nkm",
+      "source": {
+        "deviceId": "10kv-feeder-retrofit-hr1",
+        "portId": "X2"
+      },
+      "target": {
+        "deviceId": "10kv-feeder-retrofit-nkm2",
+        "portId": "N2"
+      },
+      "signalType": "dc_control",
+      "voltage": "DC220V",
+      "gauge": "1.5mm²",
+      "color": "RD"
+    }
+  ],
+  "harnesses": []
+}

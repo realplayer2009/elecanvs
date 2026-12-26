@@ -1,0 +1,521 @@
+{
+  "schemaVersion": "0.1.0",
+  "id": "pump-skid-control",
+  "title": "水泵机组控制柜（脱敏示例）",
+  "domain": "power-secondary",
+  "standard": "GB/T 4728",
+  "metadata": {
+    "author": "elecanvs contributors",
+    "project": "水泵机组",
+    "revision": "r1",
+    "updatedAt": "2026-12-26T00:00:00.000Z",
+    "description": "24V 控制电源、液位采集、启停与故障指示的紧凑控制柜；脱敏示例：拓扑按常见工程重构，客户、地址、联系人与厂商型号均已移除或替换。仅用于演示与教学，不构成施工图。"
+  },
+  "sheets": [
+    {
+      "id": "S1",
+      "name": "控制回路",
+      "folioNumber": "01",
+      "sheetKind": "overview"
+    }
+  ],
+  "devices": [
+    {
+      "id": "pump-ps1",
+      "tag": "PS1",
+      "symbolId": "power_supply",
+      "name": "24V 直流电源",
+      "category": "电源与配电",
+      "spec": "AC220V/DC24V 5A",
+      "x": 80,
+      "y": 120,
+      "width": 132,
+      "height": 92,
+      "ports": [
+        {
+          "id": "L",
+          "label": "L",
+          "side": "left",
+          "offset": 0.3,
+          "electricalType": "ac_phase",
+          "optional": true
+        },
+        {
+          "id": "N",
+          "label": "N",
+          "side": "left",
+          "offset": 0.7,
+          "electricalType": "ac_neutral",
+          "optional": true
+        },
+        {
+          "id": "V+",
+          "label": "+24V",
+          "side": "right",
+          "offset": 0.3,
+          "electricalType": "power_pos",
+          "voltage": "DC24V"
+        },
+        {
+          "id": "V-",
+          "label": "0V",
+          "side": "right",
+          "offset": 0.7,
+          "electricalType": "power_neg",
+          "voltage": "DC24V"
+        },
+        {
+          "id": "PE",
+          "label": "PE",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "ground"
+        }
+      ],
+      "sheetId": "S1",
+      "meta": {
+        "sourceType": "deidentified-fictional"
+      }
+    },
+    {
+      "id": "pump-qf1",
+      "tag": "QF1",
+      "symbolId": "fuse_fu",
+      "name": "控制回路断路器",
+      "category": "电源与配电",
+      "spec": "DC24V 2A",
+      "x": 360,
+      "y": 120,
+      "width": 72,
+      "height": 54,
+      "ports": [
+        {
+          "id": "1",
+          "label": "1",
+          "side": "left",
+          "offset": 0.5,
+          "electricalType": "generic"
+        },
+        {
+          "id": "2",
+          "label": "2",
+          "side": "right",
+          "offset": 0.5,
+          "electricalType": "generic"
+        }
+      ],
+      "sheetId": "S1",
+      "meta": {
+        "sourceType": "deidentified-fictional"
+      }
+    },
+    {
+      "id": "pump-ua1",
+      "tag": "UA1",
+      "symbolId": "functional_module",
+      "name": "液位控制模块",
+      "category": "控制与保护",
+      "spec": "DI/DO 24V",
+      "x": 660,
+      "y": 100,
+      "width": 220,
+      "height": 160,
+      "ports": [
+        {
+          "id": "1",
+          "label": "+24V",
+          "side": "left",
+          "offset": 0.16,
+          "electricalType": "power_pos"
+        },
+        {
+          "id": "2",
+          "label": "0V",
+          "side": "left",
+          "offset": 0.34,
+          "electricalType": "power_neg"
+        },
+        {
+          "id": "3",
+          "label": "RUN",
+          "side": "left",
+          "offset": 0.52,
+          "electricalType": "signal_io"
+        },
+        {
+          "id": "4",
+          "label": "FAULT",
+          "side": "left",
+          "offset": 0.7,
+          "electricalType": "signal_io"
+        },
+        {
+          "id": "5",
+          "label": "ALARM",
+          "side": "left",
+          "offset": 0.88,
+          "electricalType": "signal_io"
+        },
+        {
+          "id": "6",
+          "label": "PE",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "ground"
+        }
+      ],
+      "sheetId": "S1",
+      "meta": {
+        "sourceType": "deidentified-fictional"
+      }
+    },
+    {
+      "id": "pump-km1",
+      "tag": "KM1",
+      "symbolId": "contactor_coil",
+      "name": "水泵接触器线圈",
+      "category": "控制与保护",
+      "spec": "DC24V",
+      "x": 1040,
+      "y": 120,
+      "width": 92,
+      "height": 64,
+      "crossRefGroup": "KM1",
+      "ports": [
+        {
+          "id": "A1",
+          "label": "A1",
+          "side": "left",
+          "offset": 0.5,
+          "electricalType": "coil",
+          "voltage": "DC24V"
+        },
+        {
+          "id": "A2",
+          "label": "A2",
+          "side": "right",
+          "offset": 0.5,
+          "electricalType": "coil",
+          "voltage": "DC24V"
+        }
+      ],
+      "sheetId": "S1",
+      "meta": {
+        "sourceType": "deidentified-fictional"
+      }
+    },
+    {
+      "id": "pump-h1",
+      "tag": "HL1",
+      "symbolId": "indicator_lamp",
+      "name": "故障指示灯",
+      "category": "操作与指示",
+      "spec": "DC24V",
+      "x": 1040,
+      "y": 300,
+      "width": 72,
+      "height": 64,
+      "ports": [
+        {
+          "id": "X1",
+          "label": "X1",
+          "side": "left",
+          "offset": 0.5,
+          "electricalType": "generic"
+        },
+        {
+          "id": "X2",
+          "label": "X2",
+          "side": "right",
+          "offset": 0.5,
+          "electricalType": "generic"
+        }
+      ],
+      "sheetId": "S1",
+      "meta": {
+        "sourceType": "deidentified-fictional"
+      }
+    },
+    {
+      "id": "pump-b1",
+      "tag": "B1",
+      "symbolId": "sensor",
+      "name": "水箱液位变送器",
+      "category": "现场设备",
+      "spec": "4–20mA / 24V",
+      "x": 660,
+      "y": 380,
+      "width": 120,
+      "height": 80,
+      "ports": [
+        {
+          "id": "V+",
+          "label": "+24V",
+          "side": "top",
+          "offset": 0.25,
+          "electricalType": "power_pos"
+        },
+        {
+          "id": "V-",
+          "label": "0V",
+          "side": "top",
+          "offset": 0.5,
+          "electricalType": "power_neg"
+        },
+        {
+          "id": "AO",
+          "label": "AO",
+          "side": "right",
+          "offset": 0.5,
+          "electricalType": "signal_io"
+        },
+        {
+          "id": "PE",
+          "label": "PE",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "ground",
+          "optional": true
+        }
+      ],
+      "sheetId": "S1",
+      "meta": {
+        "sourceType": "deidentified-fictional"
+      }
+    }
+  ],
+  "nets": [
+    {
+      "id": "pump-net-101",
+      "name": "101",
+      "signalType": "power_24v",
+      "voltage": "DC24V"
+    },
+    {
+      "id": "pump-net-102",
+      "name": "102",
+      "signalType": "power_24v",
+      "voltage": "DC24V"
+    },
+    {
+      "id": "pump-net-0V",
+      "name": "0V",
+      "signalType": "power_gnd",
+      "voltage": "DC24V"
+    },
+    {
+      "id": "pump-net-201",
+      "name": "201",
+      "signalType": "dc_control",
+      "voltage": "DC24V"
+    },
+    {
+      "id": "pump-net-301",
+      "name": "301",
+      "signalType": "io_signal",
+      "voltage": "DC24V"
+    },
+    {
+      "id": "pump-net-401",
+      "name": "401",
+      "signalType": "io_signal",
+      "voltage": "4–20mA"
+    },
+    {
+      "id": "pump-net-PE",
+      "name": "PE",
+      "signalType": "ground",
+      "voltage": "PE"
+    }
+  ],
+  "wires": [
+    {
+      "id": "pump-w1",
+      "label": "101",
+      "netId": "pump-net-101",
+      "source": {
+        "deviceId": "pump-ps1",
+        "portId": "V+"
+      },
+      "target": {
+        "deviceId": "pump-qf1",
+        "portId": "1"
+      },
+      "signalType": "power_24v",
+      "voltage": "DC24V",
+      "gauge": "1.5mm²",
+      "color": "BK"
+    },
+    {
+      "id": "pump-w2",
+      "label": "102",
+      "netId": "pump-net-102",
+      "source": {
+        "deviceId": "pump-qf1",
+        "portId": "2"
+      },
+      "target": {
+        "deviceId": "pump-ua1",
+        "portId": "1"
+      },
+      "signalType": "power_24v",
+      "voltage": "DC24V",
+      "gauge": "1.5mm²",
+      "color": "BK"
+    },
+    {
+      "id": "pump-w3",
+      "label": "0V",
+      "netId": "pump-net-0V",
+      "source": {
+        "deviceId": "pump-ua1",
+        "portId": "2"
+      },
+      "target": {
+        "deviceId": "pump-ps1",
+        "portId": "V-"
+      },
+      "signalType": "power_gnd",
+      "voltage": "DC24V",
+      "gauge": "1.5mm²",
+      "color": "BU"
+    },
+    {
+      "id": "pump-w4",
+      "label": "201",
+      "netId": "pump-net-201",
+      "source": {
+        "deviceId": "pump-ua1",
+        "portId": "3"
+      },
+      "target": {
+        "deviceId": "pump-km1",
+        "portId": "A1"
+      },
+      "signalType": "dc_control",
+      "voltage": "DC24V",
+      "gauge": "1.5mm²",
+      "color": "BK"
+    },
+    {
+      "id": "pump-w5",
+      "label": "0V",
+      "netId": "pump-net-0V",
+      "source": {
+        "deviceId": "pump-km1",
+        "portId": "A2"
+      },
+      "target": {
+        "deviceId": "pump-ps1",
+        "portId": "V-"
+      },
+      "signalType": "power_gnd",
+      "voltage": "DC24V",
+      "gauge": "1.5mm²",
+      "color": "BU"
+    },
+    {
+      "id": "pump-w6",
+      "label": "301",
+      "netId": "pump-net-301",
+      "source": {
+        "deviceId": "pump-ua1",
+        "portId": "4"
+      },
+      "target": {
+        "deviceId": "pump-h1",
+        "portId": "X1"
+      },
+      "signalType": "io_signal",
+      "voltage": "DC24V",
+      "gauge": "1.5mm²",
+      "color": "BK"
+    },
+    {
+      "id": "pump-w7",
+      "label": "0V",
+      "netId": "pump-net-0V",
+      "source": {
+        "deviceId": "pump-h1",
+        "portId": "X2"
+      },
+      "target": {
+        "deviceId": "pump-ps1",
+        "portId": "V-"
+      },
+      "signalType": "power_gnd",
+      "voltage": "DC24V",
+      "gauge": "1.5mm²",
+      "color": "BU"
+    },
+    {
+      "id": "pump-w8",
+      "label": "102",
+      "netId": "pump-net-102",
+      "source": {
+        "deviceId": "pump-b1",
+        "portId": "V+"
+      },
+      "target": {
+        "deviceId": "pump-ua1",
+        "portId": "1"
+      },
+      "signalType": "power_24v",
+      "voltage": "DC24V",
+      "gauge": "1.5mm²",
+      "color": "BK"
+    },
+    {
+      "id": "pump-w9",
+      "label": "0V",
+      "netId": "pump-net-0V",
+      "source": {
+        "deviceId": "pump-b1",
+        "portId": "V-"
+      },
+      "target": {
+        "deviceId": "pump-ua1",
+        "portId": "2"
+      },
+      "signalType": "power_gnd",
+      "voltage": "DC24V",
+      "gauge": "1.5mm²",
+      "color": "BU"
+    },
+    {
+      "id": "pump-w10",
+      "label": "401",
+      "netId": "pump-net-401",
+      "source": {
+        "deviceId": "pump-b1",
+        "portId": "AO"
+      },
+      "target": {
+        "deviceId": "pump-ua1",
+        "portId": "5"
+      },
+      "signalType": "io_signal",
+      "voltage": "4–20mA",
+      "gauge": "1.5mm²",
+      "color": "BK"
+    },
+    {
+      "id": "pump-w11",
+      "label": "PE",
+      "netId": "pump-net-PE",
+      "source": {
+        "deviceId": "pump-ps1",
+        "portId": "PE"
+      },
+      "target": {
+        "deviceId": "pump-ua1",
+        "portId": "6"
+      },
+      "signalType": "ground",
+      "voltage": "PE",
+      "gauge": "2.5mm²",
+      "color": "GNYE"
+    }
+  ],
+  "harnesses": []
+}
