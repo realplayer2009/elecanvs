@@ -54,7 +54,7 @@
 | ✅ L2 | MCP resources / prompts：模板、示例、ERC 规则表、工具速查                                            | L1    | M    | 客户端可列出并读取；不必把整份文档塞进上下文                                             |
 | L3    | 写操作分级与审批：read-only → 预览 → 写入 → 破坏性；elicitation 或本地审批文件 / 钩子 + 审计日志     | L1    | M    | 只读零写入测试；审批记录可查；拒绝后文件 hash 不变                                       |
 | ✅ L4 | Skills 评测：≥ 30 条触发用例（该 / 不该触发）+ 步骤正确性检查                                        | L0    | M    | 核心技能触发准确率 ≥ 90%；评测报告入 docs                                                |
-| L5    | 客户端认证矩阵：5 客户端 × 7 步剧本                                                                  | L1–L3 | M    | 报告入 docs（读图 → 诊断 → 追踪 → 预览 → 写入 → 复核 → 导出）                            |
+| ✅ L5 | 客户端认证矩阵：5 客户端 × 7 步剧本                                                                  | L1–L3 | M    | **已实现**：协议 stdio/HTTP 14/14；[CLIENT_MATRIX.md](CLIENT_MATRIX.md) + `.json`；5 客户端 GUI 未实测 |
 | L6    | 一条命令接入：npm 预发布 + `elecanvs-mcp init` 生成客户端配置                                        | L0    | M    | 新机器按 README 一条命令跑通                                                             |
 | L7    | v0.9 收口与发布                                                                                      | L1–L6 | S    | 版本 / 文档 / CHANGELOG 更新，门禁绿，tag + Release                                      |
 | L8    | 传输加固：HTTP 请求体上限、速率限制、Unix socket / stdio 代理、结构化审计日志                        | L1    | S    | 超限请求被拒；限流有测试；审计日志能查到每次写入                                         |

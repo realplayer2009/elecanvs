@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Client auth matrix (L5)**: `scripts/verify-client-matrix.mjs` drives the official MCP SDK over stdio and Streamable HTTP through the 7-step flow (read → diagnose → trace → preview → write → re-check → export), asserting 14/14 steps plus `/healthz` 200 and 401 on missing/wrong Bearer token; `docs/CLIENT_MATRIX.md` + `.json` document configs for 5 clients (Claude Code, Codex CLI, Cursor, DeepSeek Harness, Gemini CLI) and clearly mark GUI untested; `pnpm run verify:clients`.
 - **Change sets (M5)**: `changeSet.ts` adds reviewable change sets over `PatchOperation[]` with a `draft → in_review → approved / rejected → merged` state machine, comments, single/multi-approver quorum, `applyChangeSet` / `rollbackChangeSet` with base-hash drift detection, audit events and deterministic JSON / Markdown exports (`changeSetExport.ts`); 21 new tests (347 IR total) and `docs/CHANGE_SETS.md`.
 - **Golden tasks (M8)**: 38 golden tasks (36 offline CI gates + 2 non-blocking model tasks) across inspect / diagnose / trace / export / patch-write / terminal with deterministic oracle, JSON/Markdown reports, 11 `node:test` tests, CI gate and `docs/GOLDEN_TASKS.md`.
 - **MCP resources and prompts (L2)**: 15 repository-backed resources (domain templates, real examples, ERC catalog/rule packs, 22-tool quick reference) and 3 parameterized workflow prompts over stdio and Streamable HTTP; unknown resources/prompts return MCP InvalidParams; 33 tests and stdio transport smoke pass.
