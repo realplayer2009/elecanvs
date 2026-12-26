@@ -1,0 +1,380 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>elecanvs — 给 AI 电气工程师的开源接线图工作台</title>
+<meta name="description" content="elecanvs：完全免费、开源 MIT 的 AI 电气接线图工作台。结构化电气 IR、确定性 ERC、本地 MCP 服务器、4 个 Agent Skills。不再用 Visio。">
+<meta property="og:title" content="elecanvs — 给 AI 电气工程师的开源接线图工作台">
+<meta property="og:description" content="Visio 画的是「看起来像接上了」的线；elecanvs 存的是「断了电也真能查出 CT 开路」的电气。完全免费 · 开源 MIT · 工程师帮工程师。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://realplayer2009.github.io/elecanvs/">
+<meta property="og:image" content="https://realplayer2009.github.io/elecanvs/screenshots/ui-shell.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b1220'/%3E%3Cpath d='M36 8 16 36h12l-4 20 24-30H36z' fill='%2338bdf8'/%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg: #0b1220;
+    --bg-soft: #111a2e;
+    --card: #131e34;
+    --line: #22314f;
+    --ink: #e6edf7;
+    --muted: #93a4bf;
+    --accent: #38bdf8;
+    --accent-2: #34d399;
+    --warn: #fbbf24;
+    --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    font-family: var(--sans);
+    color: var(--ink);
+    background:
+      radial-gradient(1100px 520px at 50% -120px, rgba(56, 189, 248, .18), transparent 70%),
+      radial-gradient(700px 380px at 100% 10%, rgba(52, 211, 153, .08), transparent 70%),
+      var(--bg);
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 22px; }
+
+  /* nav */
+  nav {
+    position: sticky; top: 0; z-index: 10;
+    background: rgba(11, 18, 32, .82);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid rgba(34, 49, 79, .7);
+  }
+  nav .wrap { display: flex; align-items: center; justify-content: space-between; height: 58px; }
+  .brand { display: flex; align-items: center; gap: 9px; font-weight: 800; letter-spacing: .2px; color: var(--ink); font-size: 18px; }
+  .brand svg { width: 24px; height: 24px; }
+  .navlinks { display: flex; gap: 20px; font-size: 14px; }
+  .navlinks a { color: var(--muted); }
+  .navlinks a:hover { color: var(--ink); text-decoration: none; }
+  @media (max-width: 720px) { .navlinks { display: none; } }
+
+  /* hero */
+  header.hero { padding: 74px 0 30px; text-align: center; }
+  .eyebrow {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-size: 13px; letter-spacing: .4px; color: var(--accent-2);
+    border: 1px solid rgba(52, 211, 153, .35); border-radius: 999px;
+    padding: 5px 14px; background: rgba(52, 211, 153, .07);
+  }
+  h1 {
+    font-size: clamp(34px, 5.6vw, 58px);
+    line-height: 1.14; letter-spacing: -.5px; margin: 22px auto 16px; max-width: 900px;
+  }
+  h1 .grad {
+    background: linear-gradient(92deg, #38bdf8 10%, #34d399 55%, #fbbf24 100%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .lede { max-width: 760px; margin: 0 auto; color: var(--muted); font-size: clamp(16px, 1.9vw, 19px); }
+  .lede strong { color: var(--ink); font-weight: 600; }
+  .cta { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin: 30px 0 14px; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 11px 20px; border-radius: 10px; font-weight: 650; font-size: 15px;
+    border: 1px solid var(--line); color: var(--ink); background: var(--card);
+    transition: transform .12s ease, border-color .12s ease;
+  }
+  .btn:hover { text-decoration: none; transform: translateY(-1px); border-color: #3c5a8a; }
+  .btn.primary { background: linear-gradient(92deg, #0ea5e9, #10b981); border-color: transparent; color: #04131c; }
+  .badges { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 14px; }
+  .pill { font-size: 12.5px; font-family: var(--mono); color: var(--muted); border: 1px solid var(--line); padding: 4px 10px; border-radius: 999px; background: rgba(19, 30, 52, .6); }
+  .pill b { color: var(--ink); font-weight: 600; }
+
+  .shot { margin: 36px auto 0; max-width: 1080px; }
+  .shot-frame {
+    border: 1px solid var(--line); border-radius: 16px; overflow: hidden;
+    background: #0d1628; box-shadow: 0 30px 90px rgba(0, 0, 0, .55), 0 0 0 1px rgba(56, 189, 248, .06) inset;
+  }
+  .shot-bar { display: flex; align-items: center; gap: 7px; padding: 10px 14px; border-bottom: 1px solid var(--line); background: #0f1a2f; }
+  .dot { width: 11px; height: 11px; border-radius: 50%; background: #33415c; }
+  .shot-bar span { margin-left: 10px; font-size: 12px; font-family: var(--mono); color: var(--muted); }
+  .shot img { display: block; width: 100%; height: auto; }
+  .caption { color: var(--muted); font-size: 13px; margin-top: 10px; text-align: center; }
+
+  /* sections */
+  section { padding: 68px 0 8px; }
+  .kicker { color: var(--accent); font-family: var(--mono); font-size: 13px; letter-spacing: .6px; text-transform: uppercase; }
+  h2 { font-size: clamp(24px, 3.4vw, 34px); line-height: 1.25; margin: 8px 0 10px; letter-spacing: -.2px; }
+  .sub { color: var(--muted); max-width: 780px; margin: 0 0 26px; font-size: 16px; }
+
+  .grid { display: grid; gap: 16px; }
+  .grid.three { grid-template-columns: repeat(3, 1fr); }
+  .grid.two { grid-template-columns: repeat(2, 1fr); }
+  @media (max-width: 900px) { .grid.three { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 640px) { .grid.three, .grid.two { grid-template-columns: 1fr; } }
+
+  .card {
+    background: linear-gradient(180deg, rgba(19, 30, 52, .95), rgba(15, 25, 44, .95));
+    border: 1px solid var(--line); border-radius: 14px; padding: 20px 20px 18px;
+  }
+  .card h3 { margin: 0 0 8px; font-size: 17px; line-height: 1.35; }
+  .card p { margin: 0; color: var(--muted); font-size: 14.5px; }
+  .card p + p { margin-top: 8px; }
+  .card .tag { display: inline-block; font-family: var(--mono); font-size: 12px; color: var(--warn); margin-bottom: 8px; }
+  .card code, .inline-code { font-family: var(--mono); font-size: .9em; color: #c7dcf7; background: rgba(56, 189, 248, .1); border: 1px solid rgba(56, 189, 248, .18); padding: 1px 5px; border-radius: 5px; }
+
+  /* ptsd table */
+  .ptsd { border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+  .ptsd-row { display: grid; grid-template-columns: 1.05fr 1fr; border-top: 1px solid var(--line); }
+  .ptsd-row:first-child { border-top: 0; }
+  .ptsd-row > div { padding: 16px 18px; }
+  .ptsd-row .pain { background: rgba(251, 191, 36, .045); }
+  .ptsd-row .pain b { display: block; color: #fde68a; font-size: 15px; margin-bottom: 4px; }
+  .ptsd-row .pain span { color: var(--muted); font-size: 13.5px; }
+  .ptsd-row .fix { font-size: 14px; color: #cbd8ec; }
+  .ptsd-row .fix em { display: block; font-style: normal; font-family: var(--mono); font-size: 12px; color: var(--accent-2); margin-bottom: 4px; }
+  @media (max-width: 720px) { .ptsd-row { grid-template-columns: 1fr; } }
+
+  /* stats */
+  .stats { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; }
+  @media (max-width: 900px) { .stats { grid-template-columns: repeat(3, 1fr); } }
+  @media (max-width: 520px) { .stats { grid-template-columns: repeat(2, 1fr); } }
+  .stat { text-align: center; padding: 16px 8px; border: 1px solid var(--line); border-radius: 12px; background: rgba(19, 30, 52, .55); }
+  .stat b { display: block; font-size: 26px; color: var(--ink); line-height: 1.2; }
+  .stat span { font-size: 12.5px; color: var(--muted); }
+
+  /* drive cards */
+  .drive .num { font-family: var(--mono); font-size: 12px; color: var(--accent); }
+  .drive pre {
+    margin: 12px 0 0; padding: 11px 13px; border-radius: 9px; overflow-x: auto;
+    background: #0a1323; border: 1px solid #1c2c4a; font-size: 12.5px; line-height: 1.55; color: #cfe0f7;
+  }
+
+  /* free banner */
+  .free {
+    border: 1px solid rgba(52, 211, 153, .35);
+    background: linear-gradient(120deg, rgba(16, 185, 129, .12), rgba(56, 189, 248, .07));
+    border-radius: 16px; padding: 26px 26px 22px;
+  }
+  .free h3 { margin: 0 0 8px; font-size: 21px; }
+  .free ul { margin: 10px 0 0; padding-left: 20px; color: #cfe0d8; font-size: 15px; }
+  .free li { margin: 4px 0; }
+
+  footer { margin-top: 78px; border-top: 1px solid var(--line); padding: 26px 0 40px; color: var(--muted); font-size: 13.5px; }
+  footer .wrap { display: flex; flex-wrap: wrap; gap: 10px 24px; justify-content: space-between; }
+  footer a { color: var(--muted); }
+  footer a:hover { color: var(--ink); }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="wrap">
+    <a class="brand" href="#top" aria-label="elecanvs 首页">
+      <svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#131e34"/><path d="M36 8 16 36h12l-4 20 24-30H36z" fill="#38bdf8"/></svg>
+      elecanvs
+    </a>
+    <div class="navlinks">
+      <a href="#why">为什么不是 Visio</a>
+      <a href="#engine">硬工程</a>
+      <a href="#drive">四种驱动</a>
+      <a href="#start">快速开始</a>
+      <a href="https://github.com/realplayer2009/elecanvs" target="_blank" rel="noopener">GitHub ↗</a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero" id="top">
+  <div class="wrap">
+    <span class="eyebrow">● 完全免费 · 开源 MIT · 工程师帮工程师</span>
+    <h1>别再拿 <span class="grad">Visio</span> 画电路了。<br>让 AI 读得懂你的电气图。</h1>
+    <p class="lede">
+      给受够了 Visio、加密狗、年费订阅和「导出高清图请升级专业版」的 AI 电气工程师准备的开源接线图工作台。
+      <strong>Visio 画的是「看起来像接上了」的线；elecanvs 存的是「断了电也真能查出 CT 开路」的电气。</strong>
+    </p>
+    <div class="cta">
+      <a class="btn primary" href="https://github.com/realplayer2009/elecanvs" target="_blank" rel="noopener">GitHub 源码 · MIT</a>
+      <a class="btn" href="#start">快速开始</a>
+      <a class="btn" href="https://github.com/realplayer2009/elecanvs/blob/main/docs/ROADMAP.md" target="_blank" rel="noopener">工程路线图</a>
+    </div>
+    <div class="badges">
+      <span class="pill"><b>¥0</b> forever</span>
+      <span class="pill">Node <b>≥ 22.13</b></span>
+      <span class="pill">MCP <b>stdio | HTTP</b></span>
+      <span class="pill"><b>4</b> Agent Skills</span>
+      <span class="pill">v<b>0.8.0</b></span>
+    </div>
+
+    <div class="shot">
+      <div class="shot-frame">
+        <div class="shot-bar"><i class="dot"></i><i class="dot"></i><i class="dot"></i><span>elecanvs · 独立编辑器（本地运行，无需账号）</span></div>
+        <img src="screenshots/ui-shell.png" width="1440" height="900" alt="elecanvs 编辑器界面：10 kV 二次回路、机器人线束、柜内端子接线共用一份 IR">
+      </div>
+      <p class="caption">10 kV 二次回路、机器人内部线束、柜内端子接线图——一份结构化 IR 管到底。人在画布上拖，AI 拿工具改，CI 跑 ERC，Git 审 diff。</p>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section id="why">
+    <div class="kicker">// why not visio</div>
+    <h2>工程师真实 PTSD，对应哪一层硬工程</h2>
+    <p class="sub">每个写代码又碰电气图的人，迟早都要经历一遍经典五连击。这不是矫情，是我们真被折磨过，于是干脆把每个 PTSD 拆成一个工程模块给治了。</p>
+    <div class="ptsd">
+      <div class="ptsd-row">
+        <div class="pain"><b>1. 挪一下继电器，连接线当场表演跑酷</b><span>飞过三个柜面，顺便把线号拐到隔壁图上。</span></div>
+        <div class="fix"><em>ElecanvsDocument JSON IR · UnionFind</em>存的是设备 / 端口 / 网络 / 导线语义；坐标只是渲染视图，拓扑靠 UnionFind 算，不靠两条线「差 0.5px 看着挨着」。</div>
+      </div>
+      <div class="ptsd-row">
+        <div class="pain"><b>2. Excel 手数 BOM，第三排手机响了</b><span>重头再数；施工那天少个短接片，只能微笑说是「打印缩放问题」。</span></div>
+        <div class="fix"><em>同一份 IR · 实时派生</em>接线表、BOM、WireViz、KiCad 网表、端子卡全部从同一份文档与连通图实时派生——改图即改表，没有「忘了改 Excel」这回事。</div>
+      </div>
+      <div class="ptsd-row">
+        <div class="pain"><b>3. 截图喂给 AI，它给你做美术鉴赏</b><span>盯着马赛克沉思三秒，自信宣布「+KM 和 -KM 已优雅连接」，然后把 220V 干进保护地。</span></div>
+        <div class="fix"><em>buildConnectivityGraph · 4 类显式边</em>区分 wire / bridge / terminal_unit / hierarchy，非法边永不合并网络；AI 调 MCP / dsh 工具读结构、走确定性 ERC，不靠概率猜短路。</div>
+      </div>
+      <div class="ptsd-row">
+        <div class="pain"><b>4. 二进制 .vsdx 进 Git 只剩一句 Binary files differ</b><span>想问「这版到底改了哪几根线」？软件回复：祝你好运。</span></div>
+        <div class="fix"><em>纯文本 JSON · applyPatchAtomic</em>SHA-256 校验的 .elecanvs 项目包；AI 改图先出结构化 diff 预览（默认 write:false），乐观并发防覆盖，改错整批回滚。</div>
+      </div>
+      <div class="ptsd-row">
+        <div class="pain"><b>5. 现场改线不改图，软件还弹加密狗 / 续费窗</b><span>图纸锁在某台插着 USB 加密狗的 Windows XP 机房里。</span></div>
+        <div class="fix"><em>MIT · 纯本地运行</em>macOS / Windows / Linux 都能开，无水印、无账号、无加密狗——你的图纸永远属于你自己。</div>
+      </div>
+    </div>
+  </section>
+
+  <section id="engine">
+    <div class="kicker">// under the hood</div>
+    <h2>「接个大模型」和「AI 真敢改一张能接线的图」之间，隔着五层硬工程</h2>
+    <p class="sub">elecanvs 把五层全拆成不靠大模型猜的确定性模块：同一份输入，今天跑和明年跑结果一字节不差；模型只负责理解意图、查图、提方案、解释理由。</p>
+    <div class="grid three">
+      <div class="card">
+        <span class="tag">01 · SINGLE SOURCE OF TRUTH</span>
+        <h3>单一事实源，浏览器 / Node 严格同构</h3>
+        <p>画布（AntV X6 v3）、导入导出、dsh 插件、本地 MCP、CLI 全部读写 <code>@elecanvs/ir</code> 的 <code>ElecanvsDocument</code>（JSON Schema draft 2020-12，<code>schemaVersion 0.1.0</code>）。</p>
+        <p>会被浏览器引用的包严禁泄漏 <code>node:fs</code> / <code>node:path</code>，由 <code>arch:check</code> 门禁每次拦截。</p>
+      </div>
+      <div class="card">
+        <span class="tag">02 · REAL TOPOLOGY</span>
+        <h3>真·电气拓扑，不是「看起来挨着」</h3>
+        <p><code>buildConnectivityGraph</code> 用 UnionFind 构造等电位连通分量，严格区分 <code>wire</code>、<code>bridge</code>、<code>terminal_unit</code>、<code>hierarchy</code> 四类边。</p>
+        <p>端点不存在的非法边永远不会偷偷合并两个网络——宁可报错，绝不脑补「幻影导线」。</p>
+      </div>
+      <div class="card">
+        <span class="tag">03 · DETERMINISTIC ERC</span>
+        <h3>确定性 ERC 引擎 + 领域 Profile</h3>
+        <p>内置规则覆盖 CT 开路 / 未接地、直流短路、悬空引脚、重复线号、CAN 终端、跨页引用等 11 类。</p>
+        <p><code>power-secondary</code> 盯 CT / 直流回路，<code>robotics-harness</code> 盯 CAN 拓扑——不会拿 10 kV 的规矩去骂一台四足机器人。</p>
+      </div>
+      <div class="card">
+        <span class="tag">04 · SAFE WRITE PATH</span>
+        <h3>原子 Patch、结构化报错、防手滑</h3>
+        <p><code>applyPatchAtomic</code> 在副本上跑完全部操作，任何一步错整批回滚、<code>applied: 0</code>；返回带 <code>opIndex / code / path / expected / actual / suggestion</code> 的 <code>issues[]</code>。</p>
+        <p>默认只出 diff 预览，<code>write:true</code> 才落盘；<code>expectedHash</code> / <code>expectedRevision</code> 做乐观并发，同目录临时文件 + rename 原子写。</p>
+      </div>
+      <div class="card">
+        <span class="tag">05 · OPEN DEPENDENCIES</span>
+        <h3>确定性内核 + 纯开源依赖</h3>
+        <p>校验、ERC、追踪、Patch、导出全部不依赖大模型。全仓仅用 OSI 认证依赖：AntV X6（MIT）、elkjs（EPL-2.0）、yaml（ISC）、React（MIT）、<code>@modelcontextprotocol/sdk</code>（MIT）。</p>
+        <p>没有闭源内核、水印或 License 锁。</p>
+      </div>
+      <div class="card">
+        <span class="tag">06 · AGENT-READY</span>
+        <h3>为 AI 调用而生，不是事后贴个聊天框</h3>
+        <p>16 个本地 MCP 工具、24 个 dsh 工具、4 个 Agent Skills，参数带 schema、错误可机器读、路径锁死在 <code>--root</code> 沙箱并做 realpath 防符号链接逃逸。</p>
+        <p><code>--read-only</code> 一键切成纯审计模式。</p>
+      </div>
+    </div>
+
+    <div style="height:26px"></div>
+    <div class="stats">
+      <div class="stat"><b>105</b><span>内置 IEC / GB 符号</span></div>
+      <div class="stat"><b>16</b><span>本地 MCP 工具</span></div>
+      <div class="stat"><b>24</b><span>dsh 插件工具</span></div>
+      <div class="stat"><b>11</b><span>确定性 ERC 规则</span></div>
+      <div class="stat"><b>7</b><span>新建图纸模板</span></div>
+      <div class="stat"><b>4</b><span>Agent Skills</span></div>
+    </div>
+  </section>
+
+  <section id="drive">
+    <div class="kicker">// four ways to drive</div>
+    <h2>让 AI 接上 elecanvs：四种驱动方式，总有一款适合你的工位</h2>
+    <p class="sub">人、AI、CI 读写同一份 IR；不管从画布、MCP、dsh 插件还是命令行进来，走的都是同一套确定性内核。</p>
+    <div class="grid two">
+      <div class="card drive">
+        <span class="num">01 / CANVAS</span>
+        <h3>人在画布上拖</h3>
+        <p>React 19 + AntV X6 v3 + elkjs 的本地编辑器：7 个右侧面板、中英文双语、项目包与版本历史、KiCad 互通、端子排短接可视化。</p>
+        <pre>pnpm install &amp;&amp; pnpm run build
+pnpm run start   # → http://127.0.0.1:5190</pre>
+      </div>
+      <div class="card drive">
+        <span class="num">02 / MCP</span>
+        <h3>本地自建 MCP 服务器</h3>
+        <p>16 个工具（8 只读 + 4 变更交付 + 4 端子），stdio 与 Streamable HTTP（默认 <code>127.0.0.1:7331</code>）双传输，可选 Bearer token、<code>--root</code> 沙箱、<code>--read-only</code>。</p>
+        <pre>pnpm --filter @elecanvs/mcp-server exec elecanvs-mcp http --root ./projects
+# 任意 MCP 客户端：http://127.0.0.1:7331/mcp</pre>
+      </div>
+      <div class="card drive">
+        <span class="num">03 / DSH</span>
+        <h3>DeepSeek Harness 插件</h3>
+        <p>14 个 <code>elecanvs_*</code> + 10 个 <code>terminal_*</code> 工具，带右侧栏 Tab 桥接、AI 提示词与编排、预览→写入→复核的写路径。</p>
+        <pre>pnpm dsh --profile web --patch ./cordis.patch.yml</pre>
+      </div>
+      <div class="card drive">
+        <span class="num">04 / CLI &amp; API</span>
+        <h3>命令行 / TypeScript / CI</h3>
+        <p>同一套操作也能在终端里跑：建图、校验、ERC、追踪、导出、导入、预览补丁；直接进脚本与 CI 门禁。</p>
+        <pre>elecanvs-mcp cli validate project.elecanvs.json --root .
+elecanvs-mcp cli erc project.elecanvs.json --root .</pre>
+      </div>
+    </div>
+  </section>
+
+  <section id="free">
+    <div class="free">
+      <h3>免费，没有套路：工程师帮工程师</h3>
+      <ul>
+        <li><strong>永久免费、MIT 开源</strong>：没有订阅，没有「专业版」，没有加密狗，没有水印。</li>
+        <li><strong>纯本地运行</strong>：图纸、ERC、MCP 服务器都在你自己的机器上，不传云、不要账号。</li>
+        <li><strong>你的数据是纯文本</strong>：JSON + SHA-256 项目包，能进 Git、能 diff、能审、能回滚。</li>
+      </ul>
+    </div>
+  </section>
+
+  <section id="start">
+    <div class="kicker">// quick start</div>
+    <h2>三行命令，把它跑起来</h2>
+    <p class="sub">要求 Node.js ≥ 22.13 与 pnpm。不想装工具链的同事：<code>pnpm run build &amp;&amp; pnpm run desktop:package</code> 可产出 macOS（zip / dmg）与 Windows（zip）桌面分发包。</p>
+    <div class="card">
+      <pre style="margin:0;padding:16px 18px;border-radius:10px;background:#0a1323;border:1px solid #1c2c4a;overflow-x:auto;font-size:13.5px;line-height:1.7;color:#cfe0f7"><code>git clone https://github.com/realplayer2009/elecanvs.git
+cd elecanvs
+pnpm install &amp;&amp; pnpm run build
+pnpm run start          # 独立编辑器 → http://127.0.0.1:5190
+pnpm run test           # 9 个包的单元测试
+pnpm run verify         # 格式 + lint + 架构门禁 + 构建 + 类型 + 测试 + 性能门禁</code></pre>
+    </div>
+    <div style="height:16px"></div>
+    <div class="grid three">
+      <a class="card" href="https://github.com/realplayer2009/elecanvs/blob/main/README.md" target="_blank" rel="noopener"><h3>README →</h3><p>完整介绍、PTSD 对照、能力清单与包结构。</p></a>
+      <a class="card" href="https://github.com/realplayer2009/elecanvs/blob/main/docs/MCP.md" target="_blank" rel="noopener"><h3>MCP 文档 →</h3><p>16 个工具参考、客户端配置、安全模型、错误码、CLI。</p></a>
+      <a class="card" href="https://github.com/realplayer2009/elecanvs/blob/main/docs/ROADMAP.md" target="_blank" rel="noopener"><h3>路线图 →</h3><p>持续工程目标、T1–T7 主题、v0.9 / v1.0 里程碑。</p></a>
+      <a class="card" href="https://github.com/realplayer2009/elecanvs/blob/main/skills/README.md" target="_blank" rel="noopener"><h3>Agent Skills →</h3><p>4 个可安装技能：主工作流、ERC、端子排、互通。</p></a>
+      <a class="card" href="https://github.com/realplayer2009/elecanvs/blob/main/docs/USER_GUIDE.md" target="_blank" rel="noopener"><h3>用户手册 →</h3><p>中文分步教程与画布操作说明。</p></a>
+      <a class="card" href="https://github.com/realplayer2009/elecanvs/blob/main/CHANGELOG.md" target="_blank" rel="noopener"><h3>更新日志 →</h3><p>每个版本加了什么、修了什么。</p></a>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>elecanvs · 完全免费 · MIT License · 工程师帮工程师</span>
+    <span><a href="https://github.com/realplayer2009/elecanvs" target="_blank" rel="noopener">GitHub</a> · <a href="https://github.com/realplayer2009/elecanvs/blob/main/LICENSE" target="_blank" rel="noopener">License</a> · <a href="https://github.com/realplayer2009/elecanvs/blob/main/docs/ROADMAP.md" target="_blank" rel="noopener">Roadmap</a></span>
+  </div>
+</footer>
+
+</body>
+</html>
