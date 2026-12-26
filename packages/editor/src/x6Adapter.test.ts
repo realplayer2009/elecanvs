@@ -511,6 +511,16 @@ describe('wireToX6Edge', () => {
     expect(line['marker-end']).toBeNull()
   })
 
+  it('keeps the X6 edge group defaults so connection:true survives attrs replacement', () => {
+    const edge = json(wireToX6Edge(simpleWire()))
+    // The document sync replaces a changed cell's attrs wholesale. Without the
+    // `lines` group (connection: true) X6 recomputes view.routePoints but never
+    // writes the new `d`, leaving the drawn wire stale after e.g. ELK layout.
+    expect(groupAttrs(edge, 'lines')).toMatchObject({ connection: true, strokeLinejoin: 'round' })
+    expect(groupAttrs(edge, 'wrap')).toMatchObject({ strokeWidth: 10 })
+    expect(groupAttrs(edge, 'line').stroke).toBe('#0f172a')
+  })
+
   it('honours wire.color (hex or IEC abbreviation) and independent end arrows', () => {
     const hex = groupAttrs(
       json(wireToX6Edge(simpleWire({ color: '#2563eb', arrowEnd: true }))),

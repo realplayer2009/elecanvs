@@ -616,6 +616,14 @@ export function wireToX6Edge(
         },
     vertices: wire.vertices ? wire.vertices.map((p) => ({ x: p.x, y: p.y })) : [],
     attrs: {
+      // X6's built-in edge shape puts `connection: true` on the shared `lines`
+      // group (and a wide invisible `wrap` hit area). The document sync replaces
+      // a changed cell's `attrs` wholesale, so these defaults must be part of
+      // every generated edge JSON: without `connection` the view keeps
+      // recomputing routes (view.routePoints) but never writes the new `d` to
+      // the path, leaving the drawn wire stale after e.g. ELK layout.
+      lines: { connection: true, strokeLinejoin: 'round' },
+      wrap: { strokeWidth: 10 },
       line: getWireLineAttrs(wire),
     },
     labels: wire.label

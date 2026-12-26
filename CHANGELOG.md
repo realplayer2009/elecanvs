@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Circuit corpus**: 17 public schematic test circuits under `examples/circuit-corpus/` (DOL/forward-reverse starters, PLC IO, VFD, ATS, bridge rectifier, traffic light, CAN robot cabinet, …) generated deterministically by `packages/editor/scripts/build-circuit-corpus.mjs`; validation tests (`circuitCorpus.test.ts`, 69 tests) and a layout-quality baseline in `docs/LAYOUT_CORPUS.md` (ELK layout leaves 0 device overlaps but 5 circuits still have wires cutting through devices).
 - **MCP evidence guard (M12)**: `@elecanvs/mcp-server` now validates references in `write:true` calls for the 7 write-flag tools (`elecanvs_apply_patch`, `terminal_shorting`, `terminal_create`, `terminal_configure`, `terminal_append`, `terminal_bridge`, `terminal_auto_renumber`) against evidence collected from earlier successful tool results in the same connection; violations return `isError:true` with `EVIDENCE_REFERENCE_MISSING` and do not touch disk. Stateless HTTP shares one evidence set per listener; previews/reads unchanged; `@elecanvs/dsh-utils` added as a dependency; 2 new tests (70 mcp-server tests).
 
+### Fixed
+
+- **Stale wire paths after ELK layout**: `wireToX6Edge` now keeps X6's `lines: { connection: true }` / `wrap: { strokeWidth: 10 }` edge defaults in the generated attrs. A changed cell's `attrs` are replaced wholesale by the sync, so without these defaults the edge view recomputed `routePoints` but never wrote the new `d` to the SVG path — wires stayed on their pre-layout route and could cut through devices. Across the 17-circuit corpus wires-through-devices dropped from 413 samples to 0; `x6Adapter.test.ts` asserts the defaults and `packages/editor/scripts/audit-layout-corpus.mjs` re-measures the baseline (`docs/LAYOUT_CORPUS.md`, `docs/layout-corpus-report.json`).
+
 ## [1.1.0] - 2026-12-26
 
 ### Added
