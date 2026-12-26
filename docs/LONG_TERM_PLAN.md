@@ -69,7 +69,7 @@
 | ✅ M2  | 迁移框架真实样例 + 兼容声明                                                                     | M1    | S    | 迁移步骤 + 往返测试                                                                 |
 | ✅ M3  | 规则包：ERC 严重级别按项目配置 + 三套预设（10 kV / 机器人 / 通用柜）+ 正反例 fixture            | —     | L    | 已实现，见 [RULE_PACKS.md](RULE_PACKS.md)；规则可配置、可复现；每条有文档与 fixture |
 | ✅ M4  | 线束 / 电缆建模：多芯、屏蔽 / 双绞、线色线径长度、接插件对应、线束分支标签，联动 BOM 与导入导出 | M3    | L    | 字段进入示例、导入导出、编辑器与 Skills；perf gate 通过                             |
-| M5     | 变更集（Change Set）+ 审阅批注 + 审批记录                                                       | M1    | L    | 生成 → 审阅 → 批准 → 写入 → 回滚全程有记录；可导出 JSON / Markdown                  |
+| ✅ M5  | 变更集（Change Set）+ 审阅批注 + 审批记录                                                       | M1    | L    | **已实现**：见 [CHANGE_SETS.md](CHANGE_SETS.md)；状态机 / 批注 / 审批 / 合并回滚 hash 校验 / JSON+Markdown 稳定导出；347 条 IR 测试通过 |
 | M6     | 交付包：图纸 PDF / SVG + BOM + 接线表 + 端子卡 + 网表 + manifest，固定 date 可复现              | M5    | M    | 一键生成；同输入同字节                                                              |
 | M7     | npm 发布全部 `@elecanvs/*` + `create-elecanvs`；Docker 镜像；一条命令安装                       | —     | M    | 全新机器一条命令启动                                                                |
 | M8     | 黄金任务集 ≥ 30 + CI `ai:eval`；计划先行扩展到 MCP；可解释修改                                  | M5    | L    | 只读成功率 100%，写路径 ≥ 90%；报告入 docs                                          |
