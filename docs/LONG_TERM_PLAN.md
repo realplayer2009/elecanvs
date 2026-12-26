@@ -47,37 +47,37 @@
 
 ## 4. v0.9（下一阶段）任务拆解
 
-| 编号  | 任务                                                                                                 | 依赖  | 规模 | 验收                                                                                     |
-| ----- | ---------------------------------------------------------------------------------------------------- | ----- | ---- | ---------------------------------------------------------------------------------------- |
-| L0    | 基线收口：提交 MCP / Skills / ROADMAP / README 的未提交改动并全量验证                                | —     | S    | `pnpm run verify`、`docs:verify`、`release:check`、E2E 门禁通过；无未提交改动            |
-| ✅ L1 | MCP 端子能力补齐：`terminal_create` / `configure` / `append` / `bridge` / `auto_renumber` / `export` | L0    | L    | 与 dsh `terminal_*` 语义对齐（同一套 fixture 对比）；16 → 22 工具；`tools/list` 快照锁定 |
-| ✅ L2 | MCP resources / prompts：模板、示例、ERC 规则表、工具速查                                            | L1    | M    | 客户端可列出并读取；不必把整份文档塞进上下文                                             |
+| 编号  | 任务                                                                                                 | 依赖  | 规模 | 验收                                                                                                                                      |
+| ----- | ---------------------------------------------------------------------------------------------------- | ----- | ---- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| L0    | 基线收口：提交 MCP / Skills / ROADMAP / README 的未提交改动并全量验证                                | —     | S    | `pnpm run verify`、`docs:verify`、`release:check`、E2E 门禁通过；无未提交改动                                                             |
+| ✅ L1 | MCP 端子能力补齐：`terminal_create` / `configure` / `append` / `bridge` / `auto_renumber` / `export` | L0    | L    | 与 dsh `terminal_*` 语义对齐（同一套 fixture 对比）；16 → 22 工具；`tools/list` 快照锁定                                                  |
+| ✅ L2 | MCP resources / prompts：模板、示例、ERC 规则表、工具速查                                            | L1    | M    | 客户端可列出并读取；不必把整份文档塞进上下文                                                                                              |
 | ✅ L3 | 写操作分级与审批：read-only → 预览 → 写入 → 破坏性；elicitation 或本地审批文件 / 钩子 + 审计日志     | L1    | M    | **已实现**：四级风险 + 本地审批文件 / hook + JSONL 审计；只读零写入、拒绝 hash 不变；[MCP_APPROVAL.md](MCP_APPROVAL.md)；未做 elicitation |
-| ✅ L4 | Skills 评测：≥ 30 条触发用例（该 / 不该触发）+ 步骤正确性检查                                        | L0    | M    | 核心技能触发准确率 ≥ 90%；评测报告入 docs                                                |
-| ✅ L5 | 客户端认证矩阵：5 客户端 × 7 步剧本                                                                  | L1–L3 | M    | **已实现**：协议 stdio/HTTP 14/14；[CLIENT_MATRIX.md](CLIENT_MATRIX.md) + `.json`；5 客户端 GUI 未实测 |
-| L6    | 一条命令接入：npm 预发布 + `elecanvs-mcp init` 生成客户端配置                                        | L0    | M    | 新机器按 README 一条命令跑通                                                             |
-| L7    | v0.9 收口与发布                                                                                      | L1–L6 | S    | 版本 / 文档 / CHANGELOG 更新，门禁绿，tag + Release                                      |
-| ✅ L8 | 传输加固：HTTP 请求体上限、速率限制、Unix socket / stdio 代理、结构化审计日志                        | L1    | S    | **已实现**：1 MiB 上限 → 413、令牌桶限流 → 429 + Retry-After、审计可查每次写入；stdio 直接运行，未做 Unix socket 代理 |
+| ✅ L4 | Skills 评测：≥ 30 条触发用例（该 / 不该触发）+ 步骤正确性检查                                        | L0    | M    | 核心技能触发准确率 ≥ 90%；评测报告入 docs                                                                                                 |
+| ✅ L5 | 客户端认证矩阵：5 客户端 × 7 步剧本                                                                  | L1–L3 | M    | **已实现**：协议 stdio/HTTP 14/14；[CLIENT_MATRIX.md](CLIENT_MATRIX.md) + `.json`；5 客户端 GUI 未实测                                    |
+| L6    | 一条命令接入：npm 预发布 + `elecanvs-mcp init` 生成客户端配置                                        | L0    | M    | 新机器按 README 一条命令跑通                                                                                                              |
+| L7    | v0.9 收口与发布                                                                                      | L1–L6 | S    | 版本 / 文档 / CHANGELOG 更新，门禁绿，tag + Release                                                                                       |
+| ✅ L8 | 传输加固：HTTP 请求体上限、速率限制、Unix socket / stdio 代理、结构化审计日志                        | L1    | S    | **已实现**：1 MiB 上限 → 413、令牌桶限流 → 429 + Retry-After、审计可查每次写入；stdio 直接运行，未做 Unix socket 代理                     |
 
 ---
 
 ## 5. v1.0 任务拆解
 
-| 编号   | 任务                                                                                            | 依赖  | 规模 | 验收                                                                                |
-| ------ | ----------------------------------------------------------------------------------------------- | ----- | ---- | ----------------------------------------------------------------------------------- |
-| ✅ M1  | 公开 `ElecanvsDocument` JSON Schema，与 `validateDocument` 双向一致                             | —     | M    | schema 测试双向通过                                                                 |
-| ✅ M2  | 迁移框架真实样例 + 兼容声明                                                                     | M1    | S    | 迁移步骤 + 往返测试                                                                 |
-| ✅ M3  | 规则包：ERC 严重级别按项目配置 + 三套预设（10 kV / 机器人 / 通用柜）+ 正反例 fixture            | —     | L    | 已实现，见 [RULE_PACKS.md](RULE_PACKS.md)；规则可配置、可复现；每条有文档与 fixture |
-| ✅ M4  | 线束 / 电缆建模：多芯、屏蔽 / 双绞、线色线径长度、接插件对应、线束分支标签，联动 BOM 与导入导出 | M3    | L    | 字段进入示例、导入导出、编辑器与 Skills；perf gate 通过                             |
-| ✅ M5  | 变更集（Change Set）+ 审阅批注 + 审批记录                                                       | M1    | L    | **已实现**：见 [CHANGE_SETS.md](CHANGE_SETS.md)；状态机 / 批注 / 审批 / 合并回滚 hash 校验 / JSON+Markdown 稳定导出；347 条 IR 测试通过 |
-| M6     | 交付包：图纸 PDF / SVG + BOM + 接线表 + 端子卡 + 网表 + manifest，固定 date 可复现              | M5    | M    | 一键生成；同输入同字节                                                              |
-| M7     | npm 发布全部 `@elecanvs/*` + `create-elecanvs`；Docker 镜像；一条命令安装                       | —     | M    | 全新机器一条命令启动                                                                |
-| M8     | 黄金任务集 ≥ 30 + CI `ai:eval`；计划先行扩展到 MCP；可解释修改                                  | M5    | L    | 只读成功率 100%，写路径 ≥ 90%；报告入 docs                                          |
-| M10    | 标准与代号：IEC 81346 / GB/T 5094 代号体系、IEC 61082 图纸规范、线圈-触点与跨页引用自动生成     | M1    | M    | 代号可校验；跨页引用自动生成；示例与文档同步                                        |
-| ✅ M11 | 设备模板资产：微机保护 / 变频器 / 伺服 / 接插件模板；社区符号包索引（并入 E5）                  | M3    | M    | 模板进入编辑器模板库，逐个 `validateDocument` 通过；索引可校验                      |
+| 编号   | 任务                                                                                            | 依赖  | 规模 | 验收                                                                                                                                                                   |
+| ------ | ----------------------------------------------------------------------------------------------- | ----- | ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ✅ M1  | 公开 `ElecanvsDocument` JSON Schema，与 `validateDocument` 双向一致                             | —     | M    | schema 测试双向通过                                                                                                                                                    |
+| ✅ M2  | 迁移框架真实样例 + 兼容声明                                                                     | M1    | S    | 迁移步骤 + 往返测试                                                                                                                                                    |
+| ✅ M3  | 规则包：ERC 严重级别按项目配置 + 三套预设（10 kV / 机器人 / 通用柜）+ 正反例 fixture            | —     | L    | 已实现，见 [RULE_PACKS.md](RULE_PACKS.md)；规则可配置、可复现；每条有文档与 fixture                                                                                    |
+| ✅ M4  | 线束 / 电缆建模：多芯、屏蔽 / 双绞、线色线径长度、接插件对应、线束分支标签，联动 BOM 与导入导出 | M3    | L    | 字段进入示例、导入导出、编辑器与 Skills；perf gate 通过                                                                                                                |
+| ✅ M5  | 变更集（Change Set）+ 审阅批注 + 审批记录                                                       | M1    | L    | **已实现**：见 [CHANGE_SETS.md](CHANGE_SETS.md)；状态机 / 批注 / 审批 / 合并回滚 hash 校验 / JSON+Markdown 稳定导出；347 条 IR 测试通过                                |
+| ✅ M6  | 交付包：图纸 PDF / SVG + BOM + 接线表 + 端子卡 + 网表 + manifest，固定 date 可复现              | M5    | M    | **已实现**：见 [DELIVERY.md](DELIVERY.md)；`deliveryPackage.ts` + `schematicSvg.ts` + `pnpm run delivery:export`，19 测试；同输入同 date 同字节                        |
+| M7     | npm 发布全部 `@elecanvs/*` + `create-elecanvs`；Docker 镜像；一条命令安装                       | —     | M    | 全新机器一条命令启动                                                                                                                                                   |
+| M8     | 黄金任务集 ≥ 30 + CI `ai:eval`；计划先行扩展到 MCP；可解释修改                                  | M5    | L    | 只读成功率 100%，写路径 ≥ 90%；报告入 docs                                                                                                                             |
+| ✅ M10 | 标准与代号：IEC 81346 / GB/T 5094 代号体系、IEC 61082 图纸规范、线圈-触点与跨页引用自动生成     | M1    | M    | **已实现**：见 [DESIGNATION.md](DESIGNATION.md)；`designation.ts` 16 测试 + IEC 跨页互引示例；IEC 61082 为轻量检查                                                     |
+| ✅ M11 | 设备模板资产：微机保护 / 变频器 / 伺服 / 接插件模板；社区符号包索引（并入 E5）                  | M3    | M    | 模板进入编辑器模板库，逐个 `validateDocument` 通过；索引可校验                                                                                                         |
 | M12 ⏳ | 防幻觉护栏 + 模型矩阵 E2E：id / 位号 / 线号必须来自工具返回并附 evidence；2–3 个模型写路径评测  | ✅ M8 | M    | **部分完成**：evidenceGuard 12 测试 + workflowGuard 接入（148 绿），模型矩阵与 docs/GUARDRAILS.md 就绪；真实模型重跑 FAIL（FILE_NOT_FOUND 待查），MCP 写工具接线待完成 |
-| M13    | 分支、基线与合并：版本历史 → 基线 + 变更集 + 合并；Git 友好的语义 diff                          | M5    | M    | 分支 / 基线 / 合并 / 冲突检测可用；JSON 稳定排序                                    |
-| M9     | v1.0 收口发布                                                                                   | M1–M8 | S    | SemVer 承诺、文档同步、tag + Release                                                |
+| ✅ M13 | 分支、基线与合并：版本历史 → 基线 + 变更集 + 合并；Git 友好的语义 diff                          | M5    | M    | **已实现**：见 [BRANCHING.md](BRANCHING.md)；`branching.ts` 13 测试；无 UI / 远端同步                                                                                  |
+| M9     | v1.0 收口发布                                                                                   | M1–M8 | S    | SemVer 承诺、文档同步、tag + Release                                                                                                                                   |
 
 ---
 
