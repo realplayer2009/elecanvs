@@ -70,6 +70,16 @@ describe('MCP protocol', () => {
         listed.tools.find((tool) => tool.name === 'elecanvs_summary')?.annotations?.readOnlyHint,
       ).toBe(true)
       expect(listed.tools).toHaveLength(22)
+      expect(
+        listed.tools.find((tool) => tool.name === 'elecanvs_create')?.annotations?.destructiveHint,
+      ).toBe(false)
+      expect(
+        listed.tools.find((tool) => tool.name === 'terminal_append')?.annotations?.destructiveHint,
+      ).toBe(false)
+      expect(
+        listed.tools.find((tool) => tool.name === 'elecanvs_apply_patch')?.annotations
+          ?.destructiveHint,
+      ).toBe(true)
       for (const name of toolNames.filter((tool) => tool.startsWith('terminal_')).slice(3)) {
         expect(listed.tools.find((tool) => tool.name === name)?.annotations?.readOnlyHint).toBe(
           false,

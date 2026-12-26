@@ -1,14 +1,25 @@
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js'
 import { createElecanvsMcpServer } from './server.js'
+import type { GuardOptions } from './guard.js'
+import { AuditLogger } from './approval.js'
+import { TokenBucketRateLimiter } from './rate-limit.js'
 import { VERSION, type ServerOptions } from './types.js'
 
-const MAX_BODY_BYTES = 5 * 1024 * 1024
+const DEFAULT_MAX_BODY_BYTES = 1024 * 1024
 
-export interface HttpServerOptions extends ServerOptions {
+export interface HttpServerOptions extends ServerOptions, GuardOptions {
   host?: string
   port?: number
   token?: string
+  maxBodyBytes?: number
+  rateLimitRequests?: number
+  rateLimitWindowMs?: number
+}
+
+function positiveInteger(value: number, name: string): number {
+  if (!Number.isInteger(value) || value < 1) throw new Error(`${name} 必须是正整数`)
+  return value
 }
 
 function json(response: ServerResponse, status: number, value: unknown): void {
@@ -20,21 +31,44 @@ function json(response: ServerResponse, status: number, value: unknown): void {
   response.end(body)
 }
 
-async function readBody(request: IncomingMessage): Promise<unknown> {
-  const chunks: Buffer[] = []
-  let size = 0
-  for await (const chunk of request) {
-    const buffer = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk)
-    size += buffer.length
-    if (size > MAX_BODY_BYTES) {
-      const error = new Error('PAYLOAD_TOO_LARGE') as NodeJS.ErrnoException
-      error.code = 'PAYLOAD_TOO_LARGE'
-      throw error
+async function readBody(request: IncomingMessage, maxBodyBytes: number): Promise<unknown> {
+  return new Promise((resolve, reject) => {
+    const chunks: Buffer[] = []
+    let size = 0
+    const onData = (chunk: Buffer) => {
+      const buffer = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk)
+      size += buffer.length
+      if (size > maxBodyBytes) {
+        cleanup()
+        request.pause()
+        const error = new Error('PAYLOAD_TOO_LARGE') as NodeJS.ErrnoException
+        error.code = 'PAYLOAD_TOO_LARGE'
+        reject(error)
+        return
+      }
+      chunks.push(buffer)
     }
-    chunks.push(buffer)
-  }
-  if (size === 0) return {}
-  return JSON.parse(Buffer.concat(chunks).toString('utf8'))
+    const onEnd = () => {
+      cleanup()
+      try {
+        resolve(size === 0 ? {} : JSON.parse(Buffer.concat(chunks).toString('utf8')))
+      } catch (error) {
+        reject(error)
+      }
+    }
+    const onError = (error: Error) => {
+      cleanup()
+      reject(error)
+    }
+    const cleanup = () => {
+      request.off('data', onData)
+      request.off('end', onEnd)
+      request.off('error', onError)
+    }
+    request.on('data', onData)
+    request.once('end', onEnd)
+    request.once('error', onError)
+  })
 }
 
 /** Start a local Streamable HTTP MCP endpoint. Returns the Node server and actual bound port. */
@@ -42,7 +76,39 @@ export async function startHttpServer(options: HttpServerOptions = {}) {
   const host = options.host ?? process.env.ELECANVS_MCP_HOST ?? '127.0.0.1'
   const port = options.port ?? Number(process.env.ELECANVS_MCP_PORT ?? 7331)
   const token = options.token ?? process.env.ELECANVS_MCP_TOKEN
-  const readOnly = options.readOnly === true
+  const readOnly = options.readOnly ?? process.env.ELECANVS_MCP_READ_ONLY === '1'
+  const maxBodyBytes = positiveInteger(
+    options.maxBodyBytes ??
+      Number(process.env.ELECANVS_MCP_MAX_BODY_BYTES ?? DEFAULT_MAX_BODY_BYTES),
+    'ELECANVS_MCP_MAX_BODY_BYTES',
+  )
+  const rateLimitRequests = positiveInteger(
+    options.rateLimitRequests ?? Number(process.env.ELECANVS_MCP_RATE_LIMIT_REQUESTS ?? 120),
+    'ELECANVS_MCP_RATE_LIMIT_REQUESTS',
+  )
+  const rateLimitWindowMs = positiveInteger(
+    options.rateLimitWindowMs ?? Number(process.env.ELECANVS_MCP_RATE_LIMIT_WINDOW_MS ?? 60_000),
+    'ELECANVS_MCP_RATE_LIMIT_WINDOW_MS',
+  )
+  const limiter = new TokenBucketRateLimiter(rateLimitRequests, rateLimitWindowMs)
+  const audit = new AuditLogger(options.auditLog)
+  const auditHttpError = async (code: string) => {
+    await audit
+      .append({
+        ts: new Date().toISOString(),
+        tool: 'http',
+        path: '/mcp',
+        hashBefore: null,
+        hashAfter: null,
+        write: false,
+        risk: 'read',
+        decision: 'failed',
+        approvedBy: null,
+        outcome: 'error',
+        code,
+      })
+      .catch(() => undefined)
+  }
   const httpServer = createServer(async (request, response) => {
     response.setHeader('access-control-allow-origin', '*')
     response.setHeader(
@@ -75,14 +141,33 @@ export async function startHttpServer(options: HttpServerOptions = {}) {
       json(response, 405, { code: 'METHOD_NOT_ALLOWED', message: 'Use POST /mcp' })
       return
     }
+    const client = request.socket.remoteAddress ?? 'unknown'
+    const rate = limiter.consume(client)
+    if (!rate.allowed) {
+      response.setHeader('retry-after', String(rate.retryAfterSeconds))
+      await auditHttpError('RATE_LIMITED')
+      json(response, 429, {
+        code: 'RATE_LIMITED',
+        message: 'Too many requests',
+        retryAfterSeconds: rate.retryAfterSeconds,
+      })
+      return
+    }
     if (token && request.headers.authorization !== `Bearer ${token}`) {
       response.setHeader('www-authenticate', 'Bearer')
       json(response, 401, { code: 'UNAUTHORIZED', message: 'Unauthorized' })
       return
     }
     try {
-      const body = await readBody(request)
-      const mcp = createElecanvsMcpServer({ root: options.root, readOnly })
+      const declaredLength = Number(request.headers['content-length'] ?? 0)
+      if (declaredLength > maxBodyBytes) {
+        request.pause()
+        const error = new Error('PAYLOAD_TOO_LARGE') as NodeJS.ErrnoException
+        error.code = 'PAYLOAD_TOO_LARGE'
+        throw error
+      }
+      const body = await readBody(request, maxBodyBytes)
+      const mcp = createElecanvsMcpServer({ ...options, readOnly })
       const transport = new StreamableHTTPServerTransport({
         sessionIdGenerator: undefined,
         enableJsonResponse: true,
@@ -94,7 +179,12 @@ export async function startHttpServer(options: HttpServerOptions = {}) {
       await transport.handleRequest(request, response, body)
     } catch (error) {
       if ((error as { code?: string }).code === 'PAYLOAD_TOO_LARGE') {
-        json(response, 413, { code: 'PAYLOAD_TOO_LARGE', message: 'JSON body exceeds 5 MiB' })
+        response.setHeader('connection', 'close')
+        await auditHttpError('PAYLOAD_TOO_LARGE')
+        json(response, 413, {
+          code: 'PAYLOAD_TOO_LARGE',
+          message: `JSON body exceeds ${maxBodyBytes} bytes`,
+        })
       } else if (error instanceof SyntaxError) {
         json(response, 400, { code: 'INVALID_JSON', message: 'Invalid JSON body' })
       } else if (!response.headersSent) {
@@ -113,7 +203,15 @@ export async function startHttpServer(options: HttpServerOptions = {}) {
   })
   const address = httpServer.address()
   const actualPort = address && typeof address === 'object' ? address.port : port
-  return { server: httpServer, host, port: actualPort, url: `http://${host}:${actualPort}/mcp` }
+  return {
+    server: httpServer,
+    host,
+    port: actualPort,
+    url: `http://${host}:${actualPort}/mcp`,
+    maxBodyBytes,
+    rateLimitRequests,
+    rateLimitWindowMs,
+  }
 }
 
 export function closeHttpServer(server: ReturnType<typeof createServer>): Promise<void> {

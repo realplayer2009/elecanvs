@@ -1,6 +1,6 @@
 # @elecanvs/mcp-server
 
-本地 MCP 服务器与 CLI，把 Elecanvs IR 的查询、校验、追踪、补丁、导入导出和端子排操作暴露为 22 个工具（8 只读 + 4 通用变更交付 + 10 端子），另提供 15 个只读 resources 与 3 个参数化 prompts。所有路径均受 `root` 边界与 symlink 逃逸检查约束。
+本地 MCP 服务器与 CLI，把 Elecanvs IR 的查询、校验、追踪、补丁、导入导出和端子排操作暴露为 22 个工具（11 只读 + 11 变更），另提供 15 个只读 resources 与 3 个参数化 prompts。所有路径均受 `root` 边界与 symlink 逃逸检查约束。
 
 ## 安装与构建
 
@@ -30,7 +30,7 @@ elecanvs-mcp cli create draft.elecanvs.json --template robot-cell
 elecanvs-mcp cli patch draft.elecanvs.json --ops ops.json --write
 ```
 
-环境变量：`ELECANVS_MCP_ROOT`、`ELECANVS_MCP_READ_ONLY=1`、`ELECANVS_MCP_HOST`、`ELECANVS_MCP_PORT`、`ELECANVS_MCP_TOKEN`。HTTP 健康检查为 `GET /healthz`，MCP 端点为 `POST /mcp`；请求体上限 5 MiB。
+环境变量：`ELECANVS_MCP_ROOT`、`ELECANVS_MCP_READ_ONLY=1`、`ELECANVS_MCP_HOST`、`ELECANVS_MCP_PORT`、`ELECANVS_MCP_TOKEN`、`ELECANVS_MCP_MAX_BODY_BYTES`、`ELECANVS_MCP_RATE_LIMIT_REQUESTS`、`ELECANVS_MCP_RATE_LIMIT_WINDOW_MS`，以及下节的审批/审计变量。HTTP 健康检查为 `GET /healthz`，MCP 端点为 `POST /mcp`；默认请求体上限 1 MiB（超限 413），默认每 TCP 对端 120 次/60 秒（超限 429 + `Retry-After`）。
 
 ## 客户端配置
 
@@ -122,10 +122,25 @@ stdio 与 Streamable HTTP 都支持 `resources/list`、`resources/read`、`promp
 
 支持 `elecanvs-mcp cli --help` 查看完整参数。补丁、短接和端子变更默认 dry-run；`write=true` 才写入。端子导出不传 `outPath` 只返回内容，传入时也须 `write=true` 才落盘。
 
+## 写操作审批与审计
+
+非只读调用返回 `risk`：`preview`（不落盘）、`write`（创建/更新/导出）、`destructive`（覆盖、删除、清空）。MCP 静态 `destructiveHint` 表示工具可能达到的最高风险。
+
+| 环境变量                      | 默认                | 说明                                                                           |
+| ----------------------------- | ------------------- | ------------------------------------------------------------------------------ |
+| `ELECANVS_MCP_APPROVAL`       | `off`               | `required` 审批所有写入；`destructive` 只审批破坏性写入                        |
+| `ELECANVS_MCP_APPROVALS_FILE` | 未设置              | `version:1` + `grants[]` 本地授权文件，授权绑定 `requestId` 与写前 hash        |
+| `ELECANVS_MCP_APPROVAL_HOOK`  | 未设置              | 可执行 hook：stdin 收审批请求，stdout 返回 `{approved,approvedBy}`；优先于文件 |
+| `ELECANVS_MCP_AUDIT_LOG`      | root 外用户状态目录 | JSON Lines 审计（工具、路径、写前后 hash、风险、审批人、结果）                 |
+
+开启审批但未配置文件或 hook 时启动失败；拒绝返回 `APPROVAL_REQUIRED` / `APPROVAL_DENIED`，文件 hash 不变。预览也会审计，只读模式不写 root。HTTP 413/429 在指定审计路径时同样记日志。
+
+审批文件格式、hook 合同、审计字段与查询示例见 [docs/MCP_APPROVAL.md](../../docs/MCP_APPROVAL.md)。
+
 ## 安全说明
 
 - 默认非只读，但补丁、短接和端子变更默认只预览；创建、写回和导出均需显式写参数。
-- `--read-only` 拒绝所有写入（含 6 个新增端子工具）；写入前可用 `expectedHash` / `expectedRevision` 做乐观并发检查。
+- `--read-only` 拒绝全部 11 个变更入口；写入前可用 `expectedHash` / `expectedRevision` 做乐观并发检查。
 - Patch 与端子变更写回前运行 ERC，存在 error 时默认拒绝；确认后可显式 `allowErcErrors=true`。
 - JSON 文档使用同目录临时文件 + rename 原子写入，2 空格缩进并保留末尾换行。
 - `--token` 仅保护 `/mcp`，`/healthz` 不鉴权；不要将 HTTP 服务暴露到不受信任网络。

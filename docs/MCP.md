@@ -64,7 +64,8 @@ node packages/mcp-server/dist/cli.js http --host 127.0.0.1 --port 7331 --root ./
 
 - MCP 端点：`POST http://127.0.0.1:7331/mcp`（无状态 Streamable HTTP，每个请求独立创建 server/transport）。
 - 健康检查：`GET http://127.0.0.1:7331/healthz` → `{ ok, name, version, transport: "http", readOnly }`。
-- 其他路径 404；`/mcp` 的非 POST 方法 405；请求体上限 5 MiB（超限 413）。
+- 其他路径 404；`/mcp` 的非 POST 方法 405；请求体默认上限 1 MiB（`ELECANVS_MCP_MAX_BODY_BYTES` 可配置，超限 413 且服务继续运行）。
+- 默认按 TCP 对端地址令牌桶限流 120 次/60 秒（反向代理后会看到代理地址）；`ELECANVS_MCP_RATE_LIMIT_REQUESTS` / `ELECANVS_MCP_RATE_LIMIT_WINDOW_MS` 可配置，超限 429 + `Retry-After`。`/healthz` 不计入限流。
 - 鉴权：`--token <token>` 或环境变量 `ELECANVS_MCP_TOKEN` 设置后，`/mcp` 必须带 `Authorization: Bearer <token>`，否则 401。`/healthz` 不需要鉴权。
 - 优雅关闭：`SIGINT` / `SIGTERM`。
 
@@ -107,13 +108,20 @@ stdout 输出格式化 JSON；成功退出码 `0`，操作失败（`valid:false`
 
 ### 2.4 环境变量
 
-| 变量                     | 作用                                | 默认             |
-| ------------------------ | ----------------------------------- | ---------------- |
-| `ELECANVS_MCP_ROOT`      | 工作根目录（`--root` 优先）         | 进程当前目录     |
-| `ELECANVS_MCP_HOST`      | HTTP 监听地址（`--host` 优先）      | `127.0.0.1`      |
-| `ELECANVS_MCP_PORT`      | HTTP 端口（`--port` 优先）          | `7331`           |
-| `ELECANVS_MCP_TOKEN`     | HTTP Bearer token（`--token` 优先） | 未设置（不鉴权） |
-| `ELECANVS_MCP_READ_ONLY` | 设为 `1` 等同 `--read-only`         | 未设置           |
+| 变量                                | 作用                                | 默认                |
+| ----------------------------------- | ----------------------------------- | ------------------- |
+| `ELECANVS_MCP_ROOT`                 | 工作根目录（`--root` 优先）         | 进程当前目录        |
+| `ELECANVS_MCP_HOST`                 | HTTP 监听地址（`--host` 优先）      | `127.0.0.1`         |
+| `ELECANVS_MCP_PORT`                 | HTTP 端口（`--port` 优先）          | `7331`              |
+| `ELECANVS_MCP_TOKEN`                | HTTP Bearer token（`--token` 优先） | 未设置（不鉴权）    |
+| `ELECANVS_MCP_READ_ONLY`            | 设为 `1` 等同 `--read-only`         | 未设置              |
+| `ELECANVS_MCP_MAX_BODY_BYTES`       | HTTP 请求体上限（正整数字节）       | `1048576`（1 MiB）  |
+| `ELECANVS_MCP_RATE_LIMIT_REQUESTS`  | 每 TCP 对端令牌桶容量（正整数）     | `120`               |
+| `ELECANVS_MCP_RATE_LIMIT_WINDOW_MS` | 令牌桶 refill 窗口（正整数毫秒）    | `60000`             |
+| `ELECANVS_MCP_APPROVAL`             | `off` / `required` / `destructive`  | `off`               |
+| `ELECANVS_MCP_APPROVALS_FILE`       | 本地审批记录 JSON 文件              | 未设置              |
+| `ELECANVS_MCP_APPROVAL_HOOK`        | 可执行审批 hook（优先于审批文件）   | 未设置              |
+| `ELECANVS_MCP_AUDIT_LOG`            | JSON Lines 审计日志路径             | root 外用户状态目录 |
 
 ---
 
@@ -128,10 +136,12 @@ stdout 输出格式化 JSON；成功退出码 `0`，操作失败（`valid:false`
 | **ERC 门禁**   | 写入前运行 ERC；存在 `error` 时默认拒绝写入（`ERC_ERRORS`），除非显式 `allowErcErrors:true`。                                                                                                                                          |
 | **乐观并发**   | 可传 `expectedHash`（文件 SHA-256）与 `expectedRevision`（`metadata.revision`）；写入前重新读取并校验，不匹配返回 `HASH_CONFLICT` / `REVISION_CONFLICT`，不写。                                                                        |
 | **原子写**     | 同目录临时文件 + rename；保留 2 空格缩进与末尾换行。                                                                                                                                                                                   |
-| **HTTP 收敛**  | 默认只绑回环地址；可加 Bearer token；请求体上限 5 MiB；`/healthz` 不泄露文档内容。                                                                                                                                                     |
+| **写入审批**   | 可选 `required` / `destructive` 模式；审批绑定工具、完整参数、路径、风险与写前 hash。本地审批文件或可执行 hook 批准后写入；缺失/过期/执行失败均拒绝。详见 [MCP_APPROVAL.md](MCP_APPROVAL.md)。                                         |
+| **审计日志**   | 所有非只读调用（含预览/拒绝/失败）追加 JSON Lines：工具、路径、写前后 hash、`write`、`risk`、审批决定/人、结果。默认位于 root 外用户状态目录；只读模式零 root 写入。                                                                   |
+| **HTTP 收敛**  | 默认只绑回环地址；可加 Bearer token；请求体默认 1 MiB（413）；默认 120 次/60 秒令牌桶（429 + `Retry-After`）；`/healthz` 不泄露文档内容。                                                                                              |
 | **错误不崩溃** | 工具执行失败返回 `isError:true` + 结构化 JSON（`code` / `message` / `suggestion` 等），服务器继续运行。                                                                                                                                |
 
-> 这不是一套多租户鉴权系统：token 是单个共享密钥。不要把端口直接暴露到公网；远程访问请放在带 TLS 与访问控制的反向代理之后。审批流（谁批准了哪次写入）尚未进入 MCP v1，见 [ROADMAP](ROADMAP.md) T1 / T4。
+> 这不是一套多租户鉴权系统：token 是单个共享密钥。不要把端口直接暴露到公网；远程访问请放在带 TLS 与访问控制的反向代理之后。审批记录与审计日志见 [MCP_APPROVAL.md](MCP_APPROVAL.md)；当前不实现 MCP elicitation，hook 可连接宿主审批 UI。
 
 ---
 
@@ -311,23 +321,23 @@ MCP 端子调用示例（先预览，确认后写入）：
 
 ## 6. 错误码
 
-| code                                                                                             | 含义                                                  | 下一步                                                                |
-| ------------------------------------------------------------------------------------------------ | ----------------------------------------------------- | --------------------------------------------------------------------- |
-| `PATH_OUTSIDE_ROOT`                                                                              | 路径越出 `--root`（含符号链接逃逸）                   | 改用 root 内相对路径                                                  |
-| `INVALID_PATH` / `NOT_A_FILE` / `DIRECTORY_NOT_FOUND`                                            | 路径为空 / 不是普通文件 / 目录不存在                  | 检查参数                                                              |
-| `FILE_NOT_FOUND`                                                                                 | 文档不存在                                            | 用 `elecanvs_list_documents` 找文件                                   |
-| `FILE_EXISTS`                                                                                    | 目标已存在（create / export / import 未 `overwrite`） | 换路径或 `overwrite:true`                                             |
-| `READ_ONLY`                                                                                      | 只读模式拒绝写入                                      | 去掉 `--read-only` / 设置写入权限                                     |
-| `INVALID_JSON` / `INVALID_DOCUMENT`                                                              | 文件不是 JSON / 不是合法 IR                           | 用 `elecanvs_validate` 看 issues                                      |
-| `PATCH_FAILED`                                                                                   | 原子 Patch 失败，已回滚                               | 读 `issues[]` 的 `opIndex` / `code` / `message` / `suggestion` 修 ops |
-| `ERC_ERRORS`                                                                                     | 写入会产生 ERC error                                  | 修 ops；确需保留时 `allowErcErrors:true`                              |
-| `HASH_CONFLICT` / `REVISION_CONFLICT`                                                            | 文件在你读取后被改动                                  | 重新 `summary` 取新 hash / revision 再重试                            |
-| `IMPORT_INVALID`                                                                                 | 导入结果未通过校验，未写入                            | 看 `issues`；调整 `scale` 或源文件                                    |
-| `STRIP_NOT_FOUND` / `SHORTING_INVALID`                                                           | 端子排不存在 / 短接参数不合法                         | 先 `terminal_inspect`；看 `errors`                                    |
-| `TERMINAL_INVALID` / `BRIDGE_INVALID`                                                            | 端子数量、位号或类型无效 / 桥接端口无效               | 检查数量范围；用 `terminal_inspect` 的真实端口 id                     |
-| `SAME_TARGET`                                                                                    | 端子导出试图覆盖源 IR                                 | 换一个输出路径                                                        |
-| `INVALID_ARGUMENT` / `OPERATION_FAILED`                                                          | 参数错误 / 未预期失败                                 | 看 `message`                                                          |
-| HTTP：`UNAUTHORIZED` / `PAYLOAD_TOO_LARGE` / `INVALID_JSON` / `NOT_FOUND` / `METHOD_NOT_ALLOWED` | 401 / 413 / 400 / 404 / 405                           | 检查 token、请求体与端点                                              |
+| code                                                                                                              | 含义                                                  | 下一步                                                                |
+| ----------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- | --------------------------------------------------------------------- |
+| `PATH_OUTSIDE_ROOT`                                                                                               | 路径越出 `--root`（含符号链接逃逸）                   | 改用 root 内相对路径                                                  |
+| `INVALID_PATH` / `NOT_A_FILE` / `DIRECTORY_NOT_FOUND`                                                             | 路径为空 / 不是普通文件 / 目录不存在                  | 检查参数                                                              |
+| `FILE_NOT_FOUND`                                                                                                  | 文档不存在                                            | 用 `elecanvs_list_documents` 找文件                                   |
+| `FILE_EXISTS`                                                                                                     | 目标已存在（create / export / import 未 `overwrite`） | 换路径或 `overwrite:true`                                             |
+| `READ_ONLY`                                                                                                       | 只读模式拒绝写入                                      | 去掉 `--read-only` / 设置写入权限                                     |
+| `INVALID_JSON` / `INVALID_DOCUMENT`                                                                               | 文件不是 JSON / 不是合法 IR                           | 用 `elecanvs_validate` 看 issues                                      |
+| `PATCH_FAILED`                                                                                                    | 原子 Patch 失败，已回滚                               | 读 `issues[]` 的 `opIndex` / `code` / `message` / `suggestion` 修 ops |
+| `ERC_ERRORS`                                                                                                      | 写入会产生 ERC error                                  | 修 ops；确需保留时 `allowErcErrors:true`                              |
+| `HASH_CONFLICT` / `REVISION_CONFLICT`                                                                             | 文件在你读取后被改动                                  | 重新 `summary` 取新 hash / revision 再重试                            |
+| `IMPORT_INVALID`                                                                                                  | 导入结果未通过校验，未写入                            | 看 `issues`；调整 `scale` 或源文件                                    |
+| `STRIP_NOT_FOUND` / `SHORTING_INVALID`                                                                            | 端子排不存在 / 短接参数不合法                         | 先 `terminal_inspect`；看 `errors`                                    |
+| `TERMINAL_INVALID` / `BRIDGE_INVALID`                                                                             | 端子数量、位号或类型无效 / 桥接端口无效               | 检查数量范围；用 `terminal_inspect` 的真实端口 id                     |
+| `SAME_TARGET`                                                                                                     | 端子导出试图覆盖源 IR                                 | 换一个输出路径                                                        |
+| `INVALID_ARGUMENT` / `OPERATION_FAILED`                                                                           | 参数错误 / 未预期失败                                 | 看 `message`                                                          |
+| HTTP：`UNAUTHORIZED` / `PAYLOAD_TOO_LARGE` / `INVALID_JSON` / `NOT_FOUND` / `METHOD_NOT_ALLOWED` / `RATE_LIMITED` | 401 / 413 / 400 / 404 / 405 / 429                     | 检查 token、请求体、端点与 `Retry-After`                              |
 
 ---
 
@@ -370,7 +380,7 @@ AI 应该怎么选工具、怎么构造 ops、出错怎么办：见 [`skills/ele
 | 导入                     | ✅ kicad / wireviz / qet（单工具）                                                        | ✅ 3 个独立 `import_*` 工具                                   |
 | 端子排                   | ✅ 10 个 `terminal_*`（查询 / 校核 / 短接 / 创建 / 配置 / 追加 / 桥 / 自动重排号 / 导出） | ✅ 同名 10 个 `terminal_*`                                    |
 | 编辑器侧栏桥接           | ❌                                                                                        | ✅                                                            |
-| 写入审批                 | 仅 `write:true` + 守卫（审批流见 Roadmap T4）                                             | ✅ DSH 宿主审批卡 / 工作流守卫                                |
+| 写入审批                 | ✅ 可选本地审批文件 / hook + 审计日志                                                     | ✅ DSH 宿主审批卡 / 工作流守卫                                |
 | 工作流编排提示词         | ✅ 3 个参数化 prompts + 客户端 / Skills                                                   | ✅ 内置提示词、`planWorkflow`、运行时守卫                     |
 
 两者可以同时挂载：dsh 用插件获得审批与侧栏，其他客户端用 MCP 获得同样的 IR 能力。
@@ -380,7 +390,8 @@ AI 应该怎么选工具、怎么构造 ops、出错怎么办：见 [`skills/ele
 ## 9. 已知限制
 
 - `elecanvs_export` 不生成端子接线卡；MCP 端子排渲染使用 `terminal_export`。
-- HTTP 无状态、单 token，无用户体系、无审批记录、无速率限制。
+- HTTP 无状态、单 token，无用户体系；审批记录与速率限制已支持，但不替代 TLS 反向代理和部署方日志轮转。
+- 尚未实现 MCP elicitation、Unix socket 与 stdio 代理；本机优先使用现有 stdio 传输即可避免开放 TCP 端口。
 - 文件监听 / 热重载：无。并发冲突靠 `expectedHash` / `expectedRevision`。
 - `elecanvs_list_documents` 只列 `*.elecanvs.json`，不列 `.elecanvs` 项目包。
 - `elecanvs_import` 的 `kicad` 单文件或多文件（`files`）以 `@elecanvs/importers` 的能力为准；已知边界见 [KICAD_INTEROP.md](KICAD_INTEROP.md)。
@@ -395,4 +406,4 @@ pnpm --filter @elecanvs/mcp-server typecheck
 pnpm --filter @elecanvs/mcp-server test
 ```
 
-测试覆盖 operations（路径越界、只读、Patch 预览 / 写入 / 冲突、ERC 门禁、模板、导出、端子短接及 6 个端子变更工具的预览 / 写入 / 失败 / 并发路径）、MCP 协议（InMemoryTransport 的 `listTools` 22 个工具、固定名称集合与 `callTool`；resources 列表 / 读取、prompts 列表 / 获取、未知 URI / prompt 错误）、HTTP（真实端口 + SDK Streamable HTTP 客户端、`/healthz`、401，以及同样的 resources / prompts 调用）等；以包内测试文件为准。
+测试覆盖 operations（路径越界、只读、Patch 预览 / 写入 / 冲突、ERC 门禁、模板、导出、端子短接及 6 个端子变更工具的预览 / 写入 / 失败 / 并发路径）、MCP 协议（InMemoryTransport 的 `listTools` 22 个工具、固定名称集合与 `callTool`；resources 列表 / 读取、prompts 列表 / 获取、未知 URI / prompt 错误）、HTTP（真实端口 + SDK Streamable HTTP 客户端、`/healthz`、401、413、429、`Retry-After`，以及同样的 resources / prompts 调用）、审批文件/hook、风险分级、审计字段、拒绝后 hash 不变与只读零写入等；以包内测试文件为准。

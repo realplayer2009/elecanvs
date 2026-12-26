@@ -54,6 +54,7 @@ import {
   type TerminalShortingGroupInput,
 } from '@elecanvs/terminal-plugin'
 import { OperationError } from './errors.js'
+import { guardOperations, type GuardOptions } from './guard.js'
 import { buildTemplate, listTemplates } from './templates.js'
 import type {
   ApplyPatchInput,
@@ -95,7 +96,7 @@ function summary(doc: ElecanvsDocument) {
 
 const SKIP_DIRECTORIES = new Set(['node_modules', '.git', 'dist'])
 
-export function createOperations(options: ServerOptions = {}): Operations {
+function createRawOperations(options: ServerOptions = {}): Operations {
   const workspace = new Workspace(options)
 
   const load = (input: string) => workspace.loadDocument(input)
@@ -825,4 +826,9 @@ export function createOperations(options: ServerOptions = {}): Operations {
       return { ...result, written: true, path: written.outPath, hash: written.hash }
     },
   }
+}
+
+export function createOperations(options: GuardOptions = {}): Operations {
+  const workspace = new Workspace(options)
+  return guardOperations(createRawOperations(options), workspace, options)
 }

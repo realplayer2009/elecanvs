@@ -4,6 +4,8 @@ import { z } from 'zod'
 import type { ErcIssue } from '@elecanvs/ir'
 import { errorPayload } from './errors.js'
 import { createOperations } from './operations.js'
+import { TOOL_POLICIES } from './policy.js'
+import type { GuardOptions } from './guard.js'
 import { registerElecanvsPrompts } from './prompts.js'
 import { registerElecanvsResources, TOOL_REFERENCE } from './resources.js'
 import type { Operations, ServerOptions, ToolPayload } from './types.js'
@@ -53,7 +55,7 @@ function isFailure(result: ToolPayload): boolean {
   return result.code !== undefined || result.ok === false || result.valid === false
 }
 
-export interface McpServerOptions extends ServerOptions {
+export interface McpServerOptions extends ServerOptions, GuardOptions {
   operations?: Operations
 }
 
@@ -78,7 +80,7 @@ export function createElecanvsMcpServer(options: McpServerOptions = {}): McpServ
         inputSchema,
         annotations: {
           readOnlyHint,
-          destructiveHint: !readOnlyHint,
+          destructiveHint: TOOL_POLICIES[name]?.destructive ?? !readOnlyHint,
           idempotentHint: readOnlyHint,
           openWorldHint: false,
         },
