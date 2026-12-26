@@ -1,6 +1,6 @@
 {
   "name": "@elecanvs/bridge-protocol",
-  "version": "0.9.0",
+  "version": "1.0.0",
   "description": "Zero-dependency postMessage bridge protocol types, validators and security helpers shared by elecanvs host and editor",
   "license": "MIT",
   "repository": {

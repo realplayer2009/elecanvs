@@ -11,7 +11,7 @@ Visio 画的是「看起来像接上了」的线；elecanvs 存的是「断了�
 [![License: MIT](https://img.shields.io/badge/license-MIT-2ea44f.svg)](LICENSE)
 [![Free](https://img.shields.io/badge/price-%C2%A50%20forever-brightgreen.svg)](LICENSE)
 [![Node](https://img.shields.io/badge/node-%E2%89%A522.13-339933.svg)](package.json)
-[![Version](https://img.shields.io/badge/version-0.9.0-blue.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.0.0-blue.svg)](CHANGELOG.md)
 [![MCP](https://img.shields.io/badge/MCP-stdio%20%7C%20HTTP-6f42c1.svg)](docs/MCP.md)
 [![Skills](https://img.shields.io/badge/skills-4%20for%20AI%20engineers-orange.svg)](skills/README.md)
 
@@ -125,7 +125,7 @@ pnpm run verify         # 格式 + lint + 架构门禁 + 构建 + 类型 + 测�
 
 给不想装 Node/pnpm 工具链的同事：`pnpm run build && pnpm run desktop:package` 产出 macOS（zip / dmg）与 Windows（zip）桌面分发包，复用系统 Node ≥ 22.13，见 [桌面版说明](docs/DESKTOP.md)。
 
-无需源码：Node.js 22.13+ 后运行 `npx create-elecanvs my-diagrams`；也可 `docker build -t elecanvs:0.9.0 .`。详见 [分发说明](docs/DISTRIBUTION.md)。
+无需源码：Node.js 22.13+ 后运行 `npx create-elecanvs my-diagrams`；也可 `docker build -t elecanvs:1.0.0 .`。详见 [分发说明](docs/DISTRIBUTION.md)。
 
 ---
 
@@ -246,7 +246,7 @@ AI：  ① elecanvs_erc          → 抓出 error / warning，带精确设备位
 
 ---
 
-### 工具与能力清单（v0.9.0）
+### 工具与能力清单（v1.0.0）
 
 **MCP 16 工具**（见上）。**dsh 插件 24 工具**：
 

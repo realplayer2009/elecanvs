@@ -1,10 +1,21 @@
 # Session Handoff — elecanvs
 
-> 转移时间：2026-12-23 · 最近更新：2026-12-26（v0.9.0 长期路线图第一波：MCP 驱动层 / IR 工程能力 / KiCad 导出）
+> 转移时间：2026-12-23 · 最近更新：2026-12-26（v1.0.0 收口发布：SemVer 承诺 + 路线图 M1–M13 交付）
 > 原会话 ID：`532c41b8-8397-4376-a1a5-f8bb4f9176d4`
 > 目标工作区：`/Users/han24-m5air/gitw/elecanvs`
 
 本文件用于在切换到 `elecanvs` 作为独立工作区后，快速恢复完整上下文，无需回查旧会话或 `.gemini` 目录。
+
+---
+
+## v1.0.0（2026-12-26）：v1.0「工程可用」收口发布
+
+- **承诺**：自 1.0.0 起公共包遵循 SemVer 稳定承诺（`docs/COMPATIBILITY.md` / `docs/RELEASE.md` 已更新，`0.x` 阶段说明退场）。
+- **路线图**：`docs/LONG_TERM_PLAN.md` 的 M7 / M8 / M9 标记完成；v1.0 里程碑 M1–M13 与 v0.9 驱动层 L1–L8 全部交付（v0.9.0 已包含实现），E1/E9/E11/E12 随 0.9.0 发布。
+- **版本**：11 个 manifest 1.0.0；`CHANGELOG.md` `[1.0.0] - 2026-12-26`；tag `v1.0.0`；硬编码版本号（`elecanvs-mcp` VERSION / server info、KiCad `generator_version`、skills README）同步 1.0.0。
+- **验证**：`pnpm run test` **1207/1207**（109 文件，10 包）；CI 绿（12e6a48）；E2E 绿；release:check / docs:verify / typecheck / lint / format / build / arch / perf gate 通过。
+- **CI 修复**：dsh-utils statements 覆盖率 83.93% → 87.98%（新增 `evidenceGuard-extra.test.ts` 4 个测试，阈值 85%）。
+- **遗留（v1.1+）**：E2–E8、E10；M12 仍为部分（仅 deepseek-flash 实测）；npm 实际发布与 Docker 构建需维护者确认 / 环境；5 客户端 GUI 未实测。
 
 ---
 

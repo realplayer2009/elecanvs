@@ -6,7 +6,7 @@
 
 - 当前版本以根 `package.json` 为准；根包与全部 `packages/*/package.json` 必须保持一致。
 - 遵循 [SemVer 2.0.0](https://semver.org/)：不兼容变更升 `major`，向后兼容的新功能升 `minor`，向后兼容的修复升 `patch`。
-- `0.x` 阶段仍按 SemVer 记录变更，但公共 API 尚在快速演进，升级前应阅读 `CHANGELOG.md`。
+- 自 `1.0.0` 起公共 API 遵循 SemVer 稳定承诺（见 [COMPATIBILITY.md](COMPATIBILITY.md)）；升级前仍应阅读 `CHANGELOG.md` 的迁移与弃用说明。
 - 版本脚本与发布预检接受稳定版 `x.y.z` 或预发布版 `x.y.z-rc.1`，不接受 `v` 前缀或构建元数据；npm `latest` 只发稳定版，`next` 只发预发布版。正式 Release tag 使用 `vX.Y.Z`。
 - 工具链与 CI 一致：**Node.js ≥ 22.13**（GitHub Actions 使用 Node 22）与 **pnpm 11**。
 
@@ -37,7 +37,7 @@ pnpm run version:bump 0.4.1 --dry-run
 
 默认情况下，脚本把已有的 `## [Unreleased]` 标题改成 `## [<version>] - <YYYY-MM-DD>`，并在其上方插入新的空 `## [Unreleased]`，因此应将已完成的变更先写入 Unreleased 段。目标版本段已经存在时不会重复创建；没有 Unreleased 段时只警告并跳过 CHANGELOG。
 
-预发布示例：`node scripts/version.mjs 0.9.0-rc.1 --dry-run`，确认后去掉 `--dry-run`。基于当前版本的 `patch` / `minor` / `major` 始终生成稳定版；预发布必须显式指定版本号。
+预发布示例：`node scripts/version.mjs 1.0.0-rc.1 --dry-run`，确认后去掉 `--dry-run`。基于当前版本的 `patch` / `minor` / `major` 始终生成稳定版；预发布必须显式指定版本号。
 
 发布说明应覆盖：新增功能、行为变更、修复、已知问题，以及需要用户操作的迁移事项。不要把未决定或未交付的云同步等功能写入发布说明。
 
@@ -130,7 +130,7 @@ pnpm -r publish --access public --no-git-checks
 预发布上传使用独立 dist-tag：
 
 ```bash
-node scripts/version.mjs 0.9.0-rc.1
+node scripts/version.mjs 1.0.0-rc.1
 pnpm install --frozen-lockfile
 pnpm run build
 pnpm run release:check

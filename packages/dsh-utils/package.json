@@ -1,6 +1,6 @@
 {
   "name": "@elecanvs/dsh-utils",
-  "version": "0.9.0",
+  "version": "1.0.0",
   "description": "Shared Node.js utilities (safe paths, schema compilation, Standard Schema config, atomic document writes) for elecanvs dsh plugins",
   "license": "MIT",
   "repository": {

@@ -485,7 +485,7 @@ function serializeSheet(
     .filter(Boolean)
     .join('\n')
   return [
-    '(kicad_sch (version 20211123) (generator "elecanvs") (generator_version "0.9.0")',
+    '(kicad_sch (version 20211123) (generator "elecanvs") (generator_version "1.0.0")',
     header,
     `  (lib_symbols\n${libraries.map((library) => library.text).join('\n')}\n  )`,
     ...symbols,

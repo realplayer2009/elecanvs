@@ -62,7 +62,7 @@ export interface McpServerOptions extends ServerOptions, GuardOptions {
 /** Create an unconnected MCP server. Attach an SDK transport (stdio, InMemory, HTTP) to use it. */
 export function createElecanvsMcpServer(options: McpServerOptions = {}): McpServer {
   const operations = options.operations ?? createOperations(options)
-  const server = new McpServer({ name: 'elecanvs-mcp', version: '0.9.0' })
+  const server = new McpServer({ name: 'elecanvs-mcp', version: '1.0.0' })
   registerElecanvsResources(server)
   registerElecanvsPrompts(server)
 

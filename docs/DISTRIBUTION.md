@@ -40,7 +40,7 @@ npm start
 固定版本可避免自动采用未来的新版本：
 
 ```bash
-npx create-elecanvs@0.9.0 my-diagrams
+npx create-elecanvs@1.0.0 my-diagrams
 ```
 
 ## 2. Docker 镜像
@@ -48,11 +48,11 @@ npx create-elecanvs@0.9.0 my-diagrams
 镜像包含多阶段构建的静态编辑器与独立服务器，以非 root 用户 `elecanvs`（UID/GID 10001）运行，并内置 HTTP 健康检查。
 
 ```bash
-docker build -t elecanvs:0.9.0
+docker build -t elecanvs:1.0.0
 docker run --rm --name elecanvs \
   -p 127.0.0.1:5190:5190 \
   -v elecanvs-projects:/app/projects \
-  elecanvs:0.9.0
+  elecanvs:1.0.0
 ```
 
 打开 <http://127.0.0.1:5190>。命名卷 `elecanvs-projects` 持久保存通过图纸库 API 保存的项目；浏览器 IndexedDB 草稿仍在浏览器内。需要导出 `.elecanvs` 文件时使用编辑器的保存/导出功能。
@@ -76,7 +76,7 @@ docker stop elecanvs
 - 发布包：`@elecanvs/ir`、`@elecanvs/bridge-protocol`、`@elecanvs/symbols`、`@elecanvs/importers`、`@elecanvs/dsh-utils`、`@elecanvs/terminal-plugin`、`@elecanvs/dsh-plugin`、`@elecanvs/mcp-server`、`create-elecanvs`。
 - `@elecanvs/editor` 保持 `private: true`：它是 Vite 应用而非库，通过 `create-elecanvs` 的内置构建、Docker 和 Release 归档分发。
 - 所有包与根版本一致；Git tag 为 `vX.Y.Z`，npm 版本为 `X.Y.Z`，Docker 示例 tag 为 `X.Y.Z`。
-- 稳定版使用 npm `latest`；SemVer 预发布版（如 `0.9.0-rc.1`）使用 `next`。工作流强制稳定版与 `latest`、预发布版与 `next` 配对，不允许预发布版覆盖 `latest`。
+- 稳定版使用 npm `latest`；SemVer 预发布版（如 `1.0.0-rc.1`）使用 `next`。工作流强制稳定版与 `latest`、预发布版与 `next` 配对，不允许预发布版覆盖 `latest`。
 - 内部依赖在源码中使用 `workspace:*`，由 pnpm 发布时转换为同版本 SemVer。必须先发布被依赖的包。
 
 ### 3.2 凭据检查
@@ -113,8 +113,8 @@ pnpm -r publish --access public --no-git-checks
 用于发布前的客户端接入验证，不需要移动稳定版或 Git tag。预发布版本必须带 SemVer 后缀，并统一到所有 workspace 包：
 
 ```bash
-node scripts/version.mjs 0.9.0-rc.1 --dry-run
-node scripts/version.mjs 0.9.0-rc.1
+node scripts/version.mjs 1.0.0-rc.1 --dry-run
+node scripts/version.mjs 1.0.0-rc.1
 pnpm install --frozen-lockfile
 pnpm run build
 pnpm run release:check

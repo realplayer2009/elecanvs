@@ -1,7 +1,7 @@
 import type { DomainTemplateKey, PatchOperation, TerminalKind } from '@elecanvs/ir'
 import type { SimpleTerminalKind } from '@elecanvs/terminal-plugin'
 
-export const VERSION = '0.9.0'
+export const VERSION = '1.0.0'
 
 export interface ServerOptions {
   root?: string

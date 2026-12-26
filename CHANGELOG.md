@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-26
+
+### Changed
+
+- **1.0.0 stability commitment**: starting with this release the public packages follow SemVer (see [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md)) — incompatible public API changes require a new major, compatible additions a minor, compatible fixes a patch; the `0.x` compatibility caveats are retired.
+- **v1.0 「工程可用」 milestone delivered**: M1–M13 (JSON Schema, schema migration, ERC rule packs, harness/cable model, change sets, delivery package, golden tasks, distribution metadata, device templates, IEC designation, evidence guard + real-model write E2E, branching/baseline/merge) plus the v0.9 driver layer (L1–L8) and E1/E9/E11/E12 shipped in 0.9.0. LONG_TERM_PLAN marks M7, M8, M9 ✅.
+- **Docs sync**: README badges/examples, DISTRIBUTION / RELEASE runbooks, SESSION_HANDOFF and SPRINT_METRICS updated for 1.0.0; runtime version strings (`elecanvs-mcp` VERSION / server info, KiCad `generator_version`, skills README) report 1.0.0.
+
+### Fixed
+
+- **dsh-utils coverage gate**: added evidence-guard collection branch tests (`evidenceGuard-extra.test.ts`, 4 tests); statements coverage 83.93% → 87.98% (threshold 85%), CI green again.
+
 ## [0.9.0] - 2026-12-26
 
 ### Added

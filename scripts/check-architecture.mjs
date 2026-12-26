@@ -28,7 +28,7 @@ const FILE_LINE_BUDGETS = new Map([
   ['packages/terminal-plugin/src/engine.ts', 1600],
   ['packages/terminal-plugin/src/dsh.ts', 1300],
   ['packages/ir/src/hierarchy.ts', 1350],
-  // 7 domain templates of data definitions (M11 added 4); reviewed for v0.9.0.
+  // 7 domain templates of data definitions (M11 added 4); reviewed for v1.0.0.
   ['packages/ir/src/domainTemplates.ts', 2300],
 ])
 
