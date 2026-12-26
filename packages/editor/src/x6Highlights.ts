@@ -1,6 +1,7 @@
 import type { DocumentDiff, ElecanvsDocument, ErcIssue } from '@elecanvs/ir'
 import type { Graph } from '@antv/x6'
 import { getWireColor } from './wireStyle.js'
+import { withDeferredRender } from './deferredRender.js'
 export interface OverlayHighlights {
   selectedId?: string | null
   crossRefIds?: Set<string>
@@ -13,6 +14,12 @@ export interface OverlayHighlights {
 }
 
 export function applyHighlights(graph: Graph, doc: ElecanvsDocument, hl: OverlayHighlights): void {
+  // Highlights touch every device/port/wire on the sheet: defer X6's per-change
+  // view updates so the affected edges are re-routed once instead of per prop.
+  withDeferredRender(graph, () => applyHighlightsNow(graph, doc, hl))
+}
+
+function applyHighlightsNow(graph: Graph, doc: ElecanvsDocument, hl: OverlayHighlights): void {
   const hasTrace = (hl.traceDeviceIds?.size ?? 0) > 0 || (hl.traceWireIds?.size ?? 0) > 0
   const errDev = new Set<string>()
   const warnDev = new Set<string>()

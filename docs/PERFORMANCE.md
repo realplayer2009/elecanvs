@@ -26,6 +26,16 @@
 - **按页渲染**：编辑器仅把 `effectiveDoc`（`filterDocumentBySheet(doc, activeSheetId, { includeCrossSheetBoundary: false })`）交给 X6 渲染；非活动页的图元不进入画布，跨页导线保留在 owner 页的导出结果中，页签切换只重建当前页。
 - **批量/局部更新**：拖拽线段、折点、标签只更新目标 wire；对齐/微调仅移动选中节点；符号面板搜索、收藏/最近使用/自定义符号列表均用 `useMemo` 缓存。
 
+### 文档切换卡顿：小地图 targetGraph 的同步路由（2026-12-27）
+
+- **症状**：切到 `ld-b10-field` 样例（45 设备 / 137 导线）时主线程长任务约 7.2 s；6× CPU 降速下长达 80.9 s（CI 上表现为 30 s E2E 超时）。
+- **定位**：X6 `MiniMap` 内部的 `targetGraph` 与主图共享同一个 model，但 `useElecanvsGraph.ts` 创建时传了 `graphOptions: { async: false }`。于是每次模型变更（删旧 cell、加新 cell、setProp），小地图都会把全部导线同步再路由一遍。埋点统计一次 LD-B10 加载触发 11k 次 manhattan 路由，其中约 4.6k 次来自小地图 targetGraph。
+- **修复**：
+  1. 小地图 `graphOptions: { async: true }`，不再同步 flush。
+  2. 新增 `packages/editor/src/deferredRender.ts` 的 `withDeferredRender(graph, fn)`：临时把 `graph.options.async` 置 true，结束时恢复并 `flushJobsSync()` 一次；`renderDocumentToGraph` 的变更循环与 `applyHighlights` 都包在其中。
+  3. X6 的 JobQueue 按 cell id 去重：异步延迟期间「删除旧 cell」的任务会被「同 id 新 cell」的渲染任务覆盖，旧视图残留 DOM（导入文档后出现重复导线）。现在在 `addCells` 前先 `flushJobsSync()` 清掉删除任务。
+- **结果**（1440×900 无头 Chrome + vite preview）：`ld-b10-field` 切换 7223 ms → 557 ms；6× CPU 降速下长任务 80.9 s → 3.4 s；其他样例 12–55 ms；单次加载的 manhattan 路由调用 6132 → 753。回归：editor 单测 411 条、全量 E2E 133/133。
+
 ## 结论与边界
 
 - 2000 图元合成图纸的 ERC 约 53 ms、ELK 布局约 0.31 s（Node）；由于布局在 worker 中运行，编辑器主线程保持响应。

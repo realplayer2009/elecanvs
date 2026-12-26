@@ -811,6 +811,7 @@ class FakeGraph {
     added: [] as string[],
     removed: [] as string[],
     clearJobs: 0,
+    flushJobs: 0,
     cleanSelection: 0,
     startBatch: 0,
     stopBatch: 0,
@@ -823,6 +824,9 @@ class FakeGraph {
         clearJobs: () => {
           this.log.clearJobs += 1
         },
+        flushJobsSync: () => {
+          this.log.flushJobs += 1
+        },
       },
     },
   }
@@ -831,6 +835,7 @@ class FakeGraph {
     this.log.added = []
     this.log.removed = []
     this.log.clearJobs = 0
+    this.log.flushJobs = 0
     this.log.cleanSelection = 0
     this.log.startBatch = 0
     this.log.stopBatch = 0

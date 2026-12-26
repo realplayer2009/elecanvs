@@ -33,6 +33,7 @@ import {
 import { localize } from './i18n.js'
 import { getWireColor, getWireLineAttrs } from './wireStyle.js'
 import { captureNodeBBoxes, refreshEdgesAfterNodeMove } from './wireRedraw.js'
+import { withDeferredRender } from './deferredRender.js'
 import { Graph, Model } from '@antv/x6'
 import { planGraphCellUpdate, type GraphCellJson } from './graphCellDiff.js'
 import {
@@ -830,62 +831,80 @@ export function renderDocumentToGraph(
     })
     .map((cell) => cell.id)
   const previousNodeBBoxes = captureNodeBBoxes(graph, movedNodeIds)
-  const schedule = (graph.renderer as unknown as { schedule?: { queue?: { clearJobs(): void } } })
-    .schedule
+  const schedule = (
+    graph.renderer as unknown as {
+      schedule?: { queue?: { clearJobs(): void; flushJobsSync(): void } }
+    }
+  ).schedule
   schedule?.queue?.clearJobs()
   const batchGraph = graph as unknown as {
     startBatch?: (name?: string) => void
     stopBatch?: (name?: string) => void
     addCells?: (cells: unknown) => void
   }
-  batchGraph.startBatch?.('elecanvs-render')
-  try {
-    const staleIds = new Set(plan.removedIds)
-    const staleEdges = graph.getEdges().filter((edge) => staleIds.has(edge.id))
-    const staleNodes = graph.getNodes().filter((node) => staleIds.has(node.id))
-    if (staleEdges.length > 0) graph.removeCells(staleEdges)
-    if (staleNodes.length > 0) graph.removeCells(staleNodes)
-    const cellsToAdd: GraphCellJson[] = []
-    for (const desired of plan.changedCells) {
-      const existing = graph.getCellById(desired.id)
-      if (existing && existing.shape === desired.shape) {
-        if (existing.isNode()) {
-          // Node geometry lives in `position` / `size`; setting top-level x/y/width/height
-          // through Cell.setProp does not update X6's geometry store or connected views.
-          if (typeof desired.width === 'number' && typeof desired.height === 'number') {
-            existing.setSize(desired.width, desired.height)
-          }
-          if (typeof desired.x === 'number' && typeof desired.y === 'number') {
-            existing.setPosition(desired.x, desired.y)
-          }
-        }
-        for (const [key, value] of Object.entries(desired)) {
-          if (key === 'id' || key === 'shape' || key === 'x' || key === 'y') continue
-          if (key === 'width' || key === 'height') continue
-          if (key === 'labels' && existing.isEdge()) {
-            if (!updateEdgeLabelsInPlace(existing, value)) {
-              existing.setLabels(value as Parameters<typeof existing.setLabels>[0])
+  // X6 is created with `async: false`, so every `setProp` on a changed cell
+  // flushes synchronously: it re-renders that cell plus every edge attached to
+  // its terminals. A LOD switch touches ~170 cells and each flush re-routes the
+  // connected edges again (11k manhattan routes for one LD-B10 load). Keep the
+  // async queue (jobs dedupe by cell id) for the mutation loop and drain it once.
+  withDeferredRender(graph, () => {
+    batchGraph.startBatch?.('elecanvs-render')
+    try {
+      const staleIds = new Set(plan.removedIds)
+      const staleEdges = graph.getEdges().filter((edge) => staleIds.has(edge.id))
+      const staleNodes = graph.getNodes().filter((node) => staleIds.has(node.id))
+      if (staleEdges.length > 0) graph.removeCells(staleEdges)
+      if (staleNodes.length > 0) graph.removeCells(staleNodes)
+      const cellsToAdd: GraphCellJson[] = []
+      for (const desired of plan.changedCells) {
+        const existing = graph.getCellById(desired.id)
+        if (existing && existing.shape === desired.shape) {
+          if (existing.isNode()) {
+            // Node geometry lives in `position` / `size`; setting top-level x/y/width/height
+            // through Cell.setProp does not update X6's geometry store or connected views.
+            if (typeof desired.width === 'number' && typeof desired.height === 'number') {
+              existing.setSize(desired.width, desired.height)
             }
-            continue
+            if (typeof desired.x === 'number' && typeof desired.y === 'number') {
+              existing.setPosition(desired.x, desired.y)
+            }
           }
-          existing.setProp(key, value)
+          for (const [key, value] of Object.entries(desired)) {
+            if (key === 'id' || key === 'shape' || key === 'x' || key === 'y') continue
+            if (key === 'width' || key === 'height') continue
+            if (key === 'labels' && existing.isEdge()) {
+              if (!updateEdgeLabelsInPlace(existing, value)) {
+                existing.setLabels(value as Parameters<typeof existing.setLabels>[0])
+              }
+              continue
+            }
+            existing.setProp(key, value)
+          }
+        } else {
+          if (existing) graph.removeCell(existing)
+          cellsToAdd.push(desired)
         }
-      } else {
-        if (existing) graph.removeCell(existing)
-        cellsToAdd.push(desired)
       }
-    }
-    if (cellsToAdd.length > 0) {
-      const nextCells = Model.fromJSON({ cells: cellsToAdd })
-      if (typeof batchGraph.addCells === 'function') {
-        batchGraph.addCells(nextCells)
-      } else {
-        nextCells.forEach((cell) => graph.addCell(cell))
+      if (cellsToAdd.length > 0) {
+        // X6's job queue dedupes by cell id. While rendering is deferred, the
+        // removal jobs queued above are still pending when a cell with the same
+        // id is added again (removing a node also removes its connected wires,
+        // and the new document may re-use those wire ids). The new render job
+        // would replace the pending removal callback and leave the stale view
+        // in the DOM — duplicate edges after importing a document. Drain the
+        // removal jobs before adding the replacement cells.
+        schedule?.queue?.flushJobsSync()
+        const nextCells = Model.fromJSON({ cells: cellsToAdd })
+        if (typeof batchGraph.addCells === 'function') {
+          batchGraph.addCells(nextCells)
+        } else {
+          nextCells.forEach((cell) => graph.addCell(cell))
+        }
       }
+    } finally {
+      batchGraph.stopBatch?.('elecanvs-render')
     }
-  } finally {
-    batchGraph.stopBatch?.('elecanvs-render')
-  }
+  })
   if (movedNodeIds.length > 0) {
     refreshEdgesAfterNodeMove(graph, movedNodeIds, previousNodeBBoxes)
   }

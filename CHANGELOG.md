@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **LD-B10 document switch jank**: X6's `MiniMap` target graph shares the main model but was created with `async: false`, so every document change re-routed all wires synchronously in the minimap (11k manhattan routes for a single LD-B10 load). It now renders async, and `renderDocumentToGraph` / `applyHighlights` run inside a new `withDeferredRender` helper (`packages/editor/src/deferredRender.ts`) that batches X6 view updates and drains the queue once. LD-B10 switch 7.2 s → 0.56 s (80.9 s → 3.4 s long task under 6× CPU throttling), manhattan routes 6132 → 753; other built-in samples switch in 12–55 ms.
+- **Duplicate wire views after importing a document that reuses cell ids**: while rendering is deferred, X6's id-keyed job queue replaced the pending removal job with the new render job and left the stale edge view in the DOM; pending removals are now flushed before new cells are added.
+- **Editor coverage**: added `deviceCombo.test.ts` and `deferredRender.test.ts`; editor statements coverage back to 76.42% (gate 75%).
+
 ## [1.2.0] - 2026-12-26
 
 ### Added

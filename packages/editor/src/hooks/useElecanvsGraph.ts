@@ -401,7 +401,7 @@ export function useElecanvsGraph({
         width: 176,
         height: 118,
         padding: 8,
-        graphOptions: { async: false },
+        graphOptions: { async: true },
       })
       // X6 MiniMap only detaches its document drag listeners on mouseup/touchend.
       // If the window loses focus first, those listeners remain active and the
