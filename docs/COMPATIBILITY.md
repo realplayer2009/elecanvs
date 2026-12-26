@@ -26,17 +26,35 @@
 
 公共 TypeScript 类型与运行时导出也属于 API；即使 JavaScript 可调用，收紧类型、改变默认值或改变错误类型仍可能破坏调用方。
 
-## JSON Schema 与迁移
+## schema 版本与迁移
 
-当前唯一支持的文档版本是 `schemaVersion: 0.1.0`。Schema 以 `@elecanvs/ir/schema` 发布，`$id` 固定为 `https://elecanvs.dev/schema/0.1.0/elecanvs-document.schema.json`。字段规则见 [SCHEMA.md](SCHEMA.md)。
+当前唯一支持读写与校验的文档版本是 `schemaVersion: 0.1.0`，`SUPPORTED_SCHEMA_VERSIONS` 也只包含该版本。Schema 以 `@elecanvs/ir/schema` 发布，`$id` 固定为 `https://elecanvs.dev/schema/0.1.0/elecanvs-document.schema.json`。字段规则见 [SCHEMA.md](SCHEMA.md)。
+
+为兼容早期文件，`migrateDocument` 另外接受两类历史输入，但它们不是可持久化读写的目标版本：
+
+| 历史输入                               | 迁移路径                  | 处理                                                         |
+| -------------------------------------- | ------------------------- | ------------------------------------------------------------ |
+| 缺少 `schemaVersion` 的 `0.0.0` 旧文档 | `0.0.0 -> 0.0.1 -> 0.1.0` | 标记历史版本，为缺失的 `metadata` 补空对象，再升级至 `0.1.0` |
+| 显式 `schemaVersion: 0.0.1`            | `0.0.1 -> 0.1.0`          | 为缺失的 `metadata` 补空对象，再升级至 `0.1.0`               |
+
+其他历史版本、未来版本与无法识别的版本号均返回 `UNSUPPORTED_SCHEMA_VERSION`；格式错误的版本值返回 `INVALID_DOCUMENT`。迁移器不会按“最接近版本”猜测解析。
 
 - **同一 `schemaVersion` 内**只做不改变校验结论的描述 / 注释修正；需要修改机器可读约束时必须发布新版本。
 - 新增可选字段、扩展枚举或放宽约束虽然对旧文档更友好，也属于 schema 演进，应提升 schema 版本，避免不同工具对同一版本号产生不同判定。
 - 删除字段、改变类型、把可选改为必填、收紧约束、改变默认值含义或新增互斥规则属于破坏性变更。
 - 破坏性变更必须提供迁移步骤，且不会静默丢弃字段、修改接线语义或降低 ERC 阻断级别。
 - 读取到未知 `schemaVersion` 时返回 `UNSUPPORTED_SCHEMA_VERSION`，不得按“最接近版本”猜测解析。
-- `packages/ir/src/migrations` 当前尚无已发布的迁移步骤；在真实破坏性 schema 发布前，必须先增加迁移实现、旧版本 fixture、往返测试和迁移文档，不能只写“建议手动转换”。
-- 迁移后必须重新执行结构与语义校验；读取旧文档与写入新文档应显式区分，自动保存不得偷偷升级格式。
+- `packages/ir/src/migrations` 已注册上述历史迁移链；旧版本 fixture 位于 `packages/ir/src/migrations/fixtures/legacy-0.0.0.json`，测试覆盖多跳、显式中间版本、幂等、未知版本与坏文档。
+- 迁移是显式调用：`migrateDocument(input, targetVersion?)` 不修改输入，按注册顺序执行最短迁移路径，并在结束后重新执行 `validateDocument` 的结构与语义校验。读取旧文档与写入新文档应显式区分，自动保存不得偷偷升级格式。
+- 迁移失败返回 `INVALID_DOCUMENT`，不会返回部分迁移结果；已处于 `0.1.0` 的合法文档返回 `migrated: false` 与空 `steps`。
+
+### 如何新增迁移步骤
+
+1. 在 `packages/ir/src/schema.ts` 更新 `ELECANVS_SCHEMA_VERSION` 与 `SUPPORTED_SCHEMA_VERSIONS`，并同步 `packages/ir/schema/elecanvs-document.schema.json` 和 TypeScript Schema 镜像，保持 parity 测试通过。
+2. 在 `packages/ir/src/migrations/fixtures/` 增加旧版本 JSON fixture；fixture 必须能复现真实旧文件形状，不得直接复制新版本后只改版本号。
+3. 在 `packages/ir/src/migrations/index.ts` 的 `MIGRATIONS` 注册一个纯函数步骤，声明 `from`、`to`、`description` 与 `migrate`；每一步只做可解释的规范化，不删除字段或改变接线语义。
+4. 在 `packages/ir/src/migrations/migrations.test.ts` 覆盖单步、多跳、幂等、输入不可变、迁移后 `validateDocument` 通过，以及未知版本、错误目标和坏文档的拒绝路径。
+5. 更新本章与 [SCHEMA.md](SCHEMA.md)，然后运行 `pnpm --filter @elecanvs/ir test`、`pnpm --filter @elecanvs/ir typecheck` 和文档校验。
 
 ## 弃用周期
 

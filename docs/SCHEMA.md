@@ -12,6 +12,8 @@
 
 Schema 版本与 npm 包版本相互独立。当前文档的 `schemaVersion` 必须精确为 `0.1.0`；`SUPPORTED_SCHEMA_VERSIONS` 目前也只包含该版本。
 
+历史 `0.0.x` 文档需先通过 `migrateDocument` 显式迁移并重新校验；支持范围、迁移保证与新增步骤见 [COMPATIBILITY.md 的 schema 版本与迁移](COMPATIBILITY.md#schema-版本与迁移)。
+
 ## 获取 Schema
 
 ### Node ESM

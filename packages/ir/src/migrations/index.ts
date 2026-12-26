@@ -9,6 +9,9 @@ export interface MigrationStep {
   migrate: (doc: Record<string, unknown>) => Record<string, unknown>
 }
 
+const LEGACY_UNVERSIONED_SCHEMA_VERSION = '0.0.0'
+const LEGACY_METADATA_SCHEMA_VERSION = '0.0.1'
+
 export type MigrateDocumentResult =
   | { ok: true; document: ElecanvsDocument; migrated: boolean; steps: string[] }
   | { ok: false; code: 'UNSUPPORTED_SCHEMA_VERSION' | 'INVALID_DOCUMENT'; message: string }
@@ -17,15 +20,44 @@ export type MigrateDocumentResult =
  * Ordered registry of forward schema migrations.
  * Add future steps here (e.g. `0.1.0 -> 0.2.0`) when bumping `ELECANVS_SCHEMA_VERSION`.
  */
-export const MIGRATIONS: readonly MigrationStep[] = []
+export const MIGRATIONS: readonly MigrationStep[] = [
+  {
+    from: LEGACY_UNVERSIONED_SCHEMA_VERSION,
+    to: LEGACY_METADATA_SCHEMA_VERSION,
+    description: '为未标版本的旧文档补齐 schemaVersion，并为缺失的 metadata 提供空对象',
+    migrate: (doc) => ({
+      ...doc,
+      schemaVersion: LEGACY_METADATA_SCHEMA_VERSION,
+      metadata: doc.metadata === undefined ? {} : doc.metadata,
+    }),
+  },
+  {
+    from: LEGACY_METADATA_SCHEMA_VERSION,
+    to: ELECANVS_SCHEMA_VERSION,
+    description: '升级至 0.1.0，并补齐旧文档缺失的 metadata',
+    migrate: (doc) => ({
+      ...doc,
+      schemaVersion: ELECANVS_SCHEMA_VERSION,
+      metadata: doc.metadata === undefined ? {} : doc.metadata,
+    }),
+  },
+]
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
 
 function isSupportedVersion(version: string): boolean {
   return (SUPPORTED_SCHEMA_VERSIONS as readonly string[]).includes(version)
 }
 
 function findMigrationPlan(fromVersion: string, toVersion: string): MigrationStep[] | null {
+  if (!isSupportedVersion(toVersion)) {
+    return null
+  }
+
   if (fromVersion === toVersion) {
-    return isSupportedVersion(toVersion) ? [] : null
+    return []
   }
 
   // BFS over registered migration edges so multi-hop migrations work cleanly without cycles.
@@ -78,7 +110,9 @@ export function migrateDocument(
   }
 
   const raw = input as Record<string, unknown>
-  const fromVersion = raw.schemaVersion
+  const fromVersion =
+    raw.schemaVersion === undefined ? LEGACY_UNVERSIONED_SCHEMA_VERSION : raw.schemaVersion
+
   if (typeof fromVersion !== 'string' || !fromVersion.trim()) {
     return {
       ok: false,
@@ -113,11 +147,37 @@ export function migrateDocument(
     }
   }
 
-  let working = structuredClone(raw)
+  let working: Record<string, unknown>
+  try {
+    working = structuredClone(raw)
+  } catch {
+    return {
+      ok: false,
+      code: 'INVALID_DOCUMENT',
+      message: '文档包含无法克隆的非 JSON 值',
+    }
+  }
+
   const executedSteps: string[] = []
   for (const step of plan) {
-    working = step.migrate(working)
-    executedSteps.push(`${step.from}->${step.to}`)
+    try {
+      const next = step.migrate(working)
+      if (!isRecord(next)) {
+        return {
+          ok: false,
+          code: 'INVALID_DOCUMENT',
+          message: `迁移步骤 ${step.from}->${step.to} 未返回 JSON 对象`,
+        }
+      }
+      working = next
+      executedSteps.push(`${step.from}->${step.to}`)
+    } catch (error) {
+      return {
+        ok: false,
+        code: 'INVALID_DOCUMENT',
+        message: `迁移步骤 ${step.from}->${step.to} 执行失败: ${error instanceof Error ? error.message : String(error)}`,
+      }
+    }
   }
 
   const checked = validateDocument(working)

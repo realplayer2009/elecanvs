@@ -1,0 +1,77 @@
+{
+  "id": "legacy-dc-control-loop",
+  "title": "旧版直流控制回路",
+  "domain": "power-secondary",
+  "standard": "IEC 60617",
+  "devices": [
+    {
+      "id": "legacy-power",
+      "tag": "+24V",
+      "symbolId": "dc_bus_pos",
+      "name": "直流正电源",
+      "category": "电源与配电",
+      "width": 100,
+      "height": 40,
+      "x": 80,
+      "y": 40,
+      "ports": [
+        {
+          "id": "P1",
+          "label": "1",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "power_pos",
+          "voltage": "DC24V"
+        }
+      ]
+    },
+    {
+      "id": "legacy-coil",
+      "tag": "KM1",
+      "symbolId": "coil",
+      "name": "直流接触器线圈",
+      "category": "执行机构",
+      "width": 80,
+      "height": 60,
+      "x": 220,
+      "y": 160,
+      "ports": [
+        {
+          "id": "A1",
+          "label": "A1",
+          "side": "top",
+          "offset": 0.5,
+          "electricalType": "coil",
+          "voltage": "DC24V"
+        },
+        {
+          "id": "A2",
+          "label": "A2",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "coil",
+          "voltage": "DC24V"
+        }
+      ]
+    }
+  ],
+  "nets": [
+    {
+      "id": "legacy-net-24v",
+      "name": "+24V",
+      "signalType": "power_24v",
+      "voltage": "DC24V"
+    }
+  ],
+  "wires": [
+    {
+      "id": "legacy-wire-24v",
+      "label": "24V-01",
+      "source": { "deviceId": "legacy-power", "portId": "P1" },
+      "target": { "deviceId": "legacy-coil", "portId": "A1" },
+      "signalType": "power_24v",
+      "voltage": "DC24V"
+    }
+  ],
+  "harnesses": []
+}

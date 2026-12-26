@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import {
   ELECANVS_SCHEMA_VERSION,
@@ -7,16 +8,28 @@ import {
   SAMPLE_ROBOTICS_HARNESS,
   canMigrate,
   migrateDocument,
+  validateDocument,
 } from '../index.js'
 
+const legacyFixture = JSON.parse(
+  readFileSync(new URL('./fixtures/legacy-0.0.0.json', import.meta.url), 'utf8'),
+) as Record<string, unknown>
+
 describe('IR schema migrations', () => {
-  it('exposes an ordered migration registry ready for future versions', () => {
+  it('registers the ordered legacy migration chain', () => {
     expect(Array.isArray(MIGRATIONS)).toBe(true)
+    expect(MIGRATIONS.map(({ from, to }) => [from, to])).toEqual([
+      ['0.0.0', '0.0.1'],
+      ['0.0.1', '0.1.0'],
+    ])
   })
 
   it('reports migration capability accurately', () => {
     expect(canMigrate('0.1.0')).toBe(true)
     expect(canMigrate('0.1.0', '0.1.0')).toBe(true)
+    expect(canMigrate('0.0.0')).toBe(true)
+    expect(canMigrate('0.0.1')).toBe(true)
+    expect(canMigrate('0.0.0', '0.0.1')).toBe(false)
     expect(canMigrate('0.1.0', '0.2.0')).toBe(false)
     expect(canMigrate('9.9.9')).toBe(false)
     expect(canMigrate('9.9.9', '9.9.9')).toBe(false)
@@ -72,5 +85,78 @@ describe('IR schema migrations', () => {
     if (result.ok) return
     expect(result.code).toBe('INVALID_DOCUMENT')
     expect(result.message).toContain('domain')
+  })
+
+  it('migrates the unversioned 0.0.0 fixture through two hops and validates it', () => {
+    const before = structuredClone(legacyFixture)
+    expect(validateDocument(legacyFixture).valid).toBe(false)
+
+    const result = migrateDocument(legacyFixture)
+    expect(result.ok).toBe(true)
+    if (!result.ok) return
+
+    expect(result.migrated).toBe(true)
+    expect(result.steps).toEqual(['0.0.0->0.0.1', '0.0.1->0.1.0'])
+    expect(result.document.schemaVersion).toBe(ELECANVS_SCHEMA_VERSION)
+    expect(result.document.metadata).toEqual({})
+    expect(result.document.devices).toEqual(before.devices)
+    expect(result.document.nets).toEqual(before.nets)
+    expect(result.document.wires).toEqual(before.wires)
+    expect(result.document.harnesses).toEqual(before.harnesses)
+    expect(validateDocument(result.document).valid).toBe(true)
+    expect(legacyFixture).toEqual(before)
+  })
+
+  it('migrates an explicit 0.0.1 fixture through the final hop', () => {
+    const legacy = { ...structuredClone(legacyFixture), schemaVersion: '0.0.1', metadata: {} }
+    const result = migrateDocument(legacy)
+    expect(result.ok).toBe(true)
+    if (!result.ok) return
+    expect(result.steps).toEqual(['0.0.1->0.1.0'])
+    expect(result.document.schemaVersion).toBe('0.1.0')
+    expect(validateDocument(result.document).valid).toBe(true)
+  })
+
+  it('is idempotent after migrating a legacy fixture', () => {
+    const first = migrateDocument(legacyFixture)
+    expect(first.ok).toBe(true)
+    if (!first.ok) return
+
+    const second = migrateDocument(first.document)
+    expect(second.ok).toBe(true)
+    if (!second.ok) return
+    expect(second.migrated).toBe(false)
+    expect(second.steps).toEqual([])
+    expect(second.document).toEqual(first.document)
+    expect(second.document).not.toBe(first.document)
+  })
+
+  it('rejects malformed legacy documents after migration instead of repairing their semantics', () => {
+    const broken = { ...structuredClone(legacyFixture), domain: 'invalid-domain' }
+    const result = migrateDocument(broken)
+    expect(result.ok).toBe(false)
+    if (result.ok) return
+    expect(result.code).toBe('INVALID_DOCUMENT')
+    expect(result.message).toContain('迁移后文档校验失败')
+    expect(result.message).toContain('domain')
+  })
+
+  it('does not replace an explicitly malformed legacy metadata value', () => {
+    const broken = { ...structuredClone(legacyFixture), metadata: null }
+    const result = migrateDocument(broken)
+    expect(result.ok).toBe(false)
+    if (result.ok) return
+    expect(result.code).toBe('INVALID_DOCUMENT')
+    expect(result.message).toContain('metadata')
+  })
+
+  it('rejects legacy documents containing non-JSON values without throwing', () => {
+    const broken = { ...structuredClone(legacyFixture), callback: () => undefined }
+    expect(() => migrateDocument(broken)).not.toThrow()
+    const result = migrateDocument(broken)
+    expect(result.ok).toBe(false)
+    if (result.ok) return
+    expect(result.code).toBe('INVALID_DOCUMENT')
+    expect(result.message).toContain('非 JSON 值')
   })
 })
