@@ -1,5 +1,6 @@
 import { validateDocumentSchema } from './schema.js'
 import { detectSheetCycles } from './hierarchy.js'
+import { validateHarnessSemantics } from './harnessValidation.js'
 import type { ElecanvsDocument } from './types.js'
 
 export interface ValidationIssue {
@@ -199,6 +200,8 @@ export function validateDocument(input: unknown): {
       }
     })
   }
+
+  validateHarnessSemantics(input, pushIssue)
 
   if (issues.length > 0) {
     return { valid: false, issues }

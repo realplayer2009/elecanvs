@@ -1,10 +1,17 @@
-import type { ElecanvsDocument, Wire } from './types.js'
+import type { ElecanvsDocument, Harness, HarnessCore, Wire } from './types.js'
 import { resolveWireEndpoint } from './entities.js'
 
 function csvEscape(v: string | number | boolean | undefined): string {
   const s = v === undefined ? '' : String(v)
   if (/[",\n\r]/.test(s)) return `"${s.replace(/"/g, '""')}"`
   return s
+}
+
+function findCore(harness: Harness | undefined, wire: Wire): HarnessCore | undefined {
+  if (!harness?.cores) return undefined
+  return harness.cores.find(
+    (core) => core.id === wire.coreId || (core.wireId !== undefined && core.wireId === wire.id),
+  )
 }
 
 export function exportWireListCsv(doc: ElecanvsDocument): string {
@@ -24,6 +31,12 @@ export function exportWireListCsv(doc: ElecanvsDocument): string {
     '线色',
     '屏蔽',
     '线束',
+    '芯线号',
+    '芯线线色',
+    '芯线线径',
+    '芯线长度mm',
+    '双绞对',
+    '线束分支',
     '备注',
   ]
   const rows = doc.wires.map((w) => {
@@ -31,6 +44,11 @@ export function exportWireListCsv(doc: ElecanvsDocument): string {
     const dst = resolveWireEndpoint(doc, w.target)
     const net = w.netId ? netMap.get(w.netId) : undefined
     const harness = w.harnessId ? harnessMap.get(w.harnessId) : undefined
+    const core = findCore(harness, w)
+    const pair = harness?.twistedPairs?.find((item) => item.coreIds.some((id) => id === core?.id))
+    const branches = harness?.branches
+      ?.filter((branch) => branch.coreIds.some((id) => id === core?.id))
+      .map((branch) => branch.label)
     return [
       w.label,
       w.id,
@@ -45,6 +63,12 @@ export function exportWireListCsv(doc: ElecanvsDocument): string {
       w.color ?? '',
       w.shielded ? '是' : '否',
       harness?.tag ?? '',
+      core?.number ?? '',
+      core?.color ?? w.color ?? '',
+      core?.gauge ?? w.gauge ?? '',
+      core?.lengthMm ?? harness?.lengthMm ?? '',
+      pair?.id ?? '',
+      branches?.join(' / ') ?? '',
       w.notes ?? '',
     ]
       .map(csvEscape)
@@ -86,6 +110,27 @@ export function exportBomCsv(doc: ElecanvsDocument): string {
       .map(csvEscape)
       .join(','),
   )
+  for (const harness of doc.harnesses) {
+    const details = [
+      harness.cores?.length ? `${harness.cores.length} 芯` : '',
+      harness.shield ? `屏蔽:${harness.shield.type}` : '',
+      harness.twistedPairs?.length ? `${harness.twistedPairs.length} 对双绞` : '',
+      harness.lengthMm !== undefined ? `${harness.lengthMm} mm` : '',
+    ].filter(Boolean)
+    rows.push(
+      [
+        rows.length + 1,
+        '电缆/线束',
+        'cable',
+        [harness.cableType ?? '', ...details].filter(Boolean).join('; '),
+        '',
+        1,
+        harness.tag,
+      ]
+        .map(csvEscape)
+        .join(','),
+    )
+  }
   return [header.join(','), ...rows].join('\n')
 }
 
@@ -134,16 +179,23 @@ export function exportWireVizYaml(doc: ElecanvsDocument): string {
       const harnessWires = h.wireIds
         .map((id) => doc.wires.find((wire) => wire.id === id))
         .filter((wire): wire is Wire => Boolean(wire))
+      const orderedWires = h.cores?.length
+        ? h.cores
+            .map((core) => harnessWires.find((wire) => wire.id === core.wireId))
+            .filter((wire): wire is Wire => Boolean(wire))
+        : harnessWires
       const gauges = new Set(harnessWires.map((wire) => wire.gauge).filter(Boolean))
-      const colors = harnessWires.map((wire) => wire.color)
+      const colors = h.cores?.length
+        ? h.cores.map((core, index) => core.color ?? orderedWires[index]?.color ?? '')
+        : harnessWires.map((wire) => wire.color)
       lines.push(`  ${sanitizeYamlKey(h.tag)}:`)
-      lines.push(`    wirecount: ${Math.max(1, h.wireIds.length)}`)
+      lines.push(`    wirecount: ${h.cores?.length ?? Math.max(1, h.wireIds.length)}`)
       if (h.cableType) lines.push(`    category: ${JSON.stringify(h.cableType)}`)
       if (gauges.size === 1) lines.push(`    gauge: ${JSON.stringify([...gauges][0])}`)
       if (colors.length > 0 && colors.every(Boolean)) {
         lines.push(`    colors: [${colors.map((color) => JSON.stringify(color)).join(', ')}]`)
       }
-      if (h.shielded) lines.push(`    shield: true`)
+      if (h.shielded || h.shield) lines.push(`    shield: true`)
       if (h.lengthMm) lines.push(`    length: ${h.lengthMm / 1000}`)
       if (h.notes) lines.push(`    notes: ${JSON.stringify(h.notes)}`)
     }
@@ -172,7 +224,15 @@ export function exportWireVizYaml(doc: ElecanvsDocument): string {
     )
     const harness = w.harnessId ? doc.harnesses.find((h) => h.id === w.harnessId) : undefined
     const cableKey = harness ? sanitizeYamlKey(harness.tag) : sanitizeYamlKey(w.label || w.id)
-    const coreIdx = harness ? Math.max(1, harness.wireIds.indexOf(w.id) + 1) : 1
+    const explicitCore = harness?.cores?.findIndex(
+      (core) => core.id === w.coreId || core.wireId === w.id,
+    )
+    const coreIdx =
+      harness && explicitCore !== undefined && explicitCore >= 0
+        ? explicitCore + 1
+        : harness
+          ? Math.max(1, harness.wireIds.indexOf(w.id) + 1)
+          : 1
     lines.push(`  - - ${sanitizeYamlKey(src.tag)}: [${srcPin}]`)
     lines.push(`    - ${cableKey}: [${coreIdx}]`)
     lines.push(`    - ${sanitizeYamlKey(dst.tag)}: [${dstPin}]`)

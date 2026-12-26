@@ -403,6 +403,7 @@ export const ELECANVS_DOCUMENT_SCHEMA = {
         shielded: { type: 'boolean' },
         twistedPair: { type: 'boolean' },
         harnessId: { type: 'string' },
+        coreId: { type: 'string' },
         routeMode: { type: 'string', enum: ['manhattan', 'orth', 'er'] },
         manualRoute: { type: 'boolean' },
         vertices: {
@@ -440,7 +441,104 @@ export const ELECANVS_DOCUMENT_SCHEMA = {
           type: 'array',
           items: { type: 'string' },
         },
+        cores: {
+          type: 'array',
+          items: { $ref: '#/$defs/harnessCore' },
+        },
+        shield: { $ref: '#/$defs/harnessShield' },
+        twistedPairs: {
+          type: 'array',
+          items: { $ref: '#/$defs/twistedPair' },
+        },
+        branches: {
+          type: 'array',
+          items: { $ref: '#/$defs/harnessBranch' },
+        },
+        connectors: {
+          type: 'array',
+          items: { $ref: '#/$defs/harnessConnector' },
+        },
         notes: { type: 'string' },
+      },
+    },
+    harnessCore: {
+      type: 'object',
+      additionalProperties: false,
+      required: ['id', 'number'],
+      properties: {
+        id: { type: 'string', minLength: 1, pattern: '\\S' },
+        number: { type: 'string', minLength: 1, pattern: '\\S' },
+        color: { type: 'string' },
+        gauge: { type: 'string' },
+        lengthMm: { type: 'number', minimum: 0 },
+        wireId: { type: 'string' },
+        signalType: { $ref: '#/$defs/signalType' },
+        notes: { type: 'string' },
+      },
+    },
+    harnessShield: {
+      type: 'object',
+      additionalProperties: false,
+      required: ['type'],
+      properties: {
+        type: { type: 'string', enum: ['braid', 'foil', 'spiral', 'drain'] },
+        material: { type: 'string' },
+        coverage: { type: 'number', minimum: 0, maximum: 100 },
+        terminated: { type: 'boolean' },
+        groundWireId: { type: 'string' },
+      },
+    },
+    twistedPair: {
+      type: 'object',
+      additionalProperties: false,
+      required: ['id', 'coreIds'],
+      properties: {
+        id: { type: 'string', minLength: 1, pattern: '\\S' },
+        coreIds: {
+          type: 'array',
+          minItems: 2,
+          maxItems: 2,
+          items: { type: 'string' },
+        },
+        twistPitchMm: { type: 'number', exclusiveMinimum: 0 },
+        notes: { type: 'string' },
+      },
+    },
+    harnessBranch: {
+      type: 'object',
+      additionalProperties: false,
+      required: ['id', 'label', 'coreIds'],
+      properties: {
+        id: { type: 'string', minLength: 1, pattern: '\\S' },
+        label: { type: 'string', minLength: 1, pattern: '\\S' },
+        coreIds: {
+          type: 'array',
+          minItems: 1,
+          items: { type: 'string' },
+        },
+      },
+    },
+    harnessConnector: {
+      type: 'object',
+      additionalProperties: false,
+      required: ['id', 'side', 'deviceId', 'corePorts'],
+      properties: {
+        id: { type: 'string', minLength: 1, pattern: '\\S' },
+        side: { type: 'string', enum: ['source', 'target'] },
+        deviceId: { type: 'string' },
+        corePorts: {
+          type: 'array',
+          minItems: 1,
+          items: {
+            type: 'object',
+            additionalProperties: false,
+            required: ['coreId', 'portId'],
+            properties: {
+              coreId: { type: 'string' },
+              portId: { type: 'string' },
+            },
+          },
+        },
       },
     },
   },

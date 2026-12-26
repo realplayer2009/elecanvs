@@ -10,6 +10,8 @@
 - 规范文件：[`packages/ir/schema/elecanvs-document.schema.json`](../packages/ir/schema/elecanvs-document.schema.json)
 - TypeScript 镜像：`ELECANVS_DOCUMENT_SCHEMA`，从 `@elecanvs/ir` 根入口导出
 
+线束 / 电缆的芯线、屏蔽、双绞对、分支与接插件可选字段见 [HARNESS.md](HARNESS.md)，完整样例见 [`examples/shielded-twisted-harness.elecanvs.json`](../examples/shielded-twisted-harness.elecanvs.json)。
+
 Schema 版本与 npm 包版本相互独立。当前文档的 `schemaVersion` 必须精确为 `0.1.0`；`SUPPORTED_SCHEMA_VERSIONS` 目前也只包含该版本。
 
 历史 `0.0.x` 文档需先通过 `migrateDocument` 显式迁移并重新校验；支持范围、迁移保证与新增步骤见 [COMPATIBILITY.md 的 schema 版本与迁移](COMPATIBILITY.md#schema-版本与迁移)。
@@ -92,6 +94,7 @@ if (!validate(document)) {
 - 设备、导线、分组框、跨图引用、电源母线之间的 cell id 唯一性；
 - 单台设备或单个电源母线内部的端口 id 唯一性；
 - 与结构约束重复的可读性检查，用于给出更友好的中文错误信息。
+- 线束芯线号与引用、双绞对成员、分支芯线、接插件设备 / 端口映射及导线 `coreId` 的一致性（详见 [HARNESS.md](HARNESS.md#校验)）。
 
 测试在 [`packages/ir/src/schema.test.ts`](../packages/ir/src/schema.test.ts) 中使用表驱动 corpus 锁定这些行为：结构性非法样例由两者共同拒绝；重复 id 等语义专有样例显式断言 Schema 通过、`validateDocument` 拒绝。
 

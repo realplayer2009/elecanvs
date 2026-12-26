@@ -467,6 +467,7 @@ describe('JSON Schema (v0.1.0)', () => {
       'robotics-harness.elecanvs.json',
       'cabinet-wiring.elecanvs.json',
       'dsh-drawing-test.elecanvs.json',
+      'shielded-twisted-harness.elecanvs.json',
     ]) {
       const raw = JSON.parse(readFileSync(resolve(examplesDir, file), 'utf8'))
       expect(validateDocumentSchema(raw).valid, `${file}: schema validation failed`).toBe(true)

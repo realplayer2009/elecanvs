@@ -235,6 +235,8 @@ export interface Wire {
   shielded?: boolean
   twistedPair?: boolean
   harnessId?: string
+  /** Core id within the referenced harness (paired with harnessId). */
+  coreId?: string
   routeMode?: 'manhattan' | 'orth' | 'er'
   /** True when the user has manually edited segments or vertices; keeps exact orthogonal path. */
   manualRoute?: boolean
@@ -260,7 +262,59 @@ export interface Harness {
   shielded?: boolean
   lengthMm?: number
   wireIds: string[]
+  /** Ordered physical cores; all extended harness metadata is optional. */
+  cores?: HarnessCore[]
+  shield?: HarnessShield
+  twistedPairs?: TwistedPair[]
+  branches?: HarnessBranch[]
+  connectors?: HarnessConnector[]
   notes?: string
+}
+
+export interface HarnessCore {
+  id: string
+  /** Pin/core marking printed on the cable (e.g. "1", "2", "1A"). */
+  number: string
+  color?: string
+  gauge?: string
+  /** Actual cut length of this core; falls back to Harness.lengthMm when absent. */
+  lengthMm?: number
+  wireId?: string
+  signalType?: SignalType
+  notes?: string
+}
+
+export interface HarnessShield {
+  type: 'braid' | 'foil' | 'spiral' | 'drain'
+  material?: string
+  /** Shield coverage percentage in [0, 100]. */
+  coverage?: number
+  /** Whether the shield/drain is bonded to protective earth. */
+  terminated?: boolean
+  /** Drain wire in Harness.wireIds, when modeled as a separate wire. */
+  groundWireId?: string
+}
+
+export interface TwistedPair {
+  id: string
+  /** Exactly two distinct core ids forming one twisted pair. */
+  coreIds: [string, string]
+  twistPitchMm?: number
+  notes?: string
+}
+
+export interface HarnessBranch {
+  id: string
+  label: string
+  coreIds: string[]
+}
+
+export interface HarnessConnector {
+  id: string
+  side: 'source' | 'target'
+  /** Device or power-bus id whose pins terminate the cores. */
+  deviceId: string
+  corePorts: Array<{ coreId: string; portId: string }>
 }
 
 export interface DocumentMetadata {

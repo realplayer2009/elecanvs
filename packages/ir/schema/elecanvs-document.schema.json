@@ -155,8 +155,12 @@
       "additionalProperties": false,
       "required": ["x", "y"],
       "properties": {
-        "x": { "type": "number" },
-        "y": { "type": "number" }
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        }
       }
     },
     "metaMap": {
@@ -169,15 +173,34 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "author": { "type": "string" },
-        "project": { "type": "string" },
-        "projectCode": { "type": "string" },
-        "revision": { "type": "string" },
-        "revisionNumber": { "type": "number", "minimum": 0 },
-        "changeSummary": { "type": "string" },
-        "standardProfile": { "type": "string" },
-        "updatedAt": { "type": "string" },
-        "description": { "type": "string" }
+        "author": {
+          "type": "string"
+        },
+        "project": {
+          "type": "string"
+        },
+        "projectCode": {
+          "type": "string"
+        },
+        "revision": {
+          "type": "string"
+        },
+        "revisionNumber": {
+          "type": "number",
+          "minimum": 0
+        },
+        "changeSummary": {
+          "type": "string"
+        },
+        "standardProfile": {
+          "type": "string"
+        },
+        "updatedAt": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        }
       }
     },
     "sheetKind": {
@@ -189,16 +212,46 @@
       "additionalProperties": false,
       "required": ["id", "name"],
       "properties": {
-        "id": { "type": "string", "minLength": 1, "pattern": "\\S" },
-        "name": { "type": "string", "minLength": 1, "pattern": "\\S" },
-        "folioNumber": { "type": "string" },
-        "description": { "type": "string" },
-        "paperSize": { "type": "string", "enum": ["A4", "A3", "A2", "A1", "A0"] },
-        "scale": { "type": "string", "minLength": 1, "pattern": "\\d+(\\.\\d+)?:\\d+(\\.\\d+)?" },
-        "standard": { "type": "string", "enum": ["GB/T 4728", "IEC 60617", "CUSTOM"] },
-        "parentSheetId": { "type": "string", "minLength": 1, "pattern": "\\S" },
-        "sheetKind": { "$ref": "#/$defs/sheetKind" },
-        "order": { "type": "number" }
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "folioNumber": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "paperSize": {
+          "type": "string",
+          "enum": ["A4", "A3", "A2", "A1", "A0"]
+        },
+        "scale": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\d+(\\.\\d+)?:\\d+(\\.\\d+)?"
+        },
+        "standard": {
+          "type": "string",
+          "enum": ["GB/T 4728", "IEC 60617", "CUSTOM"]
+        },
+        "parentSheetId": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "sheetKind": {
+          "$ref": "#/$defs/sheetKind"
+        },
+        "order": {
+          "type": "number"
+        }
       }
     },
     "terminalBridge": {
@@ -206,11 +259,25 @@
       "additionalProperties": false,
       "required": ["fromPortId", "toPortId"],
       "properties": {
-        "fromPortId": { "type": "string", "minLength": 1 },
-        "toPortId": { "type": "string", "minLength": 1 },
-        "label": { "type": "string" },
-        "kind": { "type": "string", "enum": ["jumper", "shorting_bar"] },
-        "groupId": { "type": "string", "minLength": 1 }
+        "fromPortId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "toPortId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "label": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string",
+          "enum": ["jumper", "shorting_bar"]
+        },
+        "groupId": {
+          "type": "string",
+          "minLength": 1
+        }
       }
     },
     "devicePort": {
@@ -218,18 +285,47 @@
       "additionalProperties": false,
       "required": ["id", "label", "side", "offset", "electricalType"],
       "properties": {
-        "id": { "type": "string", "minLength": 1, "pattern": "\\S" },
-        "label": { "type": "string" },
-        "side": { "$ref": "#/$defs/portSide" },
-        "offset": { "type": "number", "minimum": 0, "maximum": 1 },
-        "electricalType": { "$ref": "#/$defs/electricalType" },
-        "pinNumber": { "type": "string" },
-        "voltage": { "type": "string" },
-        "maxCurrentA": { "type": "number" },
-        "optional": { "type": "boolean" },
-        "disabled": { "type": "boolean" },
-        "terminalKind": { "$ref": "#/$defs/terminalKind" },
-        "terminalSide": { "type": "string", "enum": ["internal", "external"] }
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "label": {
+          "type": "string"
+        },
+        "side": {
+          "$ref": "#/$defs/portSide"
+        },
+        "offset": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "electricalType": {
+          "$ref": "#/$defs/electricalType"
+        },
+        "pinNumber": {
+          "type": "string"
+        },
+        "voltage": {
+          "type": "string"
+        },
+        "maxCurrentA": {
+          "type": "number"
+        },
+        "optional": {
+          "type": "boolean"
+        },
+        "disabled": {
+          "type": "boolean"
+        },
+        "terminalKind": {
+          "$ref": "#/$defs/terminalKind"
+        },
+        "terminalSide": {
+          "type": "string",
+          "enum": ["internal", "external"]
+        }
       }
     },
     "device": {
@@ -248,32 +344,80 @@
         "ports"
       ],
       "properties": {
-        "id": { "type": "string", "minLength": 1, "pattern": "\\S" },
-        "itemKind": { "type": "string", "enum": ["electrical", "annotation"] },
-        "tag": { "type": "string" },
-        "symbolId": { "type": "string", "minLength": 1 },
-        "name": { "type": "string" },
-        "category": { "type": "string" },
-        "width": { "type": "number", "exclusiveMinimum": 0 },
-        "height": { "type": "number", "exclusiveMinimum": 0 },
-        "x": { "type": "number" },
-        "y": { "type": "number" },
-        "rotation": { "type": "number" },
-        "location": { "type": "string" },
-        "spec": { "type": "string" },
-        "manufacturer": { "type": "string" },
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "itemKind": {
+          "type": "string",
+          "enum": ["electrical", "annotation"]
+        },
+        "tag": {
+          "type": "string"
+        },
+        "symbolId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "name": {
+          "type": "string"
+        },
+        "category": {
+          "type": "string"
+        },
+        "width": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "height": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        },
+        "rotation": {
+          "type": "number"
+        },
+        "location": {
+          "type": "string"
+        },
+        "spec": {
+          "type": "string"
+        },
+        "manufacturer": {
+          "type": "string"
+        },
         "ports": {
           "type": "array",
-          "items": { "$ref": "#/$defs/devicePort" }
+          "items": {
+            "$ref": "#/$defs/devicePort"
+          }
         },
-        "crossRefGroup": { "type": "string" },
-        "sheetId": { "type": "string" },
-        "childSheetId": { "type": "string", "minLength": 1, "pattern": "\\S" },
+        "crossRefGroup": {
+          "type": "string"
+        },
+        "sheetId": {
+          "type": "string"
+        },
+        "childSheetId": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
         "bridges": {
           "type": "array",
-          "items": { "$ref": "#/$defs/terminalBridge" }
+          "items": {
+            "$ref": "#/$defs/terminalBridge"
+          }
         },
-        "meta": { "$ref": "#/$defs/metaMap" }
+        "meta": {
+          "$ref": "#/$defs/metaMap"
+        }
       }
     },
     "groupBox": {
@@ -281,16 +425,42 @@
       "additionalProperties": false,
       "required": ["id", "label", "x", "y", "width", "height"],
       "properties": {
-        "id": { "type": "string", "minLength": 1, "pattern": "\\S" },
-        "label": { "type": "string", "minLength": 1, "pattern": "\\S" },
-        "description": { "type": "string" },
-        "sheetId": { "type": "string" },
-        "x": { "type": "number" },
-        "y": { "type": "number" },
-        "width": { "type": "number", "exclusiveMinimum": 0 },
-        "height": { "type": "number", "exclusiveMinimum": 0 },
-        "color": { "type": "string" },
-        "zIndex": { "type": "number" }
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "description": {
+          "type": "string"
+        },
+        "sheetId": {
+          "type": "string"
+        },
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        },
+        "width": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "height": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "color": {
+          "type": "string"
+        },
+        "zIndex": {
+          "type": "number"
+        }
       }
     },
     "crossSheetReference": {
@@ -298,19 +468,58 @@
       "additionalProperties": false,
       "required": ["id", "targetSheetId", "signal", "x", "y", "width", "height"],
       "properties": {
-        "id": { "type": "string", "minLength": 1, "pattern": "\\S" },
-        "sheetId": { "type": "string" },
-        "targetSheetId": { "type": "string", "minLength": 1, "pattern": "\\S" },
-        "signal": { "type": "string", "minLength": 1, "pattern": "\\S" },
-        "targetRef": { "type": "string" },
-        "interfacePortId": { "type": "string", "minLength": 1, "pattern": "\\S" },
-        "linkId": { "type": "string", "minLength": 1, "pattern": "\\S" },
-        "direction": { "type": "string", "enum": ["left", "right", "up", "down"] },
-        "x": { "type": "number" },
-        "y": { "type": "number" },
-        "width": { "type": "number", "exclusiveMinimum": 0 },
-        "height": { "type": "number", "exclusiveMinimum": 0 },
-        "color": { "type": "string" }
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "sheetId": {
+          "type": "string"
+        },
+        "targetSheetId": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "signal": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "targetRef": {
+          "type": "string"
+        },
+        "interfacePortId": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "linkId": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "direction": {
+          "type": "string",
+          "enum": ["left", "right", "up", "down"]
+        },
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        },
+        "width": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "height": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "color": {
+          "type": "string"
+        }
       }
     },
     "powerBus": {
@@ -318,26 +527,62 @@
       "additionalProperties": false,
       "required": ["id", "tag", "name", "conductors", "signalType", "x", "y", "width", "height"],
       "properties": {
-        "id": { "type": "string", "minLength": 1, "pattern": "\\S" },
-        "tag": { "type": "string", "minLength": 1, "pattern": "\\S" },
-        "name": { "type": "string", "minLength": 1, "pattern": "\\S" },
-        "sheetId": { "type": "string" },
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "tag": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "sheetId": {
+          "type": "string"
+        },
         "conductors": {
           "type": "array",
           "minItems": 1,
-          "items": { "type": "string" }
+          "items": {
+            "type": "string"
+          }
         },
-        "signalType": { "$ref": "#/$defs/signalType" },
-        "voltage": { "type": "string" },
-        "x": { "type": "number" },
-        "y": { "type": "number" },
-        "width": { "type": "number", "exclusiveMinimum": 0 },
-        "height": { "type": "number", "exclusiveMinimum": 0 },
-        "color": { "type": "string" },
-        "meta": { "$ref": "#/$defs/metaMap" },
+        "signalType": {
+          "$ref": "#/$defs/signalType"
+        },
+        "voltage": {
+          "type": "string"
+        },
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        },
+        "width": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "height": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "color": {
+          "type": "string"
+        },
+        "meta": {
+          "$ref": "#/$defs/metaMap"
+        },
         "ports": {
           "type": "array",
-          "items": { "$ref": "#/$defs/devicePort" }
+          "items": {
+            "$ref": "#/$defs/devicePort"
+          }
         }
       }
     },
@@ -346,8 +591,14 @@
       "additionalProperties": false,
       "required": ["deviceId", "portId"],
       "properties": {
-        "deviceId": { "type": "string", "minLength": 1 },
-        "portId": { "type": "string", "minLength": 1 }
+        "deviceId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "portId": {
+          "type": "string",
+          "minLength": 1
+        }
       }
     },
     "wireLabelPosition": {
@@ -355,20 +606,41 @@
       "additionalProperties": false,
       "required": ["distance"],
       "properties": {
-        "distance": { "type": "number" },
-        "offset": {
-          "oneOf": [{ "type": "number" }, { "$ref": "#/$defs/point" }]
+        "distance": {
+          "type": "number"
         },
-        "angle": { "type": "number" },
+        "offset": {
+          "oneOf": [
+            {
+              "type": "number"
+            },
+            {
+              "$ref": "#/$defs/point"
+            }
+          ]
+        },
+        "angle": {
+          "type": "number"
+        },
         "options": {
           "type": "object",
           "additionalProperties": false,
           "properties": {
-            "absoluteDistance": { "type": "boolean" },
-            "reverseDistance": { "type": "boolean" },
-            "absoluteOffset": { "type": "boolean" },
-            "keepGradient": { "type": "boolean" },
-            "ensureLegibility": { "type": "boolean" }
+            "absoluteDistance": {
+              "type": "boolean"
+            },
+            "reverseDistance": {
+              "type": "boolean"
+            },
+            "absoluteOffset": {
+              "type": "boolean"
+            },
+            "keepGradient": {
+              "type": "boolean"
+            },
+            "ensureLegibility": {
+              "type": "boolean"
+            }
           }
         }
       }
@@ -378,30 +650,78 @@
       "additionalProperties": false,
       "required": ["id", "label", "source", "target", "signalType"],
       "properties": {
-        "id": { "type": "string", "minLength": 1, "pattern": "\\S" },
-        "label": { "type": "string" },
-        "labelVisible": { "type": "boolean" },
-        "sheetId": { "type": "string" },
-        "netId": { "type": "string" },
-        "source": { "$ref": "#/$defs/wireEndpoint" },
-        "target": { "$ref": "#/$defs/wireEndpoint" },
-        "signalType": { "$ref": "#/$defs/signalType" },
-        "voltage": { "type": "string" },
-        "gauge": { "type": "string" },
-        "color": { "type": "string" },
-        "arrowStart": { "type": "boolean" },
-        "arrowEnd": { "type": "boolean" },
-        "shielded": { "type": "boolean" },
-        "twistedPair": { "type": "boolean" },
-        "harnessId": { "type": "string" },
-        "routeMode": { "type": "string", "enum": ["manhattan", "orth", "er"] },
-        "manualRoute": { "type": "boolean" },
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "label": {
+          "type": "string"
+        },
+        "labelVisible": {
+          "type": "boolean"
+        },
+        "sheetId": {
+          "type": "string"
+        },
+        "netId": {
+          "type": "string"
+        },
+        "source": {
+          "$ref": "#/$defs/wireEndpoint"
+        },
+        "target": {
+          "$ref": "#/$defs/wireEndpoint"
+        },
+        "signalType": {
+          "$ref": "#/$defs/signalType"
+        },
+        "voltage": {
+          "type": "string"
+        },
+        "gauge": {
+          "type": "string"
+        },
+        "color": {
+          "type": "string"
+        },
+        "arrowStart": {
+          "type": "boolean"
+        },
+        "arrowEnd": {
+          "type": "boolean"
+        },
+        "shielded": {
+          "type": "boolean"
+        },
+        "twistedPair": {
+          "type": "boolean"
+        },
+        "harnessId": {
+          "type": "string"
+        },
+        "coreId": {
+          "type": "string"
+        },
+        "routeMode": {
+          "type": "string",
+          "enum": ["manhattan", "orth", "er"]
+        },
+        "manualRoute": {
+          "type": "boolean"
+        },
         "vertices": {
           "type": "array",
-          "items": { "$ref": "#/$defs/point" }
+          "items": {
+            "$ref": "#/$defs/point"
+          }
         },
-        "labelPosition": { "$ref": "#/$defs/wireLabelPosition" },
-        "notes": { "type": "string" }
+        "labelPosition": {
+          "$ref": "#/$defs/wireLabelPosition"
+        },
+        "notes": {
+          "type": "string"
+        }
       }
     },
     "net": {
@@ -409,12 +729,26 @@
       "additionalProperties": false,
       "required": ["id", "name", "signalType"],
       "properties": {
-        "id": { "type": "string", "minLength": 1, "pattern": "\\S" },
-        "name": { "type": "string" },
-        "signalType": { "$ref": "#/$defs/signalType" },
-        "voltage": { "type": "string" },
-        "color": { "type": "string" },
-        "description": { "type": "string" }
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "name": {
+          "type": "string"
+        },
+        "signalType": {
+          "$ref": "#/$defs/signalType"
+        },
+        "voltage": {
+          "type": "string"
+        },
+        "color": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        }
       }
     },
     "harness": {
@@ -422,16 +756,208 @@
       "additionalProperties": false,
       "required": ["id", "tag", "wireIds"],
       "properties": {
-        "id": { "type": "string", "minLength": 1, "pattern": "\\S" },
-        "tag": { "type": "string" },
-        "cableType": { "type": "string" },
-        "shielded": { "type": "boolean" },
-        "lengthMm": { "type": "number", "minimum": 0 },
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "tag": {
+          "type": "string"
+        },
+        "cableType": {
+          "type": "string"
+        },
+        "shielded": {
+          "type": "boolean"
+        },
+        "lengthMm": {
+          "type": "number",
+          "minimum": 0
+        },
         "wireIds": {
           "type": "array",
-          "items": { "type": "string" }
+          "items": {
+            "type": "string"
+          }
         },
-        "notes": { "type": "string" }
+        "cores": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/harnessCore"
+          }
+        },
+        "shield": {
+          "$ref": "#/$defs/harnessShield"
+        },
+        "twistedPairs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/twistedPair"
+          }
+        },
+        "branches": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/harnessBranch"
+          }
+        },
+        "connectors": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/harnessConnector"
+          }
+        },
+        "notes": {
+          "type": "string"
+        }
+      }
+    },
+    "harnessCore": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "number"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "number": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "color": {
+          "type": "string"
+        },
+        "gauge": {
+          "type": "string"
+        },
+        "lengthMm": {
+          "type": "number",
+          "minimum": 0
+        },
+        "wireId": {
+          "type": "string"
+        },
+        "signalType": {
+          "$ref": "#/$defs/signalType"
+        },
+        "notes": {
+          "type": "string"
+        }
+      }
+    },
+    "harnessShield": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type"],
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": ["braid", "foil", "spiral", "drain"]
+        },
+        "material": {
+          "type": "string"
+        },
+        "coverage": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "terminated": {
+          "type": "boolean"
+        },
+        "groundWireId": {
+          "type": "string"
+        }
+      }
+    },
+    "twistedPair": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "coreIds"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "coreIds": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "string"
+          }
+        },
+        "twistPitchMm": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "notes": {
+          "type": "string"
+        }
+      }
+    },
+    "harnessBranch": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "label", "coreIds"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "coreIds": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "harnessConnector": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "side", "deviceId", "corePorts"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "side": {
+          "type": "string",
+          "enum": ["source", "target"]
+        },
+        "deviceId": {
+          "type": "string"
+        },
+        "corePorts": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["coreId", "portId"],
+            "properties": {
+              "coreId": {
+                "type": "string"
+              },
+              "portId": {
+                "type": "string"
+              }
+            }
+          }
+        }
       }
     }
   }

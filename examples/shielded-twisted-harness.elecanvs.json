@@ -1,0 +1,154 @@
+{
+  "schemaVersion": "0.1.0",
+  "id": "example-shielded-twisted-harness",
+  "title": "四芯屏蔽双绞电缆示例（CAN + 24V）",
+  "domain": "robotics-harness",
+  "standard": "IEC 60617",
+  "metadata": {
+    "author": "elecanvs",
+    "project": "M4 线束 IR 示例",
+    "revision": "0.1",
+    "description": "脱敏虚构示例：一根四芯屏蔽电缆，CAN 芯线构成双绞对，24V 与 0V 另成一组；接插件逐芯映射，两个分支标签用于线表筛选。"
+  },
+  "nets": [],
+  "devices": [
+    {
+      "id": "plc",
+      "tag": "PLC1",
+      "symbolId": "generic_component",
+      "name": "控制器",
+      "category": "controller",
+      "width": 120,
+      "height": 80,
+      "x": 80,
+      "y": 120,
+      "ports": [
+        { "id": "CAN_H", "label": "CAN_H", "side": "right", "offset": 0.2, "electricalType": "can_h" },
+        { "id": "CAN_L", "label": "CAN_L", "side": "right", "offset": 0.4, "electricalType": "can_l" },
+        { "id": "P24", "label": "+24V", "side": "right", "offset": 0.6, "electricalType": "power_pos" },
+        { "id": "0V", "label": "0V", "side": "right", "offset": 0.8, "electricalType": "power_neg" }
+      ]
+    },
+    {
+      "id": "sensor",
+      "tag": "SEN1",
+      "symbolId": "generic_component",
+      "name": "传感器",
+      "category": "sensor",
+      "width": 120,
+      "height": 80,
+      "x": 520,
+      "y": 120,
+      "ports": [
+        { "id": "CAN_H", "label": "CAN_H", "side": "left", "offset": 0.2, "electricalType": "can_h" },
+        { "id": "CAN_L", "label": "CAN_L", "side": "left", "offset": 0.4, "electricalType": "can_l" },
+        { "id": "P24", "label": "+24V", "side": "left", "offset": 0.6, "electricalType": "power_pos" },
+        { "id": "0V", "label": "0V", "side": "left", "offset": 0.8, "electricalType": "power_neg" }
+      ]
+    }
+  ],
+  "wires": [
+    {
+      "id": "w-can-h",
+      "label": "CAN-H",
+      "source": { "deviceId": "plc", "portId": "CAN_H" },
+      "target": { "deviceId": "sensor", "portId": "CAN_H" },
+      "signalType": "can_bus",
+      "harnessId": "wh1",
+      "coreId": "c1",
+      "color": "VT",
+      "gauge": "0.5mm²",
+      "shielded": true,
+      "twistedPair": true
+    },
+    {
+      "id": "w-can-l",
+      "label": "CAN-L",
+      "source": { "deviceId": "plc", "portId": "CAN_L" },
+      "target": { "deviceId": "sensor", "portId": "CAN_L" },
+      "signalType": "can_bus",
+      "harnessId": "wh1",
+      "coreId": "c2",
+      "color": "BU",
+      "gauge": "0.5mm²",
+      "shielded": true,
+      "twistedPair": true
+    },
+    {
+      "id": "w-24v",
+      "label": "P24",
+      "source": { "deviceId": "plc", "portId": "P24" },
+      "target": { "deviceId": "sensor", "portId": "P24" },
+      "signalType": "power_24v",
+      "harnessId": "wh1",
+      "coreId": "c3",
+      "color": "BN",
+      "gauge": "0.75mm²"
+    },
+    {
+      "id": "w-0v",
+      "label": "0V",
+      "source": { "deviceId": "plc", "portId": "0V" },
+      "target": { "deviceId": "sensor", "portId": "0V" },
+      "signalType": "power_gnd",
+      "harnessId": "wh1",
+      "coreId": "c4",
+      "color": "BU",
+      "gauge": "0.75mm²"
+    }
+  ],
+  "harnesses": [
+    {
+      "id": "wh1",
+      "tag": "W_SENSOR",
+      "cableType": "2 x 0.5mm² + 2 x 0.75mm² 屏蔽电缆",
+      "shielded": true,
+      "lengthMm": 2500,
+      "wireIds": ["w-can-h", "w-can-l", "w-24v", "w-0v"],
+      "cores": [
+        { "id": "c1", "number": "1", "color": "VT", "gauge": "0.5mm²", "wireId": "w-can-h", "signalType": "can_bus", "lengthMm": 2500 },
+        { "id": "c2", "number": "2", "color": "BU", "gauge": "0.5mm²", "wireId": "w-can-l", "signalType": "can_bus", "lengthMm": 2500 },
+        { "id": "c3", "number": "3", "color": "BN", "gauge": "0.75mm²", "wireId": "w-24v", "signalType": "power_24v", "lengthMm": 2400 },
+        { "id": "c4", "number": "4", "color": "BU", "gauge": "0.75mm²", "wireId": "w-0v", "signalType": "power_gnd", "lengthMm": 2400 }
+      ],
+      "shield": {
+        "type": "braid",
+        "material": "镀锡铜丝",
+        "coverage": 85,
+        "terminated": true
+      },
+      "twistedPairs": [
+        { "id": "tp-can", "coreIds": ["c1", "c2"], "twistPitchMm": 12, "notes": "CAN_H / CAN_L" }
+      ],
+      "branches": [
+        { "id": "br-can", "label": "CAN 分支", "coreIds": ["c1", "c2"] },
+        { "id": "br-power", "label": "24V 分支", "coreIds": ["c3", "c4"] }
+      ],
+      "connectors": [
+        {
+          "id": "x1-plc",
+          "side": "source",
+          "deviceId": "plc",
+          "corePorts": [
+            { "coreId": "c1", "portId": "CAN_H" },
+            { "coreId": "c2", "portId": "CAN_L" },
+            { "coreId": "c3", "portId": "P24" },
+            { "coreId": "c4", "portId": "0V" }
+          ]
+        },
+        {
+          "id": "x2-sensor",
+          "side": "target",
+          "deviceId": "sensor",
+          "corePorts": [
+            { "coreId": "c1", "portId": "CAN_H" },
+            { "coreId": "c2", "portId": "CAN_L" },
+            { "coreId": "c3", "portId": "P24" },
+            { "coreId": "c4", "portId": "0V" }
+          ]
+        }
+      ],
+      "notes": "屏蔽层在控制器端单端接地；芯线实际长度可与电缆长度不同。"
+    }
+  ]
+}
