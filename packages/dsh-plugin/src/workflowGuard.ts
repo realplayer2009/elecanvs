@@ -12,8 +12,13 @@
  * approval gate are checked.
  */
 
-import { classifyElecanvsWrite } from '@elecanvs/dsh-utils'
-import type { PreToolDecisionLike, PreToolExecutionLike } from '@elecanvs/dsh-utils'
+import {
+  classifyElecanvsWrite,
+  extractEvidence,
+  formatEvidenceViolation,
+  validateToolEvidenceReferences,
+} from '@elecanvs/dsh-utils'
+import type { EvidenceSet, PreToolDecisionLike, PreToolExecutionLike } from '@elecanvs/dsh-utils'
 import { planWorkflow } from './orchestrator.js'
 import type { WorkflowPlan } from './orchestrator.js'
 
@@ -92,6 +97,18 @@ export function latestHumanInstruction(session: unknown): string | null {
   return null
 }
 
+/** Successful tool results observed in the current DSH session. */
+export function sessionEvidence(session: unknown): EvidenceSet | null {
+  const events = sessionEvents(session)
+  if (events === null) return null
+  return extractEvidence(
+    events.filter((event) => {
+      const type = (event as { type?: unknown } | null)?.type
+      return type === 'tool/result'
+    }),
+  )
+}
+
 export interface WorkflowGuardVerdict {
   blocked: boolean
   planId?: WorkflowPlan['id']
@@ -146,6 +163,16 @@ export function createWorkflowGuardListener(
         return {
           kind: 'deny',
           reason: verdict.reason ?? '[WORKFLOW_BLOCKED] 指令不明确，已拒绝写入',
+        }
+      }
+      const evidence = sessionEvidence(exec.agent?.session)
+      if (evidence !== null) {
+        const result = validateToolEvidenceReferences(name, args, evidence)
+        if (!result.valid) {
+          return {
+            kind: 'deny',
+            reason: `[EVIDENCE_GUARD_BLOCKED] 写入参数引用未在工具返回中出现，已拒绝执行。\n${formatEvidenceViolation(result)}`,
+          }
         }
       }
     }

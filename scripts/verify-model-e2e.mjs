@@ -15,11 +15,13 @@
  *   node scripts/verify-model-e2e.mjs --dry-run
  *   node scripts/verify-model-e2e.mjs
  *   node scripts/verify-model-e2e.mjs --timeout 180000
+ *   node scripts/verify-model-e2e.mjs --profile headless-another-model
  *   node scripts/verify-model-e2e.mjs --instruction "自定义指令"
  */
 
 import { spawn } from 'node:child_process'
 import { mkdir, readdir, rm, stat, writeFile } from 'node:fs/promises'
+import { createRequire } from 'node:module'
 import { homedir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -27,6 +29,12 @@ import { fileURLToPath } from 'node:url'
 const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url))
 const REPO_DIR = resolve(SCRIPT_DIR, '..')
 const DSH_REPO = resolve(process.env.DSH_REPO || '/Users/han24-m5air/gitw/deepseek-harness')
+const DSH_REQUIRE = createRequire(join(DSH_REPO, 'package.json'))
+const DSH_CLI = join(DSH_REPO, 'apps/cli/src/bin.ts')
+
+function dshTsxLoader() {
+  return DSH_REQUIRE.resolve('tsx/esm')
+}
 const DEFAULT_TIMEOUT_MS = 180_000
 const EXPECTED = Object.freeze({ deviceCount: 3, wireCount: 2, netCount: 1 })
 const TEST_DIR_NAME = `.model-e2e-${process.pid}`
@@ -40,14 +48,21 @@ function usage() {
   --dry-run              只打印命令与测试文件，不启动模型
   --instruction <text>   覆盖默认只读指令（仍须返回规定的 JSON 结果）
   --timeout <ms>         子进程超时，默认 ${DEFAULT_TIMEOUT_MS}
+  --profile <name>       dsh headless profile，默认 headless（也可用 DSH_PROFILE）
   -h, --help             显示帮助
 
 环境变量:
-  DSH_REPO                dsh 源码仓库，默认 ${DSH_REPO}`)
+  DSH_REPO                dsh 源码仓库，默认 ${DSH_REPO}
+  DSH_PROFILE             dsh headless profile，默认 headless`)
 }
 
 function parseArgs(argv) {
-  const options = { dryRun: false, instruction: undefined, timeoutMs: DEFAULT_TIMEOUT_MS }
+  const options = {
+    dryRun: false,
+    instruction: undefined,
+    timeoutMs: DEFAULT_TIMEOUT_MS,
+    profile: process.env.DSH_PROFILE || 'headless',
+  }
   for (let index = 0; index < argv.length; index++) {
     const arg = argv[index]
     if (arg === '--dry-run') options.dryRun = true
@@ -62,6 +77,10 @@ function parseArgs(argv) {
         throw new Error('--timeout 需要正整数毫秒值')
       }
       options.timeoutMs = Number(value)
+    } else if (arg === '--profile') {
+      const value = argv[++index]
+      if (!value) throw new Error('--profile 需要非空名称')
+      options.profile = value
     } else {
       throw new Error(`未知参数: ${arg}`)
     }
@@ -170,7 +189,7 @@ function defaultInstruction() {
 }
 
 function commandPreview(args) {
-  return ['pnpm', 'dsh', ...args]
+  return [process.execPath, '--import', dshTsxLoader(), DSH_CLI, ...args]
     .map((part) => (/\s/.test(part) ? JSON.stringify(part) : part))
     .join(' ')
 }
@@ -248,11 +267,11 @@ function signalProcessGroup(child, signal) {
 function runDsh(args, timeoutMs) {
   return new Promise((resolveRun, reject) => {
     const startedAt = Date.now()
-    const child = spawn('pnpm', ['dsh', ...args], {
-      cwd: DSH_REPO,
+    const child = spawn(process.execPath, ['--import', dshTsxLoader(), DSH_CLI, ...args], {
+      cwd: REPO_DIR,
       detached: true,
       stdio: ['ignore', 'pipe', 'pipe'],
-      env: process.env,
+      env: { ...process.env, TSX_TSCONFIG_PATH: join(DSH_REPO, 'tsconfig.json') },
     })
     let stdout = ''
     let stderr = ''
@@ -341,7 +360,13 @@ async function main() {
   }
 
   const instruction = options.instruction || defaultInstruction()
-  const args = ['--profile', 'headless', '--patch', join(REPO_DIR, 'cordis.patch.yml'), instruction]
+  const args = [
+    '--profile',
+    options.profile,
+    '--patch',
+    join(REPO_DIR, 'cordis.patch.yml'),
+    instruction,
+  ]
   const documentJson = JSON.stringify(testDocument(), null, 2)
 
   console.log('Elecanvs 真实模型 E2E')

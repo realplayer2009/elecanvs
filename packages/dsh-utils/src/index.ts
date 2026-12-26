@@ -60,3 +60,20 @@ export type {
   DshWorkingDirectoryLike,
   ResolveSessionRootOptions,
 } from './runtime.js'
+
+export {
+  createEvidenceSet,
+  extractEvidence,
+  formatEvidenceViolation,
+  validateEvidenceReferences,
+  validatePlanEvidenceReferences,
+  validateToolEvidenceReferences,
+} from './evidenceGuard.js'
+export type {
+  EvidenceKind,
+  EvidenceSet,
+  EvidenceSets,
+  EvidenceValidationOptions,
+  EvidenceValidationResult,
+  EvidenceViolation,
+} from './evidenceGuard.js'

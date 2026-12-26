@@ -5,6 +5,7 @@ import {
   createWorkflowGuardListener,
   evaluateWorkflowGuard,
   latestHumanInstruction,
+  sessionEvidence,
   type WorkflowGuardExecutionLike,
 } from './workflowGuard.js'
 
@@ -196,6 +197,63 @@ describe('createWorkflowGuardListener', () => {
       ALLOW,
     )
     expect(noSession).toEqual({ kind: 'allow' })
+  })
+
+  it('denies a write that references an id not present in session tool evidence', async () => {
+    const listener = createWorkflowGuardListener()
+    let nextCalls = 0
+    const decision = await listener(
+      exec(
+        'elecanvs_apply_patch',
+        { path: 'x.json', write: true, ops: [{ op: 'remove_wire', id: 'wire_fabricated' }] },
+        sessionWith([humanEvent('把 a.elecanvs.json 中 w1 重命名为 101')]),
+      ),
+      async () => {
+        nextCalls += 1
+        return { kind: 'allow' }
+      },
+    )
+    expect(decision.kind).toBe('deny')
+    expect(decision.reason).toContain('[EVIDENCE_GUARD_BLOCKED]')
+    expect(decision.reason).toContain('wire_fabricated')
+    expect(nextCalls).toBe(0)
+  })
+
+  it('allows a write whose reference was observed in a successful tool result', async () => {
+    const event = {
+      type: 'tool/result',
+      data: {
+        message: {
+          content: [
+            {
+              type: 'tool-result',
+              toolCallId: 'call_1',
+              isError: false,
+              content: [
+                {
+                  type: 'text',
+                  text: JSON.stringify({ wireSample: [{ id: 'wire_e2e_1', label: 'E2E-001' }] }),
+                },
+              ],
+            },
+          ],
+        },
+      },
+    }
+    const session = sessionWith([
+      humanEvent('把 a.elecanvs.json 中 w1 重命名为 101'),
+      event as unknown as FakeEvent,
+    ])
+    expect(sessionEvidence(session)?.wireIds).toContain('wire_e2e_1')
+    const decision = await createWorkflowGuardListener()(
+      exec(
+        'elecanvs_apply_patch',
+        { path: 'x.json', write: true, ops: [{ op: 'remove_wire', id: 'wire_e2e_1' }] },
+        session,
+      ),
+      ALLOW,
+    )
+    expect(decision).toEqual({ kind: 'allow' })
   })
 })
 

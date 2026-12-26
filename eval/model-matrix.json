@@ -1,0 +1,44 @@
+{
+  "schemaVersion": 1,
+  "models": [
+    {
+      "id": "deepseek-flash",
+      "provider": "deepseek-official",
+      "profile": "headless",
+      "readCommand": "node scripts/verify-model-e2e.mjs --profile headless",
+      "writeCommand": "node scripts/verify-model-e2e-write.mjs --profile headless --mode write",
+      "lastRun": {
+        "date": "2026-12-26",
+        "status": "FAIL",
+        "evidence": "docs/MODEL_E2E.md#模型矩阵m12",
+        "note": "M12 真实重跑未通过：会话 cwd 已为 elecanvs，但 elecanvs_summary/erc 对隔离图纸返回 FILE_NOT_FOUND；未调用 apply_patch、未写盘。2026-12-24 历史 PASS 仍保留在上文。"
+      }
+    },
+    {
+      "id": "deepseek-v4-pro",
+      "provider": "deepseek-official",
+      "profile": "headless-deepseek-v4-pro",
+      "readCommand": "node scripts/verify-model-e2e.mjs --profile headless-deepseek-v4-pro",
+      "writeCommand": "node scripts/verify-model-e2e-write.mjs --profile headless-deepseek-v4-pro --mode write",
+      "lastRun": {
+        "date": null,
+        "status": "未执行",
+        "evidence": null,
+        "note": "需先在 DSH 配置该 headless profile 与有效凭据；本机未执行，不声称通过。"
+      }
+    },
+    {
+      "id": "glm-5.2",
+      "provider": "zhipu",
+      "profile": "headless-glm-5-2",
+      "readCommand": "node scripts/verify-model-e2e.mjs --profile headless-glm-5-2",
+      "writeCommand": "node scripts/verify-model-e2e-write.mjs --profile headless-glm-5-2 --mode write",
+      "lastRun": {
+        "date": null,
+        "status": "未执行",
+        "evidence": null,
+        "note": "需先在 DSH 配置该 headless profile 与有效凭据；本机未执行，不声称通过。"
+      }
+    }
+  ]
+}

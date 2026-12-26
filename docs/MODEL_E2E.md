@@ -6,18 +6,18 @@
 
 ## 环境
 
-| 项目 | 值 |
-| --- | --- |
-| 日期 | 2026-12-24（Asia/Shanghai） |
-| 操作系统 | macOS 26.6.2（25G83），Apple Silicon |
-| Node.js | v22.23.1 |
-| pnpm | 11.21.0 |
-| dsh 源码 | `/Users/han24-m5air/gitw/deepseek-harness` |
-| dsh CLI 版本 | 0.1.5-rc.2 |
-| elecanvs 仓库 | `/Users/han24-m5air/gitw/elecanvs` |
-| Profile | `headless`（`@deepseek-ai/dsh-base` + `@deepseek-ai/dsh-headless`） |
-| 模型路由 | `deepseek-official` / `deepseek-flash`（由会话日志确认） |
-| 插件构建 | 已先执行 `pnpm run build`，全部 7 个 workspace 项目构建成功 |
+| 项目          | 值                                                                  |
+| ------------- | ------------------------------------------------------------------- |
+| 日期          | 2026-12-24（Asia/Shanghai）                                         |
+| 操作系统      | macOS 26.6.2（25G83），Apple Silicon                                |
+| Node.js       | v22.23.1                                                            |
+| pnpm          | 11.21.0                                                             |
+| dsh 源码      | `/Users/han24-m5air/gitw/deepseek-harness`                          |
+| dsh CLI 版本  | 0.1.5-rc.2                                                          |
+| elecanvs 仓库 | `/Users/han24-m5air/gitw/elecanvs`                                  |
+| Profile       | `headless`（`@deepseek-ai/dsh-base` + `@deepseek-ai/dsh-headless`） |
+| 模型路由      | `deepseek-official` / `deepseek-flash`（由会话日志确认）            |
+| 插件构建      | 已先执行 `pnpm run build`，全部 7 个 workspace 项目构建成功         |
 
 凭据由 dsh 的正常凭据来源提供；本记录不包含、也未打印任何密钥。
 
@@ -79,20 +79,20 @@ JSON 中的数值必须来自工具返回值，不要自行猜测。'
 
 ### 结果
 
-| 项目 | 结果 |
-| --- | --- |
-| 开始时间 | 2026-12-24 18:29:42 左右 |
-| 脚本内计时 | **4.51 秒** |
-| 子进程退出码 | **0** |
-| 终止信号 | 无 |
-| 超时 | 无 |
-| 失败分类 | `success` |
+| 项目         | 结果                                     |
+| ------------ | ---------------------------------------- |
+| 开始时间     | 2026-12-24 18:29:42 左右                 |
+| 脚本内计时   | **4.51 秒**                              |
+| 子进程退出码 | **0**                                    |
+| 终止信号     | 无                                       |
+| 超时         | 无                                       |
+| 失败分类     | `success`                                |
 | 临时目录清理 | 已确认不存在 `examples/.model-e2e-6033/` |
 
 最终 stdout：
 
 ```json
-{"tool":"elecanvs_summary","deviceCount":3,"wireCount":2,"netCount":1}
+{ "tool": "elecanvs_summary", "deviceCount": 3, "wireCount": 2, "netCount": 1 }
 ```
 
 自动验证摘要：
@@ -142,23 +142,23 @@ seq=22  assistant/message
 - `pnpm exec prettier --write scripts/verify-model-e2e.mjs`：通过。
 - `node --check scripts/verify-model-e2e.mjs`：通过。
 - `--dry-run`：通过；只打印命令与图纸内容，未调用模型、未创建临时目录。
-- 启动失败分支：使用不存在的 `DSH_REPO` 运行，脚本输出 `FAIL 真实模型 E2E: spawn pnpm ENOENT` 并以 1 退出；随后确认临时目录已清理。
+- 启动失败分支：使用不存在的 `DSH_REPO` 运行，脚本输出 `FAIL 真实模型 E2E: spawn <node> ENOENT` 并以 1 退出；随后确认临时目录已清理。
 - 未改动现有 `src`、`package.json`、README、CHANGELOG、`docs/PLAN.md` 或 `docs/SESSION_HANDOFF.md`，未新增依赖，未执行 git 命令。
 
 ## 失败分类与后续建议
 
 脚本当前可区分：
 
-| 分类 | 含义 |
-| --- | --- |
-| `success` | 退出码 0，最终 JSON、工具名和统计值全部匹配 |
-| `timeout` | 超过 `--timeout`，终止子进程组 |
-| `credentials_or_auth` | stderr/stdout 含 401、403、无效或缺失凭据等特征 |
-| `dsh_process_error` | dsh 非零退出，且不属于上述凭据或信号问题 |
-| `terminated_by_signal` | 子进程被信号终止 |
-| `missing_tool_evidence` | 输出中无法确认 `elecanvs_summary` |
-| `invalid_result_json` | 退出码为 0，但最终 stdout 没有可解析 JSON |
-| `incorrect_summary_counts` | JSON 中统计值与测试图纸不符 |
+| 分类                       | 含义                                            |
+| -------------------------- | ----------------------------------------------- |
+| `success`                  | 退出码 0，最终 JSON、工具名和统计值全部匹配     |
+| `timeout`                  | 超过 `--timeout`，终止子进程组                  |
+| `credentials_or_auth`      | stderr/stdout 含 401、403、无效或缺失凭据等特征 |
+| `dsh_process_error`        | dsh 非零退出，且不属于上述凭据或信号问题        |
+| `terminated_by_signal`     | 子进程被信号终止                                |
+| `missing_tool_evidence`    | 输出中无法确认 `elecanvs_summary`               |
+| `invalid_result_json`      | 退出码为 0，但最终 stdout 没有可解析 JSON       |
+| `incorrect_summary_counts` | JSON 中统计值与测试图纸不符                     |
 
 建议：
 
@@ -359,3 +359,30 @@ PASS 真实模型写路径 E2E（success）
 - `node scripts/verify-model-e2e-write.mjs --dry-run --mode preview`：通过，exit 0。
 - 第 4、5 次运行后均确认对应 `examples/.model-e2e-write-*` 临时目录已清理。
 - 未修改现有用户图纸或样例文件；未改 `packages/editor/src`、`packages/dsh-plugin/src`、`package.json`、PLAN/SESSION_HANDOFF/AGENTS；未执行 git commit/push。
+
+## 模型矩阵（M12）
+
+矩阵由 [`eval/model-matrix.json`](../eval/model-matrix.json) 维护，[`scripts/model-matrix.mjs`](../scripts/model-matrix.mjs) 生成 Markdown / JSON。DSH CLI 本身没有顶层 `--model` 参数，因此每行使用一个已配置模型路由的 headless profile；两个 verify 脚本均新增 `--profile`（也可用 `DSH_PROFILE`）。
+
+| 模型            | 接入方式          | DSH Profile                | 写路径命令                                                                                | 上次结果           | 说明 / 证据                                                                            |
+| --------------- | ----------------- | -------------------------- | ----------------------------------------------------------------------------------------- | ------------------ | -------------------------------------------------------------------------------------- |
+| deepseek-flash  | deepseek-official | `headless`                 | `node scripts/verify-model-e2e-write.mjs --profile headless --mode write`                 | FAIL（2026-12-26） | 真实重跑未通过：summary/erc 返回 FILE_NOT_FOUND，未写盘；2026-12-24 历史 PASS 见上文。 |
+| deepseek-v4-pro | deepseek-official | `headless-deepseek-v4-pro` | `node scripts/verify-model-e2e-write.mjs --profile headless-deepseek-v4-pro --mode write` | 未执行             | 需先在 DSH 配置该 headless profile 与有效凭据；本机未执行，不声称通过。                |
+| glm-5.2         | zhipu             | `headless-glm-5-2`         | `node scripts/verify-model-e2e-write.mjs --profile headless-glm-5-2 --mode write`         | 未执行             | 需先在 DSH 配置该 headless profile 与有效凭据；本机未执行，不声称通过。                |
+
+历史 PASS 的完整会话日志、工具轨迹和磁盘断言见上文「写路径真实模型尝试」。本次 M12 使用现有 `headless` profile 真实重跑：修正脚本启动目录与 DSH tsconfig 后，会话 `cwd` 已正确记录为 elecanvs，但模型对隔离测试图纸调用 `elecanvs_summary` / `elecanvs_erc` 仍得到 `FILE_NOT_FOUND`，随后停止，未调用 `apply_patch`、未写盘。会话为 `session-00577810-89d6-4d11-a930-c3395de5d86c`。脚本如实退出 1，矩阵记录 FAIL；没有把 `--dry-run`、单元测试或历史 PASS 冒充本次真实模型通过。另外两个 profile 尚未配置，保持未执行。
+
+```bash
+# 只查看矩阵，不调用模型
+node scripts/model-matrix.mjs
+node scripts/model-matrix.mjs --json
+node scripts/model-matrix.mjs --check
+
+# 单模型只读 / 写路径；先构建 dsh-plugin 与 dsh-utils
+pnpm --filter @elecanvs/dsh-utils build
+pnpm --filter @elecanvs/dsh-plugin build
+node scripts/verify-model-e2e.mjs --profile headless --dry-run
+node scripts/verify-model-e2e-write.mjs --profile headless --mode write --dry-run
+```
+
+启用新模型时，先在 DSH 配置同名 profile 与有效凭据，再运行真实命令；只有脚本成功退出、工具轨迹与磁盘断言通过后，才把 `eval/model-matrix.json` 的 `lastRun.status` 改为 `PASS` 并填写日期与证据。护栏规则与负例测试见 [`GUARDRAILS.md`](GUARDRAILS.md)。

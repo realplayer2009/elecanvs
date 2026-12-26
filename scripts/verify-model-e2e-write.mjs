@@ -15,10 +15,12 @@
  *   node scripts/verify-model-e2e-write.mjs --mode write
  *   node scripts/verify-model-e2e-write.mjs --mode preview
  *   node scripts/verify-model-e2e-write.mjs --patch /absolute/path/to/temporary-patch.yml
+ *   node scripts/verify-model-e2e-write.mjs --profile headless-another-model
  */
 
 import { spawn, spawnSync } from 'node:child_process'
 import { mkdir, readFile, readdir, rm, stat, writeFile } from 'node:fs/promises'
+import { createRequire } from 'node:module'
 import { homedir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -26,6 +28,12 @@ import { fileURLToPath } from 'node:url'
 const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url))
 const REPO_DIR = resolve(SCRIPT_DIR, '..')
 const DSH_REPO = resolve(process.env.DSH_REPO || '/Users/han24-m5air/gitw/deepseek-harness')
+const DSH_REQUIRE = createRequire(join(DSH_REPO, 'package.json'))
+const DSH_CLI = join(DSH_REPO, 'apps/cli/src/bin.ts')
+
+function dshTsxLoader() {
+  return DSH_REQUIRE.resolve('tsx/esm')
+}
 const DEFAULT_TIMEOUT_MS = 120_000
 const TEST_DIR_NAME = `.model-e2e-write-${process.pid}-${Date.now()}`
 const TEST_RELATIVE_PATH = `${TEST_DIR_NAME}/model-e2e-write.elecanvs.json`
@@ -42,10 +50,12 @@ function usage() {
   --mode <write|preview> write：预览后应用；preview：只预览并断言未写入（默认 write）
   --patch <path>         使用指定 cordis patch（默认仓库 cordis.patch.yml）
   --timeout <ms>         单次 dsh 子进程超时，默认 ${DEFAULT_TIMEOUT_MS}
+  --profile <name>       dsh headless profile，默认 headless（也可用 DSH_PROFILE）
   -h, --help             显示帮助
 
 环境变量:
-  DSH_REPO                dsh 源码仓库，默认 ${DSH_REPO}`)
+  DSH_REPO                dsh 源码仓库，默认 ${DSH_REPO}
+  DSH_PROFILE             dsh headless profile，默认 headless`)
 }
 
 function parseArgs(argv) {
@@ -54,6 +64,7 @@ function parseArgs(argv) {
     mode: 'write',
     timeoutMs: DEFAULT_TIMEOUT_MS,
     patchPath: join(REPO_DIR, 'cordis.patch.yml'),
+    profile: process.env.DSH_PROFILE || 'headless',
   }
   for (let index = 0; index < argv.length; index++) {
     const arg = argv[index]
@@ -75,6 +86,10 @@ function parseArgs(argv) {
       const value = argv[++index]
       if (!value) throw new Error('--patch 需要文件路径')
       options.patchPath = resolve(value)
+    } else if (arg === '--profile') {
+      const value = argv[++index]
+      if (!value) throw new Error('--profile 需要非空名称')
+      options.profile = value
     } else {
       throw new Error(`未知参数: ${arg}`)
     }
@@ -193,7 +208,7 @@ function defaultInstruction(mode) {
 }
 
 function commandPreview(args) {
-  return ['pnpm', 'dsh', ...args]
+  return [process.execPath, '--import', dshTsxLoader(), DSH_CLI, ...args]
     .map((part) => (/\s/.test(part) ? JSON.stringify(part) : part))
     .join(' ')
 }
@@ -248,11 +263,11 @@ function signalProcessGroup(child, signal) {
 function runDsh(args, timeoutMs) {
   return new Promise((resolveRun, reject) => {
     const startedAt = Date.now()
-    const child = spawn('pnpm', ['dsh', ...args], {
-      cwd: DSH_REPO,
+    const child = spawn(process.execPath, ['--import', dshTsxLoader(), DSH_CLI, ...args], {
+      cwd: REPO_DIR,
       detached: true,
       stdio: ['ignore', 'pipe', 'pipe'],
-      env: process.env,
+      env: { ...process.env, TSX_TSCONFIG_PATH: join(DSH_REPO, 'tsconfig.json') },
     })
     let stdout = ''
     let stderr = ''
@@ -424,7 +439,7 @@ async function sessionEvidence(startedAt, elapsedMs) {
         const logStat = await stat(logPath)
         if (logStat.mtimeMs < before || logStat.mtimeMs > after) continue
         const parsed = parseSessionLog(logPath)
-        if (parsed.error || parsed.session?.cwd !== DSH_REPO || !parsed.instructionSeen) continue
+        if (parsed.error || parsed.session?.cwd !== REPO_DIR || !parsed.instructionSeen) continue
         matches.push({ sessionId, path: logPath, ...parsed })
       } catch {
         // 并发会话可能已被清理。
@@ -508,6 +523,7 @@ function classifyFailure({ run, checks, trace, finalAnswer }) {
     return 'dsh_process_error'
   }
   if (!checks.sessionLog.passed) return 'session_log_unavailable'
+  if (trace.some((call) => call.isError || call.argumentsParseError)) return 'tool_error'
   const applyCalls = trace.filter((call) => call.name === 'elecanvs_apply_patch')
   if (applyCalls.length === 0) return 'model_did_not_call_apply_patch'
   if (
@@ -543,7 +559,7 @@ async function main() {
   }
 
   const instruction = defaultInstruction(options.mode)
-  const args = ['--profile', 'headless', '--patch', options.patchPath, instruction]
+  const args = ['--profile', options.profile, '--patch', options.patchPath, instruction]
   const documentJson = JSON.stringify(testDocument(), null, 2)
 
   console.log('Elecanvs 真实模型写路径 E2E')
