@@ -32,13 +32,13 @@ Visio 画的是「看起来像接上了」的线；elecanvs 存的是「断了�
 
 每个写代码又碰电气图的人，迟早都要经历一遍经典五连击。这不是矫情，是我们真被折磨过，于是干脆把每个 PTSD 拆成一个工程模块给治了：
 
-| 工程师真实 PTSD | 老软件在干嘛 | elecanvs 用哪层硬工程把它按死 |
-| --- | --- | --- |
-| **1. 挪一下继电器，连接线当场表演跑酷**<br>飞过三个柜面顺便把线号拐到隔壁图上，上周对齐的强迫症瞬间痊愈 | 只存几何矩形、折线和 `x1=432.7`，根本不知道谁连谁 | `ElecanvsDocument` JSON IR 存的是设备/端口/网络/导线语义；坐标只是渲染视图，拓扑靠 `UnionFind` 算，不靠两条线「差 0.5px 看着挨着」 |
-| **2. Excel 手数 BOM，第三排手机响了**<br>重头再数；施工那天少了个短接片，只能微笑着说是「打印缩放问题」 | 图形对象和表格各活各的，全靠人肉同步 | 接线表、BOM、WireViz、KiCad 网表、端子卡全部从同一份 `ElecanvsDocument` 和连通图实时派生——改图即改表，没有「忘了改 Excel」这回事 |
-| **3. 截图喂给 AI，它给你做美术鉴赏**<br>盯着马赛克沉思三秒，自信宣布「`+KM` 和 `-KM` 已优雅连接」——然后把 220V 干进保护地 | 没有机器可读的拓扑契约，AI 只能猜像素、模拟点鼠标 | `buildConnectivityGraph` 显式区分 `wire` / `bridge` / `terminal_unit` / `hierarchy` 4 类边，非法边永不合并网络；AI 调 MCP/dsh 工具读结构、走确定性 ERC 校核，不靠概率猜短路 |
-| **4. 二进制 `.vsdx` 进 Git 只剩一句 `Binary files differ`**<br>想问「这版到底改了哪几根线」？软件回复：祝你好运 | 闭源黑盒格式，`发施工方_最终版_最终改_真最终版_别动了.vsdx` | 纯文本 JSON + SHA-256 校验的 `.elecanvs` 项目包；AI 改图走 `applyPatchAtomic`，先出结构化 `diff` 预览（默认 `write:false`），乐观并发防覆盖，改错整批回滚 |
-| **5. 现场改线不改图，软件还弹出加密狗/续费窗**<br>图纸锁在某台插着 USB 加密狗的 Windows XP 机房里，年费比端子排还贵 | 闭源订阅、按座位收费、水印、云端锁死 | **MIT 开源、永久免费、纯本地运行**，macOS / Windows / Linux 都能开，无水印、无账号、无加密狗——你的图纸永远属于你自己 |
+| 工程师真实 PTSD                                                                                                           | 老软件在干嘛                                                | elecanvs 用哪层硬工程把它按死                                                                                                                                               |
+| ------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **1. 挪一下继电器，连接线当场表演跑酷**<br>飞过三个柜面顺便把线号拐到隔壁图上，上周对齐的强迫症瞬间痊愈                   | 只存几何矩形、折线和 `x1=432.7`，根本不知道谁连谁           | `ElecanvsDocument` JSON IR 存的是设备/端口/网络/导线语义；坐标只是渲染视图，拓扑靠 `UnionFind` 算，不靠两条线「差 0.5px 看着挨着」                                          |
+| **2. Excel 手数 BOM，第三排手机响了**<br>重头再数；施工那天少了个短接片，只能微笑着说是「打印缩放问题」                   | 图形对象和表格各活各的，全靠人肉同步                        | 接线表、BOM、WireViz、KiCad 网表、端子卡全部从同一份 `ElecanvsDocument` 和连通图实时派生——改图即改表，没有「忘了改 Excel」这回事                                            |
+| **3. 截图喂给 AI，它给你做美术鉴赏**<br>盯着马赛克沉思三秒，自信宣布「`+KM` 和 `-KM` 已优雅连接」——然后把 220V 干进保护地 | 没有机器可读的拓扑契约，AI 只能猜像素、模拟点鼠标           | `buildConnectivityGraph` 显式区分 `wire` / `bridge` / `terminal_unit` / `hierarchy` 4 类边，非法边永不合并网络；AI 调 MCP/dsh 工具读结构、走确定性 ERC 校核，不靠概率猜短路 |
+| **4. 二进制 `.vsdx` 进 Git 只剩一句 `Binary files differ`**<br>想问「这版到底改了哪几根线」？软件回复：祝你好运           | 闭源黑盒格式，`发施工方_最终版_最终改_真最终版_别动了.vsdx` | 纯文本 JSON + SHA-256 校验的 `.elecanvs` 项目包；AI 改图走 `applyPatchAtomic`，先出结构化 `diff` 预览（默认 `write:false`），乐观并发防覆盖，改错整批回滚                   |
+| **5. 现场改线不改图，软件还弹出加密狗/续费窗**<br>图纸锁在某台插着 USB 加密狗的 Windows XP 机房里，年费比端子排还贵       | 闭源订阅、按座位收费、水印、云端锁死                        | **MIT 开源、永久免费、纯本地运行**，macOS / Windows / Linux 都能开，无水印、无账号、无加密狗——你的图纸永远属于你自己                                                        |
 
 说白了：**我们不想再雇一个大模型去扮演「眼神不太好的鼠标点击器」，也不想让工程师为了画几根导线再交一笔「老掉牙软件税」**。它应该像工程师改代码一样改电路——读结构、追回路、提补丁、跑检查、出交付物。
 
@@ -87,6 +87,7 @@ flowchart LR
 大模型最不适合干的事，就是用概率去检查「220V 有没有短路」。elecanvs 的 ERC 是纯确定性规则集（`runErcWithProfile`），内置规则覆盖 `invalid-endpoint`、`dc-short`、`ct-open-circuit`、`ct-ungrounded`、`dangling-pin`、`duplicate-wire-label`、`missing-gauge`、`unassigned-net`、`can-termination`、`sheet-hierarchy`、`cross-sheet-reference`。
 
 并且支持按领域切换 Profile：
+
 - `power-secondary`：盯紧 CT/直流回路，关掉无关的 CAN 终端规则；
 - `robotics-harness`：盯紧 CAN 拓扑，关掉 CT 二次规则；
 - 也支持自定义规则与 `severityOverrides`——不会拿 10 kV 的规矩去骂一台四足机器人。
@@ -118,22 +119,24 @@ pnpm run build
 pnpm run start          # 独立编辑器 → http://127.0.0.1:5190（--port / --host / --no-open）
 pnpm run dev            # Vite 开发服务器 → http://127.0.0.1:5178
 
-pnpm run test           # 9 个包的单元测试
+pnpm run test           # 10 个包的单元测试
 pnpm run verify         # 格式 + lint + 架构门禁 + 构建 + 类型 + 测试 + 性能门禁
 ```
 
 给不想装 Node/pnpm 工具链的同事：`pnpm run build && pnpm run desktop:package` 产出 macOS（zip / dmg）与 Windows（zip）桌面分发包，复用系统 Node ≥ 22.13，见 [桌面版说明](docs/DESKTOP.md)。
 
+无需源码：Node.js 22.13+ 后运行 `npx create-elecanvs my-diagrams`；也可 `docker build -t elecanvs:0.8.0 .`。详见 [分发说明](docs/DISTRIBUTION.md)。
+
 ---
 
 ### 让 AI 接上 elecanvs：四种驱动方式，总有一款适合你的工位
 
-| 驱动 | 适合谁 | 核心优势 | 入口 |
-| --- | --- | --- | --- |
-| **MCP 服务器** | Claude Code、Codex、Cursor、DSH 等任意 MCP 客户端 | 零厂商绑定，本地 `stdio` 或 `Streamable HTTP`，16 个工具 + 严格沙箱 | [docs/MCP.md](docs/MCP.md) |
-| **dsh 插件** | DeepSeek Harness 用户 | **24 个工具**（端子能力最全）+ 编辑器右侧栏双向桥接 + 宿主审批流 | [docs/DSH_INTEGRATION.md](docs/DSH_INTEGRATION.md) |
-| **Agent Skills** | 想直接「把活交给 AI，别让它瞎发挥」的人 | 4 个可安装技能包，把 IR 铁律、ERC 闭环、短接边界教给模型 | [skills/README.md](skills/README.md) |
-| **CLI / TS API** | CI 门禁、批量脚本、自研 Agent 流水线 | 纯 JSON 输入输出 + 确定性退出码（0 / 1 / 2），不耗一个 token | `elecanvs-mcp cli …` / `@elecanvs/ir` |
+| 驱动             | 适合谁                                            | 核心优势                                                            | 入口                                               |
+| ---------------- | ------------------------------------------------- | ------------------------------------------------------------------- | -------------------------------------------------- |
+| **MCP 服务器**   | Claude Code、Codex、Cursor、DSH 等任意 MCP 客户端 | 零厂商绑定，本地 `stdio` 或 `Streamable HTTP`，16 个工具 + 严格沙箱 | [docs/MCP.md](docs/MCP.md)                         |
+| **dsh 插件**     | DeepSeek Harness 用户                             | **24 个工具**（端子能力最全）+ 编辑器右侧栏双向桥接 + 宿主审批流    | [docs/DSH_INTEGRATION.md](docs/DSH_INTEGRATION.md) |
+| **Agent Skills** | 想直接「把活交给 AI，别让它瞎发挥」的人           | 4 个可安装技能包，把 IR 铁律、ERC 闭环、短接边界教给模型            | [skills/README.md](skills/README.md)               |
+| **CLI / TS API** | CI 门禁、批量脚本、自研 Agent 流水线              | 纯 JSON 输入输出 + 确定性退出码（0 / 1 / 2），不耗一个 token        | `elecanvs-mcp cli …` / `@elecanvs/ir`              |
 
 #### 1）MCP：本地自建，stdio 或 Streamable HTTP
 
@@ -168,11 +171,11 @@ curl http://127.0.0.1:7331/healthz
 
 **16 个 MCP 工具**：
 
-| 分组 | 工具 |
-| --- | --- |
+| 分组            | 工具                                                                                                                                                                                         |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 读图与诊断（8） | `elecanvs_summary` · `elecanvs_validate` · `elecanvs_erc` · `elecanvs_trace` · `elecanvs_explain_device` · `elecanvs_search_symbols` · `elecanvs_list_templates` · `elecanvs_list_documents` |
-| 变更与交付（4） | `elecanvs_create` · `elecanvs_apply_patch` · `elecanvs_export` · `elecanvs_import` |
-| 端子排（4） | `terminal_list` · `terminal_inspect` · `terminal_check` · `terminal_shorting` |
+| 变更与交付（4） | `elecanvs_create` · `elecanvs_apply_patch` · `elecanvs_export` · `elecanvs_import`                                                                                                           |
+| 端子排（4）     | `terminal_list` · `terminal_inspect` · `terminal_check` · `terminal_shorting`                                                                                                                |
 
 安全默认值：路径锁死在 `--root`（防 `..` 与 symlink 逃逸）；`--read-only` 一键禁写；`apply_patch` 默认预览（`write:true` 才写）；有 ERC error 默认拒写；`expectedHash` / `expectedRevision` 乐观并发；HTTP 可加 `--token` 走 Bearer 鉴权（仅保护 `/mcp`，`/healthz` 保持可探活）。完整参数与错误码见 [docs/MCP.md](docs/MCP.md)。
 
@@ -192,12 +195,12 @@ pnpm dsh --profile web --patch /path/to/elecanvs/cordis.patch.yml
 
 只给工具不给章法，AI 照样能把好好的端子排改得像抽象画。[`skills/`](skills/README.md) 是 4 个可直接安装的 Agent Skills（`SKILL.md` + 参考文档），专门教 AI 按工程师的规矩干活：
 
-| 技能 | 何时触发 | 管什么 |
-| --- | --- | --- |
-| [`elecanvs`](skills/elecanvs/SKILL.md) | 接线图、原理图、线束、线号、BOM、ERC、KiCad、WireViz | 主工作流、IR 铁律、工具选型、错误处理、验证清单 |
-| [`elecanvs-erc`](skills/elecanvs-erc/SKILL.md) | 短路、悬空、CT 开路、线号重复、CAN 终端电阻 | 规则分类、`trace` 定位、最小修复闭环与复核 |
-| [`elecanvs-terminals`](skills/elecanvs-terminals/SKILL.md) | 端子排、短接片、短接组、DIN 导轨、柜内/柜外 | 短接语法、同侧约束、既有桥保护边界、MCP vs dsh 差异 |
-| [`elecanvs-interchange`](skills/elecanvs-interchange/SKILL.md) | KiCad / WireViz / QET / DXF / BOM / 网表 | 导入导出配方与保真边界（什么能无损转，什么会丢） |
+| 技能                                                           | 何时触发                                             | 管什么                                              |
+| -------------------------------------------------------------- | ---------------------------------------------------- | --------------------------------------------------- |
+| [`elecanvs`](skills/elecanvs/SKILL.md)                         | 接线图、原理图、线束、线号、BOM、ERC、KiCad、WireViz | 主工作流、IR 铁律、工具选型、错误处理、验证清单     |
+| [`elecanvs-erc`](skills/elecanvs-erc/SKILL.md)                 | 短路、悬空、CT 开路、线号重复、CAN 终端电阻          | 规则分类、`trace` 定位、最小修复闭环与复核          |
+| [`elecanvs-terminals`](skills/elecanvs-terminals/SKILL.md)     | 端子排、短接片、短接组、DIN 导轨、柜内/柜外          | 短接语法、同侧约束、既有桥保护边界、MCP vs dsh 差异 |
+| [`elecanvs-interchange`](skills/elecanvs-interchange/SKILL.md) | KiCad / WireViz / QET / DXF / BOM / 网表             | 导入导出配方与保真边界（什么能无损转，什么会丢）    |
 
 安装方式与完整说明见 [skills/README.md](skills/README.md)。
 
@@ -242,7 +245,7 @@ AI：  ① elecanvs_erc          → 抓出 error / warning，带精确设备位
 
 - 7 个右侧面板：属性 / 追踪 / ERC / 端子排 / 继电器组 / AI 补丁 / 导入导出；中英文双语界面。
 - 符号库：**105 个内置** IEC 60617 / GB/T 4728 与机器人符号，另有 2 个一键安装扩展包（通用电气 28 + 工业控制 22），装完共 **155 个**；加权中英文搜索、收藏、最近使用、自定义符号与 KiCad / QET / SVG 导入。
-- 7 个新建模板：空白 / 控制柜 / PLC-IO / 设备块 + 10 kV 馈线保护 / 变频伺服柜 / 机器人工作站。
+- 11 个新建模板：空白 / 控制柜 / PLC-IO / 设备块 + 10 kV 馈线保护 / 变频伺服柜 / 机器人工作站 / 微机保护 / 变频器 / 伺服驱动 / 接插件线束。
 - 多页图纸、跨图引用、继电器组（1–12 路、SPDT / SPST-NO / SPST-NC、停用端口）、说明点、元件参数（选型 / BOM）、通用可配置元件、设备旋转、标签与引脚名独立显隐、等比例缩放、导线磁吸对齐。
 - 版本历史（自动快照、对比、回退进 Undo/Redo）、IndexedDB 草稿、`.elecanvs` 项目包（保留自定义符号，SHA-256 完整性校验）。
 - 端子排面板：孔位 / DIN 导轨参数化、画布 ↔ 面板双向高亮、多组内部插片短接加粗黑线串联、单对短接桥。
@@ -253,19 +256,19 @@ AI：  ① elecanvs_erc          → 抓出 error / warning，带精确设备位
 
 ---
 
-### 包结构（9 个 workspace 包）
+### 包结构（10 个 workspace 包）
 
-| 包 | 职责 |
-| --- | --- |
-| [`@elecanvs/ir`](packages/ir) | 电气 IR 类型、AJV 校验、`UnionFind` 连通图、回路追踪、ERC Profile、原子 Patch / Diff、BOM / 接线表 / WireViz / KiCad 网表导出、模板与示例 |
-| [`@elecanvs/symbols`](packages/symbols) | 105 个内置符号 + 2 个扩展包（50 个）、分类、双语说明、加权搜索、自定义符号与批量导入 |
-| [`@elecanvs/importers`](packages/importers) | WireViz / QET / KiCad 原理图导入，DXF R12 ASCII 导出 |
-| [`@elecanvs/terminal-plugin`](packages/terminal-plugin) | 端子排同构引擎 + 参数化渲染 + 10 个 dsh `terminal_*` 工具 |
-| [`@elecanvs/dsh-plugin`](packages/dsh-plugin) | 主 dsh 插件：14 个 `elecanvs_*` 工具、提示词与编排、右侧栏桥接 |
-| [`@elecanvs/mcp-server`](packages/mcp-server) | **本地 MCP 服务器**：16 个工具、stdio / Streamable HTTP / CLI 三种入口、沙箱与 token 保护 |
-| [`@elecanvs/editor`](packages/editor) | React 19 + AntV X6 交互式编辑器（Vite） |
-| [`@elecanvs/dsh-utils`](packages/dsh-utils) | dsh 共享工具：`rootDir` 越界防护、原子写网关、错误归一化 |
-| [`@elecanvs/bridge-protocol`](packages/bridge-protocol) | 零依赖、浏览器 / Node 同构的 postMessage 桥接协议 |
+| 包                                                      | 职责                                                                                                                                      |
+| ------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| [`@elecanvs/ir`](packages/ir)                           | 电气 IR 类型、AJV 校验、`UnionFind` 连通图、回路追踪、ERC Profile、原子 Patch / Diff、BOM / 接线表 / WireViz / KiCad 网表导出、模板与示例 |
+| [`@elecanvs/symbols`](packages/symbols)                 | 105 个内置符号 + 2 个扩展包（50 个）、分类、双语说明、加权搜索、自定义符号与批量导入                                                      |
+| [`@elecanvs/importers`](packages/importers)             | WireViz / QET / KiCad 原理图导入，DXF R12 ASCII 导出                                                                                      |
+| [`@elecanvs/terminal-plugin`](packages/terminal-plugin) | 端子排同构引擎 + 参数化渲染 + 10 个 dsh `terminal_*` 工具                                                                                 |
+| [`@elecanvs/dsh-plugin`](packages/dsh-plugin)           | 主 dsh 插件：14 个 `elecanvs_*` 工具、提示词与编排、右侧栏桥接                                                                            |
+| [`@elecanvs/mcp-server`](packages/mcp-server)           | **本地 MCP 服务器**：16 个工具、stdio / Streamable HTTP / CLI 三种入口、沙箱与 token 保护                                                 |
+| [`@elecanvs/editor`](packages/editor)                   | React 19 + AntV X6 交互式编辑器（Vite）                                                                                                   |
+| [`@elecanvs/dsh-utils`](packages/dsh-utils)             | dsh 共享工具：`rootDir` 越界防护、原子写网关、错误归一化                                                                                  |
+| [`@elecanvs/bridge-protocol`](packages/bridge-protocol) | 零依赖、浏览器 / Node 同构的 postMessage 桥接协议                                                                                         |
 
 ---
 
@@ -287,19 +290,19 @@ AI：  ① elecanvs_erc          → 抓出 error / warning，带精确设备位
 
 ### 文档导航
 
-| 文档 | 内容 |
-| --- | --- |
-| [docs/USER_GUIDE.md](docs/USER_GUIDE.md) / [English](docs/USER_GUIDE.en.md) | 编辑器使用说明 |
-| [docs/tutorials/README.md](docs/tutorials/README.md) | 中英文分步教程 |
-| [docs/MCP.md](docs/MCP.md) | 本地 MCP 服务器：启动、客户端配置、16 个工具参考、安全模型 |
-| [skills/README.md](skills/README.md) | Skills 套件安装与各技能说明 |
-| [docs/ROADMAP.md](docs/ROADMAP.md) | 持续工程路线图与里程碑 |
-| [docs/KICAD_INTEROP.md](docs/KICAD_INTEROP.md) | KiCad 原理图 / 网表互通与边界 |
-| [docs/SYMBOL_IMPORT.md](docs/SYMBOL_IMPORT.md) | 外部符号批量导入 |
-| [docs/PROJECT_FORMAT.md](docs/PROJECT_FORMAT.md) | `.elecanvs` 项目包格式 |
-| [docs/DSH_INTEGRATION.md](docs/DSH_INTEGRATION.md) | DeepSeek Harness 挂载与兼容矩阵 |
-| [docs/PERFORMANCE.md](docs/PERFORMANCE.md) | 性能基准与预算 |
-| [docs/RELEASE.md](docs/RELEASE.md) / [CHANGELOG.md](CHANGELOG.md) | 版本与发布流程、变更记录 |
+| 文档                                                                        | 内容                                                       |
+| --------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| [docs/USER_GUIDE.md](docs/USER_GUIDE.md) / [English](docs/USER_GUIDE.en.md) | 编辑器使用说明                                             |
+| [docs/tutorials/README.md](docs/tutorials/README.md)                        | 中英文分步教程                                             |
+| [docs/MCP.md](docs/MCP.md)                                                  | 本地 MCP 服务器：启动、客户端配置、16 个工具参考、安全模型 |
+| [skills/README.md](skills/README.md)                                        | Skills 套件安装与各技能说明                                |
+| [docs/ROADMAP.md](docs/ROADMAP.md)                                          | 持续工程路线图与里程碑                                     |
+| [docs/KICAD_INTEROP.md](docs/KICAD_INTEROP.md)                              | KiCad 原理图 / 网表互通与边界                              |
+| [docs/SYMBOL_IMPORT.md](docs/SYMBOL_IMPORT.md)                              | 外部符号批量导入                                           |
+| [docs/PROJECT_FORMAT.md](docs/PROJECT_FORMAT.md)                            | `.elecanvs` 项目包格式                                     |
+| [docs/DSH_INTEGRATION.md](docs/DSH_INTEGRATION.md)                          | DeepSeek Harness 挂载与兼容矩阵                            |
+| [docs/PERFORMANCE.md](docs/PERFORMANCE.md)                                  | 性能基准与预算                                             |
+| [docs/RELEASE.md](docs/RELEASE.md) / [CHANGELOG.md](CHANGELOG.md)           | 版本与发布流程、变更记录                                   |
 
 ### 免费，没有套路：工程师帮工程师
 
@@ -339,13 +342,13 @@ AI：  ① elecanvs_erc          → 抓出 error / warning，带精确设备位
 - **MCP server** (`@elecanvs/mcp-server`): 16 tools over `stdio`, Streamable HTTP (`127.0.0.1:7331/mcp`, optional Bearer token), or JSON CLI (`--read-only` supported).
 - **DeepSeek Harness plugin**: 24 tools (14 `elecanvs_*` + 10 `terminal_*`) plus an editor sidebar bridge and host approvals.
 - **Agent Skills**: four installable skills (`elecanvs`, `elecanvs-erc`, `elecanvs-terminals`, `elecanvs-interchange`) under [`skills/`](skills/README.md).
-- **Editor / CLI / TypeScript API**: React 19 + AntV X6 v3 canvas with 105 built-in symbols (+50 installable), 7 templates, multi-sheet hierarchy, relay strips, terminal strips, version history, and SHA-256-verified `.elecanvs` packages.
+- **Editor / CLI / TypeScript API**: React 19 + AntV X6 v3 canvas with 105 built-in symbols (+50 installable), 11 templates, multi-sheet hierarchy, relay strips, terminal strips, version history, and SHA-256-verified `.elecanvs` packages.
 
 ```bash
 pnpm install && pnpm run build
 pnpm run start                     # editor → http://127.0.0.1:5190
 node packages/mcp-server/dist/cli.js http --port 7331 --root ./examples
-pnpm run test                      # unit tests for all 9 packages
+pnpm run test                      # unit tests for all 10 packages
 ```
 
 - [MCP guide](docs/MCP.md) · [Skills](skills/README.md) · [Roadmap](docs/ROADMAP.md) · [User guide](docs/USER_GUIDE.en.md) · [KiCad interop](docs/KICAD_INTEROP.en.md) · [Symbol import](docs/SYMBOL_IMPORT.en.md)

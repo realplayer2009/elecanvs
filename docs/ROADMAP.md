@@ -37,7 +37,7 @@ v0.8.0 已经让「AI 调用电气工具」这件事成立。接下来的工程�
 已经具备：
 
 - **IR 与内核**：`ElecanvsDocument` JSON、校验、回路追踪、确定性 ERC、原子 Patch / Diff、BOM / 接线表 / WireViz / KiCad 网表导出、领域模板与示例、schema 迁移框架。
-- **编辑器**：React 19 + AntV X6 v3 + elkjs；7 个右侧面板、105 内置符号 + 2 个扩展包（50）、7 个模板、多页、继电器组、端子排与短接组、版本历史、`.elecanvs` 项目包、中英双语。
+- **编辑器**：React 19 + AntV X6 v3 + elkjs；7 个右侧面板、105 内置符号 + 2 个扩展包（50）、11 个模板、多页、继电器组、端子排与短接组、版本历史、`.elecanvs` 项目包、中英双语。
 - **互通**：WireViz / QET / KiCad 原理图导入，DXF 导出，KiCad 网表导出，端子接线卡 SVG / HTML / CSV / MD。
 - **驱动**：DeepSeek Harness 插件 24 个工具 + 右侧栏桥接（带宿主审批与写网关）；**本地 MCP 服务器** 16 个工具（stdio / Streamable HTTP / CLI）；4 个 Agent Skills。
 - **分发**：源码构建、独立服务、macOS / Windows 桌面分发包。

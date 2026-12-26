@@ -76,16 +76,24 @@ check(
 await searchInput.fill('')
 await page.waitForTimeout(200)
 
-// --- 2. new-canvas dialog lists 7 templates, 3 domain templates present ---
+// --- 2. new-canvas dialog lists 11 templates, 7 domain templates present ---
 await page.locator('.btn-open-templates').click()
 await page.locator('[data-template-key]').first().waitFor()
 const templateKeys = await page
   .locator('[data-template-key]')
   .evaluateAll((els) => els.map((el) => el.getAttribute('data-template-key')))
 check(
-  '新建图纸对话框列出 7 个模板（4 既有 + 3 领域）',
-  templateKeys.length === 7 &&
-    ['10kv-feeder', 'vfd-cabinet', 'robot-cell'].every((k) => templateKeys.includes(k)),
+  '新建图纸对话框列出 11 个模板（4 既有 + 7 领域）',
+  templateKeys.length === 11 &&
+    [
+      '10kv-feeder',
+      'vfd-cabinet',
+      'robot-cell',
+      'protection-device',
+      'inverter-drive',
+      'servo-drive',
+      'connector-harness',
+    ].every((k) => templateKeys.includes(k)),
   templateKeys.join(','),
 )
 await page.screenshot({ path: path.join(outDir, '01-templates-dialog.png') })

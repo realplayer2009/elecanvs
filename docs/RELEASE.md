@@ -118,11 +118,14 @@ tar -xzf elecanvs-editor-vX.Y.Z.tar.gz
 pnpm install --frozen-lockfile
 pnpm run build
 pnpm run release:check
+pnpm run publish:check
 pnpm run test
 
 # 仅在获得明确发布确认后执行；--access public 适用于公开 scope 包
 pnpm -r publish --access public --no-git-checks
 ```
+
+`pnpm run publish:check` 对每个公开包做 `npm pack --dry-run` 并校验入口、LICENSE/README、私有包排除；发布方式、Docker 与 `create-elecanvs` 见 [DISTRIBUTION.md](DISTRIBUTION.md)。
 
 发布前检查 `packages/*/package.json` 的 `private`、`files`、`exports` 与 `publishConfig`。`@elecanvs/editor` 当前为私有包，不发布到 npm；编辑器通过 Release 归档分发。pnpm 发布时会按 workspace 协议转换内部依赖，但不要依赖该行为替代版本一致性检查。
 
