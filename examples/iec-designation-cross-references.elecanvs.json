@@ -1,0 +1,82 @@
+{
+  "schemaVersion": "0.1.0",
+  "id": "iec-designation-cross-references",
+  "title": "IEC 代号与跨页互引示例",
+  "domain": "power-secondary",
+  "standard": "GB/T 4728",
+  "metadata": {
+    "author": "elecanvs",
+    "project": "M10 标准与代号示例",
+    "projectCode": "M10-001",
+    "revisionNumber": 1,
+    "updatedAt": "2026-12-26T00:00:00.000Z",
+    "description": "演示 IEC 81346 / GB/T 5094 三层结构代号、IEC 61082 标题栏字段与线圈—触点跨页互引；非施工图。"
+  },
+  "sheets": [
+    {
+      "id": "sheet-supply",
+      "name": "供电",
+      "folioNumber": "01",
+      "paperSize": "A3",
+      "scale": "1:1",
+      "order": 0
+    },
+    {
+      "id": "sheet-control",
+      "name": "控制",
+      "folioNumber": "2.3",
+      "paperSize": "A3",
+      "scale": "1:1",
+      "order": 1
+    }
+  ],
+  "devices": [
+    {
+      "id": "dev-k1-coil",
+      "tag": "=A1+B2-K1",
+      "symbolId": "coil",
+      "name": "继电器 K1 线圈",
+      "category": "继电器",
+      "location": "B2 控制柜",
+      "crossRefGroup": "K1",
+      "sheetId": "sheet-supply",
+      "meta": {
+        "iecCrossReferences": "{\"coils\":[],\"contacts\":[{\"deviceId\":\"dev-k1-contact\",\"designation\":\"=A1+B2-K1\",\"sheet\":{\"sheetId\":\"sheet-control\",\"folioNumber\":\"2.3\",\"title\":\"控制\"},\"contactPairs\":[{\"kind\":\"contact_no\",\"terminals\":\"13-14\"}],\"label\":\"=A1+B2-K1:13-14 (2.3 控制)\"}]}",
+        "iecCrossReferencesVersion": "1"
+      },
+      "width": 60,
+      "height": 40,
+      "x": 240,
+      "y": 120,
+      "ports": [
+        { "id": "A1", "label": "A1", "side": "left", "offset": 0.5, "electricalType": "coil" },
+        { "id": "A2", "label": "A2", "side": "right", "offset": 0.5, "electricalType": "coil" }
+      ]
+    },
+    {
+      "id": "dev-k1-contact",
+      "tag": "=A1+B2-K1.1",
+      "symbolId": "contact_no",
+      "name": "继电器 K1 常开触点",
+      "category": "继电器",
+      "location": "B2 控制柜",
+      "crossRefGroup": "K1",
+      "sheetId": "sheet-control",
+      "meta": {
+        "iecCrossReferences": "{\"coils\":[{\"deviceId\":\"dev-k1-coil\",\"designation\":\"=A1+B2-K1\",\"sheet\":{\"sheetId\":\"sheet-supply\",\"folioNumber\":\"01\",\"title\":\"供电\"},\"label\":\"=A1+B2-K1 (01 供电)\"}],\"contacts\":[]}",
+        "iecCrossReferencesVersion": "1"
+      },
+      "width": 60,
+      "height": 40,
+      "x": 240,
+      "y": 120,
+      "ports": [
+        { "id": "13", "label": "13", "side": "left", "offset": 0.5, "electricalType": "contact_no" },
+        { "id": "14", "label": "14", "side": "right", "offset": 0.5, "electricalType": "contact_no" }
+      ]
+    }
+  ],
+  "nets": [],
+  "wires": [],
+  "harnesses": []
+}
