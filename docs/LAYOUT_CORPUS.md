@@ -96,6 +96,22 @@
 3. 标签避让策略统一（当前 `excludeNodes` 允许穿过）。
 4. 把 `audit-layout-corpus.mjs` 的 totals（overlaps / hits / endpointHits 均为 0）接入 CI 作为回归门禁。
 
+## 已尝试未采用（2026-12-26）
+
+基线为 `f9757be`：交叉 272、manhattanFallbacks 376、穿器件 0、端点穿入 0。以下实验都在此基线上单变量改动、全量重跑 17 份语料后回退：
+
+| 尝试                                                         | 交叉 | 穿器件 | 端点穿入 | manhattanFallbacks | 结论   |
+| ------------------------------------------------------------ | ---: | -----: | -------: | -----------------: | ------ |
+| 每节点 `elk.portConstraints: FIXED_SIDE`                     |  326 |      0 |        0 |                392 | 未采用 |
+| ELK `sections[].bendPoints` → X6 `vertices`（`manualRoute`） |  512 |    100 |      419 |                392 | 未采用 |
+| `elk.layered.considerModelOrder.strategy: NODES_AND_EDGES`   |  371 |     30 |       84 |                307 | 未采用 |
+| `elk.layered.nodePlacement.strategy: NETWORK_SIMPLEX`        |  289 |     21 |       41 |                375 | 未采用 |
+| `elk.layered.nodePlacement.strategy: LINEAR_SEGMENTS`        |  306 |      0 |        0 |                368 | 未采用 |
+
+- **端口侧约束**：只在根 graph 设 `elk.portConstraints: FIXED_SIDE` 时 ELK 0.12.2 并不遵守 `elk.port.side`（如 `u1.VCC` 被放到右侧）；把 `elk.portConstraints` 写到每个 child 的 `layoutOptions` 后端口才回到文档指定侧（`u1.VCC` x=-8）。但 ELK 对 `delayed-sequence-start`、`dol-starter`、`two-way-stair-light` 抛内部异常（`Cannot read properties of undefined`），需要 catch 后回退旧配置；全量交叉反而 272→326。
+- **ELK 边路由直用**：`elk.layout()` 的 `edges[].sections[0]` 含 `startPoint/endPoint/bendPoints`（w1: (340,352)→(384,352),(384,249)→(448,249)）。把 bendPoints 按 10px 网格对齐写成 `vertices` 并设 `manualRoute: true` 后，X6 仍用 orth 路由器接锚点，端口锚点与 ELK 端口坐标有 1–5px 偏差，交叉 512、穿器件 100，明显变差。
+- **模型顺序 / 节点摆放策略**：均未优于基线（见上表），其中 NETWORK_SIMPLEX 与 NODES_AND_EDGES 还引入了穿器件。
+
 ## 复现
 
 - 语料：`node packages/editor/scripts/build-circuit-corpus.mjs`（确定性输出）。
