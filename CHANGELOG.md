@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-26
+
 ### Added
 
 - **One-command MCP setup and npm prereleases (L6)**: `elecanvs-mcp init` generates Claude Code, Codex CLI, Cursor, DeepSeek Harness and Gemini CLI configuration (stdio or Streamable HTTP), defaults to stdout only, validates/normalizes the project root, and writes files only with explicit `--out` (overwrite requires `--force`); npm publishing now supports the `next` dist-tag for SemVer prereleases, with version scripts, README and release runbooks updated. No npm publication was performed as part of this change.
@@ -42,6 +44,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Workflow guard for composite instructions**: `planWorkflow` records `composite` workflow ids when a clarify verdict is only due to multiple intents, and the runtime guard lets writes through when any composite sub-workflow is write-capable (`patch` / `terminal` / `import`); non-write clarifications stay blocked.
 - **Model write E2E**: the instruction now passes the `examples/`-relative path to the model so its tool calls resolve inside the workspace session; the temporary auto-approval overlay patch is removed on exit.
+
+### Changed
+
+- **0.9.0 housekeeping**: runtime version strings (`@elecanvs/mcp-server` `VERSION` / MCP server info, KiCad `generator_version`, skills README) now report 0.9.0; `packages/ir/src/domainTemplates.ts` line budget raised 1600 → 2300 after explicit review (7 data-heavy domain templates, 2256 lines).
 
 ## [0.8.0] - 2026-12-26
 

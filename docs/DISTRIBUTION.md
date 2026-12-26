@@ -40,7 +40,7 @@ npm start
 固定版本可避免自动采用未来的新版本：
 
 ```bash
-npx create-elecanvs@0.8.0 my-diagrams
+npx create-elecanvs@0.9.0 my-diagrams
 ```
 
 ## 2. Docker 镜像
@@ -48,11 +48,11 @@ npx create-elecanvs@0.8.0 my-diagrams
 镜像包含多阶段构建的静态编辑器与独立服务器，以非 root 用户 `elecanvs`（UID/GID 10001）运行，并内置 HTTP 健康检查。
 
 ```bash
-docker build -t elecanvs:0.8.0
+docker build -t elecanvs:0.9.0
 docker run --rm --name elecanvs \
   -p 127.0.0.1:5190:5190 \
   -v elecanvs-projects:/app/projects \
-  elecanvs:0.8.0
+  elecanvs:0.9.0
 ```
 
 打开 <http://127.0.0.1:5190>。命名卷 `elecanvs-projects` 持久保存通过图纸库 API 保存的项目；浏览器 IndexedDB 草稿仍在浏览器内。需要导出 `.elecanvs` 文件时使用编辑器的保存/导出功能。

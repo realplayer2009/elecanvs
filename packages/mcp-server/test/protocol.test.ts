@@ -236,7 +236,7 @@ describe('MCP protocol', () => {
       expect(await health.json()).toMatchObject({
         ok: true,
         name: 'elecanvs-mcp',
-        version: '0.8.0',
+        version: '0.9.0',
         readOnly: false,
       })
       expect((await fetch(`${base}/mcp`)).status).toBe(405)

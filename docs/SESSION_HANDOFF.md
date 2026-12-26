@@ -1,10 +1,26 @@
 # Session Handoff — elecanvs
 
-> 转移时间：2026-12-23 · 最近更新：2026-12-26（v0.8.0 桌面文档图纸库）
+> 转移时间：2026-12-23 · 最近更新：2026-12-26（v0.9.0 长期路线图第一波：MCP 驱动层 / IR 工程能力 / KiCad 导出）
 > 原会话 ID：`532c41b8-8397-4376-a1a5-f8bb4f9176d4`
 > 目标工作区：`/Users/han24-m5air/gitw/elecanvs`
 
 本文件用于在切换到 `elecanvs` 作为独立工作区后，快速恢复完整上下文，无需回查旧会话或 `.gemini` 目录。
+
+---
+
+## v0.9.0（2026-12-26）：长期路线图第一波（v0.9 驱动层 + v1.0 工程可用 + v1.1 生态首批）
+
+- **MCP（L1/L2/L3/L5/L6/L8）**：22 工具（+6 个 `terminal_*`）、15 resources + 3 prompts；写操作四级风险 + 本地审批文件/hook + JSONL 审计；HTTP 1 MiB 上限（413）与 120 次/60 秒限流（429 + Retry-After）；客户端认证矩阵 `scripts/verify-client-matrix.mjs`（stdio/HTTP 14/14，`docs/CLIENT_MATRIX.md` + `.json`）；`elecanvs-mcp init` 生成 5 客户端配置（stdio/HTTP，默认 stdout，`--out` 防覆盖）；npm `next` 预发布（`npm-publish.yml` `dist_tag`、版本脚本支持 `x.y.z-rc.N`、`publish-check` 预发布）。mcp-server 58 测试。
+- **IR（M1/M2/M3/M4/M5/M6/M10/M13）**：`@elecanvs/ir/schema` JSON Schema 子路径、真实 schema 迁移链、ERC 规则包（3 预设）、线束/屏蔽/双绞/接插件模型、变更集（评论/审批/回滚）、交付包（SVG/PDF/BOM/线表/端子卡/manifest，`pnpm run delivery:export`）、IEC 81346 / GB/T 5094 代号与跨页互引、分支/基线/三路合并（`docs/BRANCHING.md`）。IR 395 测试。
+- **模板（M11）**：新增 `protection-device` / `inverter-drive` / `servo-drive` / `connector-harness` → 11 模板。
+- **导入导出（E1）**：`exportKicadSchematic`（多页 sheet / hierarchical_label / 确定性 UUID / bus、bus_entry、text、no_connect / PowerBus 往返），importers 63 测试。
+- **护栏（M12）**：`evidenceGuard` + workflowGuard 组合指令放行 + 模型矩阵；真实模型写路径 E2E PASS（headless 临时 overlay `scripts/model-e2e-auto-approval.mjs`，仅 `elecanvs_apply_patch` 返回 `allowed-once`）。
+- **治理/安全/示例（E9/E11/E12）**：RFC 流程、SECURITY、MCP 威胁模型、依赖审计脚本、去标识化真实示例与扩展文档校验。
+- **分发（M7）**：npm 发布元数据、`create-elecanvs`、Dockerfile、`publish-check`。
+- **架构**：`packages/ir/src/domainTemplates.ts` 2256 行（7 个领域模板数据），行数预算 1600 → 2300（显式评审）；mcp-server / kicadExport 硬编码版本号升到 0.9.0。
+- **验证**：`pnpm run test` **1203/1203**（108 文件，10 包）；`test:e2e:gate` **35/35**（12 文件）；完整 E2E 116/117（47 文件；1 项 ERC 过滤在并行负载下 30s 超时，单跑 14.8s 通过）；`perf:gate` PASS；`lint` 0/0、`typecheck`、`format:check`、`arch:test`（9 项）/`arch:check`、`build`、`docs:verify`、`release:check` 11 pass / 0 fail。
+- **版本**：11 个 manifest 0.9.0，`CHANGELOG.md` `[0.9.0] - 2026-12-26`，tag `v0.9.0`。
+- **遗留**：npm 未实际发布（无凭据）；5 客户端 GUI 未实测；M12 仍为部分（另 2 个 profile 模型矩阵未跑）；E2–E8、E10 待做。
 
 ---
 

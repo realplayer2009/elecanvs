@@ -2,7 +2,7 @@
 
 面向 AI 电气工程师的中文 Agent Skills 套件。安装后，支持 `SKILL.md` 的 Agent 可用 elecanvs 的 IR、MCP 工具、dsh 工具和 CLI 完成电气接线图、原理图、机器人线束和端子排的读取、修改、ERC 审查与导入导出。
 
-- 适用版本：elecanvs v0.8.0，MCP v1。
+- 适用版本：elecanvs v0.9.0，MCP v1。
 - 许可：MIT。
 - 核心原则：IR 单一事实源；先读后写；预览补丁；原子写入；ERC 门禁；不编造工程事实。
 

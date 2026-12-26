@@ -113,7 +113,7 @@ describe('exportKicadSchematic', () => {
     })
     expect(first.text).toMatch(/^\(kicad_sch \(version 20211123\)/)
     expect(first.text).toContain('(generator "elecanvs")')
-    expect(first.text).toContain('(generator_version "0.8.0")')
+    expect(first.text).toContain('(generator_version "0.9.0")')
     expect(first.text).toContain('(title "KiCad round trip")')
     expect(first.text).toContain('(lib_symbols')
     expect(first.text).toContain('(pin passive line (at -8 0 0) (length 1.6)')
