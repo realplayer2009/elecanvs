@@ -69,6 +69,11 @@ jobs:
       - name: Build
         run: pnpm run build
 
+      - name: Golden tasks offline gate
+        run: |
+          node --test scripts/eval-golden-tasks.test.mjs
+          node scripts/eval-golden-tasks.mjs --output-dir "${RUNNER_TEMP}/elecanvs-golden-tasks"
+
       - name: DSH patch generator test
         run: pnpm run dsh:patch:test
 

@@ -1,0 +1,290 @@
+{
+  "schemaVersion": "0.1.0",
+  "id": "golden-control-loop",
+  "title": "黄金任务：24V 控制回路",
+  "domain": "power-secondary",
+  "standard": "IEC 60617",
+  "metadata": {
+    "project": "golden-tasks",
+    "revision": "A",
+    "description": "四 devices / 六 wires 的最小控制回路，含一个单侧接线端子。"
+  },
+  "devices": [
+    {
+      "id": "p1",
+      "tag": "P1",
+      "symbolId": "power_bus",
+      "name": "24V 直流母线",
+      "category": "电源与配电",
+      "width": 120,
+      "height": 50,
+      "x": 60,
+      "y": 80,
+      "ports": [
+        {
+          "id": "24V",
+          "label": "+24V",
+          "side": "bottom",
+          "offset": 0.3,
+          "electricalType": "power_pos",
+          "voltage": "DC24V"
+        },
+        {
+          "id": "0V",
+          "label": "0V",
+          "side": "bottom",
+          "offset": 0.7,
+          "electricalType": "power_neg",
+          "voltage": "DC24V"
+        }
+      ]
+    },
+    {
+      "id": "x1",
+      "tag": "X1",
+      "symbolId": "terminal_strip",
+      "name": "控制回路端子排",
+      "category": "端子与接地",
+      "width": 128,
+      "height": 180,
+      "x": 280,
+      "y": 60,
+      "meta": {
+        "term_unitCount": 4,
+        "term_unitPitch": 36,
+        "term_inCount": 1,
+        "term_outCount": 1,
+        "term_orientation": "vertical",
+        "term_numStart": 1,
+        "term_numPrefix": "",
+        "term_numStep": 1,
+        "term_kind": "feed_through"
+      },
+      "ports": [
+        {
+          "id": "1L",
+          "label": "1",
+          "side": "left",
+          "offset": 0.25,
+          "electricalType": "terminal",
+          "pinNumber": "1",
+          "terminalKind": "feed_through",
+          "terminalSide": "internal"
+        },
+        {
+          "id": "1R",
+          "label": "1",
+          "side": "right",
+          "offset": 0.25,
+          "electricalType": "terminal",
+          "pinNumber": "1",
+          "terminalKind": "feed_through",
+          "terminalSide": "external"
+        },
+        {
+          "id": "2L",
+          "label": "2",
+          "side": "left",
+          "offset": 0.5,
+          "electricalType": "terminal",
+          "pinNumber": "2",
+          "terminalKind": "feed_through",
+          "terminalSide": "internal"
+        },
+        {
+          "id": "2R",
+          "label": "2",
+          "side": "right",
+          "offset": 0.5,
+          "electricalType": "terminal",
+          "pinNumber": "2",
+          "terminalKind": "feed_through",
+          "terminalSide": "external"
+        },
+        {
+          "id": "3L",
+          "label": "3",
+          "side": "left",
+          "offset": 0.75,
+          "electricalType": "terminal",
+          "pinNumber": "3",
+          "terminalKind": "feed_through",
+          "terminalSide": "internal"
+        },
+        {
+          "id": "3R",
+          "label": "3",
+          "side": "right",
+          "offset": 0.75,
+          "electricalType": "terminal",
+          "pinNumber": "3",
+          "terminalKind": "feed_through",
+          "terminalSide": "external",
+          "optional": true
+        },
+        {
+          "id": "4L",
+          "label": "4",
+          "side": "left",
+          "offset": 0.9,
+          "electricalType": "terminal",
+          "pinNumber": "4",
+          "terminalKind": "feed_through",
+          "terminalSide": "internal",
+          "optional": true
+        },
+        {
+          "id": "4R",
+          "label": "4",
+          "side": "right",
+          "offset": 0.9,
+          "electricalType": "terminal",
+          "pinNumber": "4",
+          "terminalKind": "feed_through",
+          "terminalSide": "external",
+          "optional": true
+        }
+      ]
+    },
+    {
+      "id": "u1",
+      "tag": "U1",
+      "symbolId": "functional_module",
+      "name": "PLC 控制模块",
+      "category": "控制与保护",
+      "spec": "24VDC 4DI/4DO",
+      "manufacturer": "Golden Controls",
+      "width": 160,
+      "height": 100,
+      "x": 520,
+      "y": 70,
+      "ports": [
+        {
+          "id": "24V",
+          "label": "24V",
+          "side": "left",
+          "offset": 0.2,
+          "electricalType": "power_pos",
+          "voltage": "DC24V"
+        },
+        {
+          "id": "0V",
+          "label": "0V",
+          "side": "left",
+          "offset": 0.4,
+          "electricalType": "power_neg",
+          "voltage": "DC24V"
+        },
+        {
+          "id": "DI",
+          "label": "DI",
+          "side": "left",
+          "offset": 0.6,
+          "electricalType": "signal_io",
+          "optional": true
+        },
+        { "id": "DO", "label": "DO", "side": "right", "offset": 0.5, "electricalType": "signal_io" }
+      ]
+    },
+    {
+      "id": "km1",
+      "tag": "KM1",
+      "symbolId": "contactor_coil",
+      "name": "风机接触器线圈",
+      "category": "控制与保护",
+      "spec": "DC24V",
+      "manufacturer": "Golden Controls",
+      "crossRefGroup": "KM1",
+      "width": 80,
+      "height": 70,
+      "x": 760,
+      "y": 90,
+      "ports": [
+        {
+          "id": "A1",
+          "label": "A1",
+          "side": "left",
+          "offset": 0.5,
+          "electricalType": "coil",
+          "voltage": "DC24V"
+        },
+        {
+          "id": "A2",
+          "label": "A2",
+          "side": "right",
+          "offset": 0.5,
+          "electricalType": "coil",
+          "voltage": "DC24V"
+        }
+      ]
+    }
+  ],
+  "nets": [
+    { "id": "net24", "name": "+24V", "signalType": "dc_control", "voltage": "DC24V" },
+    { "id": "net0", "name": "0V", "signalType": "dc_control", "voltage": "DC24V" },
+    { "id": "netdo", "name": "风机启停", "signalType": "io_signal", "voltage": "DC24V" }
+  ],
+  "wires": [
+    {
+      "id": "w101",
+      "label": "101",
+      "source": { "deviceId": "p1", "portId": "24V" },
+      "target": { "deviceId": "x1", "portId": "1L" },
+      "signalType": "dc_control",
+      "netId": "net24",
+      "gauge": "1.5mm²",
+      "color": "RD"
+    },
+    {
+      "id": "w102",
+      "label": "102",
+      "source": { "deviceId": "x1", "portId": "1R" },
+      "target": { "deviceId": "u1", "portId": "24V" },
+      "signalType": "dc_control",
+      "netId": "net24",
+      "gauge": "1.5mm²",
+      "color": "RD"
+    },
+    {
+      "id": "w103",
+      "label": "103",
+      "source": { "deviceId": "u1", "portId": "0V" },
+      "target": { "deviceId": "x1", "portId": "2L" },
+      "signalType": "dc_control",
+      "netId": "net0",
+      "gauge": "1.5mm²",
+      "color": "BU"
+    },
+    {
+      "id": "w104",
+      "label": "104",
+      "source": { "deviceId": "x1", "portId": "2R" },
+      "target": { "deviceId": "p1", "portId": "0V" },
+      "signalType": "dc_control",
+      "netId": "net0",
+      "gauge": "1.5mm²",
+      "color": "BU"
+    },
+    {
+      "id": "w105",
+      "label": "105",
+      "source": { "deviceId": "u1", "portId": "DO" },
+      "target": { "deviceId": "km1", "portId": "A1" },
+      "signalType": "io_signal",
+      "netId": "netdo",
+      "gauge": "0.75mm²",
+      "color": "BK"
+    },
+    {
+      "id": "w106",
+      "label": "106",
+      "source": { "deviceId": "km1", "portId": "A2" },
+      "target": { "deviceId": "x1", "portId": "3L" },
+      "signalType": "io_signal",
+      "netId": "netdo",
+      "gauge": "0.75mm²",
+      "color": "BK"
+    }
+  ],
+  "harnesses": []
+}

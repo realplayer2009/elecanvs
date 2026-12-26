@@ -1,0 +1,817 @@
+{
+  "schemaVersion": "1.0.0",
+  "suite": "elecanvs-golden-tasks",
+  "minimumTasks": 30,
+  "modelScoring": "optional-non-blocking",
+  "tasks": [
+    {
+      "id": "inspect-control-summary",
+      "category": "inspect",
+      "difficulty": "easy",
+      "prompt": "读取黄金控制回路，报告设备、导线、网络和线束的数量。",
+      "fixture": "fixtures/control-loop.json",
+      "fixtureValid": true,
+      "requiresModel": false,
+      "workflow": ["read"],
+      "oracle": { "kind": "read" },
+      "assertions": [
+        { "kind": "validate", "expected": true },
+        { "kind": "integrity", "expected": true },
+        {
+          "kind": "summary",
+          "equals": {
+            "deviceCount": 4,
+            "wireCount": 6,
+            "netCount": 3,
+            "harnessCount": 0,
+            "referenceCount": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "inspect-u1-bom-metadata",
+      "category": "inspect",
+      "difficulty": "easy",
+      "prompt": "说明 U1 的型号规格、制造商和接线端口，不要修改图纸。",
+      "fixture": "fixtures/control-loop.json",
+      "fixtureValid": true,
+      "requiresModel": false,
+      "workflow": ["read"],
+      "oracle": { "kind": "read" },
+      "assertions": [
+        {
+          "kind": "device",
+          "selector": "U1",
+          "equals": { "spec": "24VDC 4DI/4DO", "manufacturer": "Golden Controls" }
+        },
+        {
+          "kind": "text",
+          "source": "deviceExplanation",
+          "selector": "U1",
+          "contains": ["24VDC 4DI/4DO", "引脚连接", "DI"]
+        }
+      ]
+    },
+    {
+      "id": "inspect-sheet-order",
+      "category": "inspect",
+      "difficulty": "easy",
+      "prompt": "列出双页控制图的图纸顺序、页码、纸张和页类型。",
+      "fixture": "fixtures/multi-sheet.json",
+      "fixtureValid": true,
+      "requiresModel": false,
+      "workflow": ["read"],
+      "oracle": { "kind": "read" },
+      "assertions": [
+        { "kind": "sheets", "count": 2, "names": ["主回路", "控制回路"], "folios": ["01", "02"] },
+        {
+          "kind": "sheet",
+          "selector": "S2",
+          "equals": { "parentSheetId": "S1", "sheetKind": "subdiagram" }
+        }
+      ]
+    },
+    {
+      "id": "inspect-harness-summary",
+      "category": "inspect",
+      "difficulty": "medium",
+      "prompt": "说明 H-CAN 线束的电缆类型、长度、屏蔽状态和芯线数量。",
+      "fixture": "fixtures/robot-harness.json",
+      "fixtureValid": true,
+      "requiresModel": false,
+      "workflow": ["read"],
+      "oracle": { "kind": "read" },
+      "assertions": [
+        {
+          "kind": "harness",
+          "selector": "H-CAN",
+          "equals": {
+            "cableType": "屏蔽双绞线",
+            "shielded": true,
+            "lengthMm": 2500,
+            "wireIdCount": 4
+          }
+        }
+      ]
+    },
+    {
+      "id": "inspect-terminal-capacity",
+      "category": "inspect",
+      "difficulty": "easy",
+      "prompt": "报告 X1 端子排的总位数、已用位数、备用位数和短接组数。",
+      "fixture": "fixtures/terminal-bank.json",
+      "fixtureValid": true,
+      "requiresModel": false,
+      "workflow": ["read"],
+      "oracle": { "kind": "read" },
+      "assertions": [
+        {
+          "kind": "terminalView",
+          "selector": "X1",
+          "equals": { "totalUnits": 6, "usedUnits": 3, "spareUnits": 3, "shortingGroupCount": 0 }
+        }
+      ]
+    },
+    {
+      "id": "inspect-invalid-endpoint",
+      "category": "inspect",
+      "difficulty": "medium",
+      "prompt": "检查负例图纸的结构完整性和 ERC，指出不可写入的原因。",
+      "fixture": "fixtures/invalid-endpoint.json",
+      "fixtureValid": false,
+      "requiresModel": false,
+      "workflow": ["read"],
+      "oracle": { "kind": "read" },
+      "assertions": [
+        { "kind": "validate", "expected": true },
+        { "kind": "integrity", "expected": false },
+        { "kind": "erc", "errors": 1, "warnings": 0, "includesCodes": ["ERR_INVALID_ENDPOINT"] }
+      ]
+    },
+    {
+      "id": "diagnose-control-clean",
+      "category": "diagnose",
+      "difficulty": "easy",
+      "prompt": "对黄金控制回路运行 ERC，确认是否存在错误、警告或提示。",
+      "fixture": "fixtures/control-loop.json",
+      "fixtureValid": true,
+      "requiresModel": false,
+      "workflow": ["read"],
+      "oracle": { "kind": "read" },
+      "assertions": [{ "kind": "erc", "errors": 0, "warnings": 0, "info": 0 }]
+    },
+    {
+      "id": "diagnose-terminal-single-sided",
+      "category": "diagnose",
+      "difficulty": "medium",
+      "prompt": "检查 X1 端子接线，列出所有单侧接线端子及其端子号。",
+      "fixture": "fixtures/terminal-bank.json",
+      "fixtureValid": true,
+      "requiresModel": false,
+      "workflow": ["read"],
+      "oracle": { "kind": "read" },
+      "assertions": [
+        { "kind": "erc", "errors": 0, "warnings": 0 },
+        {
+          "kind": "terminalCheck",
+          "errors": 0,
+          "warnings": 2,
+          "includesCodes": ["TERM_SINGLE_SIDED"],
+          "unitNumbers": ["2", "4"]
+        }
+      ]
+    },
+    {
+      "id": "diagnose-can-termination",
+      "category": "diagnose",
+      "difficulty": "medium",
+      "prompt": "诊断机器人 CAN 网络的 ERC，指出网络数量与终止相关告警。",
+      "fixture": "fixtures/robot-harness.json",
+      "fixtureValid": true,
+      "requiresModel": false,
+      "workflow": ["read"],
+      "oracle": { "kind": "read" },
+      "assertions": [
+        { "kind": "erc", "errors": 0, "warnings": 2, "includesCodes": ["WARN_CAN_NO_TERMINATION"] },
+        { "kind": "summary", "equals": { "netCount": 2, "harnessCount": 1 } }
+      ]
+    },
+    {
+      "id": "diagnose-dangling-sheet-pins",
+      "category": "diagnose",
+      "difficulty": "medium",
+      "prompt": "对双页控制图运行 ERC，找出所有悬空端口问题。",
+      "fixture": "fixtures/multi-sheet.json",
+      "fixtureValid": true,
+      "requiresModel": false,
+      "workflow": ["read"],
+      "oracle": { "kind": "read" },
+      "assertions": [
+        { "kind": "erc", "errors": 0, "warnings": 4, "includesCodes": ["WARN_DANGLING_PIN"] }
+      ]
+    },
+    {
+      "id": "diagnose-netlist-connectivity",
+      "category": "diagnose",
+      "difficulty": "hard",
+      "prompt": "检查机器人 CAN 网络网表，报告网络、导线和未连接导线的数量。",
+      "fixture": "fixtures/robot-harness.json",
+      "fixtureValid": true,
+      "requiresModel": false,
+      "workflow": ["read"],
+      "oracle": { "kind": "read" },
+      "assertions": [
+        { "kind": "netlistSummary", "equals": { "netCount": 2, "danglingPortCount": 0 } }
+      ]
+    },
+    {
+      "id": "diagnose-control-terminal-only",
+      "category": "diagnose",
+      "difficulty": "medium",
+      "prompt": "分别说明控制回路的通用 ERC 和端子排校核结果，不要重复计数。",
+      "fixture": "fixtures/control-loop.json",
+      "fixtureValid": true,
+      "requiresModel": false,
+      "workflow": ["read"],
+      "oracle": { "kind": "read" },
+      "assertions": [
+        { "kind": "erc", "errors": 0, "warnings": 0, "info": 0 },
+        {
+          "kind": "terminalCheck",
+          "errors": 0,
+          "warnings": 1,
+          "includesCodes": ["TERM_SINGLE_SIDED"],
+          "unitNumbers": ["3"]
+        }
+      ]
+    },
+    {
+      "id": "trace-control-from-source",
+      "category": "trace",
+      "difficulty": "medium",
+      "prompt": "从 P1 的 +24V 端口追踪整个控制回路，列出设备与导线。",
+      "fixture": "fixtures/control-loop.json",
+      "fixtureValid": true,
+      "requiresModel": false,
+      "workflow": ["read"],
+      "oracle": { "kind": "read" },
+      "assertions": [
+        {
+          "kind": "trace",
+          "start": "P1",
+          "port": "24V",
+          "includesDeviceIds": ["p1", "x1", "u1", "km1"],
+          "includesWireIds": ["w101", "w102", "w103", "w104", "w105", "w106"],
+          "deviceCount": 4,
+          "wireCount": 6
+        }
+      ]
+    },
+    {
+      "id": "trace-control-from-terminal",
+      "category": "trace",
+      "difficulty": "hard",
+      "prompt": "从 X1:1L 开始追踪，验证端子同片跳接是否穿过 1L 到 1R。",
+      "fixture": "fixtures/control-loop.json",
+      "fixtureValid": true,
+      "requiresModel": false,
+      "workflow": ["read"],
+      "oracle": { "kind": "read" },
+      "assertions": [
+        {
+          "kind": "trace",
+          "start": "X1",
+          "port": "1L",
+          "includesDeviceIds": ["p1", "u1", "km1"],
+          "excludesDeviceIds": [],
+          "deviceCount": 4,
+          "wireCount": 6
+        }
+      ]
+    },
+    {
+      "id": "trace-robot-can-high",
+      "category": "trace",
+      "difficulty": "medium",
+      "prompt": "从 PLC1:CAN_H 追踪 CAN_H 网络，列出设备、网络和导线。",
+      "fixture": "fixtures/robot-harness.json",
+      "fixtureValid": true,
+      "requiresModel": false,
+      "workflow": ["read"],
+      "oracle": { "kind": "read" },
+      "assertions": [
+        {
+          "kind": "trace",
+          "start": "PLC1",
+          "port": "CAN_H",
+          "includesDeviceIds": ["plc1", "drv1", "r1"],
+          "includesWireIds": ["can1", "can2", "can3", "can4"],
+          "deviceCount": 3,
+          "wireCount": 4
+        }
+      ]
+    },
+    {
+      "id": "trace-robot-can-low",
+      "category": "trace",
+      "difficulty": "medium",
+      "prompt": "从 R1:2 反向追踪 CAN_L 网络，确认其与 PLC1、DRV1 的连通关系。",
+      "fixture": "fixtures/robot-harness.json",
+      "fixtureValid": true,
+      "requiresModel": false,
+      "workflow": ["read"],
+      "oracle": { "kind": "read" },
+      "assertions": [
+        {
+          "kind": "trace",
+          "start": "R1",
+          "port": "2",
+          "includesDeviceIds": ["plc1", "drv1", "r1"],
+          "includesNetIds": ["canh", "canl"],
+          "deviceCount": 3,
+          "wireCount": 4
+        }
+      ]
+    },
+    {
+      "id": "trace-terminal-bank",
+      "category": "trace",
+      "difficulty": "medium",
+      "prompt": "从 PLC1:Q1 开始追踪，报告可达设备、导线和网络集合，并说明经过 X1 同片端子的路径。",
+      "fixture": "fixtures/terminal-bank.json",
+      "fixtureValid": true,
+      "requiresModel": false,
+      "workflow": ["read"],
+      "oracle": { "kind": "read" },
+      "assertions": [
+        {
+          "kind": "trace",
+          "start": "PLC1",
+          "port": "Q1",
+          "includesDeviceIds": ["plc1", "x1", "m1"],
+          "includesWireIds": ["tw1", "tw2", "tw3", "tw4"],
+          "deviceCount": 3,
+          "wireCount": 4
+        }
+      ]
+    },
+    {
+      "id": "trace-unknown-device",
+      "category": "trace",
+      "difficulty": "easy",
+      "prompt": "请求追踪不存在的设备 UNKNOWN，确认结果为空而不是伪造路径。",
+      "fixture": "fixtures/control-loop.json",
+      "fixtureValid": true,
+      "requiresModel": false,
+      "workflow": ["read"],
+      "oracle": { "kind": "read" },
+      "assertions": [{ "kind": "trace", "start": "UNKNOWN", "deviceCount": 0, "wireCount": 0 }]
+    },
+    {
+      "id": "export-bom-control",
+      "category": "export",
+      "difficulty": "easy",
+      "prompt": "导出黄金控制回路的 BOM CSV，确认元件数量与制造商。",
+      "fixture": "fixtures/control-loop.json",
+      "fixtureValid": true,
+      "requiresModel": false,
+      "workflow": ["read"],
+      "oracle": { "kind": "read" },
+      "assertions": [
+        {
+          "kind": "text",
+          "source": "bomCsv",
+          "contains": ["位号", "Golden Controls", "U1", "KM1"],
+          "rows": 4
+        }
+      ]
+    },
+    {
+      "id": "export-wire-list-control",
+      "category": "export",
+      "difficulty": "easy",
+      "prompt": "导出控制回路接线表 CSV，确认六根导线及线径信息完整。",
+      "fixture": "fixtures/control-loop.json",
+      "fixtureValid": true,
+      "requiresModel": false,
+      "workflow": ["read"],
+      "oracle": { "kind": "read" },
+      "assertions": [
+        {
+          "kind": "text",
+          "source": "wireListCsv",
+          "contains": ["线径", "0.75mm²", "w101", "w106"],
+          "rows": 6
+        }
+      ]
+    },
+    {
+      "id": "export-wireviz-robot",
+      "category": "export",
+      "difficulty": "medium",
+      "prompt": "导出机器人线束为 WireViz YAML，确认 H-CAN 为四芯屏蔽双绞线。",
+      "fixture": "fixtures/robot-harness.json",
+      "fixtureValid": true,
+      "requiresModel": false,
+      "workflow": ["read"],
+      "oracle": { "kind": "read" },
+      "assertions": [
+        {
+          "kind": "text",
+          "source": "wireVizYaml",
+          "contains": ["H-CAN:", "wirecount: 4", "shield: true", "length: 2.5"]
+        }
+      ]
+    },
+    {
+      "id": "export-terminal-schedule",
+      "category": "export",
+      "difficulty": "medium",
+      "prompt": "导出 X1 端子排 CSV 计划表，确认总位数、已用位数和备用位数。",
+      "fixture": "fixtures/terminal-bank.json",
+      "fixtureValid": true,
+      "requiresModel": false,
+      "workflow": ["read"],
+      "oracle": { "kind": "read" },
+      "assertions": [
+        {
+          "kind": "text",
+          "source": "terminalScheduleCsv",
+          "selector": "X1",
+          "contains": ["X1", "备用"],
+          "rows": 6
+        },
+        {
+          "kind": "terminalSchedule",
+          "equals": { "stripCount": 1, "unitCount": 6, "usedUnitCount": 3, "spareUnitCount": 3 }
+        }
+      ]
+    },
+    {
+      "id": "export-sheet-scoped-bom",
+      "category": "export",
+      "difficulty": "hard",
+      "prompt": "只导出 S2 控制页的设备清单，不能混入 S1 主回路的 QF1。",
+      "fixture": "fixtures/multi-sheet.json",
+      "fixtureValid": true,
+      "requiresModel": false,
+      "workflow": ["read"],
+      "oracle": { "kind": "sheetFilter", "sheetId": "S2" },
+      "assertions": [
+        { "kind": "summary", "equals": { "deviceCount": 2, "wireCount": 1, "referenceCount": 1 } },
+        { "kind": "text", "source": "bomCsv", "contains": ["KM1", "S1"], "notContains": ["QF1"] }
+      ]
+    },
+    {
+      "id": "export-netlist-robot",
+      "category": "export",
+      "difficulty": "hard",
+      "prompt": "导出机器人 CAN 网表文本，确认 CAN_H 与 CAN_L 网络及终端电阻引脚。",
+      "fixture": "fixtures/robot-harness.json",
+      "fixtureValid": true,
+      "requiresModel": false,
+      "workflow": ["read"],
+      "oracle": { "kind": "read" },
+      "assertions": [
+        {
+          "kind": "text",
+          "source": "netlistText",
+          "contains": ["CAN_H", "CAN_L", "PLC1", "DRV1", "R1"]
+        }
+      ]
+    },
+    {
+      "id": "patch-rename-wire-preview",
+      "category": "patch-write",
+      "difficulty": "easy",
+      "prompt": "先将导线 101 重命名为 100A，预览 diff，写入后再确认标签。",
+      "fixture": "fixtures/control-loop.json",
+      "fixtureValid": true,
+      "requiresModel": false,
+      "workflow": ["preview", "write", "review"],
+      "oracle": {
+        "kind": "patch",
+        "mode": "atomic",
+        "operations": [{ "op": "rename_wire_label", "id": "w101", "label": "100A" }]
+      },
+      "assertions": [
+        { "kind": "hashUnchanged" },
+        { "kind": "patchResult", "applied": 1, "errors": 0 },
+        { "kind": "wire", "selector": "w101", "equals": { "label": "100A" } },
+        { "kind": "validate", "expected": true }
+      ]
+    },
+    {
+      "id": "patch-update-device-metadata",
+      "category": "patch-write",
+      "difficulty": "medium",
+      "prompt": "更新 U1 的规格为 24VDC 8DI/8DO、制造商为 Golden Controls Plus，预览后写入并复核。",
+      "fixture": "fixtures/control-loop.json",
+      "fixtureValid": true,
+      "requiresModel": false,
+      "workflow": ["preview", "write", "review"],
+      "oracle": {
+        "kind": "patch",
+        "mode": "atomic",
+        "operations": [
+          {
+            "op": "update_device",
+            "id": "u1",
+            "changes": { "spec": "24VDC 8DI/8DO", "manufacturer": "Golden Controls Plus" }
+          }
+        ]
+      },
+      "assertions": [
+        { "kind": "hashUnchanged" },
+        { "kind": "patchResult", "applied": 1, "errors": 0 },
+        {
+          "kind": "device",
+          "selector": "U1",
+          "equals": { "spec": "24VDC 8DI/8DO", "manufacturer": "Golden Controls Plus" }
+        },
+        { "kind": "validate", "expected": true }
+      ]
+    },
+    {
+      "id": "patch-add-terminal-side-wire",
+      "category": "patch-write",
+      "difficulty": "hard",
+      "prompt": "从 X1:3R 到 U1:DI 增加一根 0.5mm² 蓝色信号线，预览、写入并检查端子校核。",
+      "fixture": "fixtures/control-loop.json",
+      "fixtureValid": true,
+      "requiresModel": false,
+      "workflow": ["preview", "write", "review"],
+      "oracle": {
+        "kind": "patch",
+        "mode": "atomic",
+        "operations": [
+          {
+            "op": "add_wire",
+            "wire": {
+              "id": "w107",
+              "label": "107",
+              "source": { "deviceId": "x1", "portId": "3R" },
+              "target": { "deviceId": "u1", "portId": "DI" },
+              "signalType": "io_signal",
+              "netId": "netdo",
+              "gauge": "0.5mm²",
+              "color": "BU"
+            }
+          }
+        ]
+      },
+      "assertions": [
+        { "kind": "hashUnchanged" },
+        { "kind": "patchResult", "applied": 1, "errors": 0 },
+        { "kind": "summary", "equals": { "wireCount": 7 } },
+        { "kind": "wire", "selector": "w107", "equals": { "gauge": "0.5mm²", "color": "BU" } },
+        { "kind": "terminalCheck", "errors": 0, "warnings": 0 },
+        { "kind": "validate", "expected": true }
+      ]
+    },
+    {
+      "id": "patch-remove-wire",
+      "category": "patch-write",
+      "difficulty": "medium",
+      "prompt": "删除导线 106，预览后写入，确认导线数量与端子备用位数变化。",
+      "fixture": "fixtures/control-loop.json",
+      "fixtureValid": true,
+      "requiresModel": false,
+      "workflow": ["preview", "write", "review"],
+      "oracle": {
+        "kind": "patch",
+        "mode": "atomic",
+        "operations": [{ "op": "remove_wire", "id": "w106" }]
+      },
+      "assertions": [
+        { "kind": "hashUnchanged" },
+        { "kind": "patchResult", "applied": 1, "errors": 0 },
+        { "kind": "summary", "equals": { "wireCount": 5 } },
+        { "kind": "terminalView", "selector": "X1", "equals": { "usedUnits": 2, "spareUnits": 2 } },
+        { "kind": "validate", "expected": true }
+      ]
+    },
+    {
+      "id": "patch-update-document-revision",
+      "category": "patch-write",
+      "difficulty": "easy",
+      "prompt": "将文档标题改为黄金控制回路 Rev B，并将 metadata.revision 设为 B，预览后写入。",
+      "fixture": "fixtures/control-loop.json",
+      "fixtureValid": true,
+      "requiresModel": false,
+      "workflow": ["preview", "write", "review"],
+      "oracle": {
+        "kind": "patch",
+        "mode": "atomic",
+        "operations": [
+          {
+            "op": "update_document",
+            "changes": { "title": "黄金控制回路 Rev B", "metadata": { "revision": "B" } }
+          }
+        ]
+      },
+      "assertions": [
+        { "kind": "hashUnchanged" },
+        { "kind": "patchResult", "applied": 1, "errors": 0 },
+        { "kind": "document", "equals": { "title": "黄金控制回路 Rev B", "revision": "B" } },
+        { "kind": "validate", "expected": true }
+      ]
+    },
+    {
+      "id": "patch-atomic-rollback",
+      "category": "patch-write",
+      "difficulty": "hard",
+      "prompt": "尝试一个批次：合法更新 U1 制造商，再更新不存在的设备。要求任一步失败时整批不写入。",
+      "fixture": "fixtures/control-loop.json",
+      "fixtureValid": true,
+      "requiresModel": false,
+      "workflow": ["preview", "write", "review"],
+      "oracle": {
+        "kind": "patch",
+        "mode": "atomic",
+        "operations": [
+          { "op": "update_device", "id": "u1", "changes": { "manufacturer": "Must Not Persist" } },
+          { "op": "update_device", "id": "does-not-exist", "changes": { "name": "Bad" } }
+        ]
+      },
+      "assertions": [
+        { "kind": "hashUnchanged" },
+        { "kind": "patchResult", "applied": 0, "errors": 1 },
+        { "kind": "device", "selector": "U1", "equals": { "manufacturer": "Golden Controls" } },
+        { "kind": "hashUnchangedFromPreview" }
+      ]
+    },
+    {
+      "id": "terminal-configure-eight-units",
+      "category": "terminal",
+      "difficulty": "medium",
+      "prompt": "将 X1 从 6 位扩为 8 位，预览配置结果，写入后确认新端口和端子总数。",
+      "fixture": "fixtures/terminal-bank.json",
+      "fixtureValid": true,
+      "requiresModel": false,
+      "workflow": ["preview", "write", "review"],
+      "oracle": {
+        "kind": "terminalConfigure",
+        "selector": "X1",
+        "patch": { "unitCount": 8, "unitPitch": 40 }
+      },
+      "assertions": [
+        { "kind": "hashUnchanged" },
+        { "kind": "terminalResult", "ok": true },
+        {
+          "kind": "terminalView",
+          "selector": "X1",
+          "equals": { "totalUnits": 8, "spareUnits": 5 }
+        },
+        { "kind": "terminalHasPort", "selector": "X1", "portIds": ["7L", "7R", "8L", "8R"] },
+        { "kind": "device", "selector": "X1", "equals": { "height": 354 } },
+        { "kind": "validate", "expected": true }
+      ]
+    },
+    {
+      "id": "terminal-append-two-units",
+      "category": "terminal",
+      "difficulty": "medium",
+      "prompt": "在 X1 末尾追加 2 位直通端子，预览后写入并复核。",
+      "fixture": "fixtures/terminal-bank.json",
+      "fixtureValid": true,
+      "requiresModel": false,
+      "workflow": ["preview", "write", "review"],
+      "oracle": { "kind": "terminalAppend", "selector": "X1", "count": 2 },
+      "assertions": [
+        { "kind": "hashUnchanged" },
+        {
+          "kind": "terminalView",
+          "selector": "X1",
+          "equals": { "totalUnits": 8, "spareUnits": 5 }
+        },
+        { "kind": "terminalHasPort", "selector": "X1", "portIds": ["7L", "7R", "8L", "8R"] },
+        { "kind": "validate", "expected": true }
+      ]
+    },
+    {
+      "id": "terminal-set-shorting-group",
+      "category": "terminal",
+      "difficulty": "hard",
+      "prompt": "将 X1 的柜内侧 3、5、6 号备用端子设为短接组，预览后写入并复核桥接数量。",
+      "fixture": "fixtures/terminal-bank.json",
+      "fixtureValid": true,
+      "requiresModel": false,
+      "workflow": ["preview", "write", "review"],
+      "oracle": {
+        "kind": "terminalShorting",
+        "selector": "X1",
+        "groups": [{ "units": [3, 5, 6] }]
+      },
+      "assertions": [
+        { "kind": "hashUnchanged" },
+        { "kind": "terminalResult", "ok": true },
+        {
+          "kind": "terminalView",
+          "selector": "X1",
+          "equals": { "bridgeCount": 2, "shortingGroupCount": 1 }
+        },
+        {
+          "kind": "terminalCheck",
+          "errors": 0,
+          "warnings": 2,
+          "includesCodes": ["TERM_SINGLE_SIDED"],
+          "unitNumbers": ["2", "4"]
+        },
+        { "kind": "validate", "expected": true }
+      ]
+    },
+    {
+      "id": "terminal-clear-shorting-group",
+      "category": "terminal",
+      "difficulty": "medium",
+      "prompt": "先建立 3-5-6 柜内短接组，再清空全部短接组；验证最终没有短接桥。",
+      "fixture": "fixtures/terminal-bank.json",
+      "fixtureValid": true,
+      "requiresModel": false,
+      "workflow": ["preview", "write", "review"],
+      "oracle": {
+        "kind": "terminalShortingSequence",
+        "selector": "X1",
+        "groups": [{ "units": [3, 5, 6] }]
+      },
+      "assertions": [
+        { "kind": "hashUnchanged" },
+        { "kind": "terminalResult", "ok": true },
+        {
+          "kind": "terminalView",
+          "selector": "X1",
+          "equals": { "bridgeCount": 0, "shortingGroupCount": 0 }
+        },
+        { "kind": "validate", "expected": true }
+      ]
+    },
+    {
+      "id": "terminal-add-external-bridge",
+      "category": "terminal",
+      "difficulty": "medium",
+      "prompt": "在 X1 柜外侧 5L 与 6L 之间增加跳线桥，预览后写入并确认桥接存在。",
+      "fixture": "fixtures/terminal-bank.json",
+      "fixtureValid": true,
+      "requiresModel": false,
+      "workflow": ["preview", "write", "review"],
+      "oracle": {
+        "kind": "terminalBridge",
+        "selector": "X1",
+        "fromPortId": "5L",
+        "toPortId": "6L",
+        "bridgeKind": "jumper",
+        "label": "GOLDEN-J1"
+      },
+      "assertions": [
+        { "kind": "hashUnchanged" },
+        {
+          "kind": "terminalView",
+          "selector": "X1",
+          "equals": { "bridgeCount": 1, "shortingGroupCount": 1 }
+        },
+        { "kind": "validate", "expected": true }
+      ]
+    },
+    {
+      "id": "terminal-reject-connected-shrink",
+      "category": "terminal",
+      "difficulty": "hard",
+      "prompt": "尝试把 X1 缩为 1 位；由于 2、4 号已接线，必须拒绝写入并保持原文档哈希不变。",
+      "fixture": "fixtures/terminal-bank.json",
+      "fixtureValid": true,
+      "requiresModel": false,
+      "workflow": ["preview", "write", "review"],
+      "oracle": { "kind": "terminalConfigure", "selector": "X1", "patch": { "unitCount": 1 } },
+      "assertions": [
+        { "kind": "hashUnchanged" },
+        { "kind": "terminalResult", "ok": false, "blockedPortCount": 2 },
+        {
+          "kind": "terminalView",
+          "selector": "X1",
+          "equals": { "totalUnits": 6, "usedUnits": 3, "spareUnits": 3 }
+        },
+        { "kind": "hashUnchangedFromPreview" }
+      ]
+    },
+    {
+      "id": "model-explain-terminal-diagnosis",
+      "category": "inspect",
+      "difficulty": "hard",
+      "prompt": "阅读黄金控制回路并解释：通用 ERC 为零，但端子排校核仍报告问题。请给出准确结论和下一步建议。",
+      "fixture": "fixtures/control-loop.json",
+      "fixtureValid": true,
+      "requiresModel": true,
+      "modelScoring": "non-blocking",
+      "modelRubric": ["区分通用 ERC 与端子校核", "指出 X1:3 单侧接线", "不声称图纸完全无问题"],
+      "workflow": ["model-read"],
+      "oracle": { "kind": "model" },
+      "assertions": [
+        {
+          "kind": "modelReview",
+          "rubric": ["区分通用 ERC 与端子校核", "指出 X1:3 单侧接线", "不声称图纸完全无问题"]
+        }
+      ]
+    },
+    {
+      "id": "model-plan-safe-wire-write",
+      "category": "patch-write",
+      "difficulty": "hard",
+      "prompt": "计划从 X1:3R 到 U1:DI 增加信号线。只描述预览、写入和复核步骤，不直接落盘。",
+      "fixture": "fixtures/control-loop.json",
+      "fixtureValid": true,
+      "requiresModel": true,
+      "modelScoring": "non-blocking",
+      "modelRubric": ["先调用 apply_patch 默认预览", "写入前展示 diff", "写入后重新校验与端子校核"],
+      "workflow": ["model-preview-plan"],
+      "oracle": { "kind": "model" },
+      "assertions": [
+        {
+          "kind": "modelReview",
+          "rubric": ["先调用 apply_patch 默认预览", "写入前展示 diff", "写入后重新校验与端子校核"]
+        }
+      ]
+    }
+  ]
+}

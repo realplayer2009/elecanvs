@@ -36,6 +36,7 @@ pnpm run arch:check # 包边界、循环依赖、浏览器入口 Node 泄漏检�
 pnpm run perf:gate  # 核心基准与 X6 首屏预算门禁
 node scripts/verify-model-e2e.mjs  # 真实 dsh headless 模型只读 E2E（--dry-run 仅预演，见 docs/MODEL_E2E.md）
 node scripts/verify-model-e2e-write.mjs --mode write   # 真实模型写路径 E2E（apply_patch 预览→写入→复核）
+node scripts/eval-golden-tasks.mjs  # 黄金任务集离线评测（36 条门禁 + 2 条模型非阻塞）
 pnpm run docs:verify   # 教程/文档链接、命令、示例与工具名校验
 pnpm run dsh:patch     # 按当前仓库路径生成 cordis.patch.generated.yml（换机器/换目录后先 build 再运行）
 pnpm run dsh:patch:test # 可移植 patch 生成器测试（CI 执行）

@@ -1,0 +1,281 @@
+{
+  "schemaVersion": "0.1.0",
+  "id": "golden-terminal-bank",
+  "title": "黄金任务：柜内端子排",
+  "domain": "hybrid",
+  "standard": "GB/T 4728",
+  "metadata": { "project": "golden-tasks", "revision": "A" },
+  "devices": [
+    {
+      "id": "plc1",
+      "tag": "PLC1",
+      "symbolId": "functional_module",
+      "name": "PLC 输出模块",
+      "category": "控制与保护",
+      "width": 140,
+      "height": 100,
+      "x": 80,
+      "y": 80,
+      "ports": [
+        {
+          "id": "Q1",
+          "label": "Q1",
+          "side": "right",
+          "offset": 0.2,
+          "electricalType": "signal_io"
+        },
+        {
+          "id": "Q2",
+          "label": "Q2",
+          "side": "right",
+          "offset": 0.4,
+          "electricalType": "signal_io"
+        },
+        {
+          "id": "Q3",
+          "label": "Q3",
+          "side": "right",
+          "offset": 0.6,
+          "electricalType": "signal_io",
+          "optional": true
+        },
+        {
+          "id": "Q4",
+          "label": "Q4",
+          "side": "right",
+          "offset": 0.8,
+          "electricalType": "signal_io",
+          "optional": true
+        }
+      ]
+    },
+    {
+      "id": "x1",
+      "tag": "X1",
+      "symbolId": "terminal_strip",
+      "name": "柜内信号端子排",
+      "category": "端子与接地",
+      "location": "=K01+TERM",
+      "spec": "UK-2.5N 六位直通",
+      "width": 128,
+      "height": 250,
+      "x": 380,
+      "y": 40,
+      "meta": {
+        "term_unitCount": 6,
+        "term_unitPitch": 36,
+        "term_inCount": 1,
+        "term_outCount": 1,
+        "term_orientation": "vertical",
+        "term_numStart": 1,
+        "term_numPrefix": "",
+        "term_numStep": 1,
+        "term_kind": "feed_through"
+      },
+      "ports": [
+        {
+          "id": "1L",
+          "label": "1",
+          "side": "left",
+          "offset": 0.16,
+          "electricalType": "terminal",
+          "pinNumber": "1",
+          "terminalKind": "feed_through",
+          "terminalSide": "internal"
+        },
+        {
+          "id": "1R",
+          "label": "1",
+          "side": "right",
+          "offset": 0.16,
+          "electricalType": "terminal",
+          "pinNumber": "1",
+          "terminalKind": "feed_through",
+          "terminalSide": "external"
+        },
+        {
+          "id": "2L",
+          "label": "2",
+          "side": "left",
+          "offset": 0.3,
+          "electricalType": "terminal",
+          "pinNumber": "2",
+          "terminalKind": "feed_through",
+          "terminalSide": "internal"
+        },
+        {
+          "id": "2R",
+          "label": "2",
+          "side": "right",
+          "offset": 0.3,
+          "electricalType": "terminal",
+          "pinNumber": "2",
+          "terminalKind": "feed_through",
+          "terminalSide": "external",
+          "optional": true
+        },
+        {
+          "id": "3L",
+          "label": "3",
+          "side": "left",
+          "offset": 0.44,
+          "electricalType": "terminal",
+          "pinNumber": "3",
+          "terminalKind": "feed_through",
+          "terminalSide": "internal",
+          "optional": true
+        },
+        {
+          "id": "3R",
+          "label": "3",
+          "side": "right",
+          "offset": 0.44,
+          "electricalType": "terminal",
+          "pinNumber": "3",
+          "terminalKind": "feed_through",
+          "terminalSide": "external",
+          "optional": true
+        },
+        {
+          "id": "4L",
+          "label": "4",
+          "side": "left",
+          "offset": 0.58,
+          "electricalType": "terminal",
+          "pinNumber": "4",
+          "terminalKind": "feed_through",
+          "terminalSide": "internal",
+          "optional": true
+        },
+        {
+          "id": "4R",
+          "label": "4",
+          "side": "right",
+          "offset": 0.58,
+          "electricalType": "terminal",
+          "pinNumber": "4",
+          "terminalKind": "feed_through",
+          "terminalSide": "external"
+        },
+        {
+          "id": "5L",
+          "label": "5",
+          "side": "left",
+          "offset": 0.72,
+          "electricalType": "terminal",
+          "pinNumber": "5",
+          "terminalKind": "feed_through",
+          "terminalSide": "internal",
+          "optional": true
+        },
+        {
+          "id": "5R",
+          "label": "5",
+          "side": "right",
+          "offset": 0.72,
+          "electricalType": "terminal",
+          "pinNumber": "5",
+          "terminalKind": "feed_through",
+          "terminalSide": "external",
+          "optional": true
+        },
+        {
+          "id": "6L",
+          "label": "6",
+          "side": "left",
+          "offset": 0.86,
+          "electricalType": "terminal",
+          "pinNumber": "6",
+          "terminalKind": "feed_through",
+          "terminalSide": "internal",
+          "optional": true
+        },
+        {
+          "id": "6R",
+          "label": "6",
+          "side": "right",
+          "offset": 0.86,
+          "electricalType": "terminal",
+          "pinNumber": "6",
+          "terminalKind": "feed_through",
+          "terminalSide": "external",
+          "optional": true
+        }
+      ]
+    },
+    {
+      "id": "m1",
+      "tag": "M1",
+      "symbolId": "motor",
+      "name": "输送电机",
+      "category": "执行机构",
+      "width": 100,
+      "height": 80,
+      "x": 700,
+      "y": 80,
+      "ports": [
+        { "id": "U", "label": "U", "side": "left", "offset": 0.3, "electricalType": "ac_phase" },
+        {
+          "id": "V",
+          "label": "V",
+          "side": "left",
+          "offset": 0.5,
+          "electricalType": "ac_phase",
+          "optional": true
+        },
+        {
+          "id": "W",
+          "label": "W",
+          "side": "left",
+          "offset": 0.7,
+          "electricalType": "ac_phase",
+          "optional": true
+        }
+      ]
+    }
+  ],
+  "nets": [
+    { "id": "n1", "name": "电机运行", "signalType": "io_signal" },
+    { "id": "n2", "name": "电机故障", "signalType": "io_signal" },
+    { "id": "n4", "name": "现场返回", "signalType": "io_signal" }
+  ],
+  "wires": [
+    {
+      "id": "tw1",
+      "label": "X1-1",
+      "source": { "deviceId": "plc1", "portId": "Q1" },
+      "target": { "deviceId": "x1", "portId": "1L" },
+      "signalType": "io_signal",
+      "netId": "n1",
+      "gauge": "0.75mm²"
+    },
+    {
+      "id": "tw2",
+      "label": "X1-1-OUT",
+      "source": { "deviceId": "x1", "portId": "1R" },
+      "target": { "deviceId": "m1", "portId": "U" },
+      "signalType": "io_signal",
+      "netId": "n1",
+      "gauge": "0.75mm²"
+    },
+    {
+      "id": "tw3",
+      "label": "X1-2",
+      "source": { "deviceId": "plc1", "portId": "Q2" },
+      "target": { "deviceId": "x1", "portId": "2L" },
+      "signalType": "io_signal",
+      "netId": "n2",
+      "gauge": "0.75mm²"
+    },
+    {
+      "id": "tw4",
+      "label": "X1-4",
+      "source": { "deviceId": "x1", "portId": "4R" },
+      "target": { "deviceId": "m1", "portId": "V" },
+      "signalType": "io_signal",
+      "netId": "n4",
+      "gauge": "0.75mm²"
+    }
+  ],
+  "harnesses": []
+}

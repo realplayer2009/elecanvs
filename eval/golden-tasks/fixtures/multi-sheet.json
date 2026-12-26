@@ -1,0 +1,137 @@
+{
+  "schemaVersion": "0.1.0",
+  "id": "golden-multi-sheet",
+  "title": "黄金任务：双页控制图",
+  "domain": "power-secondary",
+  "standard": "GB/T 4728",
+  "metadata": { "project": "golden-tasks", "revision": "A" },
+  "sheets": [
+    { "id": "S1", "name": "主回路", "folioNumber": "01", "paperSize": "A3", "scale": "1:1" },
+    {
+      "id": "S2",
+      "name": "控制回路",
+      "folioNumber": "02",
+      "paperSize": "A3",
+      "scale": "1:1",
+      "parentSheetId": "S1",
+      "sheetKind": "subdiagram"
+    }
+  ],
+  "devices": [
+    {
+      "id": "qf1",
+      "tag": "QF1",
+      "symbolId": "circuit_breaker",
+      "name": "断路器",
+      "category": "控制与保护",
+      "sheetId": "S1",
+      "width": 90,
+      "height": 70,
+      "x": 120,
+      "y": 100,
+      "ports": [
+        { "id": "1", "label": "1", "side": "left", "offset": 0.5, "electricalType": "ac_phase" },
+        { "id": "2", "label": "2", "side": "right", "offset": 0.5, "electricalType": "ac_phase" }
+      ]
+    },
+    {
+      "id": "km1",
+      "tag": "KM1",
+      "symbolId": "contactor_coil",
+      "name": "接触器线圈",
+      "category": "控制与保护",
+      "sheetId": "S2",
+      "width": 80,
+      "height": 70,
+      "x": 300,
+      "y": 120,
+      "ports": [
+        {
+          "id": "A1",
+          "label": "A1",
+          "side": "left",
+          "offset": 0.5,
+          "electricalType": "coil",
+          "voltage": "AC220V"
+        },
+        {
+          "id": "A2",
+          "label": "A2",
+          "side": "right",
+          "offset": 0.5,
+          "electricalType": "coil",
+          "voltage": "AC220V"
+        }
+      ]
+    },
+    {
+      "id": "s1",
+      "tag": "S1",
+      "symbolId": "contact_no",
+      "name": "控制开关",
+      "category": "控制与保护",
+      "sheetId": "S2",
+      "width": 80,
+      "height": 60,
+      "x": 520,
+      "y": 120,
+      "ports": [
+        {
+          "id": "13",
+          "label": "13",
+          "side": "left",
+          "offset": 0.5,
+          "electricalType": "contact_no"
+        },
+        {
+          "id": "14",
+          "label": "14",
+          "side": "right",
+          "offset": 0.5,
+          "electricalType": "contact_no"
+        }
+      ]
+    }
+  ],
+  "nets": [{ "id": "n101", "name": "101", "signalType": "ac_power", "voltage": "AC220V" }],
+  "wires": [
+    {
+      "id": "ms1",
+      "label": "101",
+      "sheetId": "S2",
+      "source": { "deviceId": "km1", "portId": "A1" },
+      "target": { "deviceId": "s1", "portId": "13" },
+      "signalType": "ac_power",
+      "netId": "n101",
+      "voltage": "AC220V",
+      "gauge": "1.5mm²"
+    }
+  ],
+  "references": [
+    {
+      "id": "ref1",
+      "sheetId": "S1",
+      "targetSheetId": "S2",
+      "signal": "至 KM1 线圈",
+      "targetRef": "KM1:A1",
+      "direction": "right",
+      "x": 260,
+      "y": 120,
+      "width": 80,
+      "height": 30
+    },
+    {
+      "id": "ref2",
+      "sheetId": "S2",
+      "targetSheetId": "S1",
+      "signal": "来自 QF1",
+      "targetRef": "QF1:2",
+      "direction": "left",
+      "x": 180,
+      "y": 120,
+      "width": 80,
+      "height": 30
+    }
+  ],
+  "harnesses": []
+}

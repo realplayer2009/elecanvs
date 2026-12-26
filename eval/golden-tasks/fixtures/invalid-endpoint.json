@@ -1,0 +1,43 @@
+{
+  "schemaVersion": "0.1.0",
+  "id": "golden-invalid-endpoint",
+  "title": "黄金任务：悬空端点负例",
+  "domain": "power-secondary",
+  "standard": "IEC 60617",
+  "metadata": { "project": "golden-tasks", "revision": "A" },
+  "devices": [
+    {
+      "id": "u1",
+      "tag": "U1",
+      "symbolId": "functional_module",
+      "name": "控制模块",
+      "category": "控制与保护",
+      "width": 120,
+      "height": 80,
+      "x": 100,
+      "y": 100,
+      "ports": [
+        {
+          "id": "Q1",
+          "label": "Q1",
+          "side": "right",
+          "offset": 0.5,
+          "electricalType": "signal_io",
+          "optional": true
+        }
+      ]
+    }
+  ],
+  "nets": [],
+  "wires": [
+    {
+      "id": "bad-wire",
+      "label": "BAD",
+      "source": { "deviceId": "u1", "portId": "MISSING" },
+      "target": { "deviceId": "u1", "portId": "Q1" },
+      "signalType": "io_signal",
+      "gauge": "0.75mm²"
+    }
+  ],
+  "harnesses": []
+}

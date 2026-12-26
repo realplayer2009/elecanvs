@@ -1,0 +1,147 @@
+{
+  "schemaVersion": "0.1.0",
+  "id": "golden-robot-harness",
+  "title": "黄金任务：机器人 CAN 线束",
+  "domain": "robotics-harness",
+  "standard": "IEC 60617",
+  "metadata": {
+    "project": "golden-tasks",
+    "revision": "A",
+    "description": "PLC、伺服与终端电阻组成的三端 CAN 网络。"
+  },
+  "devices": [
+    {
+      "id": "plc1",
+      "tag": "PLC1",
+      "symbolId": "functional_module",
+      "name": "机器人控制器",
+      "category": "控制与保护",
+      "width": 160,
+      "height": 90,
+      "x": 60,
+      "y": 100,
+      "ports": [
+        {
+          "id": "CAN_H",
+          "label": "CAN_H",
+          "side": "right",
+          "offset": 0.3,
+          "electricalType": "can_h"
+        },
+        {
+          "id": "CAN_L",
+          "label": "CAN_L",
+          "side": "right",
+          "offset": 0.7,
+          "electricalType": "can_l"
+        }
+      ]
+    },
+    {
+      "id": "drv1",
+      "tag": "DRV1",
+      "symbolId": "servo_drive",
+      "name": "伺服驱动器",
+      "category": "执行机构",
+      "spec": "CANopen 24V",
+      "manufacturer": "Golden Motion",
+      "width": 150,
+      "height": 110,
+      "x": 420,
+      "y": 80,
+      "ports": [
+        {
+          "id": "CAN_H",
+          "label": "CAN_H",
+          "side": "left",
+          "offset": 0.3,
+          "electricalType": "can_h"
+        },
+        {
+          "id": "CAN_L",
+          "label": "CAN_L",
+          "side": "left",
+          "offset": 0.7,
+          "electricalType": "can_l"
+        }
+      ]
+    },
+    {
+      "id": "r1",
+      "tag": "R1",
+      "symbolId": "resistor",
+      "name": "CAN 终端电阻",
+      "category": "控制与保护",
+      "spec": "120Ω",
+      "width": 80,
+      "height": 60,
+      "x": 740,
+      "y": 100,
+      "ports": [
+        { "id": "1", "label": "1", "side": "left", "offset": 0.3, "electricalType": "can_h" },
+        { "id": "2", "label": "2", "side": "left", "offset": 0.7, "electricalType": "can_l" }
+      ]
+    }
+  ],
+  "nets": [
+    { "id": "canh", "name": "CAN_H", "signalType": "can_bus" },
+    { "id": "canl", "name": "CAN_L", "signalType": "can_bus" }
+  ],
+  "wires": [
+    {
+      "id": "can1",
+      "label": "CAN-H-1",
+      "source": { "deviceId": "plc1", "portId": "CAN_H" },
+      "target": { "deviceId": "drv1", "portId": "CAN_H" },
+      "signalType": "can_bus",
+      "netId": "canh",
+      "gauge": "0.5mm²",
+      "color": "YE",
+      "harnessId": "hcan"
+    },
+    {
+      "id": "can2",
+      "label": "CAN-L-1",
+      "source": { "deviceId": "plc1", "portId": "CAN_L" },
+      "target": { "deviceId": "drv1", "portId": "CAN_L" },
+      "signalType": "can_bus",
+      "netId": "canl",
+      "gauge": "0.5mm²",
+      "color": "BU",
+      "harnessId": "hcan"
+    },
+    {
+      "id": "can3",
+      "label": "CAN-H-2",
+      "source": { "deviceId": "drv1", "portId": "CAN_H" },
+      "target": { "deviceId": "r1", "portId": "1" },
+      "signalType": "can_bus",
+      "netId": "canh",
+      "gauge": "0.5mm²",
+      "color": "YE",
+      "harnessId": "hcan"
+    },
+    {
+      "id": "can4",
+      "label": "CAN-L-2",
+      "source": { "deviceId": "drv1", "portId": "CAN_L" },
+      "target": { "deviceId": "r1", "portId": "2" },
+      "signalType": "can_bus",
+      "netId": "canl",
+      "gauge": "0.5mm²",
+      "color": "BU",
+      "harnessId": "hcan"
+    }
+  ],
+  "harnesses": [
+    {
+      "id": "hcan",
+      "tag": "H-CAN",
+      "cableType": "屏蔽双绞线",
+      "shielded": true,
+      "lengthMm": 2500,
+      "wireIds": ["can1", "can2", "can3", "can4"],
+      "notes": "机器人本体到伺服驱动"
+    }
+  ]
+}
