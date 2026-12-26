@@ -49,6 +49,14 @@ const tutorialFiles = [
 ].map((name) => resolve(ROOT, 'docs/tutorials', name))
 const README = resolve(ROOT, 'README.md')
 const docs = [...tutorialFiles, README]
+for (const extra of ['docs/MCP.md', 'docs/ROADMAP.md', 'skills/README.md']) {
+  const path = resolve(ROOT, extra)
+  if (existsSync(path)) docs.push(path)
+}
+const skillsDir = resolve(ROOT, 'skills')
+if (existsSync(skillsDir)) {
+  for (const path of walk(skillsDir)) if (path.endsWith('.md')) docs.push(path)
+}
 
 const sections = {
   zh: [

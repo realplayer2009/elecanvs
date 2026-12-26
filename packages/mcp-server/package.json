@@ -1,0 +1,46 @@
+{
+  "name": "@elecanvs/mcp-server",
+  "version": "0.8.0",
+  "description": "Local-first MCP server and CLI for the Elecanvs electrical IR",
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "bin": {
+    "elecanvs-mcp": "./dist/cli.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "test:stdio": "node scripts/verify-stdio.mjs",
+    "test:http": "node scripts/verify-http.mjs",
+    "test:transport": "pnpm run test:stdio && pnpm run test:http"
+  },
+  "engines": {
+    "node": ">=22.13"
+  },
+  "dependencies": {
+    "@elecanvs/ir": "workspace:*",
+    "@elecanvs/symbols": "workspace:*",
+    "@elecanvs/importers": "workspace:*",
+    "@elecanvs/terminal-plugin": "workspace:*",
+    "@modelcontextprotocol/sdk": "1.32.3",
+    "zod": "^4.3.6"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
+  }
+}

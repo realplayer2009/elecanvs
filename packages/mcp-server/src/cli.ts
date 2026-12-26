@@ -1,0 +1,352 @@
+#!/usr/bin/env node
+import { readFile } from 'node:fs/promises'
+import path from 'node:path'
+import { parseArgs } from 'node:util'
+import { z } from 'zod'
+import { errorPayload } from './errors.js'
+import { startHttpServer, closeHttpServer } from './http.js'
+import { createOperations } from './operations.js'
+import { VERSION, type PatchOperation } from './index.js'
+import type { ExportInput, ImportInput, TemplateKey, TerminalShortingInput } from './types.js'
+
+const help = `elecanvs-mcp ${VERSION} — local Elecanvs IR MCP server
+
+Usage:
+  elecanvs-mcp [stdio] [--root <dir>] [--read-only]
+  elecanvs-mcp http [--host 127.0.0.1] [--port 7331] [--root <dir>] [--read-only] [--token <token>]
+  elecanvs-mcp cli <command> [arguments] [--root <dir>] [--read-only]
+
+CLI commands:
+  summary <path> | validate <path> | erc <path> | explain <path> <device>
+  trace <path> --from <ref> [--port <id>] [--to <ref>]
+  symbols [query] [--limit n] | templates | list [dir]
+  create <outPath> [--template <key>] [--title <text>]
+  patch <path> --ops <ops.json> [--write] [--expected-hash <hash>] [--expected-revision <rev>] [--allow-erc-errors]
+  export <path> <format> [--out <file>] [--overwrite]
+  import <format> <inputPath> [--out <file>] [--title <text>] [--scale <n>] [--overwrite]
+  terminal list <path> | terminal inspect <path> <strip> | terminal check <path> [strip]
+  terminal shorting <path> <strip> [--action set|add|remove|clear] [--text <text>] [--units 1,2,3] [--group-ids id1,id2] [--write] [--allow-erc-errors]
+`
+
+const values = {
+  root: { type: 'string' },
+  'read-only': { type: 'boolean' },
+  host: { type: 'string' },
+  port: { type: 'string' },
+  token: { type: 'string' },
+  from: { type: 'string' },
+  to: { type: 'string' },
+  limit: { type: 'string' },
+  template: { type: 'string' },
+  title: { type: 'string' },
+  ops: { type: 'string' },
+  write: { type: 'boolean' },
+  'expected-hash': { type: 'string' },
+  'expected-revision': { type: 'string' },
+  'allow-erc-errors': { type: 'boolean' },
+  out: { type: 'string' },
+  overwrite: { type: 'boolean' },
+  date: { type: 'string' },
+  source: { type: 'string' },
+  tool: { type: 'string' },
+  scale: { type: 'string' },
+  action: { type: 'string' },
+  text: { type: 'string' },
+  units: { type: 'string' },
+  'group-ids': { type: 'string' },
+  side: { type: 'string' },
+  kind: { type: 'string' },
+  label: { type: 'string' },
+  help: { type: 'boolean', short: 'h' },
+  version: { type: 'boolean' },
+} as const
+
+type ParsedFlags = {
+  [K in keyof typeof values]?: (typeof values)[K] extends { type: 'string' } ? string : boolean
+}
+
+function parseCliArgs(
+  args: string[],
+  allowPositionals: boolean,
+): { positionals: string[]; values: ParsedFlags } {
+  return parseArgs({ args, options: values, allowPositionals, strict: false }) as unknown as {
+    positionals: string[]
+    values: ParsedFlags
+  }
+}
+
+function failure(result: unknown): boolean {
+  if (!result || typeof result !== 'object') return false
+  const value = result as Record<string, unknown>
+  return value.ok === false || value.valid === false || typeof value.code === 'string'
+}
+
+function usage(message: string): never {
+  throw new UsageError(message)
+}
+
+class UsageError extends Error {}
+
+function numberOption(value: string | undefined, name: string): number | undefined {
+  if (value === undefined) return undefined
+  const parsed = Number(value)
+  if (!Number.isFinite(parsed)) usage(`${name} 必须是数字`)
+  return parsed
+}
+
+function csv(value: string | undefined): string[] | undefined {
+  return value === undefined
+    ? undefined
+    : value
+        .split(',')
+        .map((item) => item.trim())
+        .filter(Boolean)
+}
+
+async function runCli(argv: string[]): Promise<number> {
+  let parsed: { positionals: string[]; values: ParsedFlags }
+  try {
+    parsed = parseCliArgs(argv, true)
+  } catch (error) {
+    throw new UsageError(error instanceof Error ? error.message : String(error))
+  }
+  if (parsed.values.help) {
+    process.stdout.write(help)
+    return 0
+  }
+  if (parsed.values.version) {
+    process.stdout.write(`${VERSION}\n`)
+    return 0
+  }
+  const command = String(parsed.positionals[0] ?? '')
+  const operations = createOperations({
+    root: parsed.values.root,
+    readOnly: parsed.values['read-only'],
+  })
+  let result: unknown
+  switch (command) {
+    case 'summary':
+    case 'validate':
+    case 'erc':
+      if (parsed.positionals.length !== 2) usage(`${command} 需要一个路径参数`)
+      result = await operations[
+        { summary: 'summary', validate: 'validate', erc: 'erc' }[command] as 'summary'
+      ]({ path: parsed.positionals[1] })
+      break
+    case 'explain':
+      if (parsed.positionals.length !== 3) usage('explain 需要 path 与 device')
+      result = await operations.explainDevice({
+        path: parsed.positionals[1],
+        device: parsed.positionals[2],
+      })
+      break
+    case 'trace': {
+      if (parsed.positionals.length !== 2) usage('trace 需要一个路径参数')
+      const from = parsed.values.from
+      const port = parsed.values.port
+      if (!from) usage('trace 需要 --from <ref>')
+      result = await operations.trace({
+        path: parsed.positionals[1],
+        from,
+        port,
+        to: parsed.values.to,
+      })
+      break
+    }
+    case 'symbols':
+      if (parsed.positionals.length > 2) usage('symbols 最多接受一个 query')
+      result = await operations.searchSymbols({
+        query: parsed.positionals[1],
+        limit: numberOption(parsed.values.limit, '--limit'),
+      })
+      break
+    case 'templates':
+      result = await operations.listTemplates()
+      break
+    case 'list':
+      if (parsed.positionals.length > 2) usage('list 最多接受一个目录')
+      result = await operations.listDocuments({ dir: parsed.positionals[1] })
+      break
+    case 'create':
+      if (parsed.positionals.length !== 2) usage('create 需要 outPath')
+      result = await operations.create({
+        outPath: parsed.positionals[1],
+        template: parsed.values.template as TemplateKey | undefined,
+        title: parsed.values.title,
+      })
+      break
+    case 'patch': {
+      if (parsed.positionals.length !== 2) usage('patch 需要 path')
+      const opsPath = parsed.values.ops
+      if (!opsPath) usage('patch 需要 --ops <ops.json>')
+      let ops: unknown
+      try {
+        ops = JSON.parse(await readFile(path.resolve(opsPath), 'utf8'))
+      } catch (error) {
+        throw new UsageError(
+          `无法读取 ops JSON: ${error instanceof Error ? error.message : String(error)}`,
+        )
+      }
+      if (!Array.isArray(ops)) usage('--ops 文件内容必须是数组')
+      result = await operations.applyPatch({
+        path: parsed.positionals[1],
+        ops: ops as PatchOperation[],
+        write: parsed.values.write,
+        expectedHash: parsed.values['expected-hash'],
+        expectedRevision: parsed.values['expected-revision'],
+        allowErcErrors: parsed.values['allow-erc-errors'],
+      })
+      break
+    }
+    case 'export':
+      if (parsed.positionals.length !== 3) usage('export 需要 path 与 format')
+      result = await operations.export({
+        path: parsed.positionals[1],
+        format: parsed.positionals[2] as ExportInput['format'],
+        outPath: parsed.values.out,
+        overwrite: parsed.values.overwrite,
+        date: parsed.values.date,
+        source: parsed.values.source,
+        tool: parsed.values.tool,
+      })
+      break
+    case 'import':
+      if (parsed.positionals.length !== 3) usage('import 需要 format 与 inputPath')
+      result = await operations.import({
+        format: parsed.positionals[1] as ImportInput['format'],
+        inputPath: parsed.positionals[2],
+        outPath: parsed.values.out,
+        title: parsed.values.title,
+        scale: numberOption(parsed.values.scale, '--scale'),
+        overwrite: parsed.values.overwrite,
+      })
+      break
+    case 'terminal': {
+      const subcommand = parsed.positionals[1]
+      if (subcommand === 'list') {
+        if (parsed.positionals.length !== 3) usage('terminal list 需要 path')
+        result = await operations.terminalList({ path: parsed.positionals[2] })
+      } else if (subcommand === 'inspect') {
+        if (parsed.positionals.length !== 4) usage('terminal inspect 需要 path 与 strip')
+        result = await operations.terminalInspect({
+          path: parsed.positionals[2],
+          strip: parsed.positionals[3],
+        })
+      } else if (subcommand === 'check') {
+        if (parsed.positionals.length !== 3 && parsed.positionals.length !== 4)
+          usage('terminal check 需要 path，可选 strip')
+        result = await operations.terminalCheck({
+          path: parsed.positionals[2],
+          strip: parsed.positionals[3],
+        })
+      } else if (subcommand === 'shorting') {
+        if (parsed.positionals.length !== 4) usage('terminal shorting 需要 path 与 strip')
+        result = await operations.terminalShorting({
+          path: parsed.positionals[2],
+          strip: parsed.positionals[3],
+          action: parsed.values.action as TerminalShortingInput['action'],
+          text: parsed.values.text,
+          units: csv(parsed.values.units),
+          groupIds: csv(parsed.values['group-ids']),
+          side: parsed.values.side as TerminalShortingInput['side'],
+          kind: parsed.values.kind as TerminalShortingInput['kind'],
+          label: parsed.values.label,
+          write: parsed.values.write,
+          expectedHash: parsed.values['expected-hash'],
+          expectedRevision: parsed.values['expected-revision'],
+          allowErcErrors: parsed.values['allow-erc-errors'],
+        })
+      } else {
+        usage(`未知 terminal 子命令: ${subcommand ?? '(missing)'}`)
+      }
+      break
+    }
+    case '':
+      usage('缺少命令；使用 --help 查看用法')
+      break
+    default:
+      usage(`未知命令: ${command}`)
+  }
+  const failed = failure(result)
+  process.stdout.write(
+    `${JSON.stringify(failed ? { ok: false, ...(result as object) } : result, null, 2)}\n`,
+  )
+  return failed ? 1 : 0
+}
+
+async function main(): Promise<number> {
+  const argv = process.argv.slice(2)
+  if (argv.includes('--version') && argv.length === 1) {
+    process.stdout.write(`${VERSION}\n`)
+    return 0
+  }
+  if (argv.includes('--help') || argv.includes('-h')) {
+    const isCli = argv[0] === 'cli'
+    if (isCli) return runCli(argv.slice(1))
+    process.stdout.write(help)
+    return 0
+  }
+  const mode = argv[0] === 'cli' ? 'cli' : argv[0] === 'http' ? 'http' : 'stdio'
+  if (mode === 'cli') return runCli(argv.slice(1))
+  const flags = argv[0] === 'stdio' || argv[0] === 'http' ? argv.slice(1) : argv
+  let parsed: { positionals: string[]; values: ParsedFlags }
+  try {
+    parsed = parseCliArgs(flags, false)
+  } catch (error) {
+    throw new UsageError(error instanceof Error ? error.message : String(error))
+  }
+  if (parsed.positionals.length > 0) usage(`未知模式或参数: ${parsed.positionals[0]}`)
+  const options = {
+    root: parsed.values.root,
+    readOnly: parsed.values['read-only'] === true || process.env.ELECANVS_MCP_READ_ONLY === '1',
+  }
+  if (mode === 'http') {
+    const running = await startHttpServer({
+      ...options,
+      host: parsed.values.host,
+      port: numberOption(parsed.values.port, '--port'),
+      token: parsed.values.token,
+    })
+    console.error(`[elecanvs-mcp] listening on ${running.url}`)
+    let closing = false
+    const close = async () => {
+      if (closing) return
+      closing = true
+      await closeHttpServer(running.server)
+      process.exit(0)
+    }
+    process.once('SIGINT', () => {
+      void close()
+    })
+    process.once('SIGTERM', () => {
+      void close()
+    })
+    return 0
+  }
+  const [{ StdioServerTransport }, { createElecanvsMcpServer }] = await Promise.all([
+    import('@modelcontextprotocol/sdk/server/stdio.js'),
+    import('./server.js'),
+  ])
+  const server = createElecanvsMcpServer(options)
+  await server.connect(new StdioServerTransport())
+  console.error('[elecanvs-mcp] stdio ready')
+  return 0
+}
+
+main()
+  .then((code) => {
+    if (modeIsCli(process.argv) || code !== 0) process.exitCode = code
+  })
+  .catch((error) => {
+    if (error instanceof UsageError || error instanceof z.ZodError) {
+      console.error(JSON.stringify(errorPayload(error)))
+      process.exitCode = 2
+    } else {
+      console.error(JSON.stringify(errorPayload(error)))
+      process.exitCode = 1
+    }
+  })
+
+function modeIsCli(argv: string[]): boolean {
+  return argv[2] === 'cli'
+}

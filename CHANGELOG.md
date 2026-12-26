@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Local MCP server (`@elecanvs/mcp-server`, MCP v1)**: new workspace package exposing 16 tools over stdio, Streamable HTTP (`POST /mcp`, `GET /healthz`, default `127.0.0.1:7331`, optional Bearer token, 5 MiB body cap) and a JSON CLI (`elecanvs-mcp cli …`). Paths are confined to `--root` (`ELECANVS_MCP_ROOT`) with symlink-escape checks; `--read-only` blocks every write; `elecanvs_apply_patch` and `terminal_shorting` are preview-first (`write:true` persists); ERC errors block writes unless `allowErcErrors`; `expectedHash` / `expectedRevision` give optimistic concurrency; writes are atomic. Covers summary / validate / ERC / trace / explain / symbol search / templates / list / create / patch / export (BOM, wirelist, WireViz, DXF, KiCad netlist) / import (KiCad, WireViz, QET) / terminal list, inspect, check, shorting. 24 unit + CLI tests, stdio and HTTP transport checks, V8 coverage gate (lines/statements ≥ 75 %); `pnpm run test` and `test:coverage` now include the package (9 workspace packages). See `docs/MCP.md`.
+- **Agent Skills suite (`skills/`)**: four installable MIT skills — `elecanvs` (main workflow, IR rules, tools, recipes; with `references/tools.md`, `ir-and-patches.md`, `workflows.md`), `elecanvs-erc`, `elecanvs-terminals`, `elecanvs-interchange` — plus `skills/README.md`. Documents MCP v1's terminal boundary honestly (list / inspect / check / shorting only).
+- **AI electrical engineer README and engineering roadmap**: README rewritten around the "AI electrical engineer's open-source workbench" positioning (why not Visio, architecture, four ways to drive, MCP + Skills + CLI, capability list, package map, roadmap summary, English overview); new `docs/MCP.md` (setup, client configs, 16-tool reference, security model, error codes, CLI table) and `docs/ROADMAP.md` (north star, invariants, v0.8.0 baseline, T1–T7 themes with acceptance criteria, v0.9 / v1.0 / v1.1+ milestones, non-goals, metrics).
+- **Docs verification**: `pnpm run docs:verify` now also checks `docs/MCP.md`, `docs/ROADMAP.md` and the `skills/` Markdown files (24 files, 174 links, 78 commands). Also refreshed `docs/screenshots/ui-shell.png` to the v0.8.0 UI (105 symbols, 7 inspector tabs).
+
 ## [0.8.0] - 2026-12-26
 
 ### Added
