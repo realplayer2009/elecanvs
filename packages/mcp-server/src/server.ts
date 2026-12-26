@@ -2,6 +2,14 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js'
 import { z } from 'zod'
 import type { ErcIssue } from '@elecanvs/ir'
+import {
+  createEvidenceSet,
+  extractEvidence,
+  formatEvidenceViolation,
+  validateToolEvidenceReferences,
+  type EvidenceSet,
+  type EvidenceSets,
+} from '@elecanvs/dsh-utils'
 import { errorPayload } from './errors.js'
 import { createOperations } from './operations.js'
 import { TOOL_POLICIES } from './policy.js'
@@ -55,13 +63,50 @@ function isFailure(result: ToolPayload): boolean {
   return result.code !== undefined || result.ok === false || result.valid === false
 }
 
+/** Write-flag tools whose real (write:true) call must cite evidence from earlier successful results. */
+const EVIDENCE_GATED_TOOLS = new Set([
+  'elecanvs_apply_patch',
+  'terminal_shorting',
+  'terminal_create',
+  'terminal_configure',
+  'terminal_append',
+  'terminal_bridge',
+  'terminal_auto_renumber',
+])
+
+function evidenceView(sets: EvidenceSets): EvidenceSet {
+  return {
+    ...sets,
+    deviceIds: sets.deviceId,
+    deviceTags: sets.deviceTag,
+    portIds: sets.portId,
+    portRefs: sets.portRef,
+    wireIds: sets.wireId,
+    wireLabels: sets.wireLabel,
+    netIds: sets.netId,
+    netNames: sets.netName,
+    terminalStripIds: sets.terminalStripId,
+    terminalTags: sets.terminalTag,
+    shortingGroupIds: sets.shortingGroupId,
+    sheetIds: sets.sheetId,
+    harnessIds: sets.harnessId,
+    powerBusIds: sets.powerBusId,
+    groupIds: sets.groupId,
+    referenceIds: sets.referenceId,
+    symbolIds: sets.symbolId,
+  }
+}
+
 export interface McpServerOptions extends ServerOptions, GuardOptions {
   operations?: Operations
+  /** Shared evidence accumulator so stateless HTTP requests keep read→write continuity. */
+  evidence?: EvidenceSets
 }
 
 /** Create an unconnected MCP server. Attach an SDK transport (stdio, InMemory, HTTP) to use it. */
 export function createElecanvsMcpServer(options: McpServerOptions = {}): McpServer {
   const operations = options.operations ?? createOperations(options)
+  const evidence = options.evidence ?? createEvidenceSet()
   const server = new McpServer({ name: 'elecanvs-mcp', version: '1.0.0' })
   registerElecanvsResources(server)
   registerElecanvsPrompts(server)
@@ -86,8 +131,30 @@ export function createElecanvsMcpServer(options: McpServerOptions = {}): McpServ
         },
       },
       async (args) => {
+        if (args && args.write === true && EVIDENCE_GATED_TOOLS.has(name)) {
+          const check = validateToolEvidenceReferences(name, args, evidenceView(evidence))
+          if (!check.valid) {
+            const payload = {
+              ok: false,
+              code: 'EVIDENCE_REFERENCE_MISSING',
+              message: formatEvidenceViolation(check),
+              violations: check.violations,
+            }
+            return {
+              content: [{ type: 'text', text: JSON.stringify(payload) }],
+              structuredContent: payload,
+              isError: true,
+            } satisfies CallToolResult
+          }
+        }
         try {
           const result = await handler(args)
+          if (!isFailure(result)) {
+            const extracted = extractEvidence([result])
+            for (const kind of Object.keys(evidence) as Array<keyof EvidenceSets>) {
+              for (const value of extracted[kind]) evidence[kind].add(value)
+            }
+          }
           return {
             content: [{ type: 'text', text: JSON.stringify(result) }],
             structuredContent: result as Record<string, unknown>,

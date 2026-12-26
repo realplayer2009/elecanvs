@@ -1,6 +1,7 @@
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js'
 import { createElecanvsMcpServer } from './server.js'
+import { createEvidenceSet } from '@elecanvs/dsh-utils'
 import type { GuardOptions } from './guard.js'
 import { AuditLogger } from './approval.js'
 import { TokenBucketRateLimiter } from './rate-limit.js'
@@ -96,6 +97,8 @@ export async function startHttpServer(options: HttpServerOptions = {}) {
   )
   const limiter = new TokenBucketRateLimiter(rateLimitRequests, rateLimitWindowMs)
   const audit = new AuditLogger(options.auditLog)
+  // Stateless HTTP creates one MCP server per request, so evidence must live for the whole listener.
+  const evidence = createEvidenceSet()
   const auditHttpError = async (code: string) => {
     await audit
       .append({
@@ -182,7 +185,7 @@ export async function startHttpServer(options: HttpServerOptions = {}) {
         throw error
       }
       const body = await readBody(request, maxBodyBytes)
-      const mcp = createElecanvsMcpServer({ ...options, readOnly })
+      const mcp = createElecanvsMcpServer({ ...options, readOnly, evidence })
       const transport = new StreamableHTTPServerTransport({
         sessionIdGenerator: undefined,
         enableJsonResponse: true,

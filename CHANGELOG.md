@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **MCP evidence guard (M12)**: `@elecanvs/mcp-server` now validates references in `write:true` calls for the 7 write-flag tools (`elecanvs_apply_patch`, `terminal_shorting`, `terminal_create`, `terminal_configure`, `terminal_append`, `terminal_bridge`, `terminal_auto_renumber`) against evidence collected from earlier successful tool results in the same connection; violations return `isError:true` with `EVIDENCE_REFERENCE_MISSING` and do not touch disk. Stateless HTTP shares one evidence set per listener; previews/reads unchanged; `@elecanvs/dsh-utils` added as a dependency; 2 new tests (70 mcp-server tests).
+
 ## [1.1.0] - 2026-12-26
 
 ### Added

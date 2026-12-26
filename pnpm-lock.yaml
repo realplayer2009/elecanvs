@@ -189,6 +189,9 @@ importers:
 
   packages/mcp-server:
     dependencies:
+      '@elecanvs/dsh-utils':
+        specifier: workspace:*
+        version: link:../dsh-utils
       '@elecanvs/importers':
         specifier: workspace:*
         version: link:../importers

@@ -55,9 +55,13 @@ const refResult = validateEvidenceReferences(candidate, evidence, { toolName })
 
 ## MCP 接线状态
 
-护栏模块本身不依赖 Node 或 dsh，可由 `packages/mcp-server/src` 直接复用：从成功 MCP 工具结果调用 `extractEvidence`，在写入工具入口调用 `validateToolEvidenceReferences`，失败时返回 `isError=true` 和 `formatEvidenceViolation`。
+已接线（2026-12-26）：`packages/mcp-server/src/server.ts` 的工具注册包装执行 evidence 门禁。
 
-**本任务未修改 `packages/mcp-server/src`。MCP 服务器集成由主智能体接线**：需在 mcp-server 包依赖中加入 `@elecanvs/dsh-utils`，并在其通用写工具、端子写工具以及 `--read-only` 相邻的权限层接入。当前不能声称 MCP 服务端已启用该门禁。
+- 仅当 `args.write === true` 且工具属于 `elecanvs_apply_patch`、`terminal_shorting`、`terminal_create`、`terminal_configure`、`terminal_append`、`terminal_bridge`、`terminal_auto_renumber` 时，调用 `validateToolEvidenceReferences(name, args, evidenceView)`；不通过时返回 `isError: true` 与 `{ ok: false, code: 'EVIDENCE_REFERENCE_MISSING', message, violations }`，不进入 handler、不落盘。
+- 每次成功结果（非 `isError`）经 `extractEvidence([result])` 并入当前连接的 `EvidenceSets`；失败结果忽略。
+- 预览（`write` 省略或 `false`）与只读工具不受影响；`--read-only` 仍由原有权限层先拒绝。
+- HTTP 为无状态传输、每个请求新建 MCP server，`startHttpServer` 为整个 listener 建立一份共享 evidence（同一进程内跨请求持续）；stdio 为进程级。
+- 测试：`packages/mcp-server/test/evidence-guard.test.ts`（写前无证据被拒 → 读取后放行；HTTP 跨请求共享 evidence）。
 
 ## 负例测试
 
