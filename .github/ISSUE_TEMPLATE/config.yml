@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 贡献与开发问题
+    url: https://github.com/realplayer2009/elecanvs/blob/main/CONTRIBUTING.md
+    about: 查看开发环境、测试命令、PR 流程与 DCO / CLA 说明。
+  - name: RFC 与设计讨论
+    url: https://github.com/realplayer2009/elecanvs/blob/main/docs/rfc/README.md
+    about: 涉及数据契约、公共 API、工具面、安全边界或跨包架构时，先按 RFC 流程讨论。
+  - name: 安全漏洞
+    url: https://github.com/realplayer2009/elecanvs/blob/main/SECURITY.md
+    about: 请勿在公开 issue 中披露路径越界、代码执行、数据丢失或凭据泄露细节。

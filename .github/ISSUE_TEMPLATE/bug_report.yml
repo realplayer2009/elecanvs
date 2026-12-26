@@ -1,0 +1,79 @@
+name: Bug report
+description: Report a reproducible problem with elecanvs.
+title: '[Bug] '
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        提交前请搜索已有 issue，并移除密钥、token 和私人路径。
+        涉及路径越界、任意代码执行、数据丢失或敏感信息泄露时，请勿公开细节，先联系维护者。
+  - type: textarea
+    id: summary
+    attributes:
+      label: 问题摘要
+      description: 发生了什么，预期是什么？
+      placeholder: 例如：保存项目后重新打开，自定义符号丢失。
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: 环境
+      description: 请填写版本、运行方式和操作系统。
+      value: |
+        - elecanvs 版本：
+        - Node.js 版本（>= 22.13）：
+        - pnpm 版本：
+        - 运行方式：编辑器 / dsh 插件 / MCP stdio / MCP HTTP / CLI / 桌面包
+        - dsh 版本（如适用）：
+        - 操作系统与架构：
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: 复现步骤
+      description: 给出从干净状态开始的最小步骤。
+      placeholder: |
+        1.
+        2.
+        3.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 预期行为
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: 实际行为
+      description: 如适用，请贴出完整错误信息与退出码。
+    validations:
+      required: true
+  - type: textarea
+    id: artifacts
+    attributes:
+      label: 最小复现材料
+      description: 可附 .elecanvs、IR JSON、CLI 命令或 MCP 配置。请先移除敏感数据。
+      render: text
+  - type: textarea
+    id: logs
+    attributes:
+      label: 日志
+      description: 请贴出相关堆栈或 stderr，避免整份无关日志。
+      render: text
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: 提交前检查
+      options:
+        - label: 我已搜索现有 issue。
+          required: true
+        - label: 我使用的是 Node.js >= 22.13，并已尝试当前 main 分支。
+          required: false
+        - label: 我未在材料中包含密钥、token 或私人数据。
+          required: true
