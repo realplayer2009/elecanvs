@@ -11,7 +11,7 @@ Visio 画的是「看起来像接上了」的线；elecanvs 存的是「断了�
 [![License: MIT](https://img.shields.io/badge/license-MIT-2ea44f.svg)](LICENSE)
 [![Free](https://img.shields.io/badge/price-%C2%A50%20forever-brightgreen.svg)](LICENSE)
 [![Node](https://img.shields.io/badge/node-%E2%89%A522.13-339933.svg)](package.json)
-[![Version](https://img.shields.io/badge/version-1.0.0-blue.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.1.0-blue.svg)](CHANGELOG.md)
 [![MCP](https://img.shields.io/badge/MCP-stdio%20%7C%20HTTP-6f42c1.svg)](docs/MCP.md)
 [![Skills](https://img.shields.io/badge/skills-4%20for%20AI%20engineers-orange.svg)](skills/README.md)
 
@@ -119,13 +119,13 @@ pnpm run build
 pnpm run start          # 独立编辑器 → http://127.0.0.1:5190（--port / --host / --no-open）
 pnpm run dev            # Vite 开发服务器 → http://127.0.0.1:5178
 
-pnpm run test           # 10 个包的单元测试
+pnpm run test           # 11 个包的单元测试
 pnpm run verify         # 格式 + lint + 架构门禁 + 构建 + 类型 + 测试 + 性能门禁
 ```
 
 给不想装 Node/pnpm 工具链的同事：`pnpm run build && pnpm run desktop:package` 产出 macOS（zip / dmg）与 Windows（zip）桌面分发包，复用系统 Node ≥ 22.13，见 [桌面版说明](docs/DESKTOP.md)。
 
-无需源码：Node.js 22.13+ 后运行 `npx create-elecanvs my-diagrams`；也可 `docker build -t elecanvs:1.0.0 .`。详见 [分发说明](docs/DISTRIBUTION.md)。
+无需源码：Node.js 22.13+ 后运行 `npx create-elecanvs my-diagrams`；也可 `docker build -t elecanvs:1.1.0 .`。详见 [分发说明](docs/DISTRIBUTION.md)。
 
 ---
 
@@ -246,7 +246,7 @@ AI：  ① elecanvs_erc          → 抓出 error / warning，带精确设备位
 
 ---
 
-### 工具与能力清单（v1.0.0）
+### 工具与能力清单（v1.1.0）
 
 **MCP 16 工具**（见上）。**dsh 插件 24 工具**：
 
@@ -268,7 +268,7 @@ AI：  ① elecanvs_erc          → 抓出 error / warning，带精确设备位
 
 ---
 
-### 包结构（10 个 workspace 包）
+### 包结构（11 个 workspace 包）
 
 | 包                                                      | 职责                                                                                                                                      |
 | ------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
@@ -280,6 +280,7 @@ AI：  ① elecanvs_erc          → 抓出 error / warning，带精确设备位
 | [`@elecanvs/mcp-server`](packages/mcp-server)           | **本地 MCP 服务器**：16 个工具、stdio / Streamable HTTP / CLI 三种入口、沙箱与 token 保护                                                 |
 | [`@elecanvs/editor`](packages/editor)                   | React 19 + AntV X6 交互式编辑器（Vite）                                                                                                   |
 | [`@elecanvs/dsh-utils`](packages/dsh-utils)             | dsh 共享工具：`rootDir` 越界防护、原子写网关、错误归一化                                                                                  |
+| [`@elecanvs/plugin-sdk`](packages/plugin-sdk)           | 插件 SDK：清单校验、SemVer 兼容、扩展点与加载生命周期                                                                                     |
 | [`@elecanvs/bridge-protocol`](packages/bridge-protocol) | 零依赖、浏览器 / Node 同构的 postMessage 桥接协议                                                                                         |
 
 ---
@@ -360,7 +361,7 @@ AI：  ① elecanvs_erc          → 抓出 error / warning，带精确设备位
 pnpm install && pnpm run build
 pnpm run start                     # editor → http://127.0.0.1:5190
 node packages/mcp-server/dist/cli.js http --port 7331 --root ./examples
-pnpm run test                      # unit tests for all 10 packages
+pnpm run test                      # unit tests for all 11 packages
 ```
 
 - [MCP guide](docs/MCP.md) · [Skills](skills/README.md) · [Roadmap](docs/ROADMAP.md) · [User guide](docs/USER_GUIDE.en.md) · [KiCad interop](docs/KICAD_INTEROP.en.md) · [Symbol import](docs/SYMBOL_IMPORT.en.md)

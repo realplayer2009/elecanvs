@@ -1,10 +1,21 @@
 # Session Handoff — elecanvs
 
-> 转移时间：2026-12-23 · 最近更新：2026-12-26（v1.0.0 收口发布：SemVer 承诺 + 路线图 M1–M13 交付）
+> 转移时间：2026-12-23 · 最近更新：2026-12-26（v1.1.0 收口发布：生态波 E2–E8 交付）
 > 原会话 ID：`532c41b8-8397-4376-a1a5-f8bb4f9176d4`
 > 目标工作区：`/Users/han24-m5air/gitw/elecanvs`
 
 本文件用于在切换到 `elecanvs` 作为独立工作区后，快速恢复完整上下文，无需回查旧会话或 `.gemini` 目录。
+
+---
+
+## v1.1.0（2026-12-26）：生态波 E2–E8 收口发布
+
+- **范围**：E2 交付互操作（BOM XLSX 双向 / 逐页 SVG / 可配置接线卡）、E3 EPLAN 开放子集 + AutoCAD Electrical CSV + 厂商 CSV、E4 `@elecanvs/plugin-sdk`、E5 `@elecanvs/symbols/marketplace`、E6 桌面 `--bundle-node` + 更新清单 + 签名/公证脚本、E7 systemd/launchd 模板 + `audit` / `rotate-token`、E8 `collab.ts` 锁与冲突检测；实现提交 `bde95bb`。
+- **新增文档**：`docs/INTEROP_EXPORT.md`、`docs/EPLAN_EXCHANGE.md`、`docs/PLUGIN_SDK.md`、`docs/MARKETPLACE.md`、`docs/DESKTOP_UPDATE.md`、`docs/SERVICE.md`、`docs/COLLABORATION.md`。
+- **版本**：12 个 manifest 1.1.0（含新包 `@elecanvs/plugin-sdk`）；`CHANGELOG.md` `[1.1.0] - 2026-12-26`；tag `v1.1.0`。
+- **验证**：`pnpm run test` 全绿（含 plugin-sdk 13 项）、typecheck 通过、`docs:verify` 通过、`pnpm run build` 通过、`release:check` 通过（仅脏工作区警告）。
+- **限制**：E6 真实 Apple 公证 / Windows 签名需发布者凭据；E2 PDF 仅导出不编辑；E3 非官方兼容；E4 SDK 非沙箱；E5 无真实网络下载 / 签名；E7 未在主机实际启用服务；E8 纯函数锁状态机。
+- **并行会话**：`packages/editor/**`、`packages/symbols/src/index.ts`、`docs/USER_GUIDE*.md` 的未提交改动（组合框等）未纳入本次提交。
 
 ---
 

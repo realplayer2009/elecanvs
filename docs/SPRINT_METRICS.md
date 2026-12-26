@@ -5,18 +5,18 @@
 
 ## 当前基线（2026-12-26）
 
-| 指标                                      | 当前值                                               | 采集方式                                              |
-| ----------------------------------------- | ---------------------------------------------------- | ----------------------------------------------------- |
-| 单元测试                                  | 1207 / 1207（109 文件，10 包）                       | `pnpm run test`                                       |
-| Playwright E2E                            | 116 / 117（47 文件；1 项并行负载超时，单跑通过）     | `env -u CI pnpm run test:e2e`                         |
-| 发布 E2E 门禁                             | 35 / 35（12 文件）                                   | `pnpm run test:e2e:gate`                              |
-| 核心算法 + X6 首屏                        | PASS（X6 中位 3154 / 5253 / 4797 ms）                | `pnpm run perf:gate`                                  |
-| 交互墙钟（edit/undo/preview/cancel/切页） | 68 / 65 / 72 / 62 / 305 ms                           | `packages/editor/e2e/interaction-performance.spec.ts` |
-| 架构检查                                  | PASS（9 项自测）                                     | `pnpm run arch:test && pnpm run arch:check`           |
-| 格式 / 文档                               | PASS                                                 | `pnpm run format:check && pnpm run docs:verify`       |
-| 发布预检                                  | 11 pass / 0 fail / 1 warning（脏工作区）             | `pnpm run release:check`                              |
-| Lint                                      | 0 error / 0 warnings（3 处带说明的豁免）             | `pnpm run lint`                                       |
-| 覆盖率（9 包门禁）                        | 未重采（上次：编辑器 76.81 / 71.9 / 74.46 / 79.06%） | `pnpm run test:coverage`（V8）                        |
+| 指标                                      | 当前值                                                    | 采集方式                                              |
+| ----------------------------------------- | --------------------------------------------------------- | ----------------------------------------------------- |
+| 单元测试                                  | 1321 / 1321（121 vitest 文件 + create-elecanvs 5，11 包） | `pnpm run test`                                       |
+| Playwright E2E                            | 116 / 117（47 文件；1 项并行负载超时，单跑通过）          | `env -u CI pnpm run test:e2e`                         |
+| 发布 E2E 门禁                             | 35 / 35（12 文件）                                        | `pnpm run test:e2e:gate`                              |
+| 核心算法 + X6 首屏                        | PASS（X6 中位 3154 / 5253 / 4797 ms）                     | `pnpm run perf:gate`                                  |
+| 交互墙钟（edit/undo/preview/cancel/切页） | 68 / 65 / 72 / 62 / 305 ms                                | `packages/editor/e2e/interaction-performance.spec.ts` |
+| 架构检查                                  | PASS（9 项自测）                                          | `pnpm run arch:test && pnpm run arch:check`           |
+| 格式 / 文档                               | PASS                                                      | `pnpm run format:check && pnpm run docs:verify`       |
+| 发布预检                                  | 11 pass / 0 fail / 1 warning（脏工作区）                  | `pnpm run release:check`                              |
+| Lint                                      | 0 error / 0 warnings（3 处带说明的豁免）                  | `pnpm run lint`                                       |
+| 覆盖率（9 包门禁）                        | 未重采（上次：编辑器 76.81 / 71.9 / 74.46 / 79.06%）      | `pnpm run test:coverage`（V8）                        |
 
 ## 每 Sprint 记录模板
 
@@ -53,6 +53,7 @@
 | 2026-12-26 | 长期路线图第一波 / v0.9.0 发布 | **1203/1203**（108 文件，10 包）+ create-elecanvs 5 | 116/117（47 文件；1 项 ERC 过滤并行负载超时，单跑通过）；门禁 **35/35**（12 文件） | 未重采 | `perf:gate` PASS：X6 中位 3154 / 5253 / 4797 ms；增量编辑 9 项预算通过 | 全绿（PASS / PASS / PASS） | 0 / 0 | L1–L6/L8 + M1–M8/M10–M13 + E1/E9/E11/E12；11 个 manifest 0.9.0；tag `v0.9.0`；domainTemplates 行预算 1600→2300 |
 
 | 2026-12-26 | 长期路线图 v1.0.0 收口发布 | **1207/1207**（109 文件，10 包） | 未重采（沿用 116/117，47 文件）；门禁 **35/35**（12 文件） | dsh-utils statements 83.93→**87.98%**（新增 4 测试） | 未重采（沿用 perf:gate PASS） | 全绿（PASS / PASS / PASS） | 0 / 0 | 11 个 manifest 1.0.0；CHANGELOG `[1.0.0] - 2026-12-26`；tag `v1.0.0`；M7/M8/M9 ✅；COMPATIBILITY.md SemVer 承诺；CI 51912185454 绿 |
+| 2026-12-26 | 长期路线图 v1.1.0 生态波发布 | **1321/1321**（121 vitest 文件，11 包，含 plugin-sdk 13 + create-elecanvs 5） | 未重采（沿用 116/117，47 文件）；门禁 **35/35**（12 文件） | 未重采 | 未重采 | 未重采（format/lint 受并行会话未提交 editor 文件影响） | 未重采 | 11 个 workspace 包；12 个 manifest 1.1.0；CHANGELOG `[1.1.0] - 2026-12-26`；tag `v1.1.0`；E2–E8 ✅ |
 
 ## 复采命令
 

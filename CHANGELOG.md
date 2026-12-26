@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-26
+
+### Added
+
+- **E2 delivery interop**: zero-dependency BOM XLSX round-trip (`exportBomXlsx` / `parseBomXlsx` / `applyBomWorkbook` / `importBomXlsx` in `@elecanvs/ir`), per-sheet SVG export (`exportSchematicSheetSvg`), configurable terminal card templates (CSV / Markdown / SVG), delivery CLI options `--xlsx-bom` / `--card-template` / `--card-svg`; 27 tests; `docs/INTEROP_EXPORT.md`.
+- **E3 EPLAN / AutoCAD Electrical exchange**: EPLAN-style open XML/CSV subset export and import, AutoCAD Electrical component/wire CSV import, configurable vendor CSV import (strict / tolerant, column mapping); 35 tests and fixtures; `docs/EPLAN_EXCHANGE.md` (open subset, not an official compatibility claim).
+- **E4 plugin SDK**: new `@elecanvs/plugin-sdk` — manifest validation, SemVer range checks, `definePlugin` / `loadPlugin`, symbolPack / templatePack / exporter extension points, runnable `examples/plugins/` example, `docs/PLUGIN_SDK.md`.
+- **E5 marketplace**: `@elecanvs/symbols/marketplace` — index and package validation, canonical SHA-256, pure-function install of custom symbols and templates; 11 tests, `docs/MARKETPLACE.md`.
+- **E6 desktop update & signing**: desktop bundles with `--bundle-node` (bundled Node, system Node fallback), `update-manifest.json` + read-only `scripts/check-update.mjs`, `scripts/sign-desktop.mjs` (macOS codesign/notarytool, Windows signtool; dry-run by default), `docs/DESKTOP_UPDATE.md`.
+- **E7 service operations**: systemd / launchd templates and `scripts/install-service.mjs`, `elecanvs-mcp audit` query CLI, `elecanvs-mcp rotate-token` (atomic write, grace window, hot reload); `docs/SERVICE.md`.
+- **E8 collaboration**: `collab.ts` document locks / leases and revision / hash conflict detection with structured conflict hints; `docs/COLLABORATION.md`.
+
+### Changed
+
+- Workspace grows to 11 packages (new `@elecanvs/plugin-sdk`); docs index and package tables updated.
+
 ## [1.0.0] - 2026-12-26
 
 ### Changed
