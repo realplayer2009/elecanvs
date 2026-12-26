@@ -87,9 +87,9 @@ v0.8.0 的已知短板（不是缺陷清单，是下一段路要填的坑）：
 
 **做什么**
 
-- **Schema 公开与演进**：发布 `ElecanvsDocument` 的 JSON Schema（可被外部工具直接校验）；迁移框架从「有骨架」到「有真实迁移」——每次 schema 变更必须有迁移步骤、往返测试与兼容声明。
+- **Schema 公开与演进**：发布 `ElecanvsDocument` 的 JSON Schema（可被外部工具直接校验，见 [SCHEMA.md](SCHEMA.md)）；迁移框架从「有骨架」到「有真实迁移」——每次 schema 变更必须有迁移步骤、往返测试与兼容声明。
 - **线束与电缆建模**：多芯电缆、屏蔽 / 双绞、线色线径长度、接插件与端子对应、接地策略、线束分支与标签；与 BOM 联动。
-- **规则包（Rule Packs）**：ERC 严重级别按项目配置；内置行业预设（10 kV 二次、机器人线束、通用控制柜）；规则有文档、正反例 fixture 与可解释的规则码。
+- **规则包（Rule Packs）**：ERC 严重级别按项目配置；内置行业预设（10 kV 二次、机器人线束、通用控制柜）；规则有文档、正反例 fixture 与可解释的规则码。已实现，使用说明见 [RULE_PACKS.md](RULE_PACKS.md)。
 - **标准与代号**：在 GB/T 4728 / IEC 60617 之外，补 IEC 81346 / GB/T 5094 的代号体系与 IEC 61082 图纸规范；线圈-触点、跨页引用自动生成。
 - **符号与模板资产**：更多设备模板（微机保护、变频器、伺服、接插件）、社区符号包索引与校验工具。
 
@@ -181,18 +181,19 @@ v0.8.0 的已知短板（不是缺陷清单，是下一段路要填的坑）：
 
 **做什么**
 
-- **RFC 流程**：`docs/rfcs/NNNN-title.md` 模板；跨包 / 改 IR / 改工具面的变更先 RFC。
-- **兼容性政策**：SemVer；IR schema 与 `.elecanvs` 项目包格式的向后兼容承诺；弃用流程。
+- **RFC 流程（已实现）**：[docs/rfc/README.md](rfc/README.md) 定义 draft / review / accepted / rejected / superseded 流程与 [模板](rfc/0000-template.md)，附 MCP 服务器、ERC 规则包 2 个已接受示例；跨包 / 改 IR / 改工具面的变更先 RFC。
+- **兼容性政策（已实现）**：[COMPATIBILITY.md](COMPATIBILITY.md) 明确 SemVer、各包稳定级别、schemaVersion / formatVersion 迁移、MCP / dsh / CLI 契约、Node / 平台支持与弃用周期。
 - **发布节奏**：v0.9 → v1.0 → v1.x；每版有 CHANGELOG、迁移说明与发布说明。
-- **贡献体验**：good first issue、issue / PR 模板、审阅 SLA（尽力而为）、贡献者名单。
-- **文档与示例**：中英双语；脱敏的真实工程示例库；教程视频；把 `docs:verify` 扩展到 MCP / Skills / Roadmap 的链接与工具名一致性检查。
-- **安全**：SECURITY.md 流程、依赖审计、MCP 威胁模型文档。
+- **贡献体验（已实现基础）**：[Good First Issues](GOOD_FIRST_ISSUES.md)、[贡献指南](../CONTRIBUTING.md)、issue / PR 模板与尽力而为的审阅目标；贡献者名单待 v1.0 建立。
+- **文档与示例**：中英双语；**已实现** 4 个脱敏工程示例与 [EXAMPLES.md](EXAMPLES.md)，`docs:verify` 已覆盖 MCP / Skills / ROADMAP / LONG_TERM_PLAN / 已存在的 RFC 的链接、锚点与命令；教程视频**待后续制作**。
+- **安全（已完成）**：SECURITY.md 漏洞报告与响应流程、直接依赖许可证 / `pnpm audit` 审计脚本、MCP 威胁模型与残余风险。
 
 **怎么算完成**
 
-- RFC 模板 + 至少 2 个示例 RFC；
-- `docs:verify` 覆盖 README、tutorials、MCP 文档与 Skills；
-- 每个版本都有 CHANGELOG 与发布说明；issue 模板可用。
+- [x] RFC 模板 + 至少 2 个示例 RFC；
+- [x] `docs:verify` 覆盖 README、tutorials、MCP 文档、Skills 与全部路线图文档（含已存在的 RFC）；
+- [x] 每个版本都有 CHANGELOG 与发布说明；issue 模板可用。
+- 安全政策、依赖审计脚本与 MCP 威胁模型齐备；审计脚本可运行、单元测试通过，已知漏洞按非零退出码报告。
 
 ---
 
@@ -255,7 +256,7 @@ v0.8.0 的已知短板（不是缺陷清单，是下一段路要填的坑）：
 ## 7. 如何参与
 
 1. 在 issue 里选一个主题编号（T1–T7）说明你想做的切口；
-2. 跨包、改 IR、改工具面的先写 RFC（`docs/rfcs/`）；
+2. 跨包、改 IR、改工具面的先写 RFC（`docs/rfc/`）；
 3. PR 记得工具五件套：实现 + 测试 + 文档 + Skill 说明 + 错误码；
 4. 发布前跑：`pnpm run verify`、`pnpm run docs:verify`、`pnpm run release:check`（以及涉及编辑器时的 E2E）。
 

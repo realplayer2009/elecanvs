@@ -28,7 +28,7 @@
 | MCP      | 16 工具（8 读 + 4 变更 / 交付 + 4 端子）、stdio / HTTP / CLI、root 沙箱、只读、token                 | 端子 6 工具、resources / prompts、写审批、审计日志、速率限制         |
 | Skills   | 4 个                                                                                                 | 评测集（触发 / 步骤）、更多技能                                      |
 | 分发     | 源码构建、独立服务、macOS / Windows 桌面包                                                           | npm、Docker、一条命令安装、自动更新 / 签名                           |
-| 治理     | CHANGELOG、release:check、发布流程                                                                   | RFC、兼容性政策、good first issue                                    |
+| 治理     | CHANGELOG、release:check、发布流程、RFC 流程与模板、[兼容性政策](COMPATIBILITY.md)、[Good First Issues](GOOD_FIRST_ISSUES.md) | 治理机制常态运转、贡献者名单                                      |
 
 ---
 
@@ -63,21 +63,21 @@
 
 ## 5. v1.0 任务拆解
 
-| 编号 | 任务                                                                                            | 依赖  | 规模 | 验收                                                               |
-| ---- | ----------------------------------------------------------------------------------------------- | ----- | ---- | ------------------------------------------------------------------ |
-| M1   | 公开 `ElecanvsDocument` JSON Schema，与 `validateDocument` 双向一致                             | —     | M    | schema 测试双向通过                                                |
-| M2   | 迁移框架真实样例 + 兼容声明                                                                     | M1    | S    | 迁移步骤 + 往返测试                                                |
-| M3   | 规则包：ERC 严重级别按项目配置 + 三套预设（10 kV / 机器人 / 通用柜）+ 正反例 fixture            | —     | L    | 规则可配置、可复现；每条有文档与 fixture                           |
-| M4   | 线束 / 电缆建模：多芯、屏蔽 / 双绞、线色线径长度、接插件对应、线束分支标签，联动 BOM 与导入导出 | M3    | L    | 字段进入示例、导入导出、编辑器与 Skills；perf gate 通过            |
-| M5   | 变更集（Change Set）+ 审阅批注 + 审批记录                                                       | M1    | L    | 生成 → 审阅 → 批准 → 写入 → 回滚全程有记录；可导出 JSON / Markdown |
-| M6   | 交付包：图纸 PDF / SVG + BOM + 接线表 + 端子卡 + 网表 + manifest，固定 date 可复现              | M5    | M    | 一键生成；同输入同字节                                             |
-| M7   | npm 发布全部 `@elecanvs/*` + `create-elecanvs`；Docker 镜像；一条命令安装                       | —     | M    | 全新机器一条命令启动                                               |
-| M8   | 黄金任务集 ≥ 30 + CI `ai:eval`；计划先行扩展到 MCP；可解释修改                                  | M5    | L    | 只读成功率 100%，写路径 ≥ 90%；报告入 docs                         |
-| M10  | 标准与代号：IEC 81346 / GB/T 5094 代号体系、IEC 61082 图纸规范、线圈-触点与跨页引用自动生成     | M1    | M    | 代号可校验；跨页引用自动生成；示例与文档同步                       |
-| M11  | 设备模板资产：微机保护 / 变频器 / 伺服 / 接插件模板；社区符号包索引（并入 E5）                  | M3    | M    | 模板进入编辑器模板库，逐个 `validateDocument` 通过；索引可校验     |
-| M12  | 防幻觉护栏 + 模型矩阵 E2E：id / 位号 / 线号必须来自工具返回并附 evidence；2–3 个模型写路径评测  | M8    | M    | 护栏有负例测试；真实模型写路径报告入 docs；工作流守卫扩展到 MCP    |
-| M13  | 分支、基线与合并：版本历史 → 基线 + 变更集 + 合并；Git 友好的语义 diff                          | M5    | M    | 分支 / 基线 / 合并 / 冲突检测可用；JSON 稳定排序                   |
-| M9   | v1.0 收口发布                                                                                   | M1–M8 | S    | SemVer 承诺、文档同步、tag + Release                               |
+| 编号 | 任务                                                                                            | 依赖  | 规模 | 验收                                                                                |
+| ---- | ----------------------------------------------------------------------------------------------- | ----- | ---- | ----------------------------------------------------------------------------------- |
+| M1   | 公开 `ElecanvsDocument` JSON Schema，与 `validateDocument` 双向一致                             | —     | M    | schema 测试双向通过                                                                 |
+| M2   | 迁移框架真实样例 + 兼容声明                                                                     | M1    | S    | 迁移步骤 + 往返测试                                                                 |
+| M3   | 规则包：ERC 严重级别按项目配置 + 三套预设（10 kV / 机器人 / 通用柜）+ 正反例 fixture            | —     | L    | 已实现，见 [RULE_PACKS.md](RULE_PACKS.md)；规则可配置、可复现；每条有文档与 fixture |
+| M4   | 线束 / 电缆建模：多芯、屏蔽 / 双绞、线色线径长度、接插件对应、线束分支标签，联动 BOM 与导入导出 | M3    | L    | 字段进入示例、导入导出、编辑器与 Skills；perf gate 通过                             |
+| M5   | 变更集（Change Set）+ 审阅批注 + 审批记录                                                       | M1    | L    | 生成 → 审阅 → 批准 → 写入 → 回滚全程有记录；可导出 JSON / Markdown                  |
+| M6   | 交付包：图纸 PDF / SVG + BOM + 接线表 + 端子卡 + 网表 + manifest，固定 date 可复现              | M5    | M    | 一键生成；同输入同字节                                                              |
+| M7   | npm 发布全部 `@elecanvs/*` + `create-elecanvs`；Docker 镜像；一条命令安装                       | —     | M    | 全新机器一条命令启动                                                                |
+| M8   | 黄金任务集 ≥ 30 + CI `ai:eval`；计划先行扩展到 MCP；可解释修改                                  | M5    | L    | 只读成功率 100%，写路径 ≥ 90%；报告入 docs                                          |
+| M10  | 标准与代号：IEC 81346 / GB/T 5094 代号体系、IEC 61082 图纸规范、线圈-触点与跨页引用自动生成     | M1    | M    | 代号可校验；跨页引用自动生成；示例与文档同步                                        |
+| M11  | 设备模板资产：微机保护 / 变频器 / 伺服 / 接插件模板；社区符号包索引（并入 E5）                  | M3    | M    | 模板进入编辑器模板库，逐个 `validateDocument` 通过；索引可校验                      |
+| M12  | 防幻觉护栏 + 模型矩阵 E2E：id / 位号 / 线号必须来自工具返回并附 evidence；2–3 个模型写路径评测  | M8    | M    | 护栏有负例测试；真实模型写路径报告入 docs；工作流守卫扩展到 MCP                     |
+| M13  | 分支、基线与合并：版本历史 → 基线 + 变更集 + 合并；Git 友好的语义 diff                          | M5    | M    | 分支 / 基线 / 合并 / 冲突检测可用；JSON 稳定排序                                    |
+| M9   | v1.0 收口发布                                                                                   | M1–M8 | S    | SemVer 承诺、文档同步、tag + Release                                                |
 
 ---
 
@@ -93,9 +93,9 @@
 | E6   | 桌面自动更新 + macOS 公证 / Windows 签名 + 摆脱对系统 Node 的依赖                     | —     | L    | 升级不丢数据、有回滚；目标机器无需预装 Node        |
 | E7   | 常驻服务：systemd / launchd 模板、审计日志、token 轮换                                | —     | M    | 审计可查每次写入                                   |
 | E8   | 团队协作：共享服务、锁与冲突提示                                                      | E7    | M    | 并发冲突可检测                                     |
-| E9   | 治理：RFC 模板 + 2 个示例 RFC、兼容性政策、good first issue、issue / PR 模板          | —     | S    | `docs:verify` 覆盖 README / MCP / Skills / Roadmap |
-| E11  | 安全：SECURITY.md 流程、依赖审计、MCP 威胁模型文档                                    | —     | S    | 安全文档 + 依赖审计脚本 + 威胁模型                 |
-| E12  | 文档与示例：脱敏真实工程示例库、教程视频、`docs:verify` 覆盖 ROADMAP / LONG_TERM_PLAN | E9    | S    | 示例库可用；`docs:verify` 覆盖全部路线图文档       |
+| ✅ E9 | 治理：RFC 模板 + 2 个示例 RFC、兼容性政策、good first issue、issue / PR 模板          | —     | S    | 已交付：[RFC 流程](rfc/README.md) 与 2 示例、[兼容性政策](COMPATIBILITY.md)、[Good First Issues](GOOD_FIRST_ISSUES.md)、贡献 / issue / PR 模板；`docs:verify` 通过 |
+| ✅ E11 | 安全：SECURITY.md 流程、依赖审计、MCP 威胁模型文档                                    | —     | S    | 已交付：安全政策 + 审计脚本 / 测试 + 威胁模型       |
+| ✅ E12 | 文档与示例：脱敏真实工程示例库、教程视频、`docs:verify` 覆盖 ROADMAP / LONG_TERM_PLAN | E9    | S    | **已实现**：4 个脱敏示例经 `validateDocument` / Schema 校验；`docs:verify` 覆盖路线图与已存在的 RFC；教程视频待后续 |
 | E10  | v1.1 收口发布                                                                         | E1–E9 | S    | —                                                  |
 
 ---
@@ -160,7 +160,7 @@ ROADMAP 回答「为什么 / 做什么 / 怎么算完成」，本文件回答「
 | T4 工程闭环  | M5、M6、M13     | `historyStore` 快照与回退、`editorCommands.ts`（P4-1）、apply-preview 事务、`expectedHash` / `expectedRevision` 乐观并发、BOM / 接线表 / 端子卡 / PDF 导出                                                   | 变更集 + 审阅批注 + 审批记录、分支 / 基线 / 合并、交付包 manifest                      |
 | T5 互通生态  | E1–E5           | `kicad.ts` 层次化导入与 bus 成员（P3-1 / P4-4）、`kicadNetlist.ts` 多页网表、`kicadImportFiles.ts`、符号批量导入 CLI 与包格式、`SYMBOL_IMPORT.md`                                                            | 原理图导出与往返、PDF / Excel 双向、EPLAN、插件 SDK、符号市场                          |
 | T6 分发部署  | L6、M7、E6、E7  | `scripts/standalone-server.mjs` + 桌面图纸库（0.8.0）、`package-desktop.mjs`（zip / dmg / launcher）、`release.yml` + `release:check`、`desktop:package`                                                     | npm、Docker、常驻服务模板、自动更新 / 签名、去系统 Node 依赖                           |
-| T7 治理      | E9、E11、E12    | `docs:verify`（README / MCP / ROADMAP / skills）、`RELEASE.md`、CHANGELOG、`arch:check`、`test:coverage`、`perf:gate`                                                                                        | RFC、兼容政策、SECURITY、脱敏示例库、教程视频                                          |
+| T7 治理      | E9、E11、E12    | `docs:verify`（README / MCP / ROADMAP / skills）、`RELEASE.md`、CHANGELOG、`arch:check`、`test:coverage`、`perf:gate`、[RFC 流程](rfc/README.md)、[兼容政策](COMPATIBILITY.md)、[Good First Issues](GOOD_FIRST_ISSUES.md)、[SECURITY](../SECURITY.md)、[MCP 威胁模型](MCP_THREAT_MODEL.md)、`scripts/audit-deps.mjs` | 脱敏示例库、教程视频、贡献者名单                                              |
 
 补充约定：
 
