@@ -74,7 +74,7 @@ pnpm run test
 pnpm run test:e2e:gate
 ```
 
-`pnpm run test:e2e:gate` 是发布前的高风险 E2E 门禁（核心编辑 / 持久化 / 撤销状态 / DSH 桥接 / 项目历史 / 未保存保护 / 导线样式 / 动态 LOD / 元件锁定 / 画布 DOM 集成 / KiCad 多文件导入，共 33 项 / 11 文件），比完整 `test:e2e` 更快；Release 工作流会在单元测试之后自动执行它，失败则不会创建 Release。
+`pnpm run test:e2e:gate` 是发布前的高风险 E2E 门禁（核心编辑 / 持久化 / 撤销状态 / DSH 桥接 / 项目历史 / 未保存保护 / 导线样式 / 动态 LOD / 元件锁定 / 画布 DOM 集成 / KiCad 多文件导入 / 桌面文档图纸库，共 35 项 / 12 文件），比完整 `test:e2e` 更快；Release 工作流会在单元测试之后自动执行它，失败则不会创建 Release。
 
 ## 3. 打 tag 并触发 Release
 

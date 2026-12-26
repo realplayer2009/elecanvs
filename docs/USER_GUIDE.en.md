@@ -152,7 +152,7 @@ pnpm dsh --profile web --patch /path/to/elecanvs/cordis.patch.generated.yml
 5. **Check.** Open the **ERC** tab and run the check. Fix any errors (dangling wires, duplicate tags, missing power, etc.).
 6. **Save.** Press `Ctrl/⌘+S` to download the IR JSON, or use **Import / Export → IR JSON**.
 7. **Export deliverables.** Still in **Import / Export**, choose WireViz YAML, BOM CSV, wire list CSV, terminal CSV, DXF R12 or the multi-sheet XLSX workbook and download. The toolbar also exports the current view as SVG, PNG or vector PDF with embedded CJK text. Press `Ctrl/⌘+Shift+S` for an `.elecanvs` project package that includes custom symbols.
-8. **Local folder staging.** In **Import / Export → Local folder staging**, open a local project folder or save the current project back to it. Each save creates a new timestamped `.elecanvs` file without overwriting the opened project file or uploading anything.
+8. **Local folder staging / Documents library.** In **Import / Export → Local folder staging**, open a local project folder or save the current project back to it; saving overwrites `project.elecanvs` / `document.json` in place. In the desktop app the **Documents drawing library** keeps every drawing in its own folder under `Documents/Elecanvs/<drawing name>/`: open one from the list and press **Save** to overwrite that drawing in place. Nothing is uploaded.
 
 ### Try the sample files
 
@@ -660,7 +660,8 @@ In **Import / Export**, choose a file with **Import JSON / YAML / QET** (`.kicad
 - **Local draft auto-save**: the drawing is saved to IndexedDB in this browser and can be restored after a reload. UI language, favourites and custom symbols are kept in `localStorage`; version history keeps up to 30 snapshots.
 - Press `Ctrl/⌘+S` to download the IR JSON.
 - Press `Ctrl/⌘+Shift+S` to save an `.elecanvs` project package with custom symbols.
-- **Local folder staging**: use **Import / Export → Local folder staging → Open local folder** to select a project directory. Later clicks on **Save to local folder** or the top-bar **Save** button create a new timestamped `.elecanvs` file in that directory without overwriting the opened project file. Reopening the folder loads the newest version. This uses the browser File System Access API (Chrome / Edge recommended, served from `localhost` or HTTPS); unsupported browsers can still use `.elecanvs` package import/export.
+- **Local folder staging**: use **Import / Export → Local folder staging → Open local folder** to select a project directory. Later clicks on **Save to local folder** or the top-bar **Save** button overwrite `project.elecanvs` / `document.json` in that directory in place (no new timestamped copies). Reopening the folder loads the newest version. This uses the browser File System Access API (Chrome / Edge recommended, served from `localhost` or HTTPS); unsupported browsers can still use `.elecanvs` package import/export.
+- **Desktop Documents drawing library**: the desktop app (standalone server) keeps one folder per drawing under `~/Documents/Elecanvs/<name>/` (macOS) or `%USERPROFILE%\Documents\Elecanvs\<name>\` (Windows), overridable with `ELECANVS_PROJECTS_DIR`. Open **Import / Export → Documents drawing library**, pick a drawing and press **Save** — it writes back into the same folder. The first save of a new drawing creates its folder.
 - **Undo / redo**: `Ctrl/⌘+Z` / `Ctrl/⌘+Shift+Z` (history is in memory only and is cleared by import / new document).
 - **New** opens a template dialog (blank, control cabinet, PLC IO or device block); choose **Create drawing** to replace the document. Switching samples replaces it immediately — export important work first.
 

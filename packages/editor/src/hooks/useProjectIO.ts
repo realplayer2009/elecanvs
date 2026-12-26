@@ -33,7 +33,7 @@ import { downloadText } from '../constants.js'
 import type { DocumentSourceKey, HighlightedTerminalUnit } from '../constants.js'
 import {
   assertLocalProjectSaveAllowed,
-  buildVersionedLocalProjectFiles,
+  buildLocalProjectFiles,
   createLocalProjectBinding,
   createVersionedProjectFileName,
   isLocalFolderAccessSupported,
@@ -41,9 +41,16 @@ import {
   parseLocalProjectRawSource,
   pickLocalProjectDirectory,
   readLocalProjectDirectory,
-  writeLocalProjectDirectoryAsNew,
+  writeLocalProjectDirectory,
 } from '../localProject.js'
 import type { LocalProjectBinding, LocalProjectSource } from '../localProject.js'
+import {
+  openDesktopLibraryProject,
+  probeDesktopLibrary,
+  refreshDesktopLibrary,
+  saveDesktopLibraryProject,
+} from '../desktopLibrary.js'
+import type { DesktopLibraryInfo } from '../desktopLibrary.js'
 import { listSnapshots, putSnapshot } from '../historyStore.js'
 import { clearDraft, isMeaningfulDraft, listDrafts, saveDraft } from '../draftStore.js'
 import type { SavedDraft } from '../draftStore.js'
@@ -168,6 +175,20 @@ export function useProjectIO({
   const [pendingReplacement, setPendingReplacement] = useState<PendingReplacement | null>(null)
   const [replacementBusy, setReplacementBusy] = useState(false)
   const [historyRefreshToken, setHistoryRefreshToken] = useState(0)
+  const desktopLibraryRef = useRef<DesktopLibraryInfo | null>(null)
+  const [desktopLibrary, setDesktopLibrary] = useState<DesktopLibraryInfo | null>(null)
+
+  useEffect(() => {
+    let cancelled = false
+    void probeDesktopLibrary().then((info) => {
+      if (cancelled || !info) return
+      desktopLibraryRef.current = info
+      setDesktopLibrary(info)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [])
 
   const persistSymbols = () => {
     void persistCustomSymbols(symbolRegistryRef.current.getCustomSymbols()).then((ok) => {
@@ -275,9 +296,10 @@ export function useProjectIO({
     if (!pendingReplacement || replacementBusy) return
     setReplacementBusy(true)
     try {
-      const saved = localProjectBindingRef.current
-        ? await handleSaveLocalFolder()
-        : handleSaveProject()
+      const saved =
+        desktopLibraryRef.current || localProjectBindingRef.current
+          ? await handleSaveLocalFolder()
+          : handleSaveProject()
       if (!saved) return
       await flushBeforeReplacement()
       const action = pendingReplacement
@@ -506,7 +528,56 @@ export function useProjectIO({
     setStatusMsg(localize('已下载当前图纸：{file}', { file: filename }))
   }
 
+  const saveToDesktopLibrary = async (): Promise<boolean> => {
+    setLocalProjectBusy(true)
+    try {
+      const savedSnapshot = JSON.stringify(baseDocRef.current)
+      const pkg = createCurrentProjectPackage()
+      const identity = { documentId: pkg.document.id, projectId: pkg.manifest.id }
+      const binding = localProjectBindingRef.current
+      const folder = binding?.desktopFolder
+      if (binding && folder) assertLocalProjectSaveAllowed(binding, identity)
+      const result = await saveDesktopLibraryProject({
+        ...(folder ? { folder } : {}),
+        identity,
+        files: buildLocalProjectFiles(pkg),
+      })
+      localProjectBindingRef.current = {
+        ...(localProjectBindingRef.current ?? {}),
+        desktopFolder: result.folder,
+        directoryName: result.folder,
+        ...identity,
+      }
+      setLocalProjectDirDocumentId(pkg.document.id)
+      setLocalProjectDirName(result.folder)
+      savedDocSnapshotRef.current = savedSnapshot
+      try {
+        const info = await refreshDesktopLibrary()
+        desktopLibraryRef.current = info
+        setDesktopLibrary(info)
+      } catch {
+        // The drawing is on disk already; a stale list is not fatal.
+      }
+      setStatusMsg(
+        result.created
+          ? localize('已保存到文档图纸库：{name}', { name: result.folder })
+          : localize('已保存到 {name}（已覆盖当前图纸）', { name: result.folder }),
+      )
+      return true
+    } catch (err) {
+      if ((err as { code?: string }).code === 'IDENTITY_CONFLICT') clearLocalProjectBinding()
+      setStatusMsg(localize('保存到文档图纸库失败：{msg}', { msg: (err as Error).message }))
+      return false
+    } finally {
+      setLocalProjectBusy(false)
+    }
+  }
+
   const handleSaveProject = (): boolean => {
+    if (desktopLibraryRef.current) {
+      void saveToDesktopLibrary()
+      return true
+    }
     try {
       const savedSnapshot = JSON.stringify(baseDocRef.current)
       const pkg = createCurrentProjectPackage()
@@ -635,6 +706,65 @@ export function useProjectIO({
     }
   }
 
+  const openDesktopLibraryProjectNow = async (folder: string): Promise<boolean> => {
+    setLocalProjectBusy(true)
+    try {
+      const opened = await openDesktopLibraryProject(folder)
+      const source = parseLocalProjectRawSource(opened.source)
+      let applied = false
+      if (source.project) {
+        applied = applyImportProject(source.project)
+      } else {
+        const previousCustomSymbols = symbolRegistryRef.current.getCustomSymbols()
+        const previousIdentity = projectIdentityRef.current
+        projectIdentityRef.current = {}
+        symbolRegistryRef.current.replace(source.customSymbols ?? [])
+        applied = applyImportDocument(source.document)
+        if (!applied) {
+          symbolRegistryRef.current.replace(previousCustomSymbols)
+          projectIdentityRef.current = previousIdentity
+        } else {
+          persistSymbols()
+          setCustomSymbols(symbolRegistryRef.current.getCustomSymbols())
+        }
+      }
+      if (!applied) return false
+      localProjectBindingRef.current = {
+        desktopFolder: folder,
+        directoryName: folder,
+        documentId: source.document.id,
+        ...(source.project?.manifest.id ? { projectId: source.project.manifest.id } : {}),
+      }
+      setLocalProjectDirName(folder)
+      setLocalProjectDirDocumentId(source.document.id)
+      setStatusMsg(
+        localize('已打开文档图纸：{name}（{file}）', { name: folder, file: source.fileName }),
+      )
+      return true
+    } catch (err) {
+      setStatusMsg(localize('打开文档图纸失败：{msg}', { msg: (err as Error).message }))
+      return false
+    } finally {
+      setLocalProjectBusy(false)
+    }
+  }
+
+  const handleOpenDesktopProject = (folder: string) => {
+    requestReplacement(localize('打开文档图纸：{name}', { name: folder }), () => {
+      void openDesktopLibraryProjectNow(folder)
+    })
+  }
+
+  const handleRefreshDesktopLibrary = async () => {
+    try {
+      const info = await refreshDesktopLibrary()
+      desktopLibraryRef.current = info
+      setDesktopLibrary(info)
+    } catch (err) {
+      setStatusMsg(localize('刷新文档图纸库失败：{msg}', { msg: (err as Error).message }))
+    }
+  }
+
   const handleOpenLocalFolder = () => {
     if (!localFolderSupported) {
       setStatusMsg(localize('当前浏览器不支持本地文件夹访问，请使用 Chrome / Edge 或桌面版。'))
@@ -644,6 +774,7 @@ export function useProjectIO({
   }
 
   const handleSaveLocalFolder = async (): Promise<boolean> => {
+    if (desktopLibraryRef.current) return saveToDesktopLibrary()
     if (!localFolderSupported) {
       setStatusMsg(localize('当前浏览器不支持本地文件夹写入，请使用 Chrome / Edge 或桌面版。'))
       return false
@@ -659,7 +790,7 @@ export function useProjectIO({
       const hostRequest = requestHostLocalProject?.({
         operation: 'save',
         identity,
-        files: buildVersionedLocalProjectFiles(pkg),
+        files: buildLocalProjectFiles(pkg),
       })
       let directoryName: string
       let writtenPaths: string[]
@@ -693,7 +824,7 @@ export function useProjectIO({
           binding = { directory, directoryName: directory.name, ...identity }
         }
         assertLocalProjectSaveAllowed(binding, identity)
-        writtenPaths = await writeLocalProjectDirectoryAsNew(binding.directory!, pkg)
+        writtenPaths = await writeLocalProjectDirectory(binding.directory!, pkg)
         directoryName = binding.directoryName ?? binding.directory!.name
         localProjectBindingRef.current = { ...binding, directoryName, ...identity }
       }
@@ -807,6 +938,10 @@ export function useProjectIO({
     localProjectDirDocumentId,
     localProjectBusy,
     localFolderSupported,
+    desktopLibrary,
+    desktopLibraryAvailable: desktopLibrary !== null,
+    handleOpenDesktopProject,
+    handleRefreshDesktopLibrary,
     pendingDraft,
     setPendingDraft,
     persistenceWarning,

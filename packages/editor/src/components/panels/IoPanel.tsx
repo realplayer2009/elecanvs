@@ -23,6 +23,7 @@ import type { IoFormat } from '../../constants.js'
 import { localize, useI18n } from '../../i18n.js'
 import { exportWorkbookXlsx } from '../../exportWorkbook.js'
 import { planKicadImport } from '../../kicadImportFiles.js'
+import type { DesktopLibraryInfo } from '../../desktopLibrary.js'
 
 interface IoPanelProps {
   doc: ElecanvsDocument
@@ -39,6 +40,9 @@ interface IoPanelProps {
   localProjectDirName?: string
   localProjectBusy?: boolean
   localFolderSupported?: boolean
+  desktopLibrary?: DesktopLibraryInfo | null
+  onOpenDesktopProject?: (folder: string) => void
+  onRefreshDesktopLibrary?: () => void
 }
 
 const FORMAT_LABELS: Array<{ key: IoFormat; label: string }> = [
@@ -64,6 +68,9 @@ export function IoPanel({
   localProjectDirName,
   localProjectBusy = false,
   localFolderSupported = true,
+  desktopLibrary,
+  onOpenDesktopProject,
+  onRefreshDesktopLibrary,
 }: IoPanelProps) {
   const { lang, t, lt } = useI18n()
   const [ioFormat, setIoFormat] = useState<IoFormat>('wireviz')
@@ -170,15 +177,62 @@ export function IoPanel({
           </div>
         </div>
       )}
-      {(onOpenLocalFolder || onSaveLocalFolder) && (
+      {desktopLibrary && (
+        <div className="project-io-box desktop-library-box" data-testid="desktop-library-box">
+          <div className="project-io-title">
+            <HardDrive size={13} /> {lang === 'en' ? 'Documents drawing library' : '文档图纸库'}
+          </div>
+          <div className="project-io-hint" data-testid="desktop-library-root">
+            {lang === 'en'
+              ? `Each drawing has its own folder under ${desktopLibrary.root}. Saving overwrites the opened drawing in place instead of creating a new file.`
+              : `每张图纸在 ${desktopLibrary.root} 下拥有独立文件夹；打开后点「保存」直接覆盖当前图纸，不再生成新文件。`}
+          </div>
+          {desktopLibrary.projects.length > 0 && (
+            <ul className="desktop-library-list">
+              {desktopLibrary.projects.map((project) => (
+                <li key={project.folder} className="desktop-library-item">
+                  <span className="desktop-library-name">{project.title || project.folder}</span>
+                  <span className="desktop-library-meta">
+                    {project.folder} · {project.deviceCount ?? 0}{' '}
+                    {lang === 'en' ? 'devices' : '设备'}
+                  </span>
+                  <button
+                    type="button"
+                    className="btn secondary"
+                    data-testid={`open-desktop-project-${project.folder}`}
+                    disabled={localProjectBusy}
+                    onClick={() => onOpenDesktopProject?.(project.folder)}
+                  >
+                    {lang === 'en' ? 'Open' : '打开'}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          {onRefreshDesktopLibrary && (
+            <div className="btn-row">
+              <button
+                type="button"
+                className="btn ghost"
+                data-testid="refresh-desktop-library-btn"
+                disabled={localProjectBusy}
+                onClick={onRefreshDesktopLibrary}
+              >
+                {lang === 'en' ? 'Refresh list' : '刷新列表'}
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+      {!desktopLibrary && (onOpenLocalFolder || onSaveLocalFolder) && (
         <div className="project-io-box local-project-io-box">
           <div className="project-io-title">
             <HardDrive size={13} /> {lang === 'en' ? 'Local project folder' : '本地文件夹暂存'}
           </div>
           <div className="project-io-hint">
             {lang === 'en'
-              ? 'Choose a local folder as the project workspace. Each save creates a new timestamped .elecanvs file in that folder, so the opened project file is never overwritten.'
-              : '选择本地文件夹作为项目目录。每次保存都会在该目录生成新的带时间戳的 .elecanvs 文件，不覆盖已打开的项目文件。'}
+              ? 'Choose a local folder as the project workspace. Saving again overwrites project.elecanvs and document.json in place instead of creating new timestamped files.'
+              : '选择本地文件夹作为项目目录。打开后再次保存会原地覆盖该目录中的 project.elecanvs / document.json，不再生成新的带时间戳文件。'}
           </div>
           {localProjectDirName && (
             <div className="local-project-dir" data-testid="local-project-dir">

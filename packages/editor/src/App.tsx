@@ -281,10 +281,8 @@ function EditorApp() {
   const undoRef = useRef<(() => void) | null>(null)
   const redoRef = useRef<(() => void) | null>(null)
   const projectFileInputRef = useRef<HTMLInputElement>(null)
-
   const [sampleKey, setSampleKey] = useState<DocumentSourceKey>('cabinet')
   const [sheetEditingResetKey, setSheetEditingResetKey] = useState(0)
-
   const [activeTab, setActiveTab] = useState<TabKey>('erc')
   // Terminal-strip settings are selection driven: '' until the user clicks a strip.
   const [selectedStripTag, setSelectedStripTag] = useState<string>('')
@@ -320,20 +318,16 @@ function EditorApp() {
   const [contextMenu, setContextMenu] = useState<ContextMenuState>(null)
   const [hasClipboard, setHasClipboard] = useState(false)
   const [historyOpen, setHistoryOpen] = useState(false)
-
   // Trace state
   const [traceFrom, setTraceFrom] = useState('')
   const [traceTo, setTraceTo] = useState('')
   const [traceResult, setTraceResult] = useState<TraceResult | null>(null)
-
   // AI Patch preview / diff state
   const [patchJson, setPatchJson] = useState(() =>
     JSON.stringify(DEFAULT_PATCH_PRESETS[0].ops, null, 2),
   )
   const [patchMsg, setPatchMsg] = useState('')
-
   const [statusMsg, setStatusMsg] = useState<string | null>(null)
-
   useEffect(() => {
     try {
       window.localStorage.setItem(SHELL_LEFT_WIDTH_KEY, String(leftWidth))
@@ -344,7 +338,6 @@ function EditorApp() {
       // Ignore persistence failures in private/sandboxed contexts.
     }
   }, [leftWidth, rightWidth, leftCollapsed, rightCollapsed])
-
   const showLeftSidebar = useCallback(
     (tab: 'symbols' | 'sheets') => {
       setLeftTab(tab)
@@ -638,6 +631,10 @@ function EditorApp() {
     localProjectDirDocumentId,
     localProjectBusy,
     localFolderSupported,
+    desktopLibrary,
+    desktopLibraryAvailable,
+    handleOpenDesktopProject,
+    handleRefreshDesktopLibrary,
     pendingDraft,
     setPendingDraft,
     persistenceWarning,
@@ -692,7 +689,7 @@ function EditorApp() {
   })
 
   const handleQuickSave = () => {
-    if (localFolderSupported) {
+    if (desktopLibraryAvailable || localFolderSupported) {
       void handleSaveLocalFolder()
       return
     }
@@ -2288,6 +2285,9 @@ function EditorApp() {
             localProjectDirName={localProjectDirDocumentId === doc.id ? localProjectDirName : ''}
             localProjectBusy={localProjectBusy}
             localFolderSupported={localFolderSupported}
+            desktopLibrary={desktopLibrary}
+            onOpenDesktopProject={(folder) => void handleOpenDesktopProject(folder)}
+            onRefreshDesktopLibrary={() => void handleRefreshDesktopLibrary()}
           />
         )}
       </div>

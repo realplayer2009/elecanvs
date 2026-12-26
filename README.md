@@ -57,7 +57,7 @@ node packages/editor/scripts/benchmark.mjs    # 500/1000/2000 图元性能基准
 
 `pnpm run start` 支持 `--port`、`--host`、`--no-open`（或 `ELECANVS_PORT` / `ELECANVS_HOST`）。
 
-想给不装工具链的同事用：`pnpm run build && pnpm run desktop:package` 会产出 macOS / Windows 桌面 zip（复用本机 Node ≥22.13），见 [docs/DESKTOP.md](docs/DESKTOP.md)。
+想给不装工具链的同事用：`pnpm run build && pnpm run desktop:package` 会产出 macOS / Windows 桌面 zip（复用本机 Node ≥22.13），见 [docs/DESKTOP.md](docs/DESKTOP.md)。桌面版把图纸按 `文档/Elecanvs/<图纸名>/` 独立文件夹保存在系统「文档」目录，打开后保存原地覆盖。
 
 ### 挂载到 `deepseek-harness`（`dsh`）
 

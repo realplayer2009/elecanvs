@@ -1,10 +1,20 @@
 # Session Handoff — elecanvs
 
-> 转移时间：2026-12-23 · 最近更新：2026-12-25（全仓代码审查与 20 项整改：统一写入网关、唯一连通性内核、editor store、真实 DSH Client、架构与性能门禁）
+> 转移时间：2026-12-23 · 最近更新：2026-12-26（v0.8.0 桌面文档图纸库）
 > 原会话 ID：`532c41b8-8397-4376-a1a5-f8bb4f9176d4`
 > 目标工作区：`/Users/han24-m5air/gitw/elecanvs`
 
 本文件用于在切换到 `elecanvs` 作为独立工作区后，快速恢复完整上下文，无需回查旧会话或 `.gemini` 目录。
+
+---
+
+## v0.8.0（2026-12-26）：桌面文档图纸库（Documents/Elecanvs/<图纸名>/）
+
+- **桌面版文档图纸库**：`scripts/standalone-server.mjs` 新增本地图纸库 API（`GET /api/projects` 列出 `Documents/Elecanvs/*/project.elecanvs`；`POST /api/projects/open` 读回项目文件；`POST /api/projects/save` 新建或原地覆盖；`ELECANVS_PROJECTS_DIR` 可覆盖根目录；文件夹/文件名越界校验、异源 403、`IDENTITY_CONFLICT` 409）。每张图纸独立文件夹，含 `project.elecanvs`、`document.json`、`symbols/custom-symbols.json`。
+- **编辑器接入**：新增 `packages/editor/src/desktopLibrary.ts`（探测 / 刷新 / 打开 / 保存 API 客户端）与 `desktopLibrary.test.ts`（6 项）；`useProjectIO.ts` 增加桌面图纸库探测、保存到当前图纸文件夹（首次保存新建文件夹，再次保存原地覆盖）、打开图纸库里的图纸并绑定文件夹、刷新列表；「导入导出」面板新增「文档图纸库」区域（`desktop-library-box`）。
+- **原地覆盖**：本地文件夹保存不再生成带时间戳副本，直接覆盖 `project.elecanvs` / `document.json` / `symbols/custom-symbols.json`；`LocalProjectBinding` 增加 `desktopFolder` 标识。
+- **验证**：`pnpm run test` **952/952**（92 文件，8 包）；`standalone-server.test.mjs` 9/9；`desktop-library.spec.ts` 2/2，`local-project-folder.spec.ts` + `local-project-host.spec.ts` 适配后 6/6；`test:e2e:gate` 35 项 / 12 文件（新增 desktop-library）；`lint` 0/0、`typecheck`、`format:check`、`arch:check`、`build`、`docs:verify`、`perf:gate` 通过。
+- **版本**：9 个 manifest 0.8.0，`CHANGELOG.md` `[0.8.0] - 2026-12-26`，tag `v0.8.0`。
 
 ---
 

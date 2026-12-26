@@ -35,6 +35,25 @@
 
 数据只存在本机浏览器（IndexedDB 草稿）和用户导出的 `.elecanvs` 项目文件，不上传。
 
+## 文档图纸库
+
+桌面版的 `app/server.mjs`（即 `scripts/standalone-server.mjs`）会在系统 **文档** 目录下维护图纸库，每张图纸一个独立文件夹：
+
+| 平台 | 默认位置 |
+| --- | --- |
+| macOS | `~/Documents/Elecanvs/<图纸名>/` |
+| Windows | `%USERPROFILE%\Documents\Elecanvs\<图纸名>\` |
+
+可用环境变量 `ELECANVS_PROJECTS_DIR` 改到其他目录。文件夹内保存 `project.elecanvs`（含图纸与自定义符号）和 `document.json`；图纸名会按 Windows/macOS 的非法字符规则清洗，重名时追加 `-2`、`-3`…。
+
+在编辑器 **导入导出 → 文档图纸库** 里能看到所有已保存图纸并一键打开；打开后点顶部 **保存**（或「保存到本地文件夹」）直接覆盖当前图纸所在文件夹，不再生成带时间戳的新副本。首次保存新图纸时自动创建文件夹。切换示例 / 模板 / 导入其他图纸会解除绑定，避免误覆盖别的图纸。
+
+本地 HTTP API（仅接受同源请求；Host 必须为本机监听地址，其他 `Origin` 返回 403）：
+
+- `GET /api/projects` — 列出图纸库（根目录 + 图纸摘要）
+- `POST /api/projects/open` — `{ folder }` 打开指定图纸
+- `POST /api/projects/save` — `{ folder?, identity, files }` 保存；不带 `folder` 时新建文件夹，带 `folder` 时原地覆盖；`identity` 与目标文件夹内图纸不一致时返回 `IDENTITY_CONFLICT`（409）
+
 ## 本地打包
 
 ```bash

@@ -544,5 +544,12 @@ export const EN_PHRASES: Record<string, string> = {
   '导入图纸：{title}': 'Import drawing: {title}',
   '打开项目：{title}': 'Open project: {title}',
   打开本地文件夹: 'Open local folder',
+  '已保存到文档图纸库：{name}': 'Saved to Documents library: {name}',
+  '已保存到 {name}（已覆盖当前图纸）': 'Saved to {name} (overwrote the current drawing)',
+  '保存到文档图纸库失败：{msg}': 'Failed to save to Documents library: {msg}',
+  '已打开文档图纸：{name}（{file}）': 'Opened drawing from Documents: {name} ({file})',
+  '打开文档图纸失败：{msg}': 'Failed to open drawing from Documents: {msg}',
+  '打开文档图纸：{name}': 'Open drawing: {name}',
+  '刷新文档图纸库失败：{msg}': 'Failed to refresh Documents library: {msg}',
   '替换图纸失败：{msg}': 'Failed to replace drawing: {msg}',
 }

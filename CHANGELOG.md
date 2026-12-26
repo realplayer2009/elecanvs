@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-26
+
+### Added
+
+- **Desktop Documents drawing library and in-place saves (2026-12-26)**: the desktop standalone server (`scripts/standalone-server.mjs`) now keeps every drawing in its own folder under the system Documents directory (`~/Documents/Elecanvs/<name>/` on macOS, `%USERPROFILE%\Documents\Elecanvs\<name>\` on Windows, overridable with `ELECANVS_PROJECTS_DIR`) and serves a same-origin `/api/projects` API (`GET` list, `POST open` / `POST save`) that rejects other origins. The editor (`desktopLibrary.ts`, `useProjectIO`, `IoPanel`) probes the API and shows a **Documents drawing library** box in Import / Export: open a saved drawing with one click and save back into the same folder — `project.elecanvs` / `document.json` are overwritten instead of producing a new timestamped file; the first save of a new drawing creates its folder. Browser folder staging and the DSH host folder now also overwrite in place (`buildLocalProjectFiles` + `writeLocalProjectDirectory`), and switching drawing / template / import clears the binding. New tests: `desktopLibrary.test.ts` (6), standalone-server library and HTTP API tests (8 total), `e2e/desktop-library.spec.ts` (2) plus updated local-folder E2E specs.
+
+### Fixed
+
+- **Text annotations and note points no longer deflect wires (2026-12-26)**: `getManhattanExcludeNodes` in `x6Adapter.ts` now lists visual-only annotations (`text_annotation`, `note_point`) as manhattan non-obstacles (X6's router treats every node not listed in `excludeNodes` as an obstacle), and moving/resizing them is skipped by the incremental wire-redraw path so the existing route stays untouched. The interactive connection preview excludes them as well, so dragging a new wire across a text box stays straight both while previewing and after the wire is created. New `e2e/text-annotation-routing.spec.ts` (3 cases: overlapping import, live drag invariance, interactive preview + created wire) and an `x6Adapter.test.ts` case.
+
 ## [0.7.0] - 2026-12-26
 
 ### Added

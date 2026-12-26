@@ -178,12 +178,12 @@ test('cross-origin host opens and saves a local project without sending director
     () => window.__hostLog?.some((entry) => entry.operation === 'save') ?? false,
   )
   const savedFiles = await page.evaluate(() => window.__hostFiles ?? {})
-  const newProjectFiles = Object.keys(savedFiles).filter(
-    (name) => name.endsWith('.elecanvs') && name !== 'project.elecanvs',
-  )
-  expect(newProjectFiles).toHaveLength(1)
-  expect(savedFiles['project.elecanvs']).toBe(originalProject)
-  expect(JSON.parse(savedFiles[newProjectFiles[0]]).document.id).toBe(SAMPLE_CABINET_WIRING.id)
+  // Saving overwrites the opened project file in place; no timestamped copy is created.
+  expect(Object.keys(savedFiles).filter((name) => name.endsWith('.elecanvs'))).toEqual([
+    'project.elecanvs',
+  ])
+  expect(savedFiles['project.elecanvs']).not.toBe(originalProject)
+  expect(JSON.parse(savedFiles['project.elecanvs']).document.id).toBe(SAMPLE_CABINET_WIRING.id)
   const saveEntry = await page.evaluate(() =>
     window.__hostLog?.find((entry) => entry.operation === 'save'),
   )

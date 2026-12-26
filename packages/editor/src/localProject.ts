@@ -33,6 +33,8 @@ export interface LocalProjectSource {
 export interface LocalProjectBinding {
   directory?: FileSystemDirectoryHandle
   directoryName?: string
+  /** Folder inside the desktop drawing library (standalone server's Documents folder). */
+  desktopFolder?: string
   documentId: string
   projectId?: string
 }

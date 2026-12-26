@@ -636,6 +636,47 @@
   color: var(--accent, #2563eb);
 }
 
+.inspector .desktop-library-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 8px 0;
+  padding: 0;
+  list-style: none;
+  max-height: 220px;
+  overflow-y: auto;
+}
+
+.inspector .desktop-library-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border: 1px solid var(--border-subtle, #e2e8f0);
+  border-radius: 6px;
+  background: var(--surface-raised, #ffffff);
+  font-size: 12px;
+}
+
+.inspector .desktop-library-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-primary, #0f172a);
+  font-weight: 600;
+}
+
+.inspector .desktop-library-meta {
+  flex: 0 1 auto;
+  max-width: 45%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-secondary, #475569);
+}
+
 @media (max-width: 1280px) {
   .inspector .tab-bar {
     gap: 1px;

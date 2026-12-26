@@ -106,6 +106,9 @@ interface InspectorProps {
   localProjectDirName?: string
   localProjectBusy?: boolean
   localFolderSupported?: boolean
+  desktopLibrary?: import('../desktopLibrary.js').DesktopLibraryInfo | null
+  onOpenDesktopProject?: (folder: string) => void
+  onRefreshDesktopLibrary?: () => void
 }
 
 export function Inspector(props: InspectorProps) {
@@ -322,6 +325,9 @@ export function Inspector(props: InspectorProps) {
             localProjectDirName={props.localProjectDirName}
             localProjectBusy={props.localProjectBusy}
             localFolderSupported={props.localFolderSupported}
+            desktopLibrary={props.desktopLibrary}
+            onOpenDesktopProject={props.onOpenDesktopProject}
+            onRefreshDesktopLibrary={props.onRefreshDesktopLibrary}
           />
         )}
       </div>

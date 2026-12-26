@@ -40,7 +40,7 @@ pnpm run desktop:package # 打桌面分发包 zip（macOS arm64 + Windows x64，
 pnpm run desktop:test  # 桌面打包脚本测试（CRC32 / zip / bundle 布局 / CLI 端到端）
 pnpm run release:check   # 版本一致性、CHANGELOG、依赖范围、必备文档、dist 产物预检
 env -u CI pnpm run test:e2e   # Playwright E2E（110 项，含项目包/版本历史/草稿含自定义符号/KiCad 导入与网表/7 模板/104 内置符号与单端点元件/继电器组触点形式、停用端口与节距/说明点标注/元件参数/标签与引脚名称显隐/动态视口 LOD/交互性能预算；本地 shell 设置了 CI=1 需取消以使用系统 Chrome）
-pnpm run test:e2e:gate  # 发布前高风险 E2E 门禁（33 项，Release 工作流自动执行）
+pnpm run test:e2e:gate  # 发布前高风险 E2E 门禁（35 项，Release 工作流自动执行）
 node packages/editor/scripts/benchmark.mjs  # Node 侧算法基准（500/1000/2000 图元）
 node packages/editor/scripts/benchmark-x6.mjs  # X6 整图 DOM 渲染基准（无头 Chrome）
 node packages/editor/scripts/benchmark-edit.mjs  # 增量编辑墙钟基准（真实 UI：微调/属性编辑/undo/redo/preview/切页）

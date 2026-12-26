@@ -116,22 +116,21 @@ test.describe('local project folder staging', () => {
     await expect(page.getByTestId('local-project-dir')).toContainText('elecanvs-local')
 
     const files = await readFakeFolder(page)
-    const firstProjectFile = Object.keys(files).find((name) => name.endsWith('.elecanvs'))
-    expect(firstProjectFile).toBeTruthy()
-    expect(firstProjectFile).not.toBe('project.elecanvs')
-    expect(JSON.parse(files[firstProjectFile!]).format).toBe('elecanvs-project')
-    expect(JSON.parse(files[firstProjectFile!]).document.devices.length).toBeGreaterThan(0)
+    expect(Object.keys(files).sort()).toEqual(['document.json', 'project.elecanvs'])
+    expect(JSON.parse(files['project.elecanvs']).format).toBe('elecanvs-project')
+    expect(JSON.parse(files['project.elecanvs']).document.devices.length).toBeGreaterThan(0)
 
+    // Saving again overwrites the same files in place instead of creating timestamped copies.
     await page.getByTestId('save-local-folder-btn').click()
     await expect(page.locator('.statusbar')).toContainText('已保存到本地文件夹：elecanvs-local')
     const savedTwice = await readFakeFolder(page)
     const projectFiles = Object.keys(savedTwice).filter((name) => name.endsWith('.elecanvs'))
-    expect(projectFiles).toHaveLength(2)
-    expect(savedTwice[firstProjectFile!]).toBe(files[firstProjectFile!])
+    expect(projectFiles).toEqual(['project.elecanvs'])
+    expect(savedTwice['document.json']).toBe(files['document.json'])
 
     await page.getByTestId('open-local-folder-btn').click()
     await expect(page.locator('.statusbar')).toContainText('已打开本地文件夹：elecanvs-local')
-    await expect(page.locator('.statusbar')).toContainText(projectFiles[1])
+    await expect(page.locator('.statusbar')).toContainText('project.elecanvs')
     expect(errors).toEqual([])
   })
 
