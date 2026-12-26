@@ -1,0 +1,690 @@
+{
+  "schemaVersion": "0.1.0",
+  "id": "vfd-wiring",
+  "title": "变频器主回路与控制端子接线（QF + 变频器 + 电机）",
+  "domain": "power-secondary",
+  "standard": "GB/T 4728",
+  "metadata": {
+    "author": "elecanvs contributors",
+    "project": "公开线路图语料",
+    "revision": "r1",
+    "updatedAt": "2026-12-26T00:00:00.000Z",
+    "description": "三相电源经断路器接变频器 L1/L2/L3，U/V/W 输出接电机；24V 经按钮接 DI 数字量输入、COM 接 0V，PE 接地。常见变频柜接线图重构。"
+  },
+  "sheets": [
+    {
+      "id": "S1",
+      "name": "主回路与控制回路",
+      "folioNumber": "01",
+      "description": "三相电源经断路器接变频器 L1/L2/L3，U/V/W 输出接电机；24V 经按钮接 DI 数字量输入、COM 接 0V，PE 接地。常见变频柜接线图重构。",
+      "paperSize": "A3",
+      "standard": "GB/T 4728"
+    }
+  ],
+  "devices": [
+    {
+      "id": "l1",
+      "tag": "L1",
+      "symbolId": "power_flag_l1",
+      "name": "L1 相线",
+      "category": "电源与配电",
+      "width": 56,
+      "height": 46,
+      "x": 80,
+      "y": 60,
+      "sheetId": "S1",
+      "ports": [
+        {
+          "id": "1",
+          "label": "1",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "ac_phase"
+        }
+      ]
+    },
+    {
+      "id": "l2",
+      "tag": "L2",
+      "symbolId": "power_flag_l2",
+      "name": "L2 相线",
+      "category": "电源与配电",
+      "width": 56,
+      "height": 46,
+      "x": 270,
+      "y": 60,
+      "sheetId": "S1",
+      "ports": [
+        {
+          "id": "1",
+          "label": "1",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "ac_phase"
+        }
+      ]
+    },
+    {
+      "id": "l3",
+      "tag": "L3",
+      "symbolId": "power_flag_l3",
+      "name": "L3 相线",
+      "category": "电源与配电",
+      "width": 56,
+      "height": 46,
+      "x": 460,
+      "y": 60,
+      "sheetId": "S1",
+      "ports": [
+        {
+          "id": "1",
+          "label": "1",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "ac_phase"
+        }
+      ]
+    },
+    {
+      "id": "v24",
+      "tag": "+24V",
+      "symbolId": "power_flag_24v",
+      "name": "24V 正极",
+      "category": "电源与配电",
+      "width": 56,
+      "height": 46,
+      "x": 650,
+      "y": 60,
+      "sheetId": "S1",
+      "ports": [
+        {
+          "id": "1",
+          "label": "1",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "power_pos"
+        }
+      ]
+    },
+    {
+      "id": "v0",
+      "tag": "0V",
+      "symbolId": "power_flag_0v",
+      "name": "24V 负极",
+      "category": "电源与配电",
+      "width": 56,
+      "height": 46,
+      "x": 840,
+      "y": 60,
+      "sheetId": "S1",
+      "ports": [
+        {
+          "id": "1",
+          "label": "1",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "power_neg"
+        }
+      ]
+    },
+    {
+      "id": "pe",
+      "tag": "PE",
+      "symbolId": "power_flag_pe",
+      "name": "PE 保护地",
+      "category": "电源与配电",
+      "width": 56,
+      "height": 46,
+      "x": 1030,
+      "y": 60,
+      "sheetId": "S1",
+      "ports": [
+        {
+          "id": "1",
+          "label": "1",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "ground"
+        }
+      ]
+    },
+    {
+      "id": "qf1",
+      "tag": "QF1",
+      "symbolId": "breaker_qf",
+      "name": "L1 断路器",
+      "category": "电力一次设备",
+      "width": 92,
+      "height": 80,
+      "x": 80,
+      "y": 240,
+      "sheetId": "S1",
+      "ports": [
+        {
+          "id": "1",
+          "label": "1",
+          "side": "top",
+          "offset": 0.5,
+          "electricalType": "ac_phase",
+          "voltage": "10kV"
+        },
+        {
+          "id": "2",
+          "label": "2",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "ac_phase",
+          "voltage": "10kV"
+        },
+        {
+          "id": "AUX1",
+          "label": "13",
+          "side": "right",
+          "offset": 0.35,
+          "electricalType": "contact_no",
+          "optional": true
+        },
+        {
+          "id": "AUX2",
+          "label": "14",
+          "side": "right",
+          "offset": 0.65,
+          "electricalType": "contact_no",
+          "optional": true
+        }
+      ]
+    },
+    {
+      "id": "qf2",
+      "tag": "QF2",
+      "symbolId": "breaker_qf",
+      "name": "L2 断路器",
+      "category": "电力一次设备",
+      "width": 92,
+      "height": 80,
+      "x": 270,
+      "y": 240,
+      "sheetId": "S1",
+      "ports": [
+        {
+          "id": "1",
+          "label": "1",
+          "side": "top",
+          "offset": 0.5,
+          "electricalType": "ac_phase",
+          "voltage": "10kV"
+        },
+        {
+          "id": "2",
+          "label": "2",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "ac_phase",
+          "voltage": "10kV"
+        },
+        {
+          "id": "AUX1",
+          "label": "13",
+          "side": "right",
+          "offset": 0.35,
+          "electricalType": "contact_no",
+          "optional": true
+        },
+        {
+          "id": "AUX2",
+          "label": "14",
+          "side": "right",
+          "offset": 0.65,
+          "electricalType": "contact_no",
+          "optional": true
+        }
+      ]
+    },
+    {
+      "id": "qf3",
+      "tag": "QF3",
+      "symbolId": "breaker_qf",
+      "name": "L3 断路器",
+      "category": "电力一次设备",
+      "width": 92,
+      "height": 80,
+      "x": 460,
+      "y": 240,
+      "sheetId": "S1",
+      "ports": [
+        {
+          "id": "1",
+          "label": "1",
+          "side": "top",
+          "offset": 0.5,
+          "electricalType": "ac_phase",
+          "voltage": "10kV"
+        },
+        {
+          "id": "2",
+          "label": "2",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "ac_phase",
+          "voltage": "10kV"
+        },
+        {
+          "id": "AUX1",
+          "label": "13",
+          "side": "right",
+          "offset": 0.35,
+          "electricalType": "contact_no",
+          "optional": true
+        },
+        {
+          "id": "AUX2",
+          "label": "14",
+          "side": "right",
+          "offset": 0.65,
+          "electricalType": "contact_no",
+          "optional": true
+        }
+      ]
+    },
+    {
+      "id": "uf1",
+      "tag": "UF1",
+      "symbolId": "inverter",
+      "name": "变频器",
+      "category": "动力设备",
+      "width": 156,
+      "height": 116,
+      "x": 650,
+      "y": 240,
+      "sheetId": "S1",
+      "ports": [
+        {
+          "id": "L1",
+          "label": "L1",
+          "side": "left",
+          "offset": 0.2,
+          "electricalType": "ac_phase",
+          "voltage": "AC380V"
+        },
+        {
+          "id": "L2",
+          "label": "L2",
+          "side": "left",
+          "offset": 0.5,
+          "electricalType": "ac_phase",
+          "voltage": "AC380V"
+        },
+        {
+          "id": "L3",
+          "label": "L3",
+          "side": "left",
+          "offset": 0.8,
+          "electricalType": "ac_phase",
+          "voltage": "AC380V"
+        },
+        {
+          "id": "U",
+          "label": "U",
+          "side": "right",
+          "offset": 0.25,
+          "electricalType": "ac_phase"
+        },
+        {
+          "id": "V",
+          "label": "V",
+          "side": "right",
+          "offset": 0.5,
+          "electricalType": "ac_phase"
+        },
+        {
+          "id": "W",
+          "label": "W",
+          "side": "right",
+          "offset": 0.75,
+          "electricalType": "ac_phase"
+        },
+        {
+          "id": "DI",
+          "label": "DI",
+          "side": "bottom",
+          "offset": 0.35,
+          "electricalType": "signal_io",
+          "optional": true
+        },
+        {
+          "id": "COM",
+          "label": "COM",
+          "side": "bottom",
+          "offset": 0.65,
+          "electricalType": "generic",
+          "optional": true
+        }
+      ]
+    },
+    {
+      "id": "m1",
+      "tag": "M1",
+      "symbolId": "motor",
+      "name": "变频电机",
+      "category": "动力设备",
+      "width": 112,
+      "height": 92,
+      "x": 840,
+      "y": 240,
+      "sheetId": "S1",
+      "ports": [
+        {
+          "id": "U",
+          "label": "U",
+          "side": "left",
+          "offset": 0.25,
+          "electricalType": "ac_phase",
+          "voltage": "AC380V"
+        },
+        {
+          "id": "V",
+          "label": "V",
+          "side": "left",
+          "offset": 0.5,
+          "electricalType": "ac_phase",
+          "voltage": "AC380V"
+        },
+        {
+          "id": "W",
+          "label": "W",
+          "side": "left",
+          "offset": 0.75,
+          "electricalType": "ac_phase",
+          "voltage": "AC380V"
+        },
+        {
+          "id": "PE",
+          "label": "PE",
+          "side": "right",
+          "offset": 0.7,
+          "electricalType": "ground"
+        }
+      ]
+    },
+    {
+      "id": "sb1",
+      "tag": "SB1",
+      "symbolId": "pushbutton_no",
+      "name": "运行按钮",
+      "category": "主令电器",
+      "width": 88,
+      "height": 76,
+      "x": 1030,
+      "y": 240,
+      "sheetId": "S1",
+      "ports": [
+        {
+          "id": "13",
+          "label": "13",
+          "side": "left",
+          "offset": 0.631578947368421,
+          "electricalType": "contact_no"
+        },
+        {
+          "id": "14",
+          "label": "14",
+          "side": "right",
+          "offset": 0.631578947368421,
+          "electricalType": "contact_no"
+        }
+      ]
+    }
+  ],
+  "nets": [
+    {
+      "id": "vfd-wiring-net1",
+      "name": "L1",
+      "signalType": "ac_power"
+    },
+    {
+      "id": "vfd-wiring-net2",
+      "name": "L2",
+      "signalType": "ac_power"
+    },
+    {
+      "id": "vfd-wiring-net3",
+      "name": "L3",
+      "signalType": "ac_power"
+    },
+    {
+      "id": "vfd-wiring-net4",
+      "name": "L1a",
+      "signalType": "ac_power"
+    },
+    {
+      "id": "vfd-wiring-net5",
+      "name": "L2a",
+      "signalType": "ac_power"
+    },
+    {
+      "id": "vfd-wiring-net6",
+      "name": "L3a",
+      "signalType": "ac_power"
+    },
+    {
+      "id": "vfd-wiring-net7",
+      "name": "U",
+      "signalType": "ac_power"
+    },
+    {
+      "id": "vfd-wiring-net8",
+      "name": "V",
+      "signalType": "ac_power"
+    },
+    {
+      "id": "vfd-wiring-net9",
+      "name": "W",
+      "signalType": "ac_power"
+    },
+    {
+      "id": "vfd-wiring-net10",
+      "name": "PE",
+      "signalType": "ground"
+    },
+    {
+      "id": "vfd-wiring-net11",
+      "name": "+24V",
+      "signalType": "power_24v"
+    },
+    {
+      "id": "vfd-wiring-net12",
+      "name": "DI1",
+      "signalType": "io_signal"
+    },
+    {
+      "id": "vfd-wiring-net13",
+      "name": "0V",
+      "signalType": "power_gnd"
+    }
+  ],
+  "wires": [
+    {
+      "id": "vfd-wiring-w1",
+      "label": "L1",
+      "source": {
+        "deviceId": "l1",
+        "portId": "1"
+      },
+      "target": {
+        "deviceId": "qf1",
+        "portId": "1"
+      },
+      "signalType": "ac_power",
+      "netId": "vfd-wiring-net1"
+    },
+    {
+      "id": "vfd-wiring-w2",
+      "label": "L2",
+      "source": {
+        "deviceId": "l2",
+        "portId": "1"
+      },
+      "target": {
+        "deviceId": "qf2",
+        "portId": "1"
+      },
+      "signalType": "ac_power",
+      "netId": "vfd-wiring-net2"
+    },
+    {
+      "id": "vfd-wiring-w3",
+      "label": "L3",
+      "source": {
+        "deviceId": "l3",
+        "portId": "1"
+      },
+      "target": {
+        "deviceId": "qf3",
+        "portId": "1"
+      },
+      "signalType": "ac_power",
+      "netId": "vfd-wiring-net3"
+    },
+    {
+      "id": "vfd-wiring-w4",
+      "label": "L1a",
+      "source": {
+        "deviceId": "qf1",
+        "portId": "2"
+      },
+      "target": {
+        "deviceId": "uf1",
+        "portId": "L1"
+      },
+      "signalType": "ac_power",
+      "netId": "vfd-wiring-net4"
+    },
+    {
+      "id": "vfd-wiring-w5",
+      "label": "L2a",
+      "source": {
+        "deviceId": "qf2",
+        "portId": "2"
+      },
+      "target": {
+        "deviceId": "uf1",
+        "portId": "L2"
+      },
+      "signalType": "ac_power",
+      "netId": "vfd-wiring-net5"
+    },
+    {
+      "id": "vfd-wiring-w6",
+      "label": "L3a",
+      "source": {
+        "deviceId": "qf3",
+        "portId": "2"
+      },
+      "target": {
+        "deviceId": "uf1",
+        "portId": "L3"
+      },
+      "signalType": "ac_power",
+      "netId": "vfd-wiring-net6"
+    },
+    {
+      "id": "vfd-wiring-w7",
+      "label": "U",
+      "source": {
+        "deviceId": "uf1",
+        "portId": "U"
+      },
+      "target": {
+        "deviceId": "m1",
+        "portId": "U"
+      },
+      "signalType": "ac_power",
+      "netId": "vfd-wiring-net7"
+    },
+    {
+      "id": "vfd-wiring-w8",
+      "label": "V",
+      "source": {
+        "deviceId": "uf1",
+        "portId": "V"
+      },
+      "target": {
+        "deviceId": "m1",
+        "portId": "V"
+      },
+      "signalType": "ac_power",
+      "netId": "vfd-wiring-net8"
+    },
+    {
+      "id": "vfd-wiring-w9",
+      "label": "W",
+      "source": {
+        "deviceId": "uf1",
+        "portId": "W"
+      },
+      "target": {
+        "deviceId": "m1",
+        "portId": "W"
+      },
+      "signalType": "ac_power",
+      "netId": "vfd-wiring-net9"
+    },
+    {
+      "id": "vfd-wiring-w10",
+      "label": "PE",
+      "source": {
+        "deviceId": "m1",
+        "portId": "PE"
+      },
+      "target": {
+        "deviceId": "pe",
+        "portId": "1"
+      },
+      "signalType": "ground",
+      "netId": "vfd-wiring-net10"
+    },
+    {
+      "id": "vfd-wiring-w11",
+      "label": "+24V",
+      "source": {
+        "deviceId": "v24",
+        "portId": "1"
+      },
+      "target": {
+        "deviceId": "sb1",
+        "portId": "13"
+      },
+      "signalType": "power_24v",
+      "netId": "vfd-wiring-net11"
+    },
+    {
+      "id": "vfd-wiring-w12",
+      "label": "DI1",
+      "source": {
+        "deviceId": "sb1",
+        "portId": "14"
+      },
+      "target": {
+        "deviceId": "uf1",
+        "portId": "DI"
+      },
+      "signalType": "io_signal",
+      "netId": "vfd-wiring-net12"
+    },
+    {
+      "id": "vfd-wiring-w13",
+      "label": "0V",
+      "source": {
+        "deviceId": "uf1",
+        "portId": "COM"
+      },
+      "target": {
+        "deviceId": "v0",
+        "portId": "1"
+      },
+      "signalType": "power_gnd",
+      "netId": "vfd-wiring-net13"
+    }
+  ],
+  "harnesses": []
+}

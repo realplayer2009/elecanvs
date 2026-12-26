@@ -1,0 +1,863 @@
+{
+  "schemaVersion": "0.1.0",
+  "id": "distribution-board-bus",
+  "title": "低压配电母线（进线开关 + 5 线母线 + 三条出线）",
+  "domain": "power-secondary",
+  "standard": "GB/T 4728",
+  "metadata": {
+    "author": "elecanvs contributors",
+    "project": "公开线路图语料",
+    "revision": "r1",
+    "updatedAt": "2026-12-26T00:00:00.000Z",
+    "description": "三相四线 + PE 进线经三只单极断路器后接入五线 power_bus，再由母线引出加热器、风机与指示灯三条出线并回到 N/PE。用于检验母线节点在 ELK 自动布局中的排布。"
+  },
+  "sheets": [
+    {
+      "id": "S1",
+      "name": "主回路与控制回路",
+      "folioNumber": "01",
+      "description": "三相四线 + PE 进线经三只单极断路器后接入五线 power_bus，再由母线引出加热器、风机与指示灯三条出线并回到 N/PE。用于检验母线节点在 ELK 自动布局中的排布。",
+      "paperSize": "A3",
+      "standard": "GB/T 4728"
+    }
+  ],
+  "devices": [
+    {
+      "id": "l1",
+      "tag": "L1",
+      "symbolId": "power_flag_l1",
+      "name": "L1 进线",
+      "category": "电源与配电",
+      "width": 56,
+      "height": 46,
+      "x": 80,
+      "y": 60,
+      "sheetId": "S1",
+      "ports": [
+        {
+          "id": "1",
+          "label": "1",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "ac_phase"
+        }
+      ]
+    },
+    {
+      "id": "l2",
+      "tag": "L2",
+      "symbolId": "power_flag_l2",
+      "name": "L2 进线",
+      "category": "电源与配电",
+      "width": 56,
+      "height": 46,
+      "x": 270,
+      "y": 60,
+      "sheetId": "S1",
+      "ports": [
+        {
+          "id": "1",
+          "label": "1",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "ac_phase"
+        }
+      ]
+    },
+    {
+      "id": "l3",
+      "tag": "L3",
+      "symbolId": "power_flag_l3",
+      "name": "L3 进线",
+      "category": "电源与配电",
+      "width": 56,
+      "height": 46,
+      "x": 460,
+      "y": 60,
+      "sheetId": "S1",
+      "ports": [
+        {
+          "id": "1",
+          "label": "1",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "ac_phase"
+        }
+      ]
+    },
+    {
+      "id": "n",
+      "tag": "N",
+      "symbolId": "power_flag_n",
+      "name": "N 进线",
+      "category": "电源与配电",
+      "width": 56,
+      "height": 46,
+      "x": 650,
+      "y": 60,
+      "sheetId": "S1",
+      "ports": [
+        {
+          "id": "1",
+          "label": "1",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "ac_neutral"
+        }
+      ]
+    },
+    {
+      "id": "pe",
+      "tag": "PE",
+      "symbolId": "power_flag_pe",
+      "name": "PE 进线",
+      "category": "电源与配电",
+      "width": 56,
+      "height": 46,
+      "x": 840,
+      "y": 60,
+      "sheetId": "S1",
+      "ports": [
+        {
+          "id": "1",
+          "label": "1",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "ground"
+        }
+      ]
+    },
+    {
+      "id": "qf0a",
+      "tag": "QF0A",
+      "symbolId": "breaker_qf",
+      "name": "L1 总开关",
+      "category": "电力一次设备",
+      "width": 92,
+      "height": 80,
+      "x": 1030,
+      "y": 60,
+      "sheetId": "S1",
+      "ports": [
+        {
+          "id": "1",
+          "label": "1",
+          "side": "top",
+          "offset": 0.5,
+          "electricalType": "ac_phase",
+          "voltage": "10kV"
+        },
+        {
+          "id": "2",
+          "label": "2",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "ac_phase",
+          "voltage": "10kV"
+        },
+        {
+          "id": "AUX1",
+          "label": "13",
+          "side": "right",
+          "offset": 0.35,
+          "electricalType": "contact_no",
+          "optional": true
+        },
+        {
+          "id": "AUX2",
+          "label": "14",
+          "side": "right",
+          "offset": 0.65,
+          "electricalType": "contact_no",
+          "optional": true
+        }
+      ]
+    },
+    {
+      "id": "qf0b",
+      "tag": "QF0B",
+      "symbolId": "breaker_qf",
+      "name": "L2 总开关",
+      "category": "电力一次设备",
+      "width": 92,
+      "height": 80,
+      "x": 80,
+      "y": 240,
+      "sheetId": "S1",
+      "ports": [
+        {
+          "id": "1",
+          "label": "1",
+          "side": "top",
+          "offset": 0.5,
+          "electricalType": "ac_phase",
+          "voltage": "10kV"
+        },
+        {
+          "id": "2",
+          "label": "2",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "ac_phase",
+          "voltage": "10kV"
+        },
+        {
+          "id": "AUX1",
+          "label": "13",
+          "side": "right",
+          "offset": 0.35,
+          "electricalType": "contact_no",
+          "optional": true
+        },
+        {
+          "id": "AUX2",
+          "label": "14",
+          "side": "right",
+          "offset": 0.65,
+          "electricalType": "contact_no",
+          "optional": true
+        }
+      ]
+    },
+    {
+      "id": "qf0c",
+      "tag": "QF0C",
+      "symbolId": "breaker_qf",
+      "name": "L3 总开关",
+      "category": "电力一次设备",
+      "width": 92,
+      "height": 80,
+      "x": 270,
+      "y": 240,
+      "sheetId": "S1",
+      "ports": [
+        {
+          "id": "1",
+          "label": "1",
+          "side": "top",
+          "offset": 0.5,
+          "electricalType": "ac_phase",
+          "voltage": "10kV"
+        },
+        {
+          "id": "2",
+          "label": "2",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "ac_phase",
+          "voltage": "10kV"
+        },
+        {
+          "id": "AUX1",
+          "label": "13",
+          "side": "right",
+          "offset": 0.35,
+          "electricalType": "contact_no",
+          "optional": true
+        },
+        {
+          "id": "AUX2",
+          "label": "14",
+          "side": "right",
+          "offset": 0.65,
+          "electricalType": "contact_no",
+          "optional": true
+        }
+      ]
+    },
+    {
+      "id": "bus",
+      "tag": "WB1",
+      "symbolId": "power_bus",
+      "name": "低压配电母线",
+      "category": "电源与配电",
+      "width": 260,
+      "height": 60,
+      "x": 460,
+      "y": 240,
+      "sheetId": "S1",
+      "ports": [
+        {
+          "id": "L1",
+          "label": "L1",
+          "side": "bottom",
+          "offset": 0.12,
+          "electricalType": "ac_phase"
+        },
+        {
+          "id": "L2",
+          "label": "L2",
+          "side": "bottom",
+          "offset": 0.31,
+          "electricalType": "ac_phase"
+        },
+        {
+          "id": "L3",
+          "label": "L3",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "ac_phase"
+        },
+        {
+          "id": "N",
+          "label": "N",
+          "side": "bottom",
+          "offset": 0.69,
+          "electricalType": "ac_neutral"
+        },
+        {
+          "id": "PE",
+          "label": "PE",
+          "side": "bottom",
+          "offset": 0.88,
+          "electricalType": "ground"
+        }
+      ]
+    },
+    {
+      "id": "qf1",
+      "tag": "QF1",
+      "symbolId": "breaker_qf",
+      "name": "加热器断路器",
+      "category": "电力一次设备",
+      "width": 92,
+      "height": 80,
+      "x": 650,
+      "y": 240,
+      "sheetId": "S1",
+      "ports": [
+        {
+          "id": "1",
+          "label": "1",
+          "side": "top",
+          "offset": 0.5,
+          "electricalType": "ac_phase",
+          "voltage": "10kV"
+        },
+        {
+          "id": "2",
+          "label": "2",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "ac_phase",
+          "voltage": "10kV"
+        },
+        {
+          "id": "AUX1",
+          "label": "13",
+          "side": "right",
+          "offset": 0.35,
+          "electricalType": "contact_no",
+          "optional": true
+        },
+        {
+          "id": "AUX2",
+          "label": "14",
+          "side": "right",
+          "offset": 0.65,
+          "electricalType": "contact_no",
+          "optional": true
+        }
+      ]
+    },
+    {
+      "id": "qf2",
+      "tag": "QF2",
+      "symbolId": "breaker_qf",
+      "name": "风机断路器",
+      "category": "电力一次设备",
+      "width": 92,
+      "height": 80,
+      "x": 840,
+      "y": 240,
+      "sheetId": "S1",
+      "ports": [
+        {
+          "id": "1",
+          "label": "1",
+          "side": "top",
+          "offset": 0.5,
+          "electricalType": "ac_phase",
+          "voltage": "10kV"
+        },
+        {
+          "id": "2",
+          "label": "2",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "ac_phase",
+          "voltage": "10kV"
+        },
+        {
+          "id": "AUX1",
+          "label": "13",
+          "side": "right",
+          "offset": 0.35,
+          "electricalType": "contact_no",
+          "optional": true
+        },
+        {
+          "id": "AUX2",
+          "label": "14",
+          "side": "right",
+          "offset": 0.65,
+          "electricalType": "contact_no",
+          "optional": true
+        }
+      ]
+    },
+    {
+      "id": "qf3",
+      "tag": "QF3",
+      "symbolId": "breaker_qf",
+      "name": "照明断路器",
+      "category": "电力一次设备",
+      "width": 92,
+      "height": 80,
+      "x": 1030,
+      "y": 240,
+      "sheetId": "S1",
+      "ports": [
+        {
+          "id": "1",
+          "label": "1",
+          "side": "top",
+          "offset": 0.5,
+          "electricalType": "ac_phase",
+          "voltage": "10kV"
+        },
+        {
+          "id": "2",
+          "label": "2",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "ac_phase",
+          "voltage": "10kV"
+        },
+        {
+          "id": "AUX1",
+          "label": "13",
+          "side": "right",
+          "offset": 0.35,
+          "electricalType": "contact_no",
+          "optional": true
+        },
+        {
+          "id": "AUX2",
+          "label": "14",
+          "side": "right",
+          "offset": 0.65,
+          "electricalType": "contact_no",
+          "optional": true
+        }
+      ]
+    },
+    {
+      "id": "eh1",
+      "tag": "EH1",
+      "symbolId": "heater",
+      "name": "加热器",
+      "category": "动力设备",
+      "width": 96,
+      "height": 68,
+      "x": 80,
+      "y": 420,
+      "sheetId": "S1",
+      "ports": [
+        {
+          "id": "1",
+          "label": "1",
+          "side": "top",
+          "offset": 0.5,
+          "electricalType": "ac_phase",
+          "voltage": "AC220V"
+        },
+        {
+          "id": "2",
+          "label": "2",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "ac_neutral",
+          "voltage": "AC220V"
+        }
+      ]
+    },
+    {
+      "id": "fan1",
+      "tag": "M1",
+      "symbolId": "fan",
+      "name": "排风机",
+      "category": "动力设备",
+      "width": 96,
+      "height": 96,
+      "x": 270,
+      "y": 420,
+      "sheetId": "S1",
+      "ports": [
+        {
+          "id": "L",
+          "label": "L",
+          "side": "left",
+          "offset": 0.35,
+          "electricalType": "ac_phase",
+          "voltage": "AC220V"
+        },
+        {
+          "id": "N",
+          "label": "N",
+          "side": "left",
+          "offset": 0.65,
+          "electricalType": "ac_neutral",
+          "voltage": "AC220V"
+        },
+        {
+          "id": "PE",
+          "label": "PE",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "ground"
+        }
+      ]
+    },
+    {
+      "id": "hl1",
+      "tag": "HL1",
+      "symbolId": "indicator_lamp_hl",
+      "name": "运行指示灯",
+      "category": "信号与报警",
+      "width": 40,
+      "height": 48,
+      "x": 460,
+      "y": 420,
+      "sheetId": "S1",
+      "ports": [
+        {
+          "id": "X1",
+          "label": "X1",
+          "side": "top",
+          "offset": 0.5,
+          "electricalType": "generic"
+        },
+        {
+          "id": "X2",
+          "label": "X2",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "generic"
+        }
+      ]
+    }
+  ],
+  "nets": [
+    {
+      "id": "distribution-board-bus-net1",
+      "name": "L1",
+      "signalType": "ac_power"
+    },
+    {
+      "id": "distribution-board-bus-net2",
+      "name": "L2",
+      "signalType": "ac_power"
+    },
+    {
+      "id": "distribution-board-bus-net3",
+      "name": "L3",
+      "signalType": "ac_power"
+    },
+    {
+      "id": "distribution-board-bus-net4",
+      "name": "L1",
+      "signalType": "ac_power"
+    },
+    {
+      "id": "distribution-board-bus-net5",
+      "name": "L2",
+      "signalType": "ac_power"
+    },
+    {
+      "id": "distribution-board-bus-net6",
+      "name": "L3",
+      "signalType": "ac_power"
+    },
+    {
+      "id": "distribution-board-bus-net7",
+      "name": "N",
+      "signalType": "ac_power"
+    },
+    {
+      "id": "distribution-board-bus-net8",
+      "name": "PE",
+      "signalType": "ground"
+    },
+    {
+      "id": "distribution-board-bus-net9",
+      "name": "EH",
+      "signalType": "ac_power"
+    },
+    {
+      "id": "distribution-board-bus-net10",
+      "name": "FAN",
+      "signalType": "ac_power"
+    },
+    {
+      "id": "distribution-board-bus-net11",
+      "name": "HL",
+      "signalType": "ac_power"
+    }
+  ],
+  "wires": [
+    {
+      "id": "distribution-board-bus-w1",
+      "label": "L1",
+      "source": {
+        "deviceId": "l1",
+        "portId": "1"
+      },
+      "target": {
+        "deviceId": "qf0a",
+        "portId": "1"
+      },
+      "signalType": "ac_power",
+      "netId": "distribution-board-bus-net1"
+    },
+    {
+      "id": "distribution-board-bus-w2",
+      "label": "L2",
+      "source": {
+        "deviceId": "l2",
+        "portId": "1"
+      },
+      "target": {
+        "deviceId": "qf0b",
+        "portId": "1"
+      },
+      "signalType": "ac_power",
+      "netId": "distribution-board-bus-net2"
+    },
+    {
+      "id": "distribution-board-bus-w3",
+      "label": "L3",
+      "source": {
+        "deviceId": "l3",
+        "portId": "1"
+      },
+      "target": {
+        "deviceId": "qf0c",
+        "portId": "1"
+      },
+      "signalType": "ac_power",
+      "netId": "distribution-board-bus-net3"
+    },
+    {
+      "id": "distribution-board-bus-w4",
+      "label": "L1",
+      "source": {
+        "deviceId": "qf0a",
+        "portId": "2"
+      },
+      "target": {
+        "deviceId": "bus",
+        "portId": "L1"
+      },
+      "signalType": "ac_power",
+      "netId": "distribution-board-bus-net4"
+    },
+    {
+      "id": "distribution-board-bus-w5",
+      "label": "L2",
+      "source": {
+        "deviceId": "qf0b",
+        "portId": "2"
+      },
+      "target": {
+        "deviceId": "bus",
+        "portId": "L2"
+      },
+      "signalType": "ac_power",
+      "netId": "distribution-board-bus-net5"
+    },
+    {
+      "id": "distribution-board-bus-w6",
+      "label": "L3",
+      "source": {
+        "deviceId": "qf0c",
+        "portId": "2"
+      },
+      "target": {
+        "deviceId": "bus",
+        "portId": "L3"
+      },
+      "signalType": "ac_power",
+      "netId": "distribution-board-bus-net6"
+    },
+    {
+      "id": "distribution-board-bus-w7",
+      "label": "N",
+      "source": {
+        "deviceId": "n",
+        "portId": "1"
+      },
+      "target": {
+        "deviceId": "bus",
+        "portId": "N"
+      },
+      "signalType": "ac_power",
+      "netId": "distribution-board-bus-net7"
+    },
+    {
+      "id": "distribution-board-bus-w8",
+      "label": "PE",
+      "source": {
+        "deviceId": "pe",
+        "portId": "1"
+      },
+      "target": {
+        "deviceId": "bus",
+        "portId": "PE"
+      },
+      "signalType": "ground",
+      "netId": "distribution-board-bus-net8"
+    },
+    {
+      "id": "distribution-board-bus-w9",
+      "label": "L1-1",
+      "source": {
+        "deviceId": "bus",
+        "portId": "L1"
+      },
+      "target": {
+        "deviceId": "qf1",
+        "portId": "1"
+      },
+      "signalType": "ac_power",
+      "netId": "distribution-board-bus-net4"
+    },
+    {
+      "id": "distribution-board-bus-w10",
+      "label": "EH",
+      "source": {
+        "deviceId": "qf1",
+        "portId": "2"
+      },
+      "target": {
+        "deviceId": "eh1",
+        "portId": "1"
+      },
+      "signalType": "ac_power",
+      "netId": "distribution-board-bus-net9"
+    },
+    {
+      "id": "distribution-board-bus-w11",
+      "label": "N-1",
+      "source": {
+        "deviceId": "eh1",
+        "portId": "2"
+      },
+      "target": {
+        "deviceId": "bus",
+        "portId": "N"
+      },
+      "signalType": "ac_power",
+      "netId": "distribution-board-bus-net7"
+    },
+    {
+      "id": "distribution-board-bus-w12",
+      "label": "L2-1",
+      "source": {
+        "deviceId": "bus",
+        "portId": "L2"
+      },
+      "target": {
+        "deviceId": "qf2",
+        "portId": "1"
+      },
+      "signalType": "ac_power",
+      "netId": "distribution-board-bus-net5"
+    },
+    {
+      "id": "distribution-board-bus-w13",
+      "label": "FAN",
+      "source": {
+        "deviceId": "qf2",
+        "portId": "2"
+      },
+      "target": {
+        "deviceId": "fan1",
+        "portId": "L"
+      },
+      "signalType": "ac_power",
+      "netId": "distribution-board-bus-net10"
+    },
+    {
+      "id": "distribution-board-bus-w14",
+      "label": "N-2",
+      "source": {
+        "deviceId": "fan1",
+        "portId": "N"
+      },
+      "target": {
+        "deviceId": "bus",
+        "portId": "N"
+      },
+      "signalType": "ac_power",
+      "netId": "distribution-board-bus-net7"
+    },
+    {
+      "id": "distribution-board-bus-w15",
+      "label": "PE",
+      "source": {
+        "deviceId": "fan1",
+        "portId": "PE"
+      },
+      "target": {
+        "deviceId": "bus",
+        "portId": "PE"
+      },
+      "signalType": "ground",
+      "netId": "distribution-board-bus-net8"
+    },
+    {
+      "id": "distribution-board-bus-w16",
+      "label": "L3-1",
+      "source": {
+        "deviceId": "bus",
+        "portId": "L3"
+      },
+      "target": {
+        "deviceId": "qf3",
+        "portId": "1"
+      },
+      "signalType": "ac_power",
+      "netId": "distribution-board-bus-net6"
+    },
+    {
+      "id": "distribution-board-bus-w17",
+      "label": "HL",
+      "source": {
+        "deviceId": "qf3",
+        "portId": "2"
+      },
+      "target": {
+        "deviceId": "hl1",
+        "portId": "X1"
+      },
+      "signalType": "ac_power",
+      "netId": "distribution-board-bus-net11"
+    },
+    {
+      "id": "distribution-board-bus-w18",
+      "label": "N-3",
+      "source": {
+        "deviceId": "hl1",
+        "portId": "X2"
+      },
+      "target": {
+        "deviceId": "bus",
+        "portId": "N"
+      },
+      "signalType": "ac_power",
+      "netId": "distribution-board-bus-net7"
+    }
+  ],
+  "harnesses": []
+}

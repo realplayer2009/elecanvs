@@ -1,0 +1,353 @@
+{
+  "schemaVersion": "0.1.0",
+  "id": "bridge-rectifier",
+  "title": "单相桥式整流电路（四只二极管 + 负载电阻）",
+  "domain": "hybrid",
+  "standard": "GB/T 4728",
+  "metadata": {
+    "author": "elecanvs contributors",
+    "project": "公开线路图语料",
+    "revision": "r1",
+    "updatedAt": "2026-12-26T00:00:00.000Z",
+    "description": "交流输入两端分别接两组二极管，构成四只二极管的桥式整流，直流侧接负载电阻。依据常见桥式整流电路重构，用于布局测试。"
+  },
+  "sheets": [
+    {
+      "id": "S1",
+      "name": "主回路与控制回路",
+      "folioNumber": "01",
+      "description": "交流输入两端分别接两组二极管，构成四只二极管的桥式整流，直流侧接负载电阻。依据常见桥式整流电路重构，用于布局测试。",
+      "paperSize": "A3",
+      "standard": "GB/T 4728"
+    }
+  ],
+  "devices": [
+    {
+      "id": "ac1",
+      "tag": "AC1",
+      "symbolId": "power_flag_l",
+      "name": "交流输入 1",
+      "category": "电源与配电",
+      "width": 56,
+      "height": 46,
+      "x": 80,
+      "y": 60,
+      "sheetId": "S1",
+      "ports": [
+        {
+          "id": "1",
+          "label": "1",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "ac_phase"
+        }
+      ]
+    },
+    {
+      "id": "ac2",
+      "tag": "AC2",
+      "symbolId": "power_flag_n",
+      "name": "交流输入 2",
+      "category": "电源与配电",
+      "width": 56,
+      "height": 46,
+      "x": 270,
+      "y": 60,
+      "sheetId": "S1",
+      "ports": [
+        {
+          "id": "1",
+          "label": "1",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "ac_neutral"
+        }
+      ]
+    },
+    {
+      "id": "d1",
+      "tag": "D1",
+      "symbolId": "diode",
+      "name": "整流二极管 1",
+      "category": "电子元件",
+      "width": 80,
+      "height": 60,
+      "x": 460,
+      "y": 60,
+      "sheetId": "S1",
+      "ports": [
+        {
+          "id": "A",
+          "label": "A",
+          "side": "left",
+          "offset": 0.5,
+          "electricalType": "generic",
+          "pinNumber": "A"
+        },
+        {
+          "id": "K",
+          "label": "K",
+          "side": "right",
+          "offset": 0.5,
+          "electricalType": "generic",
+          "pinNumber": "K"
+        }
+      ]
+    },
+    {
+      "id": "d2",
+      "tag": "D2",
+      "symbolId": "diode",
+      "name": "整流二极管 2",
+      "category": "电子元件",
+      "width": 80,
+      "height": 60,
+      "x": 650,
+      "y": 60,
+      "sheetId": "S1",
+      "ports": [
+        {
+          "id": "A",
+          "label": "A",
+          "side": "left",
+          "offset": 0.5,
+          "electricalType": "generic",
+          "pinNumber": "A"
+        },
+        {
+          "id": "K",
+          "label": "K",
+          "side": "right",
+          "offset": 0.5,
+          "electricalType": "generic",
+          "pinNumber": "K"
+        }
+      ]
+    },
+    {
+      "id": "d3",
+      "tag": "D3",
+      "symbolId": "diode",
+      "name": "整流二极管 3",
+      "category": "电子元件",
+      "width": 80,
+      "height": 60,
+      "x": 840,
+      "y": 60,
+      "sheetId": "S1",
+      "ports": [
+        {
+          "id": "A",
+          "label": "A",
+          "side": "left",
+          "offset": 0.5,
+          "electricalType": "generic",
+          "pinNumber": "A"
+        },
+        {
+          "id": "K",
+          "label": "K",
+          "side": "right",
+          "offset": 0.5,
+          "electricalType": "generic",
+          "pinNumber": "K"
+        }
+      ]
+    },
+    {
+      "id": "d4",
+      "tag": "D4",
+      "symbolId": "diode",
+      "name": "整流二极管 4",
+      "category": "电子元件",
+      "width": 80,
+      "height": 60,
+      "x": 1030,
+      "y": 60,
+      "sheetId": "S1",
+      "ports": [
+        {
+          "id": "A",
+          "label": "A",
+          "side": "left",
+          "offset": 0.5,
+          "electricalType": "generic",
+          "pinNumber": "A"
+        },
+        {
+          "id": "K",
+          "label": "K",
+          "side": "right",
+          "offset": 0.5,
+          "electricalType": "generic",
+          "pinNumber": "K"
+        }
+      ]
+    },
+    {
+      "id": "r1",
+      "tag": "R1",
+      "symbolId": "resistor",
+      "name": "负载电阻",
+      "category": "电子元件",
+      "width": 84,
+      "height": 56,
+      "x": 80,
+      "y": 240,
+      "sheetId": "S1",
+      "ports": [
+        {
+          "id": "1",
+          "label": "1",
+          "side": "left",
+          "offset": 0.5,
+          "electricalType": "generic"
+        },
+        {
+          "id": "2",
+          "label": "2",
+          "side": "right",
+          "offset": 0.5,
+          "electricalType": "generic"
+        }
+      ]
+    }
+  ],
+  "nets": [
+    {
+      "id": "bridge-rectifier-net1",
+      "name": "AC1",
+      "signalType": "ac_power"
+    },
+    {
+      "id": "bridge-rectifier-net2",
+      "name": "AC2",
+      "signalType": "ac_power"
+    },
+    {
+      "id": "bridge-rectifier-net3",
+      "name": "DC+",
+      "signalType": "dc_control"
+    },
+    {
+      "id": "bridge-rectifier-net4",
+      "name": "DC-",
+      "signalType": "dc_control"
+    }
+  ],
+  "wires": [
+    {
+      "id": "bridge-rectifier-w1",
+      "label": "AC1",
+      "source": {
+        "deviceId": "ac1",
+        "portId": "1"
+      },
+      "target": {
+        "deviceId": "d1",
+        "portId": "A"
+      },
+      "signalType": "ac_power",
+      "netId": "bridge-rectifier-net1"
+    },
+    {
+      "id": "bridge-rectifier-w2",
+      "label": "AC1",
+      "source": {
+        "deviceId": "ac1",
+        "portId": "1"
+      },
+      "target": {
+        "deviceId": "d2",
+        "portId": "K"
+      },
+      "signalType": "ac_power",
+      "netId": "bridge-rectifier-net1"
+    },
+    {
+      "id": "bridge-rectifier-w3",
+      "label": "AC2",
+      "source": {
+        "deviceId": "ac2",
+        "portId": "1"
+      },
+      "target": {
+        "deviceId": "d3",
+        "portId": "A"
+      },
+      "signalType": "ac_power",
+      "netId": "bridge-rectifier-net2"
+    },
+    {
+      "id": "bridge-rectifier-w4",
+      "label": "AC2",
+      "source": {
+        "deviceId": "ac2",
+        "portId": "1"
+      },
+      "target": {
+        "deviceId": "d4",
+        "portId": "K"
+      },
+      "signalType": "ac_power",
+      "netId": "bridge-rectifier-net2"
+    },
+    {
+      "id": "bridge-rectifier-w5",
+      "label": "DC+",
+      "source": {
+        "deviceId": "d1",
+        "portId": "K"
+      },
+      "target": {
+        "deviceId": "r1",
+        "portId": "1"
+      },
+      "signalType": "dc_control",
+      "netId": "bridge-rectifier-net3"
+    },
+    {
+      "id": "bridge-rectifier-w6",
+      "label": "DC+",
+      "source": {
+        "deviceId": "d3",
+        "portId": "K"
+      },
+      "target": {
+        "deviceId": "r1",
+        "portId": "1"
+      },
+      "signalType": "dc_control",
+      "netId": "bridge-rectifier-net3"
+    },
+    {
+      "id": "bridge-rectifier-w7",
+      "label": "DC-",
+      "source": {
+        "deviceId": "d2",
+        "portId": "A"
+      },
+      "target": {
+        "deviceId": "r1",
+        "portId": "2"
+      },
+      "signalType": "dc_control",
+      "netId": "bridge-rectifier-net4"
+    },
+    {
+      "id": "bridge-rectifier-w8",
+      "label": "DC-",
+      "source": {
+        "deviceId": "d4",
+        "portId": "A"
+      },
+      "target": {
+        "deviceId": "r1",
+        "portId": "2"
+      },
+      "signalType": "dc_control",
+      "netId": "bridge-rectifier-net4"
+    }
+  ],
+  "harnesses": []
+}

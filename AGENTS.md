@@ -22,7 +22,7 @@
 - `packages/create-elecanvs`：一条命令脚手架（`npx create-elecanvs <dir>`），解包预构建编辑器 + 启动脚本，复用系统 Node ≥22.13；另见 `Dockerfile`、`docs/DISTRIBUTION.md`、`scripts/publish-check.mjs`。
 - `packages/mcp-server`：本地自建 MCP 服务器（`@elecanvs/mcp-server`，bin `elecanvs-mcp`）：22 个工具（8 只读 + 4 通用变更交付 + 10 端子，含创建 / 配置 / 追加 / 桥接 / 自动重编号 / 导出），15 个 resources（模板 / 示例 / ERC / 工具速查）与 3 个参数化 prompts（stdio 与 Streamable HTTP 同测），stdio / Streamable HTTP（默认 `127.0.0.1:7331`，`/mcp`、`/healthz`，可选 Bearer token）/ JSON CLI 三入口；`--root` 沙箱 + symlink 逃逸检查、`--read-only`、Patch/短接/端子变更默认预览（`write:true` 落盘）、ERC 门禁、`expectedHash`/`expectedRevision` 乐观并发、原子写；端子引擎复用 `@elecanvs/terminal-plugin`；环境变量 `ELECANVS_MCP_ROOT/HOST/PORT/TOKEN/READ_ONLY`；测试 `packages/mcp-server/test`（70 条）+ `test:stdio`/`test:http` 传输校验；写操作四级风险 + 本地审批文件 / hook + JSONL 审计（`docs/MCP_APPROVAL.md`）；`write:true` 写工具 evidence 门禁（`docs/GUARDRAILS.md`，HTTP 跨请求共享 evidence）；HTTP 请求体上限 1 MiB（413）与 120 次/60 秒限流（429）；V8 覆盖率门禁 lines/statements ≥75%；**E7** 常驻服务模板 + 安装器、`elecanvs-mcp audit` 审计查询、`rotate-token` 原子轮换与宽限期（`docs/SERVICE.md`）。详见 `docs/MCP.md`。
 - `skills/`：4 个 Agent Skills（`elecanvs`、`elecanvs-erc`、`elecanvs-terminals`、`elecanvs-interchange`）+ `skills/README.md` + `elecanvs/references/{tools,ir-and-patches,workflows}.md`；只读/写工具边界与 MCP v1 端子能力限制如实标注。
-- `examples/`：可直接用于联调与测试的 10kV / 机器人示例文件。
+- `examples/`：可直接用于联调与测试的 10kV / 机器人示例文件；`examples/circuit-corpus/` 为 17 份公开线路图布局测试语料（见 `docs/LAYOUT_CORPUS.md`）。
 - `cordis.patch.yml`：挂载全部 24 个 `dsh` 工具（14 `elecanvs_*` + 10 `terminal_*`）的 overlay patch。
 
 ## 常用命令

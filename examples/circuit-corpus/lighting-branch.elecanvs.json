@@ -1,0 +1,315 @@
+{
+  "schemaVersion": "0.1.0",
+  "id": "lighting-branch",
+  "title": "照明分支回路（断路器 + 单控双灯）",
+  "domain": "power-secondary",
+  "standard": "GB/T 4728",
+  "metadata": {
+    "author": "elecanvs contributors",
+    "project": "公开线路图语料",
+    "revision": "r1",
+    "updatedAt": "2026-12-26T00:00:00.000Z",
+    "description": "单极断路器保护一条照明分支，转换开关控制两盏并联灯具。属于住宅配电箱中最常见的照明支路画法，用于布局测试。"
+  },
+  "sheets": [
+    {
+      "id": "S1",
+      "name": "主回路与控制回路",
+      "folioNumber": "01",
+      "description": "单极断路器保护一条照明分支，转换开关控制两盏并联灯具。属于住宅配电箱中最常见的照明支路画法，用于布局测试。",
+      "paperSize": "A3",
+      "standard": "GB/T 4728"
+    }
+  ],
+  "devices": [
+    {
+      "id": "l",
+      "tag": "L",
+      "symbolId": "power_flag_l",
+      "name": "L 相线",
+      "category": "电源与配电",
+      "width": 56,
+      "height": 46,
+      "x": 80,
+      "y": 60,
+      "sheetId": "S1",
+      "ports": [
+        {
+          "id": "1",
+          "label": "1",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "ac_phase"
+        }
+      ]
+    },
+    {
+      "id": "n",
+      "tag": "N",
+      "symbolId": "power_flag_n",
+      "name": "N 中性线",
+      "category": "电源与配电",
+      "width": 56,
+      "height": 46,
+      "x": 270,
+      "y": 60,
+      "sheetId": "S1",
+      "ports": [
+        {
+          "id": "1",
+          "label": "1",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "ac_neutral"
+        }
+      ]
+    },
+    {
+      "id": "qf1",
+      "tag": "QF1",
+      "symbolId": "breaker_qf",
+      "name": "照明支路断路器",
+      "category": "电力一次设备",
+      "width": 92,
+      "height": 80,
+      "x": 460,
+      "y": 60,
+      "sheetId": "S1",
+      "ports": [
+        {
+          "id": "1",
+          "label": "1",
+          "side": "top",
+          "offset": 0.5,
+          "electricalType": "ac_phase",
+          "voltage": "10kV"
+        },
+        {
+          "id": "2",
+          "label": "2",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "ac_phase",
+          "voltage": "10kV"
+        },
+        {
+          "id": "AUX1",
+          "label": "13",
+          "side": "right",
+          "offset": 0.35,
+          "electricalType": "contact_no",
+          "optional": true
+        },
+        {
+          "id": "AUX2",
+          "label": "14",
+          "side": "right",
+          "offset": 0.65,
+          "electricalType": "contact_no",
+          "optional": true
+        }
+      ]
+    },
+    {
+      "id": "sa1",
+      "tag": "SA1",
+      "symbolId": "selector_switch",
+      "name": "照明开关",
+      "category": "主令电器",
+      "width": 96,
+      "height": 76,
+      "x": 650,
+      "y": 60,
+      "sheetId": "S1",
+      "ports": [
+        {
+          "id": "COM",
+          "label": "1",
+          "side": "top",
+          "offset": 0.5,
+          "electricalType": "terminal"
+        },
+        {
+          "id": "LOC",
+          "label": "2",
+          "side": "bottom",
+          "offset": 0.3,
+          "electricalType": "contact_no"
+        },
+        {
+          "id": "REM",
+          "label": "4",
+          "side": "bottom",
+          "offset": 0.7,
+          "electricalType": "contact_no",
+          "optional": true
+        }
+      ]
+    },
+    {
+      "id": "hl1",
+      "tag": "HL1",
+      "symbolId": "indicator_lamp_hl",
+      "name": "灯具 1",
+      "category": "信号与报警",
+      "width": 40,
+      "height": 48,
+      "x": 840,
+      "y": 60,
+      "sheetId": "S1",
+      "ports": [
+        {
+          "id": "X1",
+          "label": "X1",
+          "side": "top",
+          "offset": 0.5,
+          "electricalType": "generic"
+        },
+        {
+          "id": "X2",
+          "label": "X2",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "generic"
+        }
+      ]
+    },
+    {
+      "id": "hl2",
+      "tag": "HL2",
+      "symbolId": "indicator_lamp_hl",
+      "name": "灯具 2",
+      "category": "信号与报警",
+      "width": 40,
+      "height": 48,
+      "x": 1030,
+      "y": 60,
+      "sheetId": "S1",
+      "ports": [
+        {
+          "id": "X1",
+          "label": "X1",
+          "side": "top",
+          "offset": 0.5,
+          "electricalType": "generic"
+        },
+        {
+          "id": "X2",
+          "label": "X2",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "generic"
+        }
+      ]
+    }
+  ],
+  "nets": [
+    {
+      "id": "lighting-branch-net1",
+      "name": "L",
+      "signalType": "ac_power"
+    },
+    {
+      "id": "lighting-branch-net2",
+      "name": "L1",
+      "signalType": "ac_power"
+    },
+    {
+      "id": "lighting-branch-net3",
+      "name": "L2",
+      "signalType": "ac_power"
+    },
+    {
+      "id": "lighting-branch-net4",
+      "name": "N",
+      "signalType": "ac_power"
+    }
+  ],
+  "wires": [
+    {
+      "id": "lighting-branch-w1",
+      "label": "L",
+      "source": {
+        "deviceId": "l",
+        "portId": "1"
+      },
+      "target": {
+        "deviceId": "qf1",
+        "portId": "1"
+      },
+      "signalType": "ac_power",
+      "netId": "lighting-branch-net1"
+    },
+    {
+      "id": "lighting-branch-w2",
+      "label": "L1",
+      "source": {
+        "deviceId": "qf1",
+        "portId": "2"
+      },
+      "target": {
+        "deviceId": "sa1",
+        "portId": "COM"
+      },
+      "signalType": "ac_power",
+      "netId": "lighting-branch-net2"
+    },
+    {
+      "id": "lighting-branch-w3",
+      "label": "L2",
+      "source": {
+        "deviceId": "sa1",
+        "portId": "LOC"
+      },
+      "target": {
+        "deviceId": "hl1",
+        "portId": "X1"
+      },
+      "signalType": "ac_power",
+      "netId": "lighting-branch-net3"
+    },
+    {
+      "id": "lighting-branch-w4",
+      "label": "L2",
+      "source": {
+        "deviceId": "sa1",
+        "portId": "LOC"
+      },
+      "target": {
+        "deviceId": "hl2",
+        "portId": "X1"
+      },
+      "signalType": "ac_power",
+      "netId": "lighting-branch-net3"
+    },
+    {
+      "id": "lighting-branch-w5",
+      "label": "N",
+      "source": {
+        "deviceId": "hl1",
+        "portId": "X2"
+      },
+      "target": {
+        "deviceId": "n",
+        "portId": "1"
+      },
+      "signalType": "ac_power",
+      "netId": "lighting-branch-net4"
+    },
+    {
+      "id": "lighting-branch-w6",
+      "label": "N",
+      "source": {
+        "deviceId": "hl2",
+        "portId": "X2"
+      },
+      "target": {
+        "deviceId": "n",
+        "portId": "1"
+      },
+      "signalType": "ac_power",
+      "netId": "lighting-branch-net4"
+    }
+  ],
+  "harnesses": []
+}

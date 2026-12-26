@@ -1,0 +1,700 @@
+{
+  "schemaVersion": "0.1.0",
+  "id": "robot-control-cabinet",
+  "title": "机器人控制柜 CAN 总线（IPC → CAN HUB → 伺服/终端）",
+  "domain": "robotics-harness",
+  "standard": "GB/T 4728",
+  "metadata": {
+    "author": "elecanvs contributors",
+    "project": "公开线路图语料",
+    "revision": "r1",
+    "updatedAt": "2026-12-26T00:00:00.000Z",
+    "description": "24V 电源为 IPC、伺服驱动器与编码器供电，IPC 的 CAN_H/CAN_L 经 CAN 集线器分两路接伺服与终端电阻，伺服 U/V/W 接无刷电机。机器人控制柜常见接线重构，用于布局测试。"
+  },
+  "sheets": [
+    {
+      "id": "S1",
+      "name": "主回路与控制回路",
+      "folioNumber": "01",
+      "description": "24V 电源为 IPC、伺服驱动器与编码器供电，IPC 的 CAN_H/CAN_L 经 CAN 集线器分两路接伺服与终端电阻，伺服 U/V/W 接无刷电机。机器人控制柜常见接线重构，用于布局测试。",
+      "paperSize": "A3",
+      "standard": "GB/T 4728"
+    }
+  ],
+  "devices": [
+    {
+      "id": "l",
+      "tag": "L",
+      "symbolId": "power_flag_l",
+      "name": "AC L",
+      "category": "电源与配电",
+      "width": 56,
+      "height": 46,
+      "x": 80,
+      "y": 60,
+      "sheetId": "S1",
+      "ports": [
+        {
+          "id": "1",
+          "label": "1",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "ac_phase"
+        }
+      ]
+    },
+    {
+      "id": "n",
+      "tag": "N",
+      "symbolId": "power_flag_n",
+      "name": "AC N",
+      "category": "电源与配电",
+      "width": 56,
+      "height": 46,
+      "x": 270,
+      "y": 60,
+      "sheetId": "S1",
+      "ports": [
+        {
+          "id": "1",
+          "label": "1",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "ac_neutral"
+        }
+      ]
+    },
+    {
+      "id": "ps1",
+      "tag": "PS1",
+      "symbolId": "power_supply",
+      "name": "24V 电源",
+      "category": "电源与配电",
+      "width": 132,
+      "height": 92,
+      "x": 460,
+      "y": 60,
+      "sheetId": "S1",
+      "ports": [
+        {
+          "id": "L",
+          "label": "L",
+          "side": "left",
+          "offset": 0.3,
+          "electricalType": "ac_phase",
+          "voltage": "AC220V"
+        },
+        {
+          "id": "N",
+          "label": "N",
+          "side": "left",
+          "offset": 0.7,
+          "electricalType": "ac_neutral",
+          "voltage": "AC220V"
+        },
+        {
+          "id": "V+",
+          "label": "+24V",
+          "side": "right",
+          "offset": 0.3,
+          "electricalType": "power_pos",
+          "voltage": "DC24V"
+        },
+        {
+          "id": "V-",
+          "label": "0V",
+          "side": "right",
+          "offset": 0.7,
+          "electricalType": "power_neg",
+          "voltage": "DC24V"
+        },
+        {
+          "id": "PE",
+          "label": "PE",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "ground"
+        }
+      ]
+    },
+    {
+      "id": "ipc1",
+      "tag": "IPC1",
+      "symbolId": "controller_ipc",
+      "name": "机器人控制器",
+      "category": "机器人系统",
+      "width": 146,
+      "height": 112,
+      "x": 650,
+      "y": 60,
+      "sheetId": "S1",
+      "ports": [
+        {
+          "id": "PWR+",
+          "label": "12V",
+          "side": "left",
+          "offset": 0.3,
+          "electricalType": "power_pos"
+        },
+        {
+          "id": "PWR-",
+          "label": "GND",
+          "side": "left",
+          "offset": 0.7,
+          "electricalType": "power_neg"
+        },
+        {
+          "id": "CAN_H",
+          "label": "CAN_H",
+          "side": "right",
+          "offset": 0.32,
+          "electricalType": "can_h"
+        },
+        {
+          "id": "CAN_L",
+          "label": "CAN_L",
+          "side": "right",
+          "offset": 0.62,
+          "electricalType": "can_l"
+        },
+        {
+          "id": "SHD",
+          "label": "SHD",
+          "side": "right",
+          "offset": 0.85,
+          "electricalType": "shield",
+          "optional": true
+        }
+      ]
+    },
+    {
+      "id": "hub1",
+      "tag": "HUB1",
+      "symbolId": "can_hub",
+      "name": "CAN 集线器",
+      "category": "机器人系统",
+      "width": 120,
+      "height": 92,
+      "x": 840,
+      "y": 60,
+      "sheetId": "S1",
+      "ports": [
+        {
+          "id": "IN_H",
+          "label": "IH",
+          "side": "left",
+          "offset": 0.35,
+          "electricalType": "can_h"
+        },
+        {
+          "id": "IN_L",
+          "label": "IL",
+          "side": "left",
+          "offset": 0.65,
+          "electricalType": "can_l"
+        },
+        {
+          "id": "O1_H",
+          "label": "1H",
+          "side": "right",
+          "offset": 0.2,
+          "electricalType": "can_h"
+        },
+        {
+          "id": "O1_L",
+          "label": "1L",
+          "side": "right",
+          "offset": 0.4,
+          "electricalType": "can_l"
+        },
+        {
+          "id": "O2_H",
+          "label": "2H",
+          "side": "right",
+          "offset": 0.65,
+          "electricalType": "can_h",
+          "optional": true
+        },
+        {
+          "id": "O2_L",
+          "label": "2L",
+          "side": "right",
+          "offset": 0.85,
+          "electricalType": "can_l",
+          "optional": true
+        }
+      ]
+    },
+    {
+      "id": "sd1",
+      "tag": "SD1",
+      "symbolId": "servo_driver",
+      "name": "伺服驱动器",
+      "category": "机器人系统",
+      "width": 132,
+      "height": 112,
+      "x": 1030,
+      "y": 60,
+      "sheetId": "S1",
+      "ports": [
+        {
+          "id": "DC+",
+          "label": "DC+",
+          "side": "left",
+          "offset": 0.2,
+          "electricalType": "power_pos"
+        },
+        {
+          "id": "DC-",
+          "label": "DC-",
+          "side": "left",
+          "offset": 0.42,
+          "electricalType": "power_neg"
+        },
+        {
+          "id": "CAN_H",
+          "label": "CAN_H",
+          "side": "left",
+          "offset": 0.68,
+          "electricalType": "can_h"
+        },
+        {
+          "id": "CAN_L",
+          "label": "CAN_L",
+          "side": "left",
+          "offset": 0.86,
+          "electricalType": "can_l"
+        },
+        {
+          "id": "U",
+          "label": "U",
+          "side": "right",
+          "offset": 0.25,
+          "electricalType": "ac_phase"
+        },
+        {
+          "id": "V",
+          "label": "V",
+          "side": "right",
+          "offset": 0.5,
+          "electricalType": "ac_phase"
+        },
+        {
+          "id": "W",
+          "label": "W",
+          "side": "right",
+          "offset": 0.75,
+          "electricalType": "ac_phase"
+        }
+      ]
+    },
+    {
+      "id": "m1",
+      "tag": "M1",
+      "symbolId": "bldc_motor",
+      "name": "无刷伺服电机",
+      "category": "机器人系统",
+      "width": 96,
+      "height": 92,
+      "x": 80,
+      "y": 240,
+      "sheetId": "S1",
+      "ports": [
+        {
+          "id": "U",
+          "label": "U",
+          "side": "left",
+          "offset": 0.25,
+          "electricalType": "ac_phase"
+        },
+        {
+          "id": "V",
+          "label": "V",
+          "side": "left",
+          "offset": 0.5,
+          "electricalType": "ac_phase"
+        },
+        {
+          "id": "W",
+          "label": "W",
+          "side": "left",
+          "offset": 0.75,
+          "electricalType": "ac_phase"
+        }
+      ]
+    },
+    {
+      "id": "enc1",
+      "tag": "ENC1",
+      "symbolId": "encoder_enc",
+      "name": "编码器",
+      "category": "机器人系统",
+      "width": 108,
+      "height": 82,
+      "x": 270,
+      "y": 240,
+      "sheetId": "S1",
+      "ports": [
+        {
+          "id": "VCC",
+          "label": "5V",
+          "side": "left",
+          "offset": 0.25,
+          "electricalType": "power_pos",
+          "voltage": "5V"
+        },
+        {
+          "id": "GND",
+          "label": "GND",
+          "side": "left",
+          "offset": 0.5,
+          "electricalType": "power_neg",
+          "voltage": "0V"
+        },
+        {
+          "id": "DATA",
+          "label": "SIG",
+          "side": "left",
+          "offset": 0.75,
+          "electricalType": "signal_io"
+        }
+      ]
+    },
+    {
+      "id": "ct1",
+      "tag": "CT1",
+      "symbolId": "can_terminator",
+      "name": "CAN 终端电阻",
+      "category": "机器人系统",
+      "width": 92,
+      "height": 64,
+      "x": 460,
+      "y": 240,
+      "sheetId": "S1",
+      "ports": [
+        {
+          "id": "H",
+          "label": "H",
+          "side": "left",
+          "offset": 0.35,
+          "electricalType": "can_h"
+        },
+        {
+          "id": "L",
+          "label": "L",
+          "side": "left",
+          "offset": 0.65,
+          "electricalType": "can_l"
+        }
+      ]
+    }
+  ],
+  "nets": [
+    {
+      "id": "robot-control-cabinet-net1",
+      "name": "L",
+      "signalType": "ac_power"
+    },
+    {
+      "id": "robot-control-cabinet-net2",
+      "name": "N",
+      "signalType": "ac_power"
+    },
+    {
+      "id": "robot-control-cabinet-net3",
+      "name": "+24V",
+      "signalType": "power_24v"
+    },
+    {
+      "id": "robot-control-cabinet-net4",
+      "name": "0V",
+      "signalType": "power_gnd"
+    },
+    {
+      "id": "robot-control-cabinet-net5",
+      "name": "CAN_H",
+      "signalType": "can_bus"
+    },
+    {
+      "id": "robot-control-cabinet-net6",
+      "name": "CAN_L",
+      "signalType": "can_bus"
+    },
+    {
+      "id": "robot-control-cabinet-net7",
+      "name": "CAN_H",
+      "signalType": "can_bus"
+    },
+    {
+      "id": "robot-control-cabinet-net8",
+      "name": "CAN_L",
+      "signalType": "can_bus"
+    },
+    {
+      "id": "robot-control-cabinet-net9",
+      "name": "CAN_H",
+      "signalType": "can_bus"
+    },
+    {
+      "id": "robot-control-cabinet-net10",
+      "name": "CAN_L",
+      "signalType": "can_bus"
+    },
+    {
+      "id": "robot-control-cabinet-net11",
+      "name": "U",
+      "signalType": "ac_power"
+    },
+    {
+      "id": "robot-control-cabinet-net12",
+      "name": "V",
+      "signalType": "ac_power"
+    },
+    {
+      "id": "robot-control-cabinet-net13",
+      "name": "W",
+      "signalType": "ac_power"
+    }
+  ],
+  "wires": [
+    {
+      "id": "robot-control-cabinet-w1",
+      "label": "L",
+      "source": {
+        "deviceId": "l",
+        "portId": "1"
+      },
+      "target": {
+        "deviceId": "ps1",
+        "portId": "L"
+      },
+      "signalType": "ac_power",
+      "netId": "robot-control-cabinet-net1"
+    },
+    {
+      "id": "robot-control-cabinet-w2",
+      "label": "N",
+      "source": {
+        "deviceId": "n",
+        "portId": "1"
+      },
+      "target": {
+        "deviceId": "ps1",
+        "portId": "N"
+      },
+      "signalType": "ac_power",
+      "netId": "robot-control-cabinet-net2"
+    },
+    {
+      "id": "robot-control-cabinet-w3",
+      "label": "+24V",
+      "source": {
+        "deviceId": "ps1",
+        "portId": "V+"
+      },
+      "target": {
+        "deviceId": "ipc1",
+        "portId": "PWR+"
+      },
+      "signalType": "power_24v",
+      "netId": "robot-control-cabinet-net3"
+    },
+    {
+      "id": "robot-control-cabinet-w4",
+      "label": "0V",
+      "source": {
+        "deviceId": "ps1",
+        "portId": "V-"
+      },
+      "target": {
+        "deviceId": "ipc1",
+        "portId": "PWR-"
+      },
+      "signalType": "power_gnd",
+      "netId": "robot-control-cabinet-net4"
+    },
+    {
+      "id": "robot-control-cabinet-w5",
+      "label": "+24V",
+      "source": {
+        "deviceId": "ps1",
+        "portId": "V+"
+      },
+      "target": {
+        "deviceId": "sd1",
+        "portId": "DC+"
+      },
+      "signalType": "power_24v",
+      "netId": "robot-control-cabinet-net3"
+    },
+    {
+      "id": "robot-control-cabinet-w6",
+      "label": "0V",
+      "source": {
+        "deviceId": "ps1",
+        "portId": "V-"
+      },
+      "target": {
+        "deviceId": "sd1",
+        "portId": "DC-"
+      },
+      "signalType": "power_gnd",
+      "netId": "robot-control-cabinet-net4"
+    },
+    {
+      "id": "robot-control-cabinet-w7",
+      "label": "+24V",
+      "source": {
+        "deviceId": "ps1",
+        "portId": "V+"
+      },
+      "target": {
+        "deviceId": "enc1",
+        "portId": "VCC"
+      },
+      "signalType": "power_24v",
+      "netId": "robot-control-cabinet-net3"
+    },
+    {
+      "id": "robot-control-cabinet-w8",
+      "label": "0V",
+      "source": {
+        "deviceId": "ps1",
+        "portId": "V-"
+      },
+      "target": {
+        "deviceId": "enc1",
+        "portId": "GND"
+      },
+      "signalType": "power_gnd",
+      "netId": "robot-control-cabinet-net4"
+    },
+    {
+      "id": "robot-control-cabinet-w9",
+      "label": "CAN_H",
+      "source": {
+        "deviceId": "ipc1",
+        "portId": "CAN_H"
+      },
+      "target": {
+        "deviceId": "hub1",
+        "portId": "IN_H"
+      },
+      "signalType": "can_bus",
+      "netId": "robot-control-cabinet-net5"
+    },
+    {
+      "id": "robot-control-cabinet-w10",
+      "label": "CAN_L",
+      "source": {
+        "deviceId": "ipc1",
+        "portId": "CAN_L"
+      },
+      "target": {
+        "deviceId": "hub1",
+        "portId": "IN_L"
+      },
+      "signalType": "can_bus",
+      "netId": "robot-control-cabinet-net6"
+    },
+    {
+      "id": "robot-control-cabinet-w11",
+      "label": "CAN_H",
+      "source": {
+        "deviceId": "hub1",
+        "portId": "O1_H"
+      },
+      "target": {
+        "deviceId": "sd1",
+        "portId": "CAN_H"
+      },
+      "signalType": "can_bus",
+      "netId": "robot-control-cabinet-net7"
+    },
+    {
+      "id": "robot-control-cabinet-w12",
+      "label": "CAN_L",
+      "source": {
+        "deviceId": "hub1",
+        "portId": "O1_L"
+      },
+      "target": {
+        "deviceId": "sd1",
+        "portId": "CAN_L"
+      },
+      "signalType": "can_bus",
+      "netId": "robot-control-cabinet-net8"
+    },
+    {
+      "id": "robot-control-cabinet-w13",
+      "label": "CAN_H",
+      "source": {
+        "deviceId": "hub1",
+        "portId": "O2_H"
+      },
+      "target": {
+        "deviceId": "ct1",
+        "portId": "H"
+      },
+      "signalType": "can_bus",
+      "netId": "robot-control-cabinet-net9"
+    },
+    {
+      "id": "robot-control-cabinet-w14",
+      "label": "CAN_L",
+      "source": {
+        "deviceId": "hub1",
+        "portId": "O2_L"
+      },
+      "target": {
+        "deviceId": "ct1",
+        "portId": "L"
+      },
+      "signalType": "can_bus",
+      "netId": "robot-control-cabinet-net10"
+    },
+    {
+      "id": "robot-control-cabinet-w15",
+      "label": "U",
+      "source": {
+        "deviceId": "sd1",
+        "portId": "U"
+      },
+      "target": {
+        "deviceId": "m1",
+        "portId": "U"
+      },
+      "signalType": "ac_power",
+      "netId": "robot-control-cabinet-net11"
+    },
+    {
+      "id": "robot-control-cabinet-w16",
+      "label": "V",
+      "source": {
+        "deviceId": "sd1",
+        "portId": "V"
+      },
+      "target": {
+        "deviceId": "m1",
+        "portId": "V"
+      },
+      "signalType": "ac_power",
+      "netId": "robot-control-cabinet-net12"
+    },
+    {
+      "id": "robot-control-cabinet-w17",
+      "label": "W",
+      "source": {
+        "deviceId": "sd1",
+        "portId": "W"
+      },
+      "target": {
+        "deviceId": "m1",
+        "portId": "W"
+      },
+      "signalType": "ac_power",
+      "netId": "robot-control-cabinet-net13"
+    }
+  ],
+  "harnesses": []
+}

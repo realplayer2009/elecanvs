@@ -1,0 +1,268 @@
+{
+  "schemaVersion": "0.1.0",
+  "id": "two-way-stair-light",
+  "title": "楼梯双控照明（两只转换开关）",
+  "domain": "power-secondary",
+  "standard": "GB/T 4728",
+  "metadata": {
+    "author": "elecanvs contributors",
+    "project": "公开线路图语料",
+    "revision": "r1",
+    "updatedAt": "2026-12-26T00:00:00.000Z",
+    "description": "L 经两只单极双位转换开关（COM/LOC/REM）在两个位置任意切换灯具通断，零线直接回到灯具。双控接法依据常见楼梯开关线路重构，用于布局测试。"
+  },
+  "sheets": [
+    {
+      "id": "S1",
+      "name": "主回路与控制回路",
+      "folioNumber": "01",
+      "description": "L 经两只单极双位转换开关（COM/LOC/REM）在两个位置任意切换灯具通断，零线直接回到灯具。双控接法依据常见楼梯开关线路重构，用于布局测试。",
+      "paperSize": "A3",
+      "standard": "GB/T 4728"
+    }
+  ],
+  "devices": [
+    {
+      "id": "l",
+      "tag": "L",
+      "symbolId": "power_flag_l",
+      "name": "L 相线",
+      "category": "电源与配电",
+      "width": 56,
+      "height": 46,
+      "x": 80,
+      "y": 60,
+      "sheetId": "S1",
+      "ports": [
+        {
+          "id": "1",
+          "label": "1",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "ac_phase"
+        }
+      ]
+    },
+    {
+      "id": "n",
+      "tag": "N",
+      "symbolId": "power_flag_n",
+      "name": "N 中性线",
+      "category": "电源与配电",
+      "width": 56,
+      "height": 46,
+      "x": 270,
+      "y": 60,
+      "sheetId": "S1",
+      "ports": [
+        {
+          "id": "1",
+          "label": "1",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "ac_neutral"
+        }
+      ]
+    },
+    {
+      "id": "sa1",
+      "tag": "SA1",
+      "symbolId": "selector_switch",
+      "name": "双控开关 1",
+      "category": "主令电器",
+      "width": 96,
+      "height": 76,
+      "x": 460,
+      "y": 60,
+      "sheetId": "S1",
+      "ports": [
+        {
+          "id": "COM",
+          "label": "1",
+          "side": "top",
+          "offset": 0.5,
+          "electricalType": "terminal"
+        },
+        {
+          "id": "LOC",
+          "label": "2",
+          "side": "bottom",
+          "offset": 0.3,
+          "electricalType": "contact_no"
+        },
+        {
+          "id": "REM",
+          "label": "4",
+          "side": "bottom",
+          "offset": 0.7,
+          "electricalType": "contact_no",
+          "optional": true
+        }
+      ]
+    },
+    {
+      "id": "sa2",
+      "tag": "SA2",
+      "symbolId": "selector_switch",
+      "name": "双控开关 2",
+      "category": "主令电器",
+      "width": 96,
+      "height": 76,
+      "x": 650,
+      "y": 60,
+      "sheetId": "S1",
+      "ports": [
+        {
+          "id": "COM",
+          "label": "1",
+          "side": "top",
+          "offset": 0.5,
+          "electricalType": "terminal"
+        },
+        {
+          "id": "LOC",
+          "label": "2",
+          "side": "bottom",
+          "offset": 0.3,
+          "electricalType": "contact_no"
+        },
+        {
+          "id": "REM",
+          "label": "4",
+          "side": "bottom",
+          "offset": 0.7,
+          "electricalType": "contact_no",
+          "optional": true
+        }
+      ]
+    },
+    {
+      "id": "hl1",
+      "tag": "HL1",
+      "symbolId": "indicator_lamp_hl",
+      "name": "楼梯照明灯",
+      "category": "信号与报警",
+      "width": 40,
+      "height": 48,
+      "x": 840,
+      "y": 60,
+      "sheetId": "S1",
+      "ports": [
+        {
+          "id": "X1",
+          "label": "X1",
+          "side": "top",
+          "offset": 0.5,
+          "electricalType": "generic"
+        },
+        {
+          "id": "X2",
+          "label": "X2",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "generic"
+        }
+      ]
+    }
+  ],
+  "nets": [
+    {
+      "id": "two-way-stair-light-net1",
+      "name": "L",
+      "signalType": "ac_power"
+    },
+    {
+      "id": "two-way-stair-light-net2",
+      "name": "A",
+      "signalType": "ac_power"
+    },
+    {
+      "id": "two-way-stair-light-net3",
+      "name": "B",
+      "signalType": "ac_power"
+    },
+    {
+      "id": "two-way-stair-light-net4",
+      "name": "L2",
+      "signalType": "ac_power"
+    },
+    {
+      "id": "two-way-stair-light-net5",
+      "name": "N",
+      "signalType": "ac_power"
+    }
+  ],
+  "wires": [
+    {
+      "id": "two-way-stair-light-w1",
+      "label": "L",
+      "source": {
+        "deviceId": "l",
+        "portId": "1"
+      },
+      "target": {
+        "deviceId": "sa1",
+        "portId": "COM"
+      },
+      "signalType": "ac_power",
+      "netId": "two-way-stair-light-net1"
+    },
+    {
+      "id": "two-way-stair-light-w2",
+      "label": "A",
+      "source": {
+        "deviceId": "sa1",
+        "portId": "LOC"
+      },
+      "target": {
+        "deviceId": "sa2",
+        "portId": "LOC"
+      },
+      "signalType": "ac_power",
+      "netId": "two-way-stair-light-net2"
+    },
+    {
+      "id": "two-way-stair-light-w3",
+      "label": "B",
+      "source": {
+        "deviceId": "sa1",
+        "portId": "REM"
+      },
+      "target": {
+        "deviceId": "sa2",
+        "portId": "REM"
+      },
+      "signalType": "ac_power",
+      "netId": "two-way-stair-light-net3"
+    },
+    {
+      "id": "two-way-stair-light-w4",
+      "label": "L2",
+      "source": {
+        "deviceId": "sa2",
+        "portId": "COM"
+      },
+      "target": {
+        "deviceId": "hl1",
+        "portId": "X1"
+      },
+      "signalType": "ac_power",
+      "netId": "two-way-stair-light-net4"
+    },
+    {
+      "id": "two-way-stair-light-w5",
+      "label": "N",
+      "source": {
+        "deviceId": "hl1",
+        "portId": "X2"
+      },
+      "target": {
+        "deviceId": "n",
+        "portId": "1"
+      },
+      "signalType": "ac_power",
+      "netId": "two-way-stair-light-net5"
+    }
+  ],
+  "harnesses": []
+}

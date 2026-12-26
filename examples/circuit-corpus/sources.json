@@ -1,0 +1,107 @@
+{
+  "description": "公开参考资料：仅用于对照常见电路拓扑，本目录全部图纸均为重新绘制的简化示意，不含任何厂商图纸原文，也不构成施工图。",
+  "checkedAt": "2026-12-26",
+  "sources": [
+    {
+      "title": "Wikipedia — Motor controller (direct-on-line starter)",
+      "url": "https://en.wikipedia.org/wiki/Motor_controller",
+      "circuits": [
+        "dol-starter",
+        "forward-reverse-starter",
+        "delayed-sequence-start",
+        "vfd-wiring"
+      ],
+      "note": "DOL / 正反转 / 顺序起动的通用拓扑与术语"
+    },
+    {
+      "title": "Wikipedia — Diode bridge",
+      "url": "https://en.wikipedia.org/wiki/Diode_bridge",
+      "circuits": ["bridge-rectifier"],
+      "note": "四只二极管桥式整流的连接关系"
+    },
+    {
+      "title": "Wikipedia — Transfer switch (ATS)",
+      "url": "https://en.wikipedia.org/wiki/Transfer_switch",
+      "circuits": ["ats-changeover"],
+      "note": "市电 / 备用电源双路切换概念"
+    },
+    {
+      "title": "Wikipedia — Distribution board",
+      "url": "https://en.wikipedia.org/wiki/Distribution_board",
+      "circuits": ["distribution-board-bus", "lighting-branch"],
+      "note": "进线开关、母线与出线支路的典型组成"
+    },
+    {
+      "title": "Wikipedia — Emergency stop",
+      "url": "https://en.wikipedia.org/wiki/Emergency_stop",
+      "circuits": ["estop-safety-relay"],
+      "note": "急停按钮与双通道安全继电器回路"
+    },
+    {
+      "title": "Wikipédia — Relais de sécurité",
+      "url": "https://fr.wikipedia.org/wiki/Relais_de_s%C3%A9curit%C3%A9",
+      "circuits": ["estop-safety-relay"],
+      "note": "安全继电器通道与复位方式"
+    },
+    {
+      "title": "CBSE — Multiskill Foundation IX (staircase wiring)",
+      "url": "https://www.cbseacademic.nic.in/web_material/Curriculum20/publication/secondary/416_Multiskill_Foundation_IX.pdf",
+      "circuits": ["two-way-stair-light"],
+      "note": "楼梯双控（两只转换开关）接线"
+    },
+    {
+      "title": "Wikipedia — Common emitter",
+      "url": "https://en.wikipedia.org/wiki/Common_emitter",
+      "circuits": ["npn-common-emitter"],
+      "note": "NPN 共射极放大电路与分压偏置"
+    },
+    {
+      "title": "Wikipedia — Programmable logic controller",
+      "url": "https://en.wikipedia.org/wiki/Programmable_logic_controller",
+      "circuits": ["plc-io-wiring", "traffic-light"],
+      "note": "PLC 数字量输入 / 输出接线与指示灯负载"
+    },
+    {
+      "title": "Wikipedia — Relay",
+      "url": "https://en.wikipedia.org/wiki/Relay",
+      "circuits": ["relay-self-hold", "temperature-control"],
+      "note": "继电器自锁回路与触点控制"
+    },
+    {
+      "title": "Wikipedia — Thermostat",
+      "url": "https://en.wikipedia.org/wiki/Thermostat",
+      "circuits": ["temperature-control"],
+      "note": "温控表 + 固态继电器 + 加热元件"
+    },
+    {
+      "title": "Wikipedia — Transformer",
+      "url": "https://en.wikipedia.org/wiki/Transformer",
+      "circuits": ["transformer-feeder"],
+      "note": "高压进线 → 变压器 → 低压出线"
+    },
+    {
+      "title": "Wikipedia — Traffic light",
+      "url": "https://en.wikipedia.org/wiki/Traffic_light",
+      "circuits": ["traffic-light"],
+      "note": "红 / 黄 / 绿三灯控制"
+    },
+    {
+      "title": "Mitsubishi Electric — Inverter FR-A800 series instruction manual (terminal names)",
+      "url": "https://dl.mitsubishielectric.com/dl/fa/document/manual/inv/ib0600425eng/ib0600425engb.pdf",
+      "circuits": ["vfd-wiring"],
+      "note": "仅参考 R/L1、S/L2、T/L3、U/V/W 等主回路端子命名"
+    },
+    {
+      "title": "Festo — CMXR-C2 Hardware manual (CAN bus)",
+      "url": "https://www.festo.com/net/zh_corp/SupportPortal/Files/755982/CMXR-C2-HW_2015-01b_571693d1.pdf",
+      "circuits": ["robot-control-cabinet"],
+      "note": "仅参考机器人控制器 CAN 总线拓扑"
+    },
+    {
+      "title": "Wikipedia — CAN bus",
+      "url": "https://en.wikipedia.org/wiki/CAN_bus",
+      "circuits": ["robot-control-cabinet"],
+      "note": "CAN H / CAN L 差分线、终端电阻与支线节点"
+    }
+  ]
+}

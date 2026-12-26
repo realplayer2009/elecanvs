@@ -1,0 +1,509 @@
+{
+  "schemaVersion": "0.1.0",
+  "id": "traffic-light",
+  "title": "交通信号灯控制（PLC 三个输出驱动红黄绿三灯）",
+  "domain": "hybrid",
+  "standard": "GB/T 4728",
+  "metadata": {
+    "author": "elecanvs contributors",
+    "project": "公开线路图语料",
+    "revision": "r1",
+    "updatedAt": "2026-12-26T00:00:00.000Z",
+    "description": "24V 电源给 PLC 供电，IO1/IO2/PWM 三个输出分别驱动红、黄、绿三只指示灯的 X1，灯 X2 回 0V。混合域小型控制示例，用于布局测试。"
+  },
+  "sheets": [
+    {
+      "id": "S1",
+      "name": "主回路与控制回路",
+      "folioNumber": "01",
+      "description": "24V 电源给 PLC 供电，IO1/IO2/PWM 三个输出分别驱动红、黄、绿三只指示灯的 X1，灯 X2 回 0V。混合域小型控制示例，用于布局测试。",
+      "paperSize": "A3",
+      "standard": "GB/T 4728"
+    }
+  ],
+  "devices": [
+    {
+      "id": "l",
+      "tag": "L",
+      "symbolId": "power_flag_l",
+      "name": "AC L",
+      "category": "电源与配电",
+      "width": 56,
+      "height": 46,
+      "x": 80,
+      "y": 60,
+      "sheetId": "S1",
+      "ports": [
+        {
+          "id": "1",
+          "label": "1",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "ac_phase"
+        }
+      ]
+    },
+    {
+      "id": "n",
+      "tag": "N",
+      "symbolId": "power_flag_n",
+      "name": "AC N",
+      "category": "电源与配电",
+      "width": 56,
+      "height": 46,
+      "x": 270,
+      "y": 60,
+      "sheetId": "S1",
+      "ports": [
+        {
+          "id": "1",
+          "label": "1",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "ac_neutral"
+        }
+      ]
+    },
+    {
+      "id": "pe",
+      "tag": "PE",
+      "symbolId": "power_flag_pe",
+      "name": "PE 保护地",
+      "category": "电源与配电",
+      "width": 56,
+      "height": 46,
+      "x": 460,
+      "y": 60,
+      "sheetId": "S1",
+      "ports": [
+        {
+          "id": "1",
+          "label": "1",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "ground"
+        }
+      ]
+    },
+    {
+      "id": "ps1",
+      "tag": "PS1",
+      "symbolId": "power_supply",
+      "name": "24V 电源",
+      "category": "电源与配电",
+      "width": 132,
+      "height": 92,
+      "x": 650,
+      "y": 60,
+      "sheetId": "S1",
+      "ports": [
+        {
+          "id": "L",
+          "label": "L",
+          "side": "left",
+          "offset": 0.3,
+          "electricalType": "ac_phase",
+          "voltage": "AC220V"
+        },
+        {
+          "id": "N",
+          "label": "N",
+          "side": "left",
+          "offset": 0.7,
+          "electricalType": "ac_neutral",
+          "voltage": "AC220V"
+        },
+        {
+          "id": "V+",
+          "label": "+24V",
+          "side": "right",
+          "offset": 0.3,
+          "electricalType": "power_pos",
+          "voltage": "DC24V"
+        },
+        {
+          "id": "V-",
+          "label": "0V",
+          "side": "right",
+          "offset": 0.7,
+          "electricalType": "power_neg",
+          "voltage": "DC24V"
+        },
+        {
+          "id": "PE",
+          "label": "PE",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "ground"
+        }
+      ]
+    },
+    {
+      "id": "u1",
+      "tag": "U1",
+      "symbolId": "mcu_module",
+      "name": "交通灯控制器",
+      "category": "电子元件",
+      "width": 140,
+      "height": 120,
+      "x": 840,
+      "y": 60,
+      "sheetId": "S1",
+      "ports": [
+        {
+          "id": "VCC",
+          "label": "VCC",
+          "side": "left",
+          "offset": 0.3,
+          "electricalType": "power_pos",
+          "voltage": "DC3.3V",
+          "pinNumber": "1"
+        },
+        {
+          "id": "GND_L",
+          "label": "GND",
+          "side": "left",
+          "offset": 0.7,
+          "electricalType": "ground",
+          "pinNumber": "2"
+        },
+        {
+          "id": "IO1",
+          "label": "IO1",
+          "side": "right",
+          "offset": 0.35,
+          "electricalType": "signal_io",
+          "voltage": "DC3.3V",
+          "pinNumber": "3"
+        },
+        {
+          "id": "IO2",
+          "label": "IO2",
+          "side": "right",
+          "offset": 0.65,
+          "electricalType": "signal_io",
+          "voltage": "DC3.3V",
+          "pinNumber": "4"
+        },
+        {
+          "id": "RX",
+          "label": "RX",
+          "side": "top",
+          "offset": 0.38,
+          "electricalType": "signal_io",
+          "voltage": "DC3.3V",
+          "pinNumber": "5"
+        },
+        {
+          "id": "TX",
+          "label": "TX",
+          "side": "top",
+          "offset": 0.62,
+          "electricalType": "signal_io",
+          "voltage": "DC3.3V",
+          "pinNumber": "6"
+        },
+        {
+          "id": "PWM",
+          "label": "PWM",
+          "side": "bottom",
+          "offset": 0.38,
+          "electricalType": "signal_io",
+          "voltage": "DC3.3V",
+          "pinNumber": "7"
+        },
+        {
+          "id": "GND_R",
+          "label": "GND",
+          "side": "bottom",
+          "offset": 0.62,
+          "electricalType": "ground",
+          "pinNumber": "8"
+        }
+      ]
+    },
+    {
+      "id": "hl1",
+      "tag": "HL1",
+      "symbolId": "indicator_lamp_hl",
+      "name": "红灯",
+      "category": "信号与报警",
+      "width": 40,
+      "height": 48,
+      "x": 1030,
+      "y": 60,
+      "sheetId": "S1",
+      "ports": [
+        {
+          "id": "X1",
+          "label": "X1",
+          "side": "top",
+          "offset": 0.5,
+          "electricalType": "generic"
+        },
+        {
+          "id": "X2",
+          "label": "X2",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "generic"
+        }
+      ]
+    },
+    {
+      "id": "hl2",
+      "tag": "HL2",
+      "symbolId": "indicator_lamp_hl",
+      "name": "黄灯",
+      "category": "信号与报警",
+      "width": 40,
+      "height": 48,
+      "x": 80,
+      "y": 240,
+      "sheetId": "S1",
+      "ports": [
+        {
+          "id": "X1",
+          "label": "X1",
+          "side": "top",
+          "offset": 0.5,
+          "electricalType": "generic"
+        },
+        {
+          "id": "X2",
+          "label": "X2",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "generic"
+        }
+      ]
+    },
+    {
+      "id": "hl3",
+      "tag": "HL3",
+      "symbolId": "indicator_lamp_hl",
+      "name": "绿灯",
+      "category": "信号与报警",
+      "width": 40,
+      "height": 48,
+      "x": 270,
+      "y": 240,
+      "sheetId": "S1",
+      "ports": [
+        {
+          "id": "X1",
+          "label": "X1",
+          "side": "top",
+          "offset": 0.5,
+          "electricalType": "generic"
+        },
+        {
+          "id": "X2",
+          "label": "X2",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "generic"
+        }
+      ]
+    }
+  ],
+  "nets": [
+    {
+      "id": "traffic-light-net1",
+      "name": "L",
+      "signalType": "ac_power"
+    },
+    {
+      "id": "traffic-light-net2",
+      "name": "N",
+      "signalType": "ac_power"
+    },
+    {
+      "id": "traffic-light-net3",
+      "name": "PE",
+      "signalType": "ground"
+    },
+    {
+      "id": "traffic-light-net4",
+      "name": "+24V",
+      "signalType": "power_24v"
+    },
+    {
+      "id": "traffic-light-net5",
+      "name": "0V",
+      "signalType": "power_gnd"
+    },
+    {
+      "id": "traffic-light-net6",
+      "name": "RED",
+      "signalType": "io_signal"
+    },
+    {
+      "id": "traffic-light-net7",
+      "name": "YEL",
+      "signalType": "io_signal"
+    },
+    {
+      "id": "traffic-light-net8",
+      "name": "GRN",
+      "signalType": "io_signal"
+    }
+  ],
+  "wires": [
+    {
+      "id": "traffic-light-w1",
+      "label": "L",
+      "source": {
+        "deviceId": "l",
+        "portId": "1"
+      },
+      "target": {
+        "deviceId": "ps1",
+        "portId": "L"
+      },
+      "signalType": "ac_power",
+      "netId": "traffic-light-net1"
+    },
+    {
+      "id": "traffic-light-w2",
+      "label": "N",
+      "source": {
+        "deviceId": "n",
+        "portId": "1"
+      },
+      "target": {
+        "deviceId": "ps1",
+        "portId": "N"
+      },
+      "signalType": "ac_power",
+      "netId": "traffic-light-net2"
+    },
+    {
+      "id": "traffic-light-w3",
+      "label": "PE",
+      "source": {
+        "deviceId": "ps1",
+        "portId": "PE"
+      },
+      "target": {
+        "deviceId": "pe",
+        "portId": "1"
+      },
+      "signalType": "ground",
+      "netId": "traffic-light-net3"
+    },
+    {
+      "id": "traffic-light-w4",
+      "label": "+24V",
+      "source": {
+        "deviceId": "ps1",
+        "portId": "V+"
+      },
+      "target": {
+        "deviceId": "u1",
+        "portId": "VCC"
+      },
+      "signalType": "power_24v",
+      "netId": "traffic-light-net4"
+    },
+    {
+      "id": "traffic-light-w5",
+      "label": "0V",
+      "source": {
+        "deviceId": "ps1",
+        "portId": "V-"
+      },
+      "target": {
+        "deviceId": "u1",
+        "portId": "GND_L"
+      },
+      "signalType": "power_gnd",
+      "netId": "traffic-light-net5"
+    },
+    {
+      "id": "traffic-light-w6",
+      "label": "RED",
+      "source": {
+        "deviceId": "u1",
+        "portId": "IO1"
+      },
+      "target": {
+        "deviceId": "hl1",
+        "portId": "X1"
+      },
+      "signalType": "io_signal",
+      "netId": "traffic-light-net6"
+    },
+    {
+      "id": "traffic-light-w7",
+      "label": "YEL",
+      "source": {
+        "deviceId": "u1",
+        "portId": "IO2"
+      },
+      "target": {
+        "deviceId": "hl2",
+        "portId": "X1"
+      },
+      "signalType": "io_signal",
+      "netId": "traffic-light-net7"
+    },
+    {
+      "id": "traffic-light-w8",
+      "label": "GRN",
+      "source": {
+        "deviceId": "u1",
+        "portId": "PWM"
+      },
+      "target": {
+        "deviceId": "hl3",
+        "portId": "X1"
+      },
+      "signalType": "io_signal",
+      "netId": "traffic-light-net8"
+    },
+    {
+      "id": "traffic-light-w9",
+      "label": "0V",
+      "source": {
+        "deviceId": "hl1",
+        "portId": "X2"
+      },
+      "target": {
+        "deviceId": "ps1",
+        "portId": "V-"
+      },
+      "signalType": "power_gnd",
+      "netId": "traffic-light-net5"
+    },
+    {
+      "id": "traffic-light-w10",
+      "label": "0V",
+      "source": {
+        "deviceId": "hl2",
+        "portId": "X2"
+      },
+      "target": {
+        "deviceId": "ps1",
+        "portId": "V-"
+      },
+      "signalType": "power_gnd",
+      "netId": "traffic-light-net5"
+    },
+    {
+      "id": "traffic-light-w11",
+      "label": "0V",
+      "source": {
+        "deviceId": "hl3",
+        "portId": "X2"
+      },
+      "target": {
+        "deviceId": "ps1",
+        "portId": "V-"
+      },
+      "signalType": "power_gnd",
+      "netId": "traffic-light-net5"
+    }
+  ],
+  "harnesses": []
+}

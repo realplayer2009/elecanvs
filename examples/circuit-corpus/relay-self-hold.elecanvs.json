@@ -1,0 +1,347 @@
+{
+  "schemaVersion": "0.1.0",
+  "id": "relay-self-hold",
+  "title": "24V DC 继电器启保停与运行指示",
+  "domain": "power-secondary",
+  "standard": "GB/T 4728",
+  "metadata": {
+    "author": "elecanvs contributors",
+    "project": "公开线路图语料",
+    "revision": "r1",
+    "updatedAt": "2026-12-26T00:00:00.000Z",
+    "description": "24V 直流经停止按钮、起动按钮驱动中间继电器线圈，常开触点自锁并点亮运行指示灯。低压直流控制回路的常见启保停接线，用于布局测试。"
+  },
+  "sheets": [
+    {
+      "id": "S1",
+      "name": "主回路与控制回路",
+      "folioNumber": "01",
+      "description": "24V 直流经停止按钮、起动按钮驱动中间继电器线圈，常开触点自锁并点亮运行指示灯。低压直流控制回路的常见启保停接线，用于布局测试。",
+      "paperSize": "A3",
+      "standard": "GB/T 4728"
+    }
+  ],
+  "devices": [
+    {
+      "id": "v24",
+      "tag": "+24V",
+      "symbolId": "power_flag_24v",
+      "name": "24V 直流正极",
+      "category": "电源与配电",
+      "width": 56,
+      "height": 46,
+      "x": 80,
+      "y": 60,
+      "sheetId": "S1",
+      "ports": [
+        {
+          "id": "1",
+          "label": "1",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "power_pos"
+        }
+      ]
+    },
+    {
+      "id": "v0",
+      "tag": "0V",
+      "symbolId": "power_flag_0v",
+      "name": "24V 直流负极",
+      "category": "电源与配电",
+      "width": 56,
+      "height": 46,
+      "x": 270,
+      "y": 60,
+      "sheetId": "S1",
+      "ports": [
+        {
+          "id": "1",
+          "label": "1",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "power_neg"
+        }
+      ]
+    },
+    {
+      "id": "sb1",
+      "tag": "SB1",
+      "symbolId": "pushbutton_no",
+      "name": "起动按钮",
+      "category": "主令电器",
+      "width": 88,
+      "height": 76,
+      "x": 460,
+      "y": 60,
+      "sheetId": "S1",
+      "ports": [
+        {
+          "id": "13",
+          "label": "13",
+          "side": "left",
+          "offset": 0.631578947368421,
+          "electricalType": "contact_no"
+        },
+        {
+          "id": "14",
+          "label": "14",
+          "side": "right",
+          "offset": 0.631578947368421,
+          "electricalType": "contact_no"
+        }
+      ]
+    },
+    {
+      "id": "sb2",
+      "tag": "SB2",
+      "symbolId": "pushbutton_nc",
+      "name": "停止按钮",
+      "category": "主令电器",
+      "width": 88,
+      "height": 76,
+      "x": 650,
+      "y": 60,
+      "sheetId": "S1",
+      "ports": [
+        {
+          "id": "11",
+          "label": "11",
+          "side": "left",
+          "offset": 0.631578947368421,
+          "electricalType": "contact_nc"
+        },
+        {
+          "id": "12",
+          "label": "12",
+          "side": "right",
+          "offset": 0.631578947368421,
+          "electricalType": "contact_nc"
+        }
+      ]
+    },
+    {
+      "id": "k1",
+      "tag": "K1",
+      "symbolId": "relay_coil",
+      "name": "中间继电器线圈",
+      "category": "开关与保护",
+      "width": 84,
+      "height": 68,
+      "x": 840,
+      "y": 60,
+      "sheetId": "S1",
+      "ports": [
+        {
+          "id": "A1",
+          "label": "A1",
+          "side": "top",
+          "offset": 0.5,
+          "electricalType": "coil",
+          "voltage": "DC24V"
+        },
+        {
+          "id": "A2",
+          "label": "A2",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "coil",
+          "voltage": "DC24V"
+        }
+      ]
+    },
+    {
+      "id": "k1aux",
+      "tag": "K1AUX",
+      "symbolId": "contact_no",
+      "name": "K1 自锁触点",
+      "category": "主令电器",
+      "width": 92,
+      "height": 64,
+      "x": 1030,
+      "y": 60,
+      "sheetId": "S1",
+      "ports": [
+        {
+          "id": "13",
+          "label": "13",
+          "side": "top",
+          "offset": 0.5,
+          "electricalType": "contact_no"
+        },
+        {
+          "id": "14",
+          "label": "14",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "contact_no"
+        }
+      ]
+    },
+    {
+      "id": "hl1",
+      "tag": "HL1",
+      "symbolId": "indicator_lamp",
+      "name": "运行指示灯",
+      "category": "信号与报警",
+      "width": 40,
+      "height": 48,
+      "x": 80,
+      "y": 240,
+      "sheetId": "S1",
+      "ports": [
+        {
+          "id": "X1",
+          "label": "X1",
+          "side": "top",
+          "offset": 0.5,
+          "electricalType": "generic"
+        },
+        {
+          "id": "X2",
+          "label": "X2",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "generic"
+        }
+      ]
+    }
+  ],
+  "nets": [
+    {
+      "id": "relay-self-hold-net1",
+      "name": "+24V",
+      "signalType": "ac_power"
+    },
+    {
+      "id": "relay-self-hold-net2",
+      "name": "24V-1",
+      "signalType": "ac_power"
+    },
+    {
+      "id": "relay-self-hold-net3",
+      "name": "K1",
+      "signalType": "ac_power"
+    },
+    {
+      "id": "relay-self-hold-net4",
+      "name": "0V",
+      "signalType": "ac_power"
+    }
+  ],
+  "wires": [
+    {
+      "id": "relay-self-hold-w1",
+      "label": "+24V",
+      "source": {
+        "deviceId": "v24",
+        "portId": "1"
+      },
+      "target": {
+        "deviceId": "sb2",
+        "portId": "11"
+      },
+      "signalType": "ac_power",
+      "netId": "relay-self-hold-net1"
+    },
+    {
+      "id": "relay-self-hold-w2",
+      "label": "24V-1",
+      "source": {
+        "deviceId": "sb2",
+        "portId": "12"
+      },
+      "target": {
+        "deviceId": "sb1",
+        "portId": "13"
+      },
+      "signalType": "ac_power",
+      "netId": "relay-self-hold-net2"
+    },
+    {
+      "id": "relay-self-hold-w3",
+      "label": "K1",
+      "source": {
+        "deviceId": "sb1",
+        "portId": "14"
+      },
+      "target": {
+        "deviceId": "k1",
+        "portId": "A1"
+      },
+      "signalType": "ac_power",
+      "netId": "relay-self-hold-net3"
+    },
+    {
+      "id": "relay-self-hold-w4",
+      "label": "0V",
+      "source": {
+        "deviceId": "k1",
+        "portId": "A2"
+      },
+      "target": {
+        "deviceId": "v0",
+        "portId": "1"
+      },
+      "signalType": "ac_power",
+      "netId": "relay-self-hold-net4"
+    },
+    {
+      "id": "relay-self-hold-w5",
+      "label": "24V-1",
+      "source": {
+        "deviceId": "sb2",
+        "portId": "12"
+      },
+      "target": {
+        "deviceId": "k1aux",
+        "portId": "13"
+      },
+      "signalType": "ac_power",
+      "netId": "relay-self-hold-net2"
+    },
+    {
+      "id": "relay-self-hold-w6",
+      "label": "K1",
+      "source": {
+        "deviceId": "k1aux",
+        "portId": "14"
+      },
+      "target": {
+        "deviceId": "k1",
+        "portId": "A1"
+      },
+      "signalType": "ac_power",
+      "netId": "relay-self-hold-net3"
+    },
+    {
+      "id": "relay-self-hold-w7",
+      "label": "K1",
+      "source": {
+        "deviceId": "k1aux",
+        "portId": "14"
+      },
+      "target": {
+        "deviceId": "hl1",
+        "portId": "X1"
+      },
+      "signalType": "ac_power",
+      "netId": "relay-self-hold-net3"
+    },
+    {
+      "id": "relay-self-hold-w8",
+      "label": "0V",
+      "source": {
+        "deviceId": "hl1",
+        "portId": "X2"
+      },
+      "target": {
+        "deviceId": "v0",
+        "portId": "1"
+      },
+      "signalType": "ac_power",
+      "netId": "relay-self-hold-net4"
+    }
+  ],
+  "harnesses": []
+}

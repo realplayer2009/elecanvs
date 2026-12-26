@@ -1,0 +1,998 @@
+{
+  "schemaVersion": "0.1.0",
+  "id": "dol-starter",
+  "title": "三相异步电机直接起动（启保停）",
+  "domain": "power-secondary",
+  "standard": "GB/T 4728",
+  "metadata": {
+    "author": "elecanvs contributors",
+    "project": "公开线路图语料",
+    "revision": "r1",
+    "updatedAt": "2026-12-26T00:00:00.000Z",
+    "description": "三相 380V 笼型电机直接起动主回路与 220V 控制回路：熔断器、停止/起动按钮、接触器自锁、热继电器过载保护与 PE 接地。拓扑依据常见 DOL 起动器图纸重构，用于布局测试，不构成施工图。"
+  },
+  "sheets": [
+    {
+      "id": "S1",
+      "name": "主回路与控制回路",
+      "folioNumber": "01",
+      "description": "三相 380V 笼型电机直接起动主回路与 220V 控制回路：熔断器、停止/起动按钮、接触器自锁、热继电器过载保护与 PE 接地。拓扑依据常见 DOL 起动器图纸重构，用于布局测试，不构成施工图。",
+      "paperSize": "A3",
+      "standard": "GB/T 4728"
+    }
+  ],
+  "devices": [
+    {
+      "id": "l1",
+      "tag": "L1",
+      "symbolId": "power_flag_l1",
+      "name": "L1 相线",
+      "category": "电源与配电",
+      "width": 56,
+      "height": 46,
+      "x": 80,
+      "y": 60,
+      "sheetId": "S1",
+      "ports": [
+        {
+          "id": "1",
+          "label": "1",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "ac_phase"
+        }
+      ]
+    },
+    {
+      "id": "l2",
+      "tag": "L2",
+      "symbolId": "power_flag_l2",
+      "name": "L2 相线",
+      "category": "电源与配电",
+      "width": 56,
+      "height": 46,
+      "x": 270,
+      "y": 60,
+      "sheetId": "S1",
+      "ports": [
+        {
+          "id": "1",
+          "label": "1",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "ac_phase"
+        }
+      ]
+    },
+    {
+      "id": "l3",
+      "tag": "L3",
+      "symbolId": "power_flag_l3",
+      "name": "L3 相线",
+      "category": "电源与配电",
+      "width": 56,
+      "height": 46,
+      "x": 460,
+      "y": 60,
+      "sheetId": "S1",
+      "ports": [
+        {
+          "id": "1",
+          "label": "1",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "ac_phase"
+        }
+      ]
+    },
+    {
+      "id": "n",
+      "tag": "N",
+      "symbolId": "power_flag_n",
+      "name": "N 中性线",
+      "category": "电源与配电",
+      "width": 56,
+      "height": 46,
+      "x": 650,
+      "y": 60,
+      "sheetId": "S1",
+      "ports": [
+        {
+          "id": "1",
+          "label": "1",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "ac_neutral"
+        }
+      ]
+    },
+    {
+      "id": "l",
+      "tag": "L",
+      "symbolId": "power_flag_l",
+      "name": "L 控制电源",
+      "category": "电源与配电",
+      "width": 56,
+      "height": 46,
+      "x": 840,
+      "y": 60,
+      "sheetId": "S1",
+      "ports": [
+        {
+          "id": "1",
+          "label": "1",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "ac_phase"
+        }
+      ]
+    },
+    {
+      "id": "pe",
+      "tag": "PE",
+      "symbolId": "power_flag_pe",
+      "name": "PE 保护地",
+      "category": "电源与配电",
+      "width": 56,
+      "height": 46,
+      "x": 1030,
+      "y": 60,
+      "sheetId": "S1",
+      "ports": [
+        {
+          "id": "1",
+          "label": "1",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "ground"
+        }
+      ]
+    },
+    {
+      "id": "qf1",
+      "tag": "QF1",
+      "symbolId": "breaker_qf",
+      "name": "L1 断路器",
+      "category": "电力一次设备",
+      "width": 92,
+      "height": 80,
+      "x": 80,
+      "y": 240,
+      "sheetId": "S1",
+      "ports": [
+        {
+          "id": "1",
+          "label": "1",
+          "side": "top",
+          "offset": 0.5,
+          "electricalType": "ac_phase",
+          "voltage": "10kV"
+        },
+        {
+          "id": "2",
+          "label": "2",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "ac_phase",
+          "voltage": "10kV"
+        },
+        {
+          "id": "AUX1",
+          "label": "13",
+          "side": "right",
+          "offset": 0.35,
+          "electricalType": "contact_no",
+          "optional": true
+        },
+        {
+          "id": "AUX2",
+          "label": "14",
+          "side": "right",
+          "offset": 0.65,
+          "electricalType": "contact_no",
+          "optional": true
+        }
+      ]
+    },
+    {
+      "id": "qf2",
+      "tag": "QF2",
+      "symbolId": "breaker_qf",
+      "name": "L2 断路器",
+      "category": "电力一次设备",
+      "width": 92,
+      "height": 80,
+      "x": 270,
+      "y": 240,
+      "sheetId": "S1",
+      "ports": [
+        {
+          "id": "1",
+          "label": "1",
+          "side": "top",
+          "offset": 0.5,
+          "electricalType": "ac_phase",
+          "voltage": "10kV"
+        },
+        {
+          "id": "2",
+          "label": "2",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "ac_phase",
+          "voltage": "10kV"
+        },
+        {
+          "id": "AUX1",
+          "label": "13",
+          "side": "right",
+          "offset": 0.35,
+          "electricalType": "contact_no",
+          "optional": true
+        },
+        {
+          "id": "AUX2",
+          "label": "14",
+          "side": "right",
+          "offset": 0.65,
+          "electricalType": "contact_no",
+          "optional": true
+        }
+      ]
+    },
+    {
+      "id": "qf3",
+      "tag": "QF3",
+      "symbolId": "breaker_qf",
+      "name": "L3 断路器",
+      "category": "电力一次设备",
+      "width": 92,
+      "height": 80,
+      "x": 460,
+      "y": 240,
+      "sheetId": "S1",
+      "ports": [
+        {
+          "id": "1",
+          "label": "1",
+          "side": "top",
+          "offset": 0.5,
+          "electricalType": "ac_phase",
+          "voltage": "10kV"
+        },
+        {
+          "id": "2",
+          "label": "2",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "ac_phase",
+          "voltage": "10kV"
+        },
+        {
+          "id": "AUX1",
+          "label": "13",
+          "side": "right",
+          "offset": 0.35,
+          "electricalType": "contact_no",
+          "optional": true
+        },
+        {
+          "id": "AUX2",
+          "label": "14",
+          "side": "right",
+          "offset": 0.65,
+          "electricalType": "contact_no",
+          "optional": true
+        }
+      ]
+    },
+    {
+      "id": "km1",
+      "tag": "KM1",
+      "symbolId": "contactor_main",
+      "name": "主接触器",
+      "category": "电力一次设备",
+      "width": 120,
+      "height": 140,
+      "x": 650,
+      "y": 240,
+      "sheetId": "S1",
+      "ports": [
+        {
+          "id": "1L1",
+          "label": "1L1",
+          "side": "top",
+          "offset": 0.25,
+          "electricalType": "ac_phase",
+          "pinNumber": "1"
+        },
+        {
+          "id": "3L2",
+          "label": "3L2",
+          "side": "top",
+          "offset": 0.5,
+          "electricalType": "ac_phase",
+          "pinNumber": "3"
+        },
+        {
+          "id": "5L3",
+          "label": "5L3",
+          "side": "top",
+          "offset": 0.75,
+          "electricalType": "ac_phase",
+          "pinNumber": "5"
+        },
+        {
+          "id": "2T1",
+          "label": "2T1",
+          "side": "bottom",
+          "offset": 0.25,
+          "electricalType": "ac_phase",
+          "pinNumber": "2"
+        },
+        {
+          "id": "4T2",
+          "label": "4T2",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "ac_phase",
+          "pinNumber": "4"
+        },
+        {
+          "id": "6T3",
+          "label": "6T3",
+          "side": "bottom",
+          "offset": 0.75,
+          "electricalType": "ac_phase",
+          "pinNumber": "6"
+        }
+      ]
+    },
+    {
+      "id": "fr1",
+      "tag": "FR1",
+      "symbolId": "thermal_relay",
+      "name": "热过载继电器",
+      "category": "开关与保护",
+      "width": 100,
+      "height": 92,
+      "x": 840,
+      "y": 240,
+      "sheetId": "S1",
+      "ports": [
+        {
+          "id": "L1",
+          "label": "1/L1",
+          "side": "left",
+          "offset": 0.3,
+          "electricalType": "ac_phase"
+        },
+        {
+          "id": "L2",
+          "label": "3/L2",
+          "side": "left",
+          "offset": 0.7,
+          "electricalType": "ac_phase"
+        },
+        {
+          "id": "T1",
+          "label": "2/T1",
+          "side": "right",
+          "offset": 0.3,
+          "electricalType": "ac_phase"
+        },
+        {
+          "id": "T2",
+          "label": "4/T2",
+          "side": "right",
+          "offset": 0.7,
+          "electricalType": "ac_phase"
+        },
+        {
+          "id": "95",
+          "label": "95",
+          "side": "top",
+          "offset": 0.3,
+          "electricalType": "contact_nc"
+        },
+        {
+          "id": "96",
+          "label": "96",
+          "side": "top",
+          "offset": 0.7,
+          "electricalType": "contact_nc"
+        }
+      ]
+    },
+    {
+      "id": "m1",
+      "tag": "M1",
+      "symbolId": "motor",
+      "name": "三相异步电机",
+      "category": "动力设备",
+      "width": 112,
+      "height": 92,
+      "x": 1030,
+      "y": 240,
+      "sheetId": "S1",
+      "ports": [
+        {
+          "id": "U",
+          "label": "U",
+          "side": "left",
+          "offset": 0.25,
+          "electricalType": "ac_phase",
+          "voltage": "AC380V"
+        },
+        {
+          "id": "V",
+          "label": "V",
+          "side": "left",
+          "offset": 0.5,
+          "electricalType": "ac_phase",
+          "voltage": "AC380V"
+        },
+        {
+          "id": "W",
+          "label": "W",
+          "side": "left",
+          "offset": 0.75,
+          "electricalType": "ac_phase",
+          "voltage": "AC380V"
+        },
+        {
+          "id": "PE",
+          "label": "PE",
+          "side": "right",
+          "offset": 0.7,
+          "electricalType": "ground"
+        }
+      ]
+    },
+    {
+      "id": "fu1",
+      "tag": "FU1",
+      "symbolId": "fuse_fu",
+      "name": "控制回路熔断器",
+      "category": "电源与配电",
+      "width": 84,
+      "height": 60,
+      "x": 80,
+      "y": 420,
+      "sheetId": "S1",
+      "ports": [
+        {
+          "id": "1",
+          "label": "1",
+          "side": "top",
+          "offset": 0.5,
+          "electricalType": "generic"
+        },
+        {
+          "id": "2",
+          "label": "2",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "generic"
+        }
+      ]
+    },
+    {
+      "id": "sb1",
+      "tag": "SB1",
+      "symbolId": "pushbutton_nc",
+      "name": "停止按钮",
+      "category": "主令电器",
+      "width": 88,
+      "height": 76,
+      "x": 270,
+      "y": 420,
+      "sheetId": "S1",
+      "ports": [
+        {
+          "id": "11",
+          "label": "11",
+          "side": "left",
+          "offset": 0.631578947368421,
+          "electricalType": "contact_nc"
+        },
+        {
+          "id": "12",
+          "label": "12",
+          "side": "right",
+          "offset": 0.631578947368421,
+          "electricalType": "contact_nc"
+        }
+      ]
+    },
+    {
+      "id": "sb2",
+      "tag": "SB2",
+      "symbolId": "pushbutton_no",
+      "name": "起动按钮",
+      "category": "主令电器",
+      "width": 88,
+      "height": 76,
+      "x": 460,
+      "y": 420,
+      "sheetId": "S1",
+      "ports": [
+        {
+          "id": "13",
+          "label": "13",
+          "side": "left",
+          "offset": 0.631578947368421,
+          "electricalType": "contact_no"
+        },
+        {
+          "id": "14",
+          "label": "14",
+          "side": "right",
+          "offset": 0.631578947368421,
+          "electricalType": "contact_no"
+        }
+      ]
+    },
+    {
+      "id": "km1aux",
+      "tag": "KM1AUX",
+      "symbolId": "contact_no",
+      "name": "KM1 自锁辅助触点",
+      "category": "主令电器",
+      "width": 92,
+      "height": 64,
+      "x": 650,
+      "y": 420,
+      "sheetId": "S1",
+      "ports": [
+        {
+          "id": "13",
+          "label": "13",
+          "side": "top",
+          "offset": 0.5,
+          "electricalType": "contact_no"
+        },
+        {
+          "id": "14",
+          "label": "14",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "contact_no"
+        }
+      ]
+    },
+    {
+      "id": "km1coil",
+      "tag": "KM1COIL",
+      "symbolId": "contactor_coil",
+      "name": "KM1 线圈",
+      "category": "开关与保护",
+      "width": 84,
+      "height": 68,
+      "x": 840,
+      "y": 420,
+      "sheetId": "S1",
+      "ports": [
+        {
+          "id": "A1",
+          "label": "A1",
+          "side": "top",
+          "offset": 0.5,
+          "electricalType": "coil",
+          "voltage": "AC220V"
+        },
+        {
+          "id": "A2",
+          "label": "A2",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "coil",
+          "voltage": "AC220V"
+        }
+      ]
+    },
+    {
+      "id": "fr1aux",
+      "tag": "FR1AUX",
+      "symbolId": "contact_nc",
+      "name": "FR1 常闭过载触点",
+      "category": "主令电器",
+      "width": 92,
+      "height": 64,
+      "x": 1030,
+      "y": 420,
+      "sheetId": "S1",
+      "ports": [
+        {
+          "id": "21",
+          "label": "21",
+          "side": "top",
+          "offset": 0.5,
+          "electricalType": "contact_nc"
+        },
+        {
+          "id": "22",
+          "label": "22",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "contact_nc"
+        }
+      ]
+    }
+  ],
+  "nets": [
+    {
+      "id": "dol-starter-net1",
+      "name": "L1",
+      "signalType": "ac_power"
+    },
+    {
+      "id": "dol-starter-net2",
+      "name": "L2",
+      "signalType": "ac_power"
+    },
+    {
+      "id": "dol-starter-net3",
+      "name": "L3",
+      "signalType": "ac_power"
+    },
+    {
+      "id": "dol-starter-net4",
+      "name": "L1a",
+      "signalType": "ac_power"
+    },
+    {
+      "id": "dol-starter-net5",
+      "name": "L2a",
+      "signalType": "ac_power"
+    },
+    {
+      "id": "dol-starter-net6",
+      "name": "L3a",
+      "signalType": "ac_power"
+    },
+    {
+      "id": "dol-starter-net7",
+      "name": "U1",
+      "signalType": "ac_power"
+    },
+    {
+      "id": "dol-starter-net8",
+      "name": "V1",
+      "signalType": "ac_power"
+    },
+    {
+      "id": "dol-starter-net9",
+      "name": "W",
+      "signalType": "ac_power"
+    },
+    {
+      "id": "dol-starter-net10",
+      "name": "U",
+      "signalType": "ac_power"
+    },
+    {
+      "id": "dol-starter-net11",
+      "name": "V",
+      "signalType": "ac_power"
+    },
+    {
+      "id": "dol-starter-net12",
+      "name": "PE",
+      "signalType": "ground"
+    },
+    {
+      "id": "dol-starter-net13",
+      "name": "L",
+      "signalType": "ac_power"
+    },
+    {
+      "id": "dol-starter-net14",
+      "name": "101",
+      "signalType": "ac_power"
+    },
+    {
+      "id": "dol-starter-net15",
+      "name": "102",
+      "signalType": "ac_power"
+    },
+    {
+      "id": "dol-starter-net16",
+      "name": "103",
+      "signalType": "ac_power"
+    },
+    {
+      "id": "dol-starter-net17",
+      "name": "104",
+      "signalType": "ac_power"
+    },
+    {
+      "id": "dol-starter-net18",
+      "name": "N",
+      "signalType": "ac_power"
+    }
+  ],
+  "wires": [
+    {
+      "id": "dol-starter-w1",
+      "label": "L1",
+      "source": {
+        "deviceId": "l1",
+        "portId": "1"
+      },
+      "target": {
+        "deviceId": "qf1",
+        "portId": "1"
+      },
+      "signalType": "ac_power",
+      "netId": "dol-starter-net1"
+    },
+    {
+      "id": "dol-starter-w2",
+      "label": "L2",
+      "source": {
+        "deviceId": "l2",
+        "portId": "1"
+      },
+      "target": {
+        "deviceId": "qf2",
+        "portId": "1"
+      },
+      "signalType": "ac_power",
+      "netId": "dol-starter-net2"
+    },
+    {
+      "id": "dol-starter-w3",
+      "label": "L3",
+      "source": {
+        "deviceId": "l3",
+        "portId": "1"
+      },
+      "target": {
+        "deviceId": "qf3",
+        "portId": "1"
+      },
+      "signalType": "ac_power",
+      "netId": "dol-starter-net3"
+    },
+    {
+      "id": "dol-starter-w4",
+      "label": "L1a",
+      "source": {
+        "deviceId": "qf1",
+        "portId": "2"
+      },
+      "target": {
+        "deviceId": "km1",
+        "portId": "1L1"
+      },
+      "signalType": "ac_power",
+      "netId": "dol-starter-net4"
+    },
+    {
+      "id": "dol-starter-w5",
+      "label": "L2a",
+      "source": {
+        "deviceId": "qf2",
+        "portId": "2"
+      },
+      "target": {
+        "deviceId": "km1",
+        "portId": "3L2"
+      },
+      "signalType": "ac_power",
+      "netId": "dol-starter-net5"
+    },
+    {
+      "id": "dol-starter-w6",
+      "label": "L3a",
+      "source": {
+        "deviceId": "qf3",
+        "portId": "2"
+      },
+      "target": {
+        "deviceId": "km1",
+        "portId": "5L3"
+      },
+      "signalType": "ac_power",
+      "netId": "dol-starter-net6"
+    },
+    {
+      "id": "dol-starter-w7",
+      "label": "U1",
+      "source": {
+        "deviceId": "km1",
+        "portId": "2T1"
+      },
+      "target": {
+        "deviceId": "fr1",
+        "portId": "L1"
+      },
+      "signalType": "ac_power",
+      "netId": "dol-starter-net7"
+    },
+    {
+      "id": "dol-starter-w8",
+      "label": "V1",
+      "source": {
+        "deviceId": "km1",
+        "portId": "4T2"
+      },
+      "target": {
+        "deviceId": "fr1",
+        "portId": "L2"
+      },
+      "signalType": "ac_power",
+      "netId": "dol-starter-net8"
+    },
+    {
+      "id": "dol-starter-w9",
+      "label": "W",
+      "source": {
+        "deviceId": "km1",
+        "portId": "6T3"
+      },
+      "target": {
+        "deviceId": "m1",
+        "portId": "W"
+      },
+      "signalType": "ac_power",
+      "netId": "dol-starter-net9"
+    },
+    {
+      "id": "dol-starter-w10",
+      "label": "U",
+      "source": {
+        "deviceId": "fr1",
+        "portId": "T1"
+      },
+      "target": {
+        "deviceId": "m1",
+        "portId": "U"
+      },
+      "signalType": "ac_power",
+      "netId": "dol-starter-net10"
+    },
+    {
+      "id": "dol-starter-w11",
+      "label": "V",
+      "source": {
+        "deviceId": "fr1",
+        "portId": "T2"
+      },
+      "target": {
+        "deviceId": "m1",
+        "portId": "V"
+      },
+      "signalType": "ac_power",
+      "netId": "dol-starter-net11"
+    },
+    {
+      "id": "dol-starter-w12",
+      "label": "PE",
+      "source": {
+        "deviceId": "m1",
+        "portId": "PE"
+      },
+      "target": {
+        "deviceId": "pe",
+        "portId": "1"
+      },
+      "signalType": "ground",
+      "netId": "dol-starter-net12"
+    },
+    {
+      "id": "dol-starter-w13",
+      "label": "L",
+      "source": {
+        "deviceId": "l",
+        "portId": "1"
+      },
+      "target": {
+        "deviceId": "fu1",
+        "portId": "1"
+      },
+      "signalType": "ac_power",
+      "netId": "dol-starter-net13"
+    },
+    {
+      "id": "dol-starter-w14",
+      "label": "101",
+      "source": {
+        "deviceId": "fu1",
+        "portId": "2"
+      },
+      "target": {
+        "deviceId": "sb1",
+        "portId": "11"
+      },
+      "signalType": "ac_power",
+      "netId": "dol-starter-net14"
+    },
+    {
+      "id": "dol-starter-w15",
+      "label": "102",
+      "source": {
+        "deviceId": "sb1",
+        "portId": "12"
+      },
+      "target": {
+        "deviceId": "sb2",
+        "portId": "13"
+      },
+      "signalType": "ac_power",
+      "netId": "dol-starter-net15"
+    },
+    {
+      "id": "dol-starter-w16",
+      "label": "103",
+      "source": {
+        "deviceId": "sb2",
+        "portId": "14"
+      },
+      "target": {
+        "deviceId": "km1coil",
+        "portId": "A1"
+      },
+      "signalType": "ac_power",
+      "netId": "dol-starter-net16"
+    },
+    {
+      "id": "dol-starter-w17",
+      "label": "104",
+      "source": {
+        "deviceId": "km1coil",
+        "portId": "A2"
+      },
+      "target": {
+        "deviceId": "fr1aux",
+        "portId": "21"
+      },
+      "signalType": "ac_power",
+      "netId": "dol-starter-net17"
+    },
+    {
+      "id": "dol-starter-w18",
+      "label": "N",
+      "source": {
+        "deviceId": "fr1aux",
+        "portId": "22"
+      },
+      "target": {
+        "deviceId": "n",
+        "portId": "1"
+      },
+      "signalType": "ac_power",
+      "netId": "dol-starter-net18"
+    },
+    {
+      "id": "dol-starter-w19",
+      "label": "102",
+      "source": {
+        "deviceId": "sb1",
+        "portId": "12"
+      },
+      "target": {
+        "deviceId": "km1aux",
+        "portId": "13"
+      },
+      "signalType": "ac_power",
+      "netId": "dol-starter-net15"
+    },
+    {
+      "id": "dol-starter-w20",
+      "label": "103",
+      "source": {
+        "deviceId": "km1aux",
+        "portId": "14"
+      },
+      "target": {
+        "deviceId": "km1coil",
+        "portId": "A1"
+      },
+      "signalType": "ac_power",
+      "netId": "dol-starter-net16"
+    }
+  ],
+  "harnesses": []
+}

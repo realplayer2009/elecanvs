@@ -1,0 +1,442 @@
+{
+  "schemaVersion": "0.1.0",
+  "id": "ats-changeover",
+  "title": "双电源自动转换（ATS 单线示意）",
+  "domain": "power-secondary",
+  "standard": "GB/T 4728",
+  "metadata": {
+    "author": "elecanvs contributors",
+    "project": "公开线路图语料",
+    "revision": "r1",
+    "updatedAt": "2026-12-26T00:00:00.000Z",
+    "description": "市电与备用电源各经断路器接入 ATS 的 SOURCE1 / SOURCE2，负载侧经断路器带加热器负载，零线直通。ATS 符号为单线示意，用于检验汇合型拓扑布局。"
+  },
+  "sheets": [
+    {
+      "id": "S1",
+      "name": "主回路与控制回路",
+      "folioNumber": "01",
+      "description": "市电与备用电源各经断路器接入 ATS 的 SOURCE1 / SOURCE2，负载侧经断路器带加热器负载，零线直通。ATS 符号为单线示意，用于检验汇合型拓扑布局。",
+      "paperSize": "A3",
+      "standard": "GB/T 4728"
+    }
+  ],
+  "devices": [
+    {
+      "id": "l1",
+      "tag": "L1",
+      "symbolId": "power_flag_l1",
+      "name": "市电 L1",
+      "category": "电源与配电",
+      "width": 56,
+      "height": 46,
+      "x": 80,
+      "y": 60,
+      "sheetId": "S1",
+      "ports": [
+        {
+          "id": "1",
+          "label": "1",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "ac_phase"
+        }
+      ]
+    },
+    {
+      "id": "l1b",
+      "tag": "L1B",
+      "symbolId": "power_flag_l1",
+      "name": "备用 L1",
+      "category": "电源与配电",
+      "width": 56,
+      "height": 46,
+      "x": 270,
+      "y": 60,
+      "sheetId": "S1",
+      "ports": [
+        {
+          "id": "1",
+          "label": "1",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "ac_phase"
+        }
+      ]
+    },
+    {
+      "id": "n",
+      "tag": "N",
+      "symbolId": "power_flag_n",
+      "name": "N 中性线",
+      "category": "电源与配电",
+      "width": 56,
+      "height": 46,
+      "x": 460,
+      "y": 60,
+      "sheetId": "S1",
+      "ports": [
+        {
+          "id": "1",
+          "label": "1",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "ac_neutral"
+        }
+      ]
+    },
+    {
+      "id": "qf1",
+      "tag": "QF1",
+      "symbolId": "breaker_qf",
+      "name": "市电进线断路器",
+      "category": "电力一次设备",
+      "width": 92,
+      "height": 80,
+      "x": 650,
+      "y": 60,
+      "sheetId": "S1",
+      "ports": [
+        {
+          "id": "1",
+          "label": "1",
+          "side": "top",
+          "offset": 0.5,
+          "electricalType": "ac_phase",
+          "voltage": "10kV"
+        },
+        {
+          "id": "2",
+          "label": "2",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "ac_phase",
+          "voltage": "10kV"
+        },
+        {
+          "id": "AUX1",
+          "label": "13",
+          "side": "right",
+          "offset": 0.35,
+          "electricalType": "contact_no",
+          "optional": true
+        },
+        {
+          "id": "AUX2",
+          "label": "14",
+          "side": "right",
+          "offset": 0.65,
+          "electricalType": "contact_no",
+          "optional": true
+        }
+      ]
+    },
+    {
+      "id": "qf2",
+      "tag": "QF2",
+      "symbolId": "breaker_qf",
+      "name": "备用进线断路器",
+      "category": "电力一次设备",
+      "width": 92,
+      "height": 80,
+      "x": 840,
+      "y": 60,
+      "sheetId": "S1",
+      "ports": [
+        {
+          "id": "1",
+          "label": "1",
+          "side": "top",
+          "offset": 0.5,
+          "electricalType": "ac_phase",
+          "voltage": "10kV"
+        },
+        {
+          "id": "2",
+          "label": "2",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "ac_phase",
+          "voltage": "10kV"
+        },
+        {
+          "id": "AUX1",
+          "label": "13",
+          "side": "right",
+          "offset": 0.35,
+          "electricalType": "contact_no",
+          "optional": true
+        },
+        {
+          "id": "AUX2",
+          "label": "14",
+          "side": "right",
+          "offset": 0.65,
+          "electricalType": "contact_no",
+          "optional": true
+        }
+      ]
+    },
+    {
+      "id": "qf3",
+      "tag": "QF3",
+      "symbolId": "breaker_qf",
+      "name": "负载出线断路器",
+      "category": "电力一次设备",
+      "width": 92,
+      "height": 80,
+      "x": 1030,
+      "y": 60,
+      "sheetId": "S1",
+      "ports": [
+        {
+          "id": "1",
+          "label": "1",
+          "side": "top",
+          "offset": 0.5,
+          "electricalType": "ac_phase",
+          "voltage": "10kV"
+        },
+        {
+          "id": "2",
+          "label": "2",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "ac_phase",
+          "voltage": "10kV"
+        },
+        {
+          "id": "AUX1",
+          "label": "13",
+          "side": "right",
+          "offset": 0.35,
+          "electricalType": "contact_no",
+          "optional": true
+        },
+        {
+          "id": "AUX2",
+          "label": "14",
+          "side": "right",
+          "offset": 0.65,
+          "electricalType": "contact_no",
+          "optional": true
+        }
+      ]
+    },
+    {
+      "id": "ats1",
+      "tag": "ATS1",
+      "symbolId": "ats_transfer",
+      "name": "双电源自动转换开关",
+      "category": "电力一次设备",
+      "width": 150,
+      "height": 140,
+      "x": 80,
+      "y": 240,
+      "sheetId": "S1",
+      "ports": [
+        {
+          "id": "SOURCE1",
+          "label": "S1",
+          "side": "left",
+          "offset": 0.3,
+          "electricalType": "ac_phase",
+          "voltage": "AC400V"
+        },
+        {
+          "id": "SOURCE2",
+          "label": "S2",
+          "side": "left",
+          "offset": 0.7,
+          "electricalType": "ac_phase",
+          "voltage": "AC400V"
+        },
+        {
+          "id": "LOAD",
+          "label": "L1",
+          "side": "right",
+          "offset": 0.5,
+          "electricalType": "ac_phase",
+          "voltage": "AC400V"
+        },
+        {
+          "id": "AUTO",
+          "label": "AUTO",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "signal_io",
+          "voltage": "DC24V",
+          "optional": true
+        }
+      ]
+    },
+    {
+      "id": "eh1",
+      "tag": "EH1",
+      "symbolId": "heater",
+      "name": "重要负载（加热器）",
+      "category": "动力设备",
+      "width": 96,
+      "height": 68,
+      "x": 270,
+      "y": 240,
+      "sheetId": "S1",
+      "ports": [
+        {
+          "id": "1",
+          "label": "1",
+          "side": "top",
+          "offset": 0.5,
+          "electricalType": "ac_phase",
+          "voltage": "AC220V"
+        },
+        {
+          "id": "2",
+          "label": "2",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "ac_neutral",
+          "voltage": "AC220V"
+        }
+      ]
+    }
+  ],
+  "nets": [
+    {
+      "id": "ats-changeover-net1",
+      "name": "L1",
+      "signalType": "ac_power"
+    },
+    {
+      "id": "ats-changeover-net2",
+      "name": "L1B",
+      "signalType": "ac_power"
+    },
+    {
+      "id": "ats-changeover-net3",
+      "name": "SRC1",
+      "signalType": "ac_power"
+    },
+    {
+      "id": "ats-changeover-net4",
+      "name": "SRC2",
+      "signalType": "ac_power"
+    },
+    {
+      "id": "ats-changeover-net5",
+      "name": "LOAD",
+      "signalType": "ac_power"
+    },
+    {
+      "id": "ats-changeover-net6",
+      "name": "L",
+      "signalType": "ac_power"
+    },
+    {
+      "id": "ats-changeover-net7",
+      "name": "N",
+      "signalType": "ac_power"
+    }
+  ],
+  "wires": [
+    {
+      "id": "ats-changeover-w1",
+      "label": "L1",
+      "source": {
+        "deviceId": "l1",
+        "portId": "1"
+      },
+      "target": {
+        "deviceId": "qf1",
+        "portId": "1"
+      },
+      "signalType": "ac_power",
+      "netId": "ats-changeover-net1"
+    },
+    {
+      "id": "ats-changeover-w2",
+      "label": "L1B",
+      "source": {
+        "deviceId": "l1b",
+        "portId": "1"
+      },
+      "target": {
+        "deviceId": "qf2",
+        "portId": "1"
+      },
+      "signalType": "ac_power",
+      "netId": "ats-changeover-net2"
+    },
+    {
+      "id": "ats-changeover-w3",
+      "label": "SRC1",
+      "source": {
+        "deviceId": "qf1",
+        "portId": "2"
+      },
+      "target": {
+        "deviceId": "ats1",
+        "portId": "SOURCE1"
+      },
+      "signalType": "ac_power",
+      "netId": "ats-changeover-net3"
+    },
+    {
+      "id": "ats-changeover-w4",
+      "label": "SRC2",
+      "source": {
+        "deviceId": "qf2",
+        "portId": "2"
+      },
+      "target": {
+        "deviceId": "ats1",
+        "portId": "SOURCE2"
+      },
+      "signalType": "ac_power",
+      "netId": "ats-changeover-net4"
+    },
+    {
+      "id": "ats-changeover-w5",
+      "label": "LOAD",
+      "source": {
+        "deviceId": "ats1",
+        "portId": "LOAD"
+      },
+      "target": {
+        "deviceId": "qf3",
+        "portId": "1"
+      },
+      "signalType": "ac_power",
+      "netId": "ats-changeover-net5"
+    },
+    {
+      "id": "ats-changeover-w6",
+      "label": "L",
+      "source": {
+        "deviceId": "qf3",
+        "portId": "2"
+      },
+      "target": {
+        "deviceId": "eh1",
+        "portId": "1"
+      },
+      "signalType": "ac_power",
+      "netId": "ats-changeover-net6"
+    },
+    {
+      "id": "ats-changeover-w7",
+      "label": "N",
+      "source": {
+        "deviceId": "eh1",
+        "portId": "2"
+      },
+      "target": {
+        "deviceId": "n",
+        "portId": "1"
+      },
+      "signalType": "ac_power",
+      "netId": "ats-changeover-net7"
+    }
+  ],
+  "harnesses": []
+}

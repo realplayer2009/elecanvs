@@ -1,0 +1,525 @@
+{
+  "schemaVersion": "0.1.0",
+  "id": "npn-common-emitter",
+  "title": "NPN 三极管共射极放大电路（分压偏置）",
+  "domain": "hybrid",
+  "standard": "GB/T 4728",
+  "metadata": {
+    "author": "elecanvs contributors",
+    "project": "公开线路图语料",
+    "revision": "r1",
+    "updatedAt": "2026-12-26T00:00:00.000Z",
+    "description": "24V 供电经 R1/R2 分压偏置 NPN 三极管基极，RC 集电极负载、RE 发射极电阻，C1/C2 隔直耦合输入输出。依据常见共射放大电路重构，用于布局测试。"
+  },
+  "sheets": [
+    {
+      "id": "S1",
+      "name": "主回路与控制回路",
+      "folioNumber": "01",
+      "description": "24V 供电经 R1/R2 分压偏置 NPN 三极管基极，RC 集电极负载、RE 发射极电阻，C1/C2 隔直耦合输入输出。依据常见共射放大电路重构，用于布局测试。",
+      "paperSize": "A3",
+      "standard": "GB/T 4728"
+    }
+  ],
+  "devices": [
+    {
+      "id": "vcc",
+      "tag": "+24V",
+      "symbolId": "power_flag_24v",
+      "name": "VCC 24V",
+      "category": "电源与配电",
+      "width": 56,
+      "height": 46,
+      "x": 80,
+      "y": 60,
+      "sheetId": "S1",
+      "ports": [
+        {
+          "id": "1",
+          "label": "1",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "power_pos"
+        }
+      ]
+    },
+    {
+      "id": "gnd",
+      "tag": "0V",
+      "symbolId": "power_flag_0v",
+      "name": "GND",
+      "category": "电源与配电",
+      "width": 56,
+      "height": 46,
+      "x": 270,
+      "y": 60,
+      "sheetId": "S1",
+      "ports": [
+        {
+          "id": "1",
+          "label": "1",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "power_neg"
+        }
+      ]
+    },
+    {
+      "id": "r1",
+      "tag": "R1",
+      "symbolId": "resistor",
+      "name": "上偏置电阻",
+      "category": "电子元件",
+      "width": 84,
+      "height": 56,
+      "x": 460,
+      "y": 60,
+      "sheetId": "S1",
+      "ports": [
+        {
+          "id": "1",
+          "label": "1",
+          "side": "left",
+          "offset": 0.5,
+          "electricalType": "generic"
+        },
+        {
+          "id": "2",
+          "label": "2",
+          "side": "right",
+          "offset": 0.5,
+          "electricalType": "generic"
+        }
+      ]
+    },
+    {
+      "id": "r2",
+      "tag": "R2",
+      "symbolId": "resistor",
+      "name": "下偏置电阻",
+      "category": "电子元件",
+      "width": 84,
+      "height": 56,
+      "x": 650,
+      "y": 60,
+      "sheetId": "S1",
+      "ports": [
+        {
+          "id": "1",
+          "label": "1",
+          "side": "left",
+          "offset": 0.5,
+          "electricalType": "generic"
+        },
+        {
+          "id": "2",
+          "label": "2",
+          "side": "right",
+          "offset": 0.5,
+          "electricalType": "generic"
+        }
+      ]
+    },
+    {
+      "id": "rc",
+      "tag": "RC",
+      "symbolId": "resistor",
+      "name": "集电极电阻",
+      "category": "电子元件",
+      "width": 84,
+      "height": 56,
+      "x": 840,
+      "y": 60,
+      "sheetId": "S1",
+      "ports": [
+        {
+          "id": "1",
+          "label": "1",
+          "side": "left",
+          "offset": 0.5,
+          "electricalType": "generic"
+        },
+        {
+          "id": "2",
+          "label": "2",
+          "side": "right",
+          "offset": 0.5,
+          "electricalType": "generic"
+        }
+      ]
+    },
+    {
+      "id": "re",
+      "tag": "RE",
+      "symbolId": "resistor",
+      "name": "发射极电阻",
+      "category": "电子元件",
+      "width": 84,
+      "height": 56,
+      "x": 1030,
+      "y": 60,
+      "sheetId": "S1",
+      "ports": [
+        {
+          "id": "1",
+          "label": "1",
+          "side": "left",
+          "offset": 0.5,
+          "electricalType": "generic"
+        },
+        {
+          "id": "2",
+          "label": "2",
+          "side": "right",
+          "offset": 0.5,
+          "electricalType": "generic"
+        }
+      ]
+    },
+    {
+      "id": "c1",
+      "tag": "C1",
+      "symbolId": "capacitor",
+      "name": "输入耦合电容",
+      "category": "电子元件",
+      "width": 84,
+      "height": 56,
+      "x": 80,
+      "y": 240,
+      "sheetId": "S1",
+      "ports": [
+        {
+          "id": "1",
+          "label": "1",
+          "side": "left",
+          "offset": 0.5,
+          "electricalType": "generic"
+        },
+        {
+          "id": "2",
+          "label": "2",
+          "side": "right",
+          "offset": 0.5,
+          "electricalType": "generic"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "tag": "C2",
+      "symbolId": "capacitor",
+      "name": "输出耦合电容",
+      "category": "电子元件",
+      "width": 84,
+      "height": 56,
+      "x": 270,
+      "y": 240,
+      "sheetId": "S1",
+      "ports": [
+        {
+          "id": "1",
+          "label": "1",
+          "side": "left",
+          "offset": 0.5,
+          "electricalType": "generic"
+        },
+        {
+          "id": "2",
+          "label": "2",
+          "side": "right",
+          "offset": 0.5,
+          "electricalType": "generic"
+        }
+      ]
+    },
+    {
+      "id": "q1",
+      "tag": "Q1",
+      "symbolId": "npn_transistor",
+      "name": "NPN 三极管",
+      "category": "电子元件",
+      "width": 80,
+      "height": 100,
+      "x": 460,
+      "y": 240,
+      "sheetId": "S1",
+      "ports": [
+        {
+          "id": "B",
+          "label": "B",
+          "side": "left",
+          "offset": 0.3,
+          "electricalType": "signal_io",
+          "voltage": "DC3.3V",
+          "pinNumber": "1"
+        },
+        {
+          "id": "E",
+          "label": "E",
+          "side": "left",
+          "offset": 0.7,
+          "electricalType": "power_neg",
+          "pinNumber": "3"
+        },
+        {
+          "id": "C",
+          "label": "C",
+          "side": "right",
+          "offset": 0.25,
+          "electricalType": "generic",
+          "pinNumber": "2"
+        }
+      ]
+    },
+    {
+      "id": "in1",
+      "tag": "IN",
+      "symbolId": "single_endpoint",
+      "name": "信号输入",
+      "category": "端子与接地",
+      "width": 20,
+      "height": 20,
+      "x": 650,
+      "y": 240,
+      "sheetId": "S1",
+      "ports": [
+        {
+          "id": "1",
+          "label": "1",
+          "side": "left",
+          "offset": 0.5,
+          "electricalType": "generic"
+        }
+      ]
+    },
+    {
+      "id": "out1",
+      "tag": "OUT",
+      "symbolId": "single_endpoint",
+      "name": "信号输出",
+      "category": "端子与接地",
+      "width": 20,
+      "height": 20,
+      "x": 840,
+      "y": 240,
+      "sheetId": "S1",
+      "ports": [
+        {
+          "id": "1",
+          "label": "1",
+          "side": "left",
+          "offset": 0.5,
+          "electricalType": "generic"
+        }
+      ]
+    }
+  ],
+  "nets": [
+    {
+      "id": "npn-common-emitter-net1",
+      "name": "VCC",
+      "signalType": "power_24v"
+    },
+    {
+      "id": "npn-common-emitter-net2",
+      "name": "VC",
+      "signalType": "io_signal"
+    },
+    {
+      "id": "npn-common-emitter-net3",
+      "name": "VB",
+      "signalType": "io_signal"
+    },
+    {
+      "id": "npn-common-emitter-net4",
+      "name": "GND",
+      "signalType": "power_gnd"
+    },
+    {
+      "id": "npn-common-emitter-net5",
+      "name": "VE",
+      "signalType": "io_signal"
+    },
+    {
+      "id": "npn-common-emitter-net6",
+      "name": "IN",
+      "signalType": "io_signal"
+    },
+    {
+      "id": "npn-common-emitter-net7",
+      "name": "OUT",
+      "signalType": "io_signal"
+    }
+  ],
+  "wires": [
+    {
+      "id": "npn-common-emitter-w1",
+      "label": "VCC",
+      "source": {
+        "deviceId": "vcc",
+        "portId": "1"
+      },
+      "target": {
+        "deviceId": "rc",
+        "portId": "1"
+      },
+      "signalType": "power_24v",
+      "netId": "npn-common-emitter-net1"
+    },
+    {
+      "id": "npn-common-emitter-w2",
+      "label": "VCC",
+      "source": {
+        "deviceId": "vcc",
+        "portId": "1"
+      },
+      "target": {
+        "deviceId": "r1",
+        "portId": "1"
+      },
+      "signalType": "power_24v",
+      "netId": "npn-common-emitter-net1"
+    },
+    {
+      "id": "npn-common-emitter-w3",
+      "label": "VC",
+      "source": {
+        "deviceId": "rc",
+        "portId": "2"
+      },
+      "target": {
+        "deviceId": "q1",
+        "portId": "C"
+      },
+      "signalType": "io_signal",
+      "netId": "npn-common-emitter-net2"
+    },
+    {
+      "id": "npn-common-emitter-w4",
+      "label": "VB",
+      "source": {
+        "deviceId": "r1",
+        "portId": "2"
+      },
+      "target": {
+        "deviceId": "q1",
+        "portId": "B"
+      },
+      "signalType": "io_signal",
+      "netId": "npn-common-emitter-net3"
+    },
+    {
+      "id": "npn-common-emitter-w5",
+      "label": "VB",
+      "source": {
+        "deviceId": "r1",
+        "portId": "2"
+      },
+      "target": {
+        "deviceId": "r2",
+        "portId": "1"
+      },
+      "signalType": "io_signal",
+      "netId": "npn-common-emitter-net3"
+    },
+    {
+      "id": "npn-common-emitter-w6",
+      "label": "GND",
+      "source": {
+        "deviceId": "r2",
+        "portId": "2"
+      },
+      "target": {
+        "deviceId": "gnd",
+        "portId": "1"
+      },
+      "signalType": "power_gnd",
+      "netId": "npn-common-emitter-net4"
+    },
+    {
+      "id": "npn-common-emitter-w7",
+      "label": "VE",
+      "source": {
+        "deviceId": "q1",
+        "portId": "E"
+      },
+      "target": {
+        "deviceId": "re",
+        "portId": "1"
+      },
+      "signalType": "io_signal",
+      "netId": "npn-common-emitter-net5"
+    },
+    {
+      "id": "npn-common-emitter-w8",
+      "label": "GND",
+      "source": {
+        "deviceId": "re",
+        "portId": "2"
+      },
+      "target": {
+        "deviceId": "gnd",
+        "portId": "1"
+      },
+      "signalType": "power_gnd",
+      "netId": "npn-common-emitter-net4"
+    },
+    {
+      "id": "npn-common-emitter-w9",
+      "label": "IN",
+      "source": {
+        "deviceId": "in1",
+        "portId": "1"
+      },
+      "target": {
+        "deviceId": "c1",
+        "portId": "2"
+      },
+      "signalType": "io_signal",
+      "netId": "npn-common-emitter-net6"
+    },
+    {
+      "id": "npn-common-emitter-w10",
+      "label": "VB",
+      "source": {
+        "deviceId": "c1",
+        "portId": "1"
+      },
+      "target": {
+        "deviceId": "q1",
+        "portId": "B"
+      },
+      "signalType": "io_signal",
+      "netId": "npn-common-emitter-net3"
+    },
+    {
+      "id": "npn-common-emitter-w11",
+      "label": "VC",
+      "source": {
+        "deviceId": "q1",
+        "portId": "C"
+      },
+      "target": {
+        "deviceId": "c2",
+        "portId": "1"
+      },
+      "signalType": "io_signal",
+      "netId": "npn-common-emitter-net2"
+    },
+    {
+      "id": "npn-common-emitter-w12",
+      "label": "OUT",
+      "source": {
+        "deviceId": "c2",
+        "portId": "2"
+      },
+      "target": {
+        "deviceId": "out1",
+        "portId": "1"
+      },
+      "signalType": "io_signal",
+      "netId": "npn-common-emitter-net7"
+    }
+  ],
+  "harnesses": []
+}

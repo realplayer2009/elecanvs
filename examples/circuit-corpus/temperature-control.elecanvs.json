@@ -1,0 +1,589 @@
+{
+  "schemaVersion": "0.1.0",
+  "id": "temperature-control",
+  "title": "温控表 + 固态继电器 + PT100 加热回路",
+  "domain": "power-secondary",
+  "standard": "GB/T 4728",
+  "metadata": {
+    "author": "elecanvs contributors",
+    "project": "公开线路图语料",
+    "revision": "r1",
+    "updatedAt": "2026-12-26T00:00:00.000Z",
+    "description": "PT100 接温控表 1/2/3/4 端子，温控表 9/10 输出控制固态继电器，SSR 交流侧串联加热器。常见温控回路重构，用于布局测试。"
+  },
+  "sheets": [
+    {
+      "id": "S1",
+      "name": "主回路与控制回路",
+      "folioNumber": "01",
+      "description": "PT100 接温控表 1/2/3/4 端子，温控表 9/10 输出控制固态继电器，SSR 交流侧串联加热器。常见温控回路重构，用于布局测试。",
+      "paperSize": "A3",
+      "standard": "GB/T 4728"
+    }
+  ],
+  "devices": [
+    {
+      "id": "l",
+      "tag": "L",
+      "symbolId": "power_flag_l",
+      "name": "AC L",
+      "category": "电源与配电",
+      "width": 56,
+      "height": 46,
+      "x": 80,
+      "y": 60,
+      "sheetId": "S1",
+      "ports": [
+        {
+          "id": "1",
+          "label": "1",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "ac_phase"
+        }
+      ]
+    },
+    {
+      "id": "n",
+      "tag": "N",
+      "symbolId": "power_flag_n",
+      "name": "AC N",
+      "category": "电源与配电",
+      "width": 56,
+      "height": 46,
+      "x": 270,
+      "y": 60,
+      "sheetId": "S1",
+      "ports": [
+        {
+          "id": "1",
+          "label": "1",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "ac_neutral"
+        }
+      ]
+    },
+    {
+      "id": "pe",
+      "tag": "PE",
+      "symbolId": "power_flag_pe",
+      "name": "PE 保护地",
+      "category": "电源与配电",
+      "width": 56,
+      "height": 46,
+      "x": 460,
+      "y": 60,
+      "sheetId": "S1",
+      "ports": [
+        {
+          "id": "1",
+          "label": "1",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "ground"
+        }
+      ]
+    },
+    {
+      "id": "ps1",
+      "tag": "PS1",
+      "symbolId": "power_supply",
+      "name": "24V 开关电源",
+      "category": "电源与配电",
+      "width": 132,
+      "height": 92,
+      "x": 650,
+      "y": 60,
+      "sheetId": "S1",
+      "ports": [
+        {
+          "id": "L",
+          "label": "L",
+          "side": "left",
+          "offset": 0.3,
+          "electricalType": "ac_phase",
+          "voltage": "AC220V"
+        },
+        {
+          "id": "N",
+          "label": "N",
+          "side": "left",
+          "offset": 0.7,
+          "electricalType": "ac_neutral",
+          "voltage": "AC220V"
+        },
+        {
+          "id": "V+",
+          "label": "+24V",
+          "side": "right",
+          "offset": 0.3,
+          "electricalType": "power_pos",
+          "voltage": "DC24V"
+        },
+        {
+          "id": "V-",
+          "label": "0V",
+          "side": "right",
+          "offset": 0.7,
+          "electricalType": "power_neg",
+          "voltage": "DC24V"
+        },
+        {
+          "id": "PE",
+          "label": "PE",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "ground"
+        }
+      ]
+    },
+    {
+      "id": "u1",
+      "tag": "U1",
+      "symbolId": "functional_module",
+      "name": "温控表",
+      "category": "柜内通用图元",
+      "width": 220,
+      "height": 160,
+      "x": 840,
+      "y": 60,
+      "sheetId": "S1",
+      "ports": [
+        {
+          "id": "1",
+          "label": "1",
+          "side": "left",
+          "offset": 0.14,
+          "electricalType": "power_pos"
+        },
+        {
+          "id": "2",
+          "label": "2",
+          "side": "left",
+          "offset": 0.25,
+          "electricalType": "power_neg"
+        },
+        {
+          "id": "3",
+          "label": "3",
+          "side": "left",
+          "offset": 0.36,
+          "electricalType": "signal_io"
+        },
+        {
+          "id": "4",
+          "label": "4",
+          "side": "left",
+          "offset": 0.47,
+          "electricalType": "signal_io"
+        },
+        {
+          "id": "5",
+          "label": "5",
+          "side": "left",
+          "offset": 0.58,
+          "electricalType": "terminal"
+        },
+        {
+          "id": "6",
+          "label": "6",
+          "side": "left",
+          "offset": 0.69,
+          "electricalType": "generic"
+        },
+        {
+          "id": "7",
+          "label": "7",
+          "side": "left",
+          "offset": 0.8,
+          "electricalType": "rs485"
+        },
+        {
+          "id": "8",
+          "label": "8",
+          "side": "left",
+          "offset": 0.91,
+          "electricalType": "ground"
+        },
+        {
+          "id": "9",
+          "label": "9",
+          "side": "right",
+          "offset": 0.14,
+          "electricalType": "contact_no"
+        },
+        {
+          "id": "10",
+          "label": "10",
+          "side": "right",
+          "offset": 0.25,
+          "electricalType": "contact_nc"
+        },
+        {
+          "id": "11",
+          "label": "11",
+          "side": "right",
+          "offset": 0.36,
+          "electricalType": "signal_io"
+        },
+        {
+          "id": "12",
+          "label": "12",
+          "side": "right",
+          "offset": 0.47,
+          "electricalType": "signal_io"
+        },
+        {
+          "id": "13",
+          "label": "13",
+          "side": "right",
+          "offset": 0.58,
+          "electricalType": "terminal"
+        },
+        {
+          "id": "14",
+          "label": "14",
+          "side": "right",
+          "offset": 0.69,
+          "electricalType": "can_h"
+        },
+        {
+          "id": "15",
+          "label": "15",
+          "side": "right",
+          "offset": 0.8,
+          "electricalType": "can_l"
+        },
+        {
+          "id": "16",
+          "label": "16",
+          "side": "right",
+          "offset": 0.91,
+          "electricalType": "shield",
+          "optional": true
+        }
+      ]
+    },
+    {
+      "id": "rt1",
+      "tag": "RT1",
+      "symbolId": "pt100_sensor",
+      "name": "PT100 温度传感器",
+      "category": "传感与测量",
+      "width": 96,
+      "height": 76,
+      "x": 1030,
+      "y": 60,
+      "sheetId": "S1",
+      "ports": [
+        {
+          "id": "1",
+          "label": "1",
+          "side": "top",
+          "offset": 0.5,
+          "electricalType": "generic"
+        },
+        {
+          "id": "2",
+          "label": "2",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "generic"
+        }
+      ]
+    },
+    {
+      "id": "ssr1",
+      "tag": "SSR1",
+      "symbolId": "solid_state_relay",
+      "name": "固态继电器",
+      "category": "开关与保护",
+      "width": 132,
+      "height": 88,
+      "x": 80,
+      "y": 240,
+      "sheetId": "S1",
+      "ports": [
+        {
+          "id": "3",
+          "label": "3 (+)",
+          "side": "left",
+          "offset": 0.3,
+          "electricalType": "power_pos",
+          "voltage": "DC24V"
+        },
+        {
+          "id": "4",
+          "label": "4 (-)",
+          "side": "left",
+          "offset": 0.7,
+          "electricalType": "power_neg",
+          "voltage": "DC24V"
+        },
+        {
+          "id": "T1",
+          "label": "T1",
+          "side": "right",
+          "offset": 0.3,
+          "electricalType": "ac_phase"
+        },
+        {
+          "id": "T2",
+          "label": "T2",
+          "side": "right",
+          "offset": 0.7,
+          "electricalType": "ac_phase"
+        }
+      ]
+    },
+    {
+      "id": "eh1",
+      "tag": "EH1",
+      "symbolId": "heater",
+      "name": "加热器",
+      "category": "动力设备",
+      "width": 96,
+      "height": 68,
+      "x": 270,
+      "y": 240,
+      "sheetId": "S1",
+      "ports": [
+        {
+          "id": "1",
+          "label": "1",
+          "side": "top",
+          "offset": 0.5,
+          "electricalType": "ac_phase",
+          "voltage": "AC220V"
+        },
+        {
+          "id": "2",
+          "label": "2",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "ac_neutral",
+          "voltage": "AC220V"
+        }
+      ]
+    }
+  ],
+  "nets": [
+    {
+      "id": "temperature-control-net1",
+      "name": "L",
+      "signalType": "ac_power"
+    },
+    {
+      "id": "temperature-control-net2",
+      "name": "N",
+      "signalType": "ac_power"
+    },
+    {
+      "id": "temperature-control-net3",
+      "name": "PE",
+      "signalType": "ground"
+    },
+    {
+      "id": "temperature-control-net4",
+      "name": "+24V",
+      "signalType": "power_24v"
+    },
+    {
+      "id": "temperature-control-net5",
+      "name": "0V",
+      "signalType": "power_gnd"
+    },
+    {
+      "id": "temperature-control-net6",
+      "name": "RT+",
+      "signalType": "io_signal"
+    },
+    {
+      "id": "temperature-control-net7",
+      "name": "RT-",
+      "signalType": "io_signal"
+    },
+    {
+      "id": "temperature-control-net8",
+      "name": "SSR+",
+      "signalType": "io_signal"
+    },
+    {
+      "id": "temperature-control-net9",
+      "name": "HEAT",
+      "signalType": "ac_power"
+    }
+  ],
+  "wires": [
+    {
+      "id": "temperature-control-w1",
+      "label": "L",
+      "source": {
+        "deviceId": "l",
+        "portId": "1"
+      },
+      "target": {
+        "deviceId": "ps1",
+        "portId": "L"
+      },
+      "signalType": "ac_power",
+      "netId": "temperature-control-net1"
+    },
+    {
+      "id": "temperature-control-w2",
+      "label": "N",
+      "source": {
+        "deviceId": "n",
+        "portId": "1"
+      },
+      "target": {
+        "deviceId": "ps1",
+        "portId": "N"
+      },
+      "signalType": "ac_power",
+      "netId": "temperature-control-net2"
+    },
+    {
+      "id": "temperature-control-w3",
+      "label": "PE",
+      "source": {
+        "deviceId": "ps1",
+        "portId": "PE"
+      },
+      "target": {
+        "deviceId": "pe",
+        "portId": "1"
+      },
+      "signalType": "ground",
+      "netId": "temperature-control-net3"
+    },
+    {
+      "id": "temperature-control-w4",
+      "label": "+24V",
+      "source": {
+        "deviceId": "ps1",
+        "portId": "V+"
+      },
+      "target": {
+        "deviceId": "u1",
+        "portId": "1"
+      },
+      "signalType": "power_24v",
+      "netId": "temperature-control-net4"
+    },
+    {
+      "id": "temperature-control-w5",
+      "label": "0V",
+      "source": {
+        "deviceId": "ps1",
+        "portId": "V-"
+      },
+      "target": {
+        "deviceId": "u1",
+        "portId": "2"
+      },
+      "signalType": "power_gnd",
+      "netId": "temperature-control-net5"
+    },
+    {
+      "id": "temperature-control-w6",
+      "label": "RT+",
+      "source": {
+        "deviceId": "rt1",
+        "portId": "1"
+      },
+      "target": {
+        "deviceId": "u1",
+        "portId": "3"
+      },
+      "signalType": "io_signal",
+      "netId": "temperature-control-net6"
+    },
+    {
+      "id": "temperature-control-w7",
+      "label": "RT-",
+      "source": {
+        "deviceId": "rt1",
+        "portId": "2"
+      },
+      "target": {
+        "deviceId": "u1",
+        "portId": "4"
+      },
+      "signalType": "io_signal",
+      "netId": "temperature-control-net7"
+    },
+    {
+      "id": "temperature-control-w8",
+      "label": "SSR+",
+      "source": {
+        "deviceId": "u1",
+        "portId": "9"
+      },
+      "target": {
+        "deviceId": "ssr1",
+        "portId": "3"
+      },
+      "signalType": "io_signal",
+      "netId": "temperature-control-net8"
+    },
+    {
+      "id": "temperature-control-w9",
+      "label": "SSR-",
+      "source": {
+        "deviceId": "ssr1",
+        "portId": "4"
+      },
+      "target": {
+        "deviceId": "ps1",
+        "portId": "V-"
+      },
+      "signalType": "power_gnd",
+      "netId": "temperature-control-net5"
+    },
+    {
+      "id": "temperature-control-w10",
+      "label": "L",
+      "source": {
+        "deviceId": "l",
+        "portId": "1"
+      },
+      "target": {
+        "deviceId": "ssr1",
+        "portId": "T1"
+      },
+      "signalType": "ac_power",
+      "netId": "temperature-control-net1"
+    },
+    {
+      "id": "temperature-control-w11",
+      "label": "HEAT",
+      "source": {
+        "deviceId": "ssr1",
+        "portId": "T2"
+      },
+      "target": {
+        "deviceId": "eh1",
+        "portId": "1"
+      },
+      "signalType": "ac_power",
+      "netId": "temperature-control-net9"
+    },
+    {
+      "id": "temperature-control-w12",
+      "label": "N",
+      "source": {
+        "deviceId": "eh1",
+        "portId": "2"
+      },
+      "target": {
+        "deviceId": "n",
+        "portId": "1"
+      },
+      "signalType": "ac_power",
+      "netId": "temperature-control-net2"
+    }
+  ],
+  "harnesses": []
+}

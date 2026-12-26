@@ -1,0 +1,624 @@
+{
+  "schemaVersion": "0.1.0",
+  "id": "estop-safety-relay",
+  "title": "急停按钮 + 双通道安全继电器控制回路",
+  "domain": "power-secondary",
+  "standard": "GB/T 4728",
+  "metadata": {
+    "author": "elecanvs contributors",
+    "project": "公开线路图语料",
+    "revision": "r1",
+    "updatedAt": "2026-12-26T00:00:00.000Z",
+    "description": "24V 电源、急停按钮常闭触点、双通道安全继电器（S11/S12、S21/S22）、复位按钮与 13/14 安全输出带动接触器线圈和指示灯。依据常见安全继电器接线图重构，仅作布局测试。"
+  },
+  "sheets": [
+    {
+      "id": "S1",
+      "name": "主回路与控制回路",
+      "folioNumber": "01",
+      "description": "24V 电源、急停按钮常闭触点、双通道安全继电器（S11/S12、S21/S22）、复位按钮与 13/14 安全输出带动接触器线圈和指示灯。依据常见安全继电器接线图重构，仅作布局测试。",
+      "paperSize": "A3",
+      "standard": "GB/T 4728"
+    }
+  ],
+  "devices": [
+    {
+      "id": "l",
+      "tag": "L",
+      "symbolId": "power_flag_l",
+      "name": "AC L",
+      "category": "电源与配电",
+      "width": 56,
+      "height": 46,
+      "x": 80,
+      "y": 60,
+      "sheetId": "S1",
+      "ports": [
+        {
+          "id": "1",
+          "label": "1",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "ac_phase"
+        }
+      ]
+    },
+    {
+      "id": "n",
+      "tag": "N",
+      "symbolId": "power_flag_n",
+      "name": "AC N",
+      "category": "电源与配电",
+      "width": 56,
+      "height": 46,
+      "x": 270,
+      "y": 60,
+      "sheetId": "S1",
+      "ports": [
+        {
+          "id": "1",
+          "label": "1",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "ac_neutral"
+        }
+      ]
+    },
+    {
+      "id": "pe",
+      "tag": "PE",
+      "symbolId": "power_flag_pe",
+      "name": "PE 保护地",
+      "category": "电源与配电",
+      "width": 56,
+      "height": 46,
+      "x": 460,
+      "y": 60,
+      "sheetId": "S1",
+      "ports": [
+        {
+          "id": "1",
+          "label": "1",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "ground"
+        }
+      ]
+    },
+    {
+      "id": "ps1",
+      "tag": "PS1",
+      "symbolId": "power_supply",
+      "name": "24V 安全电源",
+      "category": "电源与配电",
+      "width": 132,
+      "height": 92,
+      "x": 650,
+      "y": 60,
+      "sheetId": "S1",
+      "ports": [
+        {
+          "id": "L",
+          "label": "L",
+          "side": "left",
+          "offset": 0.3,
+          "electricalType": "ac_phase",
+          "voltage": "AC220V"
+        },
+        {
+          "id": "N",
+          "label": "N",
+          "side": "left",
+          "offset": 0.7,
+          "electricalType": "ac_neutral",
+          "voltage": "AC220V"
+        },
+        {
+          "id": "V+",
+          "label": "+24V",
+          "side": "right",
+          "offset": 0.3,
+          "electricalType": "power_pos",
+          "voltage": "DC24V"
+        },
+        {
+          "id": "V-",
+          "label": "0V",
+          "side": "right",
+          "offset": 0.7,
+          "electricalType": "power_neg",
+          "voltage": "DC24V"
+        },
+        {
+          "id": "PE",
+          "label": "PE",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "ground"
+        }
+      ]
+    },
+    {
+      "id": "sb1",
+      "tag": "SB1",
+      "symbolId": "estop_button",
+      "name": "急停按钮",
+      "category": "机器人系统",
+      "width": 96,
+      "height": 68,
+      "x": 840,
+      "y": 60,
+      "sheetId": "S1",
+      "ports": [
+        {
+          "id": "1",
+          "label": "11",
+          "side": "left",
+          "offset": 0.5,
+          "electricalType": "contact_nc"
+        },
+        {
+          "id": "2",
+          "label": "12",
+          "side": "right",
+          "offset": 0.5,
+          "electricalType": "contact_nc"
+        }
+      ]
+    },
+    {
+      "id": "sb2",
+      "tag": "SB2",
+      "symbolId": "pushbutton_no",
+      "name": "复位按钮",
+      "category": "主令电器",
+      "width": 88,
+      "height": 76,
+      "x": 1030,
+      "y": 60,
+      "sheetId": "S1",
+      "ports": [
+        {
+          "id": "13",
+          "label": "13",
+          "side": "left",
+          "offset": 0.631578947368421,
+          "electricalType": "contact_no"
+        },
+        {
+          "id": "14",
+          "label": "14",
+          "side": "right",
+          "offset": 0.631578947368421,
+          "electricalType": "contact_no"
+        }
+      ]
+    },
+    {
+      "id": "ka1",
+      "tag": "KA1",
+      "symbolId": "safety_relay",
+      "name": "安全继电器",
+      "category": "测量与保护",
+      "width": 130,
+      "height": 130,
+      "x": 80,
+      "y": 240,
+      "sheetId": "S1",
+      "ports": [
+        {
+          "id": "S11",
+          "label": "S11",
+          "side": "left",
+          "offset": 0.2,
+          "electricalType": "signal_io",
+          "voltage": "DC24V"
+        },
+        {
+          "id": "S12",
+          "label": "S12",
+          "side": "left",
+          "offset": 0.4,
+          "electricalType": "signal_io",
+          "voltage": "DC24V"
+        },
+        {
+          "id": "S21",
+          "label": "S21",
+          "side": "left",
+          "offset": 0.6,
+          "electricalType": "signal_io",
+          "voltage": "DC24V"
+        },
+        {
+          "id": "S22",
+          "label": "S22",
+          "side": "left",
+          "offset": 0.8,
+          "electricalType": "signal_io",
+          "voltage": "DC24V"
+        },
+        {
+          "id": "13",
+          "label": "13",
+          "side": "right",
+          "offset": 0.3,
+          "electricalType": "contact_no",
+          "pinNumber": "13"
+        },
+        {
+          "id": "14",
+          "label": "14",
+          "side": "right",
+          "offset": 0.7,
+          "electricalType": "contact_no",
+          "pinNumber": "14"
+        },
+        {
+          "id": "RESET",
+          "label": "RESET",
+          "side": "top",
+          "offset": 0.5,
+          "electricalType": "signal_io",
+          "voltage": "DC24V"
+        },
+        {
+          "id": "A1",
+          "label": "A1",
+          "side": "bottom",
+          "offset": 0.3,
+          "electricalType": "power_pos",
+          "voltage": "DC24V"
+        },
+        {
+          "id": "A2",
+          "label": "A2",
+          "side": "bottom",
+          "offset": 0.7,
+          "electricalType": "power_neg"
+        }
+      ]
+    },
+    {
+      "id": "km1coil",
+      "tag": "KM1COIL",
+      "symbolId": "contactor_coil",
+      "name": "安全接触器线圈",
+      "category": "开关与保护",
+      "width": 84,
+      "height": 68,
+      "x": 270,
+      "y": 240,
+      "sheetId": "S1",
+      "ports": [
+        {
+          "id": "A1",
+          "label": "A1",
+          "side": "top",
+          "offset": 0.5,
+          "electricalType": "coil",
+          "voltage": "AC220V"
+        },
+        {
+          "id": "A2",
+          "label": "A2",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "coil",
+          "voltage": "AC220V"
+        }
+      ]
+    },
+    {
+      "id": "hl1",
+      "tag": "HL1",
+      "symbolId": "indicator_lamp",
+      "name": "安全输出指示灯",
+      "category": "信号与报警",
+      "width": 40,
+      "height": 48,
+      "x": 460,
+      "y": 240,
+      "sheetId": "S1",
+      "ports": [
+        {
+          "id": "X1",
+          "label": "X1",
+          "side": "top",
+          "offset": 0.5,
+          "electricalType": "generic"
+        },
+        {
+          "id": "X2",
+          "label": "X2",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "generic"
+        }
+      ]
+    }
+  ],
+  "nets": [
+    {
+      "id": "estop-safety-relay-net1",
+      "name": "L",
+      "signalType": "ac_power"
+    },
+    {
+      "id": "estop-safety-relay-net2",
+      "name": "N",
+      "signalType": "ac_power"
+    },
+    {
+      "id": "estop-safety-relay-net3",
+      "name": "PE",
+      "signalType": "ground"
+    },
+    {
+      "id": "estop-safety-relay-net4",
+      "name": "+24V",
+      "signalType": "power_24v"
+    },
+    {
+      "id": "estop-safety-relay-net5",
+      "name": "0V",
+      "signalType": "power_gnd"
+    },
+    {
+      "id": "estop-safety-relay-net6",
+      "name": "CH1",
+      "signalType": "safety"
+    },
+    {
+      "id": "estop-safety-relay-net7",
+      "name": "RESET",
+      "signalType": "safety"
+    },
+    {
+      "id": "estop-safety-relay-net8",
+      "name": "SAFE",
+      "signalType": "safety"
+    }
+  ],
+  "wires": [
+    {
+      "id": "estop-safety-relay-w1",
+      "label": "L",
+      "source": {
+        "deviceId": "l",
+        "portId": "1"
+      },
+      "target": {
+        "deviceId": "ps1",
+        "portId": "L"
+      },
+      "signalType": "ac_power",
+      "netId": "estop-safety-relay-net1"
+    },
+    {
+      "id": "estop-safety-relay-w2",
+      "label": "N",
+      "source": {
+        "deviceId": "n",
+        "portId": "1"
+      },
+      "target": {
+        "deviceId": "ps1",
+        "portId": "N"
+      },
+      "signalType": "ac_power",
+      "netId": "estop-safety-relay-net2"
+    },
+    {
+      "id": "estop-safety-relay-w3",
+      "label": "PE",
+      "source": {
+        "deviceId": "ps1",
+        "portId": "PE"
+      },
+      "target": {
+        "deviceId": "pe",
+        "portId": "1"
+      },
+      "signalType": "ground",
+      "netId": "estop-safety-relay-net3"
+    },
+    {
+      "id": "estop-safety-relay-w4",
+      "label": "+24V",
+      "source": {
+        "deviceId": "ps1",
+        "portId": "V+"
+      },
+      "target": {
+        "deviceId": "ka1",
+        "portId": "A1"
+      },
+      "signalType": "power_24v",
+      "netId": "estop-safety-relay-net4"
+    },
+    {
+      "id": "estop-safety-relay-w5",
+      "label": "0V",
+      "source": {
+        "deviceId": "ps1",
+        "portId": "V-"
+      },
+      "target": {
+        "deviceId": "ka1",
+        "portId": "A2"
+      },
+      "signalType": "power_gnd",
+      "netId": "estop-safety-relay-net5"
+    },
+    {
+      "id": "estop-safety-relay-w6",
+      "label": "+24V",
+      "source": {
+        "deviceId": "ps1",
+        "portId": "V+"
+      },
+      "target": {
+        "deviceId": "sb1",
+        "portId": "1"
+      },
+      "signalType": "power_24v",
+      "netId": "estop-safety-relay-net4"
+    },
+    {
+      "id": "estop-safety-relay-w7",
+      "label": "CH1",
+      "source": {
+        "deviceId": "sb1",
+        "portId": "2"
+      },
+      "target": {
+        "deviceId": "ka1",
+        "portId": "S11"
+      },
+      "signalType": "safety",
+      "netId": "estop-safety-relay-net6"
+    },
+    {
+      "id": "estop-safety-relay-w8",
+      "label": "0V",
+      "source": {
+        "deviceId": "ka1",
+        "portId": "S12"
+      },
+      "target": {
+        "deviceId": "ps1",
+        "portId": "V-"
+      },
+      "signalType": "power_gnd",
+      "netId": "estop-safety-relay-net5"
+    },
+    {
+      "id": "estop-safety-relay-w9",
+      "label": "+24V",
+      "source": {
+        "deviceId": "ps1",
+        "portId": "V+"
+      },
+      "target": {
+        "deviceId": "ka1",
+        "portId": "S21"
+      },
+      "signalType": "power_24v",
+      "netId": "estop-safety-relay-net4"
+    },
+    {
+      "id": "estop-safety-relay-w10",
+      "label": "0V",
+      "source": {
+        "deviceId": "ka1",
+        "portId": "S22"
+      },
+      "target": {
+        "deviceId": "ps1",
+        "portId": "V-"
+      },
+      "signalType": "power_gnd",
+      "netId": "estop-safety-relay-net5"
+    },
+    {
+      "id": "estop-safety-relay-w11",
+      "label": "+24V",
+      "source": {
+        "deviceId": "ps1",
+        "portId": "V+"
+      },
+      "target": {
+        "deviceId": "sb2",
+        "portId": "13"
+      },
+      "signalType": "power_24v",
+      "netId": "estop-safety-relay-net4"
+    },
+    {
+      "id": "estop-safety-relay-w12",
+      "label": "RESET",
+      "source": {
+        "deviceId": "sb2",
+        "portId": "14"
+      },
+      "target": {
+        "deviceId": "ka1",
+        "portId": "RESET"
+      },
+      "signalType": "safety",
+      "netId": "estop-safety-relay-net7"
+    },
+    {
+      "id": "estop-safety-relay-w13",
+      "label": "+24V",
+      "source": {
+        "deviceId": "ps1",
+        "portId": "V+"
+      },
+      "target": {
+        "deviceId": "ka1",
+        "portId": "13"
+      },
+      "signalType": "power_24v",
+      "netId": "estop-safety-relay-net4"
+    },
+    {
+      "id": "estop-safety-relay-w14",
+      "label": "SAFE",
+      "source": {
+        "deviceId": "ka1",
+        "portId": "14"
+      },
+      "target": {
+        "deviceId": "km1coil",
+        "portId": "A1"
+      },
+      "signalType": "safety",
+      "netId": "estop-safety-relay-net8"
+    },
+    {
+      "id": "estop-safety-relay-w15",
+      "label": "0V",
+      "source": {
+        "deviceId": "km1coil",
+        "portId": "A2"
+      },
+      "target": {
+        "deviceId": "ps1",
+        "portId": "V-"
+      },
+      "signalType": "power_gnd",
+      "netId": "estop-safety-relay-net5"
+    },
+    {
+      "id": "estop-safety-relay-w16",
+      "label": "SAFE",
+      "source": {
+        "deviceId": "ka1",
+        "portId": "14"
+      },
+      "target": {
+        "deviceId": "hl1",
+        "portId": "X1"
+      },
+      "signalType": "safety",
+      "netId": "estop-safety-relay-net8"
+    },
+    {
+      "id": "estop-safety-relay-w17",
+      "label": "0V",
+      "source": {
+        "deviceId": "hl1",
+        "portId": "X2"
+      },
+      "target": {
+        "deviceId": "ps1",
+        "portId": "V-"
+      },
+      "signalType": "power_gnd",
+      "netId": "estop-safety-relay-net5"
+    }
+  ],
+  "harnesses": []
+}

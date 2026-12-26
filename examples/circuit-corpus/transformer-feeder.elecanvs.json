@@ -1,0 +1,751 @@
+{
+  "schemaVersion": "0.1.0",
+  "id": "transformer-feeder",
+  "title": "变压器馈线（高压进线 → 变压器 → 低压电机）",
+  "domain": "power-secondary",
+  "standard": "GB/T 4728",
+  "metadata": {
+    "author": "elecanvs contributors",
+    "project": "公开线路图语料",
+    "revision": "r1",
+    "updatedAt": "2026-12-26T00:00:00.000Z",
+    "description": "10kV 三相进线经高压断路器接变压器 HV 侧，LV 侧经低压断路器接电机，PE 接地。简化单线/三线混合画法，用于检验长链路层级布局。"
+  },
+  "sheets": [
+    {
+      "id": "S1",
+      "name": "主回路与控制回路",
+      "folioNumber": "01",
+      "description": "10kV 三相进线经高压断路器接变压器 HV 侧，LV 侧经低压断路器接电机，PE 接地。简化单线/三线混合画法，用于检验长链路层级布局。",
+      "paperSize": "A3",
+      "standard": "GB/T 4728"
+    }
+  ],
+  "devices": [
+    {
+      "id": "l1",
+      "tag": "L1",
+      "symbolId": "power_flag_l1",
+      "name": "L1 高压进线",
+      "category": "电源与配电",
+      "width": 56,
+      "height": 46,
+      "x": 80,
+      "y": 60,
+      "sheetId": "S1",
+      "ports": [
+        {
+          "id": "1",
+          "label": "1",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "ac_phase"
+        }
+      ]
+    },
+    {
+      "id": "l2",
+      "tag": "L2",
+      "symbolId": "power_flag_l2",
+      "name": "L2 高压进线",
+      "category": "电源与配电",
+      "width": 56,
+      "height": 46,
+      "x": 270,
+      "y": 60,
+      "sheetId": "S1",
+      "ports": [
+        {
+          "id": "1",
+          "label": "1",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "ac_phase"
+        }
+      ]
+    },
+    {
+      "id": "l3",
+      "tag": "L3",
+      "symbolId": "power_flag_l3",
+      "name": "L3 高压进线",
+      "category": "电源与配电",
+      "width": 56,
+      "height": 46,
+      "x": 460,
+      "y": 60,
+      "sheetId": "S1",
+      "ports": [
+        {
+          "id": "1",
+          "label": "1",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "ac_phase"
+        }
+      ]
+    },
+    {
+      "id": "pe",
+      "tag": "PE",
+      "symbolId": "power_flag_pe",
+      "name": "PE 保护地",
+      "category": "电源与配电",
+      "width": 56,
+      "height": 46,
+      "x": 650,
+      "y": 60,
+      "sheetId": "S1",
+      "ports": [
+        {
+          "id": "1",
+          "label": "1",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "ground"
+        }
+      ]
+    },
+    {
+      "id": "qf1",
+      "tag": "QF1",
+      "symbolId": "breaker_qf",
+      "name": "高压 L1 断路器",
+      "category": "电力一次设备",
+      "width": 92,
+      "height": 80,
+      "x": 840,
+      "y": 60,
+      "sheetId": "S1",
+      "ports": [
+        {
+          "id": "1",
+          "label": "1",
+          "side": "top",
+          "offset": 0.5,
+          "electricalType": "ac_phase",
+          "voltage": "10kV"
+        },
+        {
+          "id": "2",
+          "label": "2",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "ac_phase",
+          "voltage": "10kV"
+        },
+        {
+          "id": "AUX1",
+          "label": "13",
+          "side": "right",
+          "offset": 0.35,
+          "electricalType": "contact_no",
+          "optional": true
+        },
+        {
+          "id": "AUX2",
+          "label": "14",
+          "side": "right",
+          "offset": 0.65,
+          "electricalType": "contact_no",
+          "optional": true
+        }
+      ]
+    },
+    {
+      "id": "qf2",
+      "tag": "QF2",
+      "symbolId": "breaker_qf",
+      "name": "高压 L2 断路器",
+      "category": "电力一次设备",
+      "width": 92,
+      "height": 80,
+      "x": 1030,
+      "y": 60,
+      "sheetId": "S1",
+      "ports": [
+        {
+          "id": "1",
+          "label": "1",
+          "side": "top",
+          "offset": 0.5,
+          "electricalType": "ac_phase",
+          "voltage": "10kV"
+        },
+        {
+          "id": "2",
+          "label": "2",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "ac_phase",
+          "voltage": "10kV"
+        },
+        {
+          "id": "AUX1",
+          "label": "13",
+          "side": "right",
+          "offset": 0.35,
+          "electricalType": "contact_no",
+          "optional": true
+        },
+        {
+          "id": "AUX2",
+          "label": "14",
+          "side": "right",
+          "offset": 0.65,
+          "electricalType": "contact_no",
+          "optional": true
+        }
+      ]
+    },
+    {
+      "id": "qf3",
+      "tag": "QF3",
+      "symbolId": "breaker_qf",
+      "name": "高压 L3 断路器",
+      "category": "电力一次设备",
+      "width": 92,
+      "height": 80,
+      "x": 80,
+      "y": 240,
+      "sheetId": "S1",
+      "ports": [
+        {
+          "id": "1",
+          "label": "1",
+          "side": "top",
+          "offset": 0.5,
+          "electricalType": "ac_phase",
+          "voltage": "10kV"
+        },
+        {
+          "id": "2",
+          "label": "2",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "ac_phase",
+          "voltage": "10kV"
+        },
+        {
+          "id": "AUX1",
+          "label": "13",
+          "side": "right",
+          "offset": 0.35,
+          "electricalType": "contact_no",
+          "optional": true
+        },
+        {
+          "id": "AUX2",
+          "label": "14",
+          "side": "right",
+          "offset": 0.65,
+          "electricalType": "contact_no",
+          "optional": true
+        }
+      ]
+    },
+    {
+      "id": "t1",
+      "tag": "T1",
+      "symbolId": "power_transformer",
+      "name": "配电变压器 10/0.4kV",
+      "category": "电力一次设备",
+      "width": 160,
+      "height": 160,
+      "x": 270,
+      "y": 240,
+      "sheetId": "S1",
+      "ports": [
+        {
+          "id": "HV_U",
+          "label": "L1",
+          "side": "left",
+          "offset": 0.25,
+          "electricalType": "ac_phase",
+          "voltage": "AC10kV",
+          "pinNumber": "1"
+        },
+        {
+          "id": "HV_V",
+          "label": "L2",
+          "side": "left",
+          "offset": 0.5,
+          "electricalType": "ac_phase",
+          "voltage": "AC10kV",
+          "pinNumber": "2"
+        },
+        {
+          "id": "HV_W",
+          "label": "L3",
+          "side": "left",
+          "offset": 0.75,
+          "electricalType": "ac_phase",
+          "voltage": "AC10kV",
+          "pinNumber": "3"
+        },
+        {
+          "id": "LV_U",
+          "label": "U",
+          "side": "right",
+          "offset": 0.25,
+          "electricalType": "ac_phase",
+          "voltage": "AC400V",
+          "pinNumber": "4"
+        },
+        {
+          "id": "LV_V",
+          "label": "V",
+          "side": "right",
+          "offset": 0.5,
+          "electricalType": "ac_phase",
+          "voltage": "AC400V",
+          "pinNumber": "5"
+        },
+        {
+          "id": "LV_W",
+          "label": "W",
+          "side": "right",
+          "offset": 0.75,
+          "electricalType": "ac_phase",
+          "voltage": "AC400V",
+          "pinNumber": "6"
+        }
+      ]
+    },
+    {
+      "id": "qf4",
+      "tag": "QF4",
+      "symbolId": "breaker_qf",
+      "name": "低压 L1 断路器",
+      "category": "电力一次设备",
+      "width": 92,
+      "height": 80,
+      "x": 460,
+      "y": 240,
+      "sheetId": "S1",
+      "ports": [
+        {
+          "id": "1",
+          "label": "1",
+          "side": "top",
+          "offset": 0.5,
+          "electricalType": "ac_phase",
+          "voltage": "10kV"
+        },
+        {
+          "id": "2",
+          "label": "2",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "ac_phase",
+          "voltage": "10kV"
+        },
+        {
+          "id": "AUX1",
+          "label": "13",
+          "side": "right",
+          "offset": 0.35,
+          "electricalType": "contact_no",
+          "optional": true
+        },
+        {
+          "id": "AUX2",
+          "label": "14",
+          "side": "right",
+          "offset": 0.65,
+          "electricalType": "contact_no",
+          "optional": true
+        }
+      ]
+    },
+    {
+      "id": "qf5",
+      "tag": "QF5",
+      "symbolId": "breaker_qf",
+      "name": "低压 L2 断路器",
+      "category": "电力一次设备",
+      "width": 92,
+      "height": 80,
+      "x": 650,
+      "y": 240,
+      "sheetId": "S1",
+      "ports": [
+        {
+          "id": "1",
+          "label": "1",
+          "side": "top",
+          "offset": 0.5,
+          "electricalType": "ac_phase",
+          "voltage": "10kV"
+        },
+        {
+          "id": "2",
+          "label": "2",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "ac_phase",
+          "voltage": "10kV"
+        },
+        {
+          "id": "AUX1",
+          "label": "13",
+          "side": "right",
+          "offset": 0.35,
+          "electricalType": "contact_no",
+          "optional": true
+        },
+        {
+          "id": "AUX2",
+          "label": "14",
+          "side": "right",
+          "offset": 0.65,
+          "electricalType": "contact_no",
+          "optional": true
+        }
+      ]
+    },
+    {
+      "id": "qf6",
+      "tag": "QF6",
+      "symbolId": "breaker_qf",
+      "name": "低压 L3 断路器",
+      "category": "电力一次设备",
+      "width": 92,
+      "height": 80,
+      "x": 840,
+      "y": 240,
+      "sheetId": "S1",
+      "ports": [
+        {
+          "id": "1",
+          "label": "1",
+          "side": "top",
+          "offset": 0.5,
+          "electricalType": "ac_phase",
+          "voltage": "10kV"
+        },
+        {
+          "id": "2",
+          "label": "2",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "ac_phase",
+          "voltage": "10kV"
+        },
+        {
+          "id": "AUX1",
+          "label": "13",
+          "side": "right",
+          "offset": 0.35,
+          "electricalType": "contact_no",
+          "optional": true
+        },
+        {
+          "id": "AUX2",
+          "label": "14",
+          "side": "right",
+          "offset": 0.65,
+          "electricalType": "contact_no",
+          "optional": true
+        }
+      ]
+    },
+    {
+      "id": "m1",
+      "tag": "M1",
+      "symbolId": "motor",
+      "name": "低压三相电机",
+      "category": "动力设备",
+      "width": 112,
+      "height": 92,
+      "x": 1030,
+      "y": 240,
+      "sheetId": "S1",
+      "ports": [
+        {
+          "id": "U",
+          "label": "U",
+          "side": "left",
+          "offset": 0.25,
+          "electricalType": "ac_phase",
+          "voltage": "AC380V"
+        },
+        {
+          "id": "V",
+          "label": "V",
+          "side": "left",
+          "offset": 0.5,
+          "electricalType": "ac_phase",
+          "voltage": "AC380V"
+        },
+        {
+          "id": "W",
+          "label": "W",
+          "side": "left",
+          "offset": 0.75,
+          "electricalType": "ac_phase",
+          "voltage": "AC380V"
+        },
+        {
+          "id": "PE",
+          "label": "PE",
+          "side": "right",
+          "offset": 0.7,
+          "electricalType": "ground"
+        }
+      ]
+    }
+  ],
+  "nets": [
+    {
+      "id": "transformer-feeder-net1",
+      "name": "HV-L1",
+      "signalType": "ac_power"
+    },
+    {
+      "id": "transformer-feeder-net2",
+      "name": "HV-L2",
+      "signalType": "ac_power"
+    },
+    {
+      "id": "transformer-feeder-net3",
+      "name": "HV-L3",
+      "signalType": "ac_power"
+    },
+    {
+      "id": "transformer-feeder-net4",
+      "name": "HV-U",
+      "signalType": "ac_power"
+    },
+    {
+      "id": "transformer-feeder-net5",
+      "name": "HV-V",
+      "signalType": "ac_power"
+    },
+    {
+      "id": "transformer-feeder-net6",
+      "name": "HV-W",
+      "signalType": "ac_power"
+    },
+    {
+      "id": "transformer-feeder-net7",
+      "name": "LV-U",
+      "signalType": "ac_power"
+    },
+    {
+      "id": "transformer-feeder-net8",
+      "name": "LV-V",
+      "signalType": "ac_power"
+    },
+    {
+      "id": "transformer-feeder-net9",
+      "name": "LV-W",
+      "signalType": "ac_power"
+    },
+    {
+      "id": "transformer-feeder-net10",
+      "name": "U",
+      "signalType": "ac_power"
+    },
+    {
+      "id": "transformer-feeder-net11",
+      "name": "V",
+      "signalType": "ac_power"
+    },
+    {
+      "id": "transformer-feeder-net12",
+      "name": "W",
+      "signalType": "ac_power"
+    },
+    {
+      "id": "transformer-feeder-net13",
+      "name": "PE",
+      "signalType": "ground"
+    }
+  ],
+  "wires": [
+    {
+      "id": "transformer-feeder-w1",
+      "label": "HV-L1",
+      "source": {
+        "deviceId": "l1",
+        "portId": "1"
+      },
+      "target": {
+        "deviceId": "qf1",
+        "portId": "1"
+      },
+      "signalType": "ac_power",
+      "netId": "transformer-feeder-net1"
+    },
+    {
+      "id": "transformer-feeder-w2",
+      "label": "HV-L2",
+      "source": {
+        "deviceId": "l2",
+        "portId": "1"
+      },
+      "target": {
+        "deviceId": "qf2",
+        "portId": "1"
+      },
+      "signalType": "ac_power",
+      "netId": "transformer-feeder-net2"
+    },
+    {
+      "id": "transformer-feeder-w3",
+      "label": "HV-L3",
+      "source": {
+        "deviceId": "l3",
+        "portId": "1"
+      },
+      "target": {
+        "deviceId": "qf3",
+        "portId": "1"
+      },
+      "signalType": "ac_power",
+      "netId": "transformer-feeder-net3"
+    },
+    {
+      "id": "transformer-feeder-w4",
+      "label": "HV-U",
+      "source": {
+        "deviceId": "qf1",
+        "portId": "2"
+      },
+      "target": {
+        "deviceId": "t1",
+        "portId": "HV_U"
+      },
+      "signalType": "ac_power",
+      "netId": "transformer-feeder-net4"
+    },
+    {
+      "id": "transformer-feeder-w5",
+      "label": "HV-V",
+      "source": {
+        "deviceId": "qf2",
+        "portId": "2"
+      },
+      "target": {
+        "deviceId": "t1",
+        "portId": "HV_V"
+      },
+      "signalType": "ac_power",
+      "netId": "transformer-feeder-net5"
+    },
+    {
+      "id": "transformer-feeder-w6",
+      "label": "HV-W",
+      "source": {
+        "deviceId": "qf3",
+        "portId": "2"
+      },
+      "target": {
+        "deviceId": "t1",
+        "portId": "HV_W"
+      },
+      "signalType": "ac_power",
+      "netId": "transformer-feeder-net6"
+    },
+    {
+      "id": "transformer-feeder-w7",
+      "label": "LV-U",
+      "source": {
+        "deviceId": "t1",
+        "portId": "LV_U"
+      },
+      "target": {
+        "deviceId": "qf4",
+        "portId": "1"
+      },
+      "signalType": "ac_power",
+      "netId": "transformer-feeder-net7"
+    },
+    {
+      "id": "transformer-feeder-w8",
+      "label": "LV-V",
+      "source": {
+        "deviceId": "t1",
+        "portId": "LV_V"
+      },
+      "target": {
+        "deviceId": "qf5",
+        "portId": "1"
+      },
+      "signalType": "ac_power",
+      "netId": "transformer-feeder-net8"
+    },
+    {
+      "id": "transformer-feeder-w9",
+      "label": "LV-W",
+      "source": {
+        "deviceId": "t1",
+        "portId": "LV_W"
+      },
+      "target": {
+        "deviceId": "qf6",
+        "portId": "1"
+      },
+      "signalType": "ac_power",
+      "netId": "transformer-feeder-net9"
+    },
+    {
+      "id": "transformer-feeder-w10",
+      "label": "U",
+      "source": {
+        "deviceId": "qf4",
+        "portId": "2"
+      },
+      "target": {
+        "deviceId": "m1",
+        "portId": "U"
+      },
+      "signalType": "ac_power",
+      "netId": "transformer-feeder-net10"
+    },
+    {
+      "id": "transformer-feeder-w11",
+      "label": "V",
+      "source": {
+        "deviceId": "qf5",
+        "portId": "2"
+      },
+      "target": {
+        "deviceId": "m1",
+        "portId": "V"
+      },
+      "signalType": "ac_power",
+      "netId": "transformer-feeder-net11"
+    },
+    {
+      "id": "transformer-feeder-w12",
+      "label": "W",
+      "source": {
+        "deviceId": "qf6",
+        "portId": "2"
+      },
+      "target": {
+        "deviceId": "m1",
+        "portId": "W"
+      },
+      "signalType": "ac_power",
+      "netId": "transformer-feeder-net12"
+    },
+    {
+      "id": "transformer-feeder-w13",
+      "label": "PE",
+      "source": {
+        "deviceId": "m1",
+        "portId": "PE"
+      },
+      "target": {
+        "deviceId": "pe",
+        "portId": "1"
+      },
+      "signalType": "ground",
+      "netId": "transformer-feeder-net13"
+    }
+  ],
+  "harnesses": []
+}

@@ -1,0 +1,633 @@
+{
+  "schemaVersion": "0.1.0",
+  "id": "plc-io-wiring",
+  "title": "PLC 控制器数字量输入/输出接线（含接近开关）",
+  "domain": "hybrid",
+  "standard": "GB/T 4728",
+  "metadata": {
+    "author": "elecanvs contributors",
+    "project": "公开线路图语料",
+    "revision": "r1",
+    "updatedAt": "2026-12-26T00:00:00.000Z",
+    "description": "开关电源为 PLC、接近开关与按钮供电，IO1 接按钮、IO2 接近开关 NPN 输出，PWM 输出驱动继电器模块线圈再带动指示灯。混合域示例，用于检验横向布局。"
+  },
+  "sheets": [
+    {
+      "id": "S1",
+      "name": "主回路与控制回路",
+      "folioNumber": "01",
+      "description": "开关电源为 PLC、接近开关与按钮供电，IO1 接按钮、IO2 接近开关 NPN 输出，PWM 输出驱动继电器模块线圈再带动指示灯。混合域示例，用于检验横向布局。",
+      "paperSize": "A3",
+      "standard": "GB/T 4728"
+    }
+  ],
+  "devices": [
+    {
+      "id": "l",
+      "tag": "L",
+      "symbolId": "power_flag_l",
+      "name": "AC L",
+      "category": "电源与配电",
+      "width": 56,
+      "height": 46,
+      "x": 80,
+      "y": 60,
+      "sheetId": "S1",
+      "ports": [
+        {
+          "id": "1",
+          "label": "1",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "ac_phase"
+        }
+      ]
+    },
+    {
+      "id": "n",
+      "tag": "N",
+      "symbolId": "power_flag_n",
+      "name": "AC N",
+      "category": "电源与配电",
+      "width": 56,
+      "height": 46,
+      "x": 270,
+      "y": 60,
+      "sheetId": "S1",
+      "ports": [
+        {
+          "id": "1",
+          "label": "1",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "ac_neutral"
+        }
+      ]
+    },
+    {
+      "id": "pe",
+      "tag": "PE",
+      "symbolId": "power_flag_pe",
+      "name": "PE 保护地",
+      "category": "电源与配电",
+      "width": 56,
+      "height": 46,
+      "x": 460,
+      "y": 60,
+      "sheetId": "S1",
+      "ports": [
+        {
+          "id": "1",
+          "label": "1",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "ground"
+        }
+      ]
+    },
+    {
+      "id": "ps1",
+      "tag": "PS1",
+      "symbolId": "power_supply",
+      "name": "24V 开关电源",
+      "category": "电源与配电",
+      "width": 132,
+      "height": 92,
+      "x": 650,
+      "y": 60,
+      "sheetId": "S1",
+      "ports": [
+        {
+          "id": "L",
+          "label": "L",
+          "side": "left",
+          "offset": 0.3,
+          "electricalType": "ac_phase",
+          "voltage": "AC220V"
+        },
+        {
+          "id": "N",
+          "label": "N",
+          "side": "left",
+          "offset": 0.7,
+          "electricalType": "ac_neutral",
+          "voltage": "AC220V"
+        },
+        {
+          "id": "V+",
+          "label": "+24V",
+          "side": "right",
+          "offset": 0.3,
+          "electricalType": "power_pos",
+          "voltage": "DC24V"
+        },
+        {
+          "id": "V-",
+          "label": "0V",
+          "side": "right",
+          "offset": 0.7,
+          "electricalType": "power_neg",
+          "voltage": "DC24V"
+        },
+        {
+          "id": "PE",
+          "label": "PE",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "ground"
+        }
+      ]
+    },
+    {
+      "id": "u1",
+      "tag": "U1",
+      "symbolId": "mcu_module",
+      "name": "PLC 控制器",
+      "category": "电子元件",
+      "width": 140,
+      "height": 120,
+      "x": 840,
+      "y": 60,
+      "sheetId": "S1",
+      "ports": [
+        {
+          "id": "VCC",
+          "label": "VCC",
+          "side": "left",
+          "offset": 0.3,
+          "electricalType": "power_pos",
+          "voltage": "DC3.3V",
+          "pinNumber": "1"
+        },
+        {
+          "id": "GND_L",
+          "label": "GND",
+          "side": "left",
+          "offset": 0.7,
+          "electricalType": "ground",
+          "pinNumber": "2"
+        },
+        {
+          "id": "IO1",
+          "label": "IO1",
+          "side": "right",
+          "offset": 0.35,
+          "electricalType": "signal_io",
+          "voltage": "DC3.3V",
+          "pinNumber": "3"
+        },
+        {
+          "id": "IO2",
+          "label": "IO2",
+          "side": "right",
+          "offset": 0.65,
+          "electricalType": "signal_io",
+          "voltage": "DC3.3V",
+          "pinNumber": "4"
+        },
+        {
+          "id": "RX",
+          "label": "RX",
+          "side": "top",
+          "offset": 0.38,
+          "electricalType": "signal_io",
+          "voltage": "DC3.3V",
+          "pinNumber": "5"
+        },
+        {
+          "id": "TX",
+          "label": "TX",
+          "side": "top",
+          "offset": 0.62,
+          "electricalType": "signal_io",
+          "voltage": "DC3.3V",
+          "pinNumber": "6"
+        },
+        {
+          "id": "PWM",
+          "label": "PWM",
+          "side": "bottom",
+          "offset": 0.38,
+          "electricalType": "signal_io",
+          "voltage": "DC3.3V",
+          "pinNumber": "7"
+        },
+        {
+          "id": "GND_R",
+          "label": "GND",
+          "side": "bottom",
+          "offset": 0.62,
+          "electricalType": "ground",
+          "pinNumber": "8"
+        }
+      ]
+    },
+    {
+      "id": "sb1",
+      "tag": "SB1",
+      "symbolId": "pushbutton_no",
+      "name": "起动按钮",
+      "category": "主令电器",
+      "width": 88,
+      "height": 76,
+      "x": 1030,
+      "y": 60,
+      "sheetId": "S1",
+      "ports": [
+        {
+          "id": "13",
+          "label": "13",
+          "side": "left",
+          "offset": 0.631578947368421,
+          "electricalType": "contact_no"
+        },
+        {
+          "id": "14",
+          "label": "14",
+          "side": "right",
+          "offset": 0.631578947368421,
+          "electricalType": "contact_no"
+        }
+      ]
+    },
+    {
+      "id": "sq1",
+      "tag": "SQ1",
+      "symbolId": "proximity_sensor",
+      "name": "接近开关",
+      "category": "传感与测量",
+      "width": 90,
+      "height": 100,
+      "x": 80,
+      "y": 240,
+      "sheetId": "S1",
+      "ports": [
+        {
+          "id": "BN",
+          "label": "+24V (BN)",
+          "side": "top",
+          "offset": 0.5,
+          "electricalType": "power_pos",
+          "voltage": "DC24V",
+          "pinNumber": "1"
+        },
+        {
+          "id": "BU",
+          "label": "0V (BU)",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "power_neg",
+          "pinNumber": "3"
+        },
+        {
+          "id": "BK",
+          "label": "OUT (BK)",
+          "side": "right",
+          "offset": 0.5,
+          "electricalType": "signal_io",
+          "voltage": "DC24V",
+          "pinNumber": "4"
+        }
+      ]
+    },
+    {
+      "id": "ka1",
+      "tag": "KA1",
+      "symbolId": "relay_module_1co",
+      "name": "继电器输出模块",
+      "category": "开关与保护",
+      "width": 180,
+      "height": 120,
+      "x": 270,
+      "y": 240,
+      "sheetId": "S1",
+      "ports": [
+        {
+          "id": "A1",
+          "label": "A1",
+          "side": "left",
+          "offset": 0.3,
+          "electricalType": "coil",
+          "voltage": "DC24V"
+        },
+        {
+          "id": "A2",
+          "label": "A2",
+          "side": "left",
+          "offset": 0.7,
+          "electricalType": "coil",
+          "voltage": "DC24V"
+        },
+        {
+          "id": "11",
+          "label": "11",
+          "side": "right",
+          "offset": 0.2,
+          "electricalType": "generic"
+        },
+        {
+          "id": "12",
+          "label": "12",
+          "side": "right",
+          "offset": 0.4,
+          "electricalType": "contact_nc"
+        },
+        {
+          "id": "14",
+          "label": "14",
+          "side": "right",
+          "offset": 0.6,
+          "electricalType": "contact_no"
+        }
+      ]
+    },
+    {
+      "id": "hl1",
+      "tag": "HL1",
+      "symbolId": "indicator_lamp",
+      "name": "输出指示灯",
+      "category": "信号与报警",
+      "width": 40,
+      "height": 48,
+      "x": 460,
+      "y": 240,
+      "sheetId": "S1",
+      "ports": [
+        {
+          "id": "X1",
+          "label": "X1",
+          "side": "top",
+          "offset": 0.5,
+          "electricalType": "generic"
+        },
+        {
+          "id": "X2",
+          "label": "X2",
+          "side": "bottom",
+          "offset": 0.5,
+          "electricalType": "generic"
+        }
+      ]
+    }
+  ],
+  "nets": [
+    {
+      "id": "plc-io-wiring-net1",
+      "name": "L",
+      "signalType": "ac_power"
+    },
+    {
+      "id": "plc-io-wiring-net2",
+      "name": "N",
+      "signalType": "ac_power"
+    },
+    {
+      "id": "plc-io-wiring-net3",
+      "name": "PE",
+      "signalType": "ground"
+    },
+    {
+      "id": "plc-io-wiring-net4",
+      "name": "+24V",
+      "signalType": "power_24v"
+    },
+    {
+      "id": "plc-io-wiring-net5",
+      "name": "0V",
+      "signalType": "power_gnd"
+    },
+    {
+      "id": "plc-io-wiring-net6",
+      "name": "DI1",
+      "signalType": "io_signal"
+    },
+    {
+      "id": "plc-io-wiring-net7",
+      "name": "DI2",
+      "signalType": "io_signal"
+    },
+    {
+      "id": "plc-io-wiring-net8",
+      "name": "DO1",
+      "signalType": "io_signal"
+    },
+    {
+      "id": "plc-io-wiring-net9",
+      "name": "OUT",
+      "signalType": "io_signal"
+    }
+  ],
+  "wires": [
+    {
+      "id": "plc-io-wiring-w1",
+      "label": "L",
+      "source": {
+        "deviceId": "l",
+        "portId": "1"
+      },
+      "target": {
+        "deviceId": "ps1",
+        "portId": "L"
+      },
+      "signalType": "ac_power",
+      "netId": "plc-io-wiring-net1"
+    },
+    {
+      "id": "plc-io-wiring-w2",
+      "label": "N",
+      "source": {
+        "deviceId": "n",
+        "portId": "1"
+      },
+      "target": {
+        "deviceId": "ps1",
+        "portId": "N"
+      },
+      "signalType": "ac_power",
+      "netId": "plc-io-wiring-net2"
+    },
+    {
+      "id": "plc-io-wiring-w3",
+      "label": "PE",
+      "source": {
+        "deviceId": "ps1",
+        "portId": "PE"
+      },
+      "target": {
+        "deviceId": "pe",
+        "portId": "1"
+      },
+      "signalType": "ground",
+      "netId": "plc-io-wiring-net3"
+    },
+    {
+      "id": "plc-io-wiring-w4",
+      "label": "+24V",
+      "source": {
+        "deviceId": "ps1",
+        "portId": "V+"
+      },
+      "target": {
+        "deviceId": "u1",
+        "portId": "VCC"
+      },
+      "signalType": "power_24v",
+      "netId": "plc-io-wiring-net4"
+    },
+    {
+      "id": "plc-io-wiring-w5",
+      "label": "0V",
+      "source": {
+        "deviceId": "ps1",
+        "portId": "V-"
+      },
+      "target": {
+        "deviceId": "u1",
+        "portId": "GND_L"
+      },
+      "signalType": "power_gnd",
+      "netId": "plc-io-wiring-net5"
+    },
+    {
+      "id": "plc-io-wiring-w6",
+      "label": "+24V",
+      "source": {
+        "deviceId": "ps1",
+        "portId": "V+"
+      },
+      "target": {
+        "deviceId": "sb1",
+        "portId": "13"
+      },
+      "signalType": "power_24v",
+      "netId": "plc-io-wiring-net4"
+    },
+    {
+      "id": "plc-io-wiring-w7",
+      "label": "DI1",
+      "source": {
+        "deviceId": "sb1",
+        "portId": "14"
+      },
+      "target": {
+        "deviceId": "u1",
+        "portId": "IO1"
+      },
+      "signalType": "io_signal",
+      "netId": "plc-io-wiring-net6"
+    },
+    {
+      "id": "plc-io-wiring-w8",
+      "label": "+24V",
+      "source": {
+        "deviceId": "ps1",
+        "portId": "V+"
+      },
+      "target": {
+        "deviceId": "sq1",
+        "portId": "BN"
+      },
+      "signalType": "power_24v",
+      "netId": "plc-io-wiring-net4"
+    },
+    {
+      "id": "plc-io-wiring-w9",
+      "label": "0V",
+      "source": {
+        "deviceId": "ps1",
+        "portId": "V-"
+      },
+      "target": {
+        "deviceId": "sq1",
+        "portId": "BU"
+      },
+      "signalType": "power_gnd",
+      "netId": "plc-io-wiring-net5"
+    },
+    {
+      "id": "plc-io-wiring-w10",
+      "label": "DI2",
+      "source": {
+        "deviceId": "sq1",
+        "portId": "BK"
+      },
+      "target": {
+        "deviceId": "u1",
+        "portId": "IO2"
+      },
+      "signalType": "io_signal",
+      "netId": "plc-io-wiring-net7"
+    },
+    {
+      "id": "plc-io-wiring-w11",
+      "label": "DO1",
+      "source": {
+        "deviceId": "u1",
+        "portId": "PWM"
+      },
+      "target": {
+        "deviceId": "ka1",
+        "portId": "A1"
+      },
+      "signalType": "io_signal",
+      "netId": "plc-io-wiring-net8"
+    },
+    {
+      "id": "plc-io-wiring-w12",
+      "label": "0V",
+      "source": {
+        "deviceId": "ka1",
+        "portId": "A2"
+      },
+      "target": {
+        "deviceId": "ps1",
+        "portId": "V-"
+      },
+      "signalType": "power_gnd",
+      "netId": "plc-io-wiring-net5"
+    },
+    {
+      "id": "plc-io-wiring-w13",
+      "label": "0V",
+      "source": {
+        "deviceId": "u1",
+        "portId": "GND_R"
+      },
+      "target": {
+        "deviceId": "ps1",
+        "portId": "V-"
+      },
+      "signalType": "power_gnd",
+      "netId": "plc-io-wiring-net5"
+    },
+    {
+      "id": "plc-io-wiring-w14",
+      "label": "OUT",
+      "source": {
+        "deviceId": "ka1",
+        "portId": "14"
+      },
+      "target": {
+        "deviceId": "hl1",
+        "portId": "X1"
+      },
+      "signalType": "io_signal",
+      "netId": "plc-io-wiring-net9"
+    },
+    {
+      "id": "plc-io-wiring-w15",
+      "label": "0V",
+      "source": {
+        "deviceId": "hl1",
+        "portId": "X2"
+      },
+      "target": {
+        "deviceId": "ps1",
+        "portId": "V-"
+      },
+      "signalType": "power_gnd",
+      "netId": "plc-io-wiring-net5"
+    }
+  ],
+  "harnesses": []
+}
