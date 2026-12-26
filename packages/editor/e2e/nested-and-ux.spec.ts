@@ -106,6 +106,9 @@ test.describe('Phase B & C: templates, UX, ERC filter, and nested wiring', () =>
   })
 
   test('ERC tab badge hides info noise on LD-B10 sample with filter toggle', async ({ page }) => {
+    // LD-B10 (45 devices / 137 wires) runs one manhattan routing pass per wire on
+    // load: ~11-13 s locally, ~29 s on the CI runner — over the 30 s default.
+    test.setTimeout(120_000)
     await page.locator('.sample-select').selectOption('ld-b10-field')
     // 157 total = 20 warnings + 137 INFO_UNASSIGNED_NET
     await expect(page.locator('.tab-btn', { hasText: 'ERC' })).toHaveText('ERC (20)')
