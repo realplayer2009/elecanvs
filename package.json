@@ -30,7 +30,8 @@
     "arch:check": "node scripts/check-architecture.mjs",
     "arch:test": "node --test scripts/check-architecture.test.mjs",
     "perf:gate": "node scripts/performance-gate.mjs",
-    "symbols:import": "node scripts/import-symbols.mjs"
+    "symbols:import": "node scripts/import-symbols.mjs",
+    "verify:clients": "node scripts/verify-client-matrix.mjs"
   },
   "engines": {
     "node": ">=22.13"

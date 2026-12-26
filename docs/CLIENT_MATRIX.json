@@ -1,0 +1,338 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-26T06:08:53.188Z",
+  "repository": {
+    "root": "elecanvs",
+    "commit": "9a6d495",
+    "version": "0.8.0"
+  },
+  "fixture": {
+    "source": "examples/10kv-secondary.elecanvs.json",
+    "isolation": "每种传输复制到独立临时 root；源示例不修改",
+    "patchedTitle": "10kV 客户端矩阵复核示例",
+    "netlistDate": "2026-01-01"
+  },
+  "verification": {
+    "driver": "Official @modelcontextprotocol/sdk Client over stdio and StreamableHTTPClientTransport",
+    "protocolTested": true,
+    "clientGuiTested": false,
+    "note": "五个客户端的配置片段已文档化，但本机未安装这些客户端；协议通过不等于客户端 GUI 集成通过。"
+  },
+  "clients": [
+    {
+      "id": "claude-code",
+      "name": "Claude Code",
+      "configFormat": "JSON",
+      "guiTested": false,
+      "configDocumented": true,
+      "protocolTransportEvidence": ["stdio", "http"],
+      "steps": {
+        "read": {
+          "protocol": "passed",
+          "client": "not-tested"
+        },
+        "diagnose": {
+          "protocol": "passed",
+          "client": "not-tested"
+        },
+        "trace": {
+          "protocol": "passed",
+          "client": "not-tested"
+        },
+        "preview": {
+          "protocol": "passed",
+          "client": "not-tested"
+        },
+        "write": {
+          "protocol": "passed",
+          "client": "not-tested"
+        },
+        "review": {
+          "protocol": "passed",
+          "client": "not-tested"
+        },
+        "export": {
+          "protocol": "passed",
+          "client": "not-tested"
+        }
+      }
+    },
+    {
+      "id": "codex-cli",
+      "name": "Codex CLI",
+      "configFormat": "TOML",
+      "guiTested": false,
+      "configDocumented": true,
+      "protocolTransportEvidence": ["stdio", "http"],
+      "steps": {
+        "read": {
+          "protocol": "passed",
+          "client": "not-tested"
+        },
+        "diagnose": {
+          "protocol": "passed",
+          "client": "not-tested"
+        },
+        "trace": {
+          "protocol": "passed",
+          "client": "not-tested"
+        },
+        "preview": {
+          "protocol": "passed",
+          "client": "not-tested"
+        },
+        "write": {
+          "protocol": "passed",
+          "client": "not-tested"
+        },
+        "review": {
+          "protocol": "passed",
+          "client": "not-tested"
+        },
+        "export": {
+          "protocol": "passed",
+          "client": "not-tested"
+        }
+      }
+    },
+    {
+      "id": "cursor",
+      "name": "Cursor",
+      "configFormat": "JSON",
+      "guiTested": false,
+      "configDocumented": true,
+      "protocolTransportEvidence": ["stdio", "http"],
+      "steps": {
+        "read": {
+          "protocol": "passed",
+          "client": "not-tested"
+        },
+        "diagnose": {
+          "protocol": "passed",
+          "client": "not-tested"
+        },
+        "trace": {
+          "protocol": "passed",
+          "client": "not-tested"
+        },
+        "preview": {
+          "protocol": "passed",
+          "client": "not-tested"
+        },
+        "write": {
+          "protocol": "passed",
+          "client": "not-tested"
+        },
+        "review": {
+          "protocol": "passed",
+          "client": "not-tested"
+        },
+        "export": {
+          "protocol": "passed",
+          "client": "not-tested"
+        }
+      }
+    },
+    {
+      "id": "deepseek-harness",
+      "name": "DeepSeek Harness",
+      "configFormat": "YAML",
+      "guiTested": false,
+      "configDocumented": true,
+      "protocolTransportEvidence": ["stdio", "http"],
+      "steps": {
+        "read": {
+          "protocol": "passed",
+          "client": "not-tested"
+        },
+        "diagnose": {
+          "protocol": "passed",
+          "client": "not-tested"
+        },
+        "trace": {
+          "protocol": "passed",
+          "client": "not-tested"
+        },
+        "preview": {
+          "protocol": "passed",
+          "client": "not-tested"
+        },
+        "write": {
+          "protocol": "passed",
+          "client": "not-tested"
+        },
+        "review": {
+          "protocol": "passed",
+          "client": "not-tested"
+        },
+        "export": {
+          "protocol": "passed",
+          "client": "not-tested"
+        }
+      }
+    },
+    {
+      "id": "gemini-cli",
+      "name": "Gemini CLI（通用 JSON 客户端）",
+      "configFormat": "JSON",
+      "guiTested": false,
+      "configDocumented": true,
+      "protocolTransportEvidence": ["stdio", "http"],
+      "steps": {
+        "read": {
+          "protocol": "passed",
+          "client": "not-tested"
+        },
+        "diagnose": {
+          "protocol": "passed",
+          "client": "not-tested"
+        },
+        "trace": {
+          "protocol": "passed",
+          "client": "not-tested"
+        },
+        "preview": {
+          "protocol": "passed",
+          "client": "not-tested"
+        },
+        "write": {
+          "protocol": "passed",
+          "client": "not-tested"
+        },
+        "review": {
+          "protocol": "passed",
+          "client": "not-tested"
+        },
+        "export": {
+          "protocol": "passed",
+          "client": "not-tested"
+        }
+      }
+    }
+  ],
+  "transports": [
+    {
+      "id": "stdio",
+      "label": "stdio",
+      "status": "passed",
+      "durationMs": 279.9,
+      "steps": [
+        {
+          "id": "read",
+          "label": "读图",
+          "status": "passed",
+          "evidence": "schema 有效；13 设备 / 15 导线 / 7 网络；SHA-256 c5bceed7d820…",
+          "durationMs": 49.3
+        },
+        {
+          "id": "diagnose",
+          "label": "诊断（ERC）",
+          "status": "passed",
+          "evidence": "0 error / 1 warning / 0 info",
+          "durationMs": 3.5
+        },
+        {
+          "id": "trace",
+          "label": "追踪",
+          "status": "passed",
+          "evidence": "+KM → S1 通路成立；1 根导线；端点 dev_pkm, dev_s1",
+          "durationMs": 1.6
+        },
+        {
+          "id": "preview",
+          "label": "预览（write:false）",
+          "status": "passed",
+          "evidence": "应用 1 项变更；源文件哈希保持不变",
+          "durationMs": 5.2
+        },
+        {
+          "id": "write",
+          "label": "写入（write:true）",
+          "status": "passed",
+          "evidence": "原子写入成功；新 SHA-256 cd338e8bfc40…",
+          "durationMs": 8.4
+        },
+        {
+          "id": "review",
+          "label": "复核（重读/哈希/ERC）",
+          "status": "passed",
+          "evidence": "MCP 重读与落盘 SHA-256 一致；标题已更新；ERC 计数未变化",
+          "durationMs": 2.6
+        },
+        {
+          "id": "export",
+          "label": "导出（BOM/接线表/KiCad 网表）",
+          "status": "passed",
+          "evidence": "bom (655 B)；wirelist (1508 B)；kicad-netlist (8944 B)",
+          "durationMs": 20
+        }
+      ]
+    },
+    {
+      "id": "http",
+      "label": "Streamable HTTP",
+      "status": "passed",
+      "durationMs": 386.8,
+      "auth": "healthz 200；缺失/错误 Bearer token 均 401",
+      "startupMs": 168,
+      "steps": [
+        {
+          "id": "read",
+          "label": "读图",
+          "status": "passed",
+          "evidence": "schema 有效；13 设备 / 15 导线 / 7 网络；SHA-256 c5bceed7d820…",
+          "durationMs": 69.5
+        },
+        {
+          "id": "diagnose",
+          "label": "诊断（ERC）",
+          "status": "passed",
+          "evidence": "0 error / 1 warning / 0 info",
+          "durationMs": 7.1
+        },
+        {
+          "id": "trace",
+          "label": "追踪",
+          "status": "passed",
+          "evidence": "+KM → S1 通路成立；1 根导线；端点 dev_pkm, dev_s1",
+          "durationMs": 5.7
+        },
+        {
+          "id": "preview",
+          "label": "预览（write:false）",
+          "status": "passed",
+          "evidence": "应用 1 项变更；源文件哈希保持不变",
+          "durationMs": 9.3
+        },
+        {
+          "id": "write",
+          "label": "写入（write:true）",
+          "status": "passed",
+          "evidence": "原子写入成功；新 SHA-256 cd338e8bfc40…",
+          "durationMs": 11
+        },
+        {
+          "id": "review",
+          "label": "复核（重读/哈希/ERC）",
+          "status": "passed",
+          "evidence": "MCP 重读与落盘 SHA-256 一致；标题已更新；ERC 计数未变化",
+          "durationMs": 8.4
+        },
+        {
+          "id": "export",
+          "label": "导出（BOM/接线表/KiCad 网表）",
+          "status": "passed",
+          "evidence": "bom (655 B)；wirelist (1508 B)；kicad-netlist (8944 B)",
+          "durationMs": 28.8
+        }
+      ]
+    }
+  ],
+  "summary": {
+    "verdict": "PASS",
+    "passedSteps": 14,
+    "totalSteps": 14,
+    "protocolTransportsPassed": 2,
+    "clientGuisTested": 0
+  }
+}
