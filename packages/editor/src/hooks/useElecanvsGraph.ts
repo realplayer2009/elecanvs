@@ -3,12 +3,15 @@ import type { MutableRefObject } from 'react'
 import { Graph, Selection, Snapline, Keyboard, Export, MiniMap, Shape, Transform } from '@antv/x6'
 import type { Node, NodeView } from '@antv/x6'
 import { createId } from '@elecanvs/ir'
-import type { Device, ElecanvsDocument, Wire } from '@elecanvs/ir'
+import type { Device, ElecanvsDocument, GroupBox, Wire } from '@elecanvs/ir'
 import { inspectTerminalStrip } from '@elecanvs/terminal-plugin'
 import {
   getDeviceLabelId,
   getDeviceLabelOffset,
+  getGroupLabelId,
+  getGroupLabelOffset,
   getNonCollinearRoutePoints,
+  isRoutingNeutralDevice,
   normalizeWireLabelPosition,
   pointsEqual,
   roundVertices,
@@ -16,7 +19,7 @@ import {
 import type { HighlightedTerminalUnit, TabKey } from '../constants.js'
 import type { ContextMenuState } from '../components/CanvasContextMenu.js'
 import { clampDeviceScale, getDeviceBaseSize } from '../deviceScale.js'
-import { isDeviceLocked } from '../deviceLock.js'
+import { isDeviceLocked, restoreLockedDevicePosition } from '../deviceLock.js'
 import {
   getGenericPortLocalPosition,
   getGenericPortOffsetFromGraphPoint,
@@ -25,6 +28,13 @@ import {
 } from '../genericComponent.js'
 import { localize } from '../i18n.js'
 import { isRelayStripDevice } from '../relayStrip.js'
+import {
+  expandComboSelectionIds,
+  findComboForCell,
+  getComboMemberDevices,
+  isComboGroup,
+  type ComboGroup,
+} from '../deviceCombo.js'
 import {
   collectPortAnchors,
   snapPortsToAlignment,
@@ -114,7 +124,9 @@ interface UseElecanvsGraphOptions {
   setSelectedStripTag: (tag: string) => void
   setHighlightedTerminalUnit: (unit: HighlightedTerminalUnit | null) => void
   setStatusMsg: (msg: string) => void
+  preserveSelectionOnSyncRef?: MutableRefObject<boolean>
   onContextMenuRef?: MutableRefObject<((state: ContextMenuState) => void) | null>
+  deleteSelectionRef?: MutableRefObject<(() => void) | null>
 }
 
 export function useElecanvsGraph({
@@ -138,7 +150,9 @@ export function useElecanvsGraph({
   setSelectedStripTag,
   setHighlightedTerminalUnit,
   setStatusMsg,
+  preserveSelectionOnSyncRef,
   onContextMenuRef,
+  deleteSelectionRef,
 }: UseElecanvsGraphOptions) {
   // Initialize AntV X6 graph once
   useEffect(() => {
@@ -155,6 +169,7 @@ export function useElecanvsGraph({
       }
     }
     const initialCanvasTheme = readCanvasTheme()
+    let stoppingDragOnBlur = false
     const graph = new Graph({
       container: containerRef.current,
       async: false,
@@ -172,6 +187,7 @@ export function useElecanvsGraph({
         nodeMovable: (cellView) => {
           if (previewDocRef.current) return false
           const data = cellView.cell.getData() as { kind?: string } | undefined
+          if (data?.kind === 'group' && (data as { combo?: boolean }).combo) return false
           if (data?.kind !== 'device') return true
           const device = baseDocRef.current.devices.find((item) => item.id === cellView.cell.id)
           return !isDeviceLocked(device)
@@ -202,8 +218,19 @@ export function useElecanvsGraph({
               graphRef.current
                 ?.getNodes()
                 .filter((n) => {
-                  const kind = (n.getData() as { kind?: string } | undefined)?.kind
-                  return kind === 'group' || kind === 'device_label'
+                  const data = n.getData() as { kind?: string; symbolId?: string } | undefined
+                  if (
+                    data?.kind === 'group' ||
+                    data?.kind === 'group_label' ||
+                    data?.kind === 'device_label'
+                  )
+                    return true
+                  // Text annotations / note points must not deflect the wire
+                  // preview while connecting either.
+                  return (
+                    data?.kind === 'device' &&
+                    isRoutingNeutralDevice({ symbolId: data.symbolId ?? '' })
+                  )
                 })
                 .map((n) => n.id)
                 .sort() ?? [],
@@ -224,6 +251,7 @@ export function useElecanvsGraph({
           if (!sourceCell || !targetCell || !sourcePort || !targetPort) return false
           return !(sourceCell.id === targetCell.id && sourcePort === targetPort)
         },
+        validateEdge: () => !stoppingDragOnBlur,
       },
       highlighting: {
         magnetAdsorbed: {
@@ -249,7 +277,12 @@ export function useElecanvsGraph({
         enabled: true,
         multiple: true,
         rubberband: true,
+        rubberEdge: true,
         showNodeSelectionBox: true,
+        // Labels stay glued to their device; never treat them as standalone
+        // selection members (they would drift during a rubberband drag).
+        filter: (cell) =>
+          (cell.getData() as { kind?: string } | undefined)?.kind !== 'device_label',
       }),
     )
     graph.use(
@@ -257,6 +290,7 @@ export function useElecanvsGraph({
         resizing: {
           enabled: (node) => {
             const data = node.getData() as { kind?: string; symbolId?: string } | undefined
+            if (data?.kind === 'group') return !(data as { combo?: boolean }).combo
             if (
               data?.kind !== 'device' ||
               ['text_annotation', 'note_point', 'group_box', 'cross_sheet_reference'].includes(
@@ -280,9 +314,13 @@ export function useElecanvsGraph({
             const data = node.getData() as { kind?: string; symbolId?: string } | undefined
             if (
               data?.kind !== 'device' ||
-              ['text_annotation', 'note_point', 'group_box', 'cross_sheet_reference'].includes(
-                data.symbolId ?? '',
-              )
+              [
+                'text_annotation',
+                'note_point',
+                'group_box',
+                'cross_sheet_reference',
+                'subsheet_view',
+              ].includes(data.symbolId ?? '')
             ) {
               return false
             }
@@ -297,11 +335,29 @@ export function useElecanvsGraph({
     let shiftSelectionSnapshot: string[] = []
     graph.on('node:mousedown', ({ node, e }) => {
       const data = node.getData() as
-        { kind?: string; deviceId?: string; labelKind?: string } | undefined
+        { kind?: string; deviceId?: string; labelKind?: string; combo?: boolean } | undefined
       if (data?.kind === 'device_label' && data.deviceId) {
         graph.cleanSelection()
         setSelectedId(data.deviceId)
         setActiveTab('props')
+        return
+      }
+      // A combo behaves as one unit: clicking any member (or its frame) selects
+      // every member so a subsequent drag / delete / copy acts on all of them.
+      const combo =
+        findComboForCell(baseDocRef.current, node.id) ??
+        (data?.kind === 'group'
+          ? (baseDocRef.current.groups ?? []).find(
+              (group): group is ComboGroup => group.id === node.id && isComboGroup(group),
+            )
+          : undefined)
+      if (combo) {
+        const currentIds = graph.getSelectedCells().map((cell) => cell.id)
+        const complete =
+          currentIds.length === combo.memberIds.length &&
+          combo.memberIds.every((id) => currentIds.includes(id))
+        if (!complete) graph.resetSelection(combo.memberIds)
+        shiftSelectionSnapshot = []
         return
       }
       const mouse = e as unknown as MouseEvent
@@ -331,18 +387,62 @@ export function useElecanvsGraph({
     })
     graph.use(new Keyboard({ enabled: true }))
     graph.use(new Export())
+    let stopMinimapDrag: (() => void) | undefined
+    let lastPointerClientX = -1
+    let lastPointerClientY = -1
+    const trackPointerPosition = (event: PointerEvent) => {
+      lastPointerClientX = event.clientX
+      lastPointerClientY = event.clientY
+    }
     if (minimapRef.current) {
       minimapRef.current.replaceChildren()
-      graph.use(
-        new MiniMap({
-          container: minimapRef.current,
-          width: 176,
-          height: 118,
-          padding: 8,
-          graphOptions: { async: false },
-        }),
-      )
+      const minimap = new MiniMap({
+        container: minimapRef.current,
+        width: 176,
+        height: 118,
+        padding: 8,
+        graphOptions: { async: false },
+      })
+      // X6 MiniMap only detaches its document drag listeners on mouseup/touchend.
+      // If the window loses focus first, those listeners remain active and the
+      // next canvas drag keeps moving the source graph as if it were a minimap drag.
+      stopMinimapDrag = () => {
+        ;(minimap as unknown as { stopAction?: () => void }).stopAction?.()
+      }
+      graph.use(minimap)
     }
+    // GraphView, Selection, Transform and the minimap all delegate drag events to
+    // document and only finish them on mouseup/touchend. If the window loses
+    // focus first, synthesize mouseup at the last pointer position so every
+    // participant runs its normal cleanup instead of leaving a stale drag alive.
+    const stopDraggingOnBlur = () => {
+      stopMinimapDrag?.()
+      stoppingDragOnBlur = true
+      try {
+        graph.container.dispatchEvent(
+          new MouseEvent('mouseup', {
+            bubbles: true,
+            cancelable: true,
+            clientX: lastPointerClientX,
+            clientY: lastPointerClientY,
+            button: 0,
+            buttons: 0,
+          }),
+        )
+        const spaceKeyUp = new KeyboardEvent('keyup', {
+          key: ' ',
+          code: 'Space',
+          bubbles: true,
+          cancelable: true,
+        })
+        Object.defineProperty(spaceKeyUp, 'which', { value: 32 })
+        document.body.dispatchEvent(spaceKeyUp)
+      } finally {
+        stoppingDragOnBlur = false
+      }
+    }
+    document.addEventListener('pointermove', trackPointerPosition, true)
+    window.addEventListener('blur', stopDraggingOnBlur)
 
     const syncDeviceLabels = (deviceNode: Node, device: Device) => {
       const pos = deviceNode.getPosition()
@@ -362,6 +462,17 @@ export function useElecanvsGraph({
           { silent: true },
         )
       }
+    }
+
+    const syncGroupLabel = (groupNode: Node, group: GroupBox) => {
+      const labelNode = graph.getCellById(getGroupLabelId(group.id))
+      if (!labelNode || !labelNode.isNode()) return
+      const pos = groupNode.getPosition()
+      const { dx, dy } = getGroupLabelOffset(group)
+      labelNode.setPosition(
+        { x: Math.round(pos.x + dx), y: Math.round(pos.y + dy) },
+        { silent: true },
+      )
     }
 
     const attachEdgeTools = (
@@ -882,12 +993,192 @@ export function useElecanvsGraph({
       }
     }
 
+    interface ComboDragState {
+      comboId: string
+      originPos: Map<string, { x: number; y: number }>
+      originVertices: Map<string, Array<{ x: number; y: number }>>
+      movedDeviceIds: string[]
+    }
+    let comboDragState: ComboDragState | null = null
+    const beginComboDrag = (combo: ComboGroup): ComboDragState => {
+      const doc = baseDocRef.current
+      const originPos = new Map<string, { x: number; y: number }>()
+      const originVertices = new Map<string, Array<{ x: number; y: number }>>()
+      const movedDeviceIds: string[] = []
+      for (const id of combo.memberIds) {
+        const device = doc.devices.find((item) => item.id === id)
+        if (device) {
+          originPos.set(id, { x: device.x, y: device.y })
+          movedDeviceIds.push(id)
+        }
+        const wire = doc.wires.find((item) => item.id === id)
+        if (wire) {
+          originVertices.set(
+            id,
+            (wire.vertices ?? []).map((point) => ({ x: point.x, y: point.y })),
+          )
+        }
+      }
+      const frame = graph.getCellById(combo.id)
+      if (frame?.isNode()) originPos.set(combo.id, { x: combo.x, y: combo.y })
+      return { comboId: combo.id, originPos, originVertices, movedDeviceIds }
+    }
+
+    /**
+     * Direct node-view dragging only moves the grabbed cell. For a combo we
+     * mirror that raw delta onto every sibling device / frame / wire vertex so
+     * the whole unit follows the pointer live; commitComboDrag() snaps and
+     * writes the final positions to the IR afterwards.
+     */
+    const syncComboDrag = (draggedNodeId: string) => {
+      const state = comboDragState
+      if (!state) return
+      const draggedCell = graph.getCellById(draggedNodeId)
+      if (!draggedCell || !draggedCell.isNode()) return
+      const origin = state.originPos.get(draggedNodeId)
+      if (!origin) return
+      const pos = draggedCell.getPosition()
+      const dx = pos.x - origin.x
+      const dy = pos.y - origin.y
+      if (Math.abs(dx) < 0.001 && Math.abs(dy) < 0.001) return
+      for (const [id, original] of state.originPos) {
+        if (id === draggedNodeId) continue
+        const cell = graph.getCellById(id)
+        if (cell?.isNode()) cell.setPosition(original.x + dx, original.y + dy)
+      }
+      for (const [wireId, vertices] of state.originVertices) {
+        if (vertices.length === 0) continue
+        const edge = graph.getCellById(wireId)
+        if (edge?.isEdge()) {
+          edge.setVertices(vertices.map((point) => ({ x: point.x + dx, y: point.y + dy })))
+        }
+      }
+      for (const id of state.movedDeviceIds) {
+        const cell = graph.getCellById(id)
+        const device = baseDocRef.current.devices.find((item) => item.id === id)
+        if (!cell?.isNode() || !device) continue
+        if (!dragPrevBBoxByNode.has(id)) {
+          const box = {
+            x: device.x,
+            y: device.y,
+            width: device.width,
+            height: device.height,
+          }
+          dragStartBBoxByNode.set(id, box)
+          dragPrevBBoxByNode.set(id, box)
+        }
+        syncDeviceLabels(cell, device)
+        pendingMovingNodeIds.add(id)
+      }
+      const comboGroup = baseDocRef.current.groups?.find((group) => group.id === state.comboId)
+      const comboGroupCell = graph.getCellById(state.comboId)
+      if (comboGroup && comboGroupCell?.isNode()) syncGroupLabel(comboGroupCell, comboGroup)
+      if (liveWireRefreshRaf === null) {
+        liveWireRefreshRaf = requestAnimationFrame(flushLiveWireRefresh)
+      }
+    }
+
+    const commitComboDrag = (draggedNodeId: string) => {
+      const state = comboDragState
+      comboDragState = null
+      if (!state) return
+      const draggedCell = graph.getCellById(draggedNodeId)
+      const origin = state.originPos.get(draggedNodeId)
+      if (!draggedCell?.isNode() || !origin) return
+      const pos = draggedCell.getPosition()
+      const step = CANVAS_SNAP_GRID_SIZE
+      const dx = Math.round(pos.x / step) * step - origin.x
+      const dy = Math.round(pos.y / step) * step - origin.y
+      const startBoxes = new Map<string, RectBox>()
+      for (const id of state.movedDeviceIds) {
+        const box = dragStartBBoxByNode.get(id)
+        if (box) startBoxes.set(id, box)
+        dragStartBBoxByNode.delete(id)
+        dragPrevBBoxByNode.delete(id)
+        pendingMovingNodeIds.delete(id)
+      }
+      if (Math.abs(dx) < 0.001 && Math.abs(dy) < 0.001) {
+        if (startBoxes.size > 0) {
+          refreshEdgesAfterNodeMove(graph, state.movedDeviceIds, startBoxes)
+        }
+        return
+      }
+      const doc = baseDocRef.current
+      const memberDeviceIds = new Set(state.movedDeviceIds)
+      const nextWires = doc.wires.map((wire) => {
+        const vertices = state.originVertices.get(wire.id)
+        if (!vertices || vertices.length === 0) return wire
+        return {
+          ...wire,
+          vertices: vertices.map((point) => ({
+            x: Math.round(point.x + dx),
+            y: Math.round(point.y + dy),
+          })),
+          manualRoute: true,
+        }
+      })
+      if (preserveSelectionOnSyncRef) preserveSelectionOnSyncRef.current = true
+      commitDoc({
+        ...doc,
+        devices: doc.devices.map((device) =>
+          memberDeviceIds.has(device.id)
+            ? { ...device, x: Math.round(device.x + dx), y: Math.round(device.y + dy) }
+            : device,
+        ),
+        wires: nextWires,
+      })
+      if (startBoxes.size > 0) {
+        refreshEdgesAfterNodeMove(graph, state.movedDeviceIds, startBoxes)
+      }
+      const combo = (doc.groups ?? []).find((group) => group.id === state.comboId)
+      if (combo) {
+        setStatusMsg(localize('已整体移动组合「{label}」', { label: combo.label }))
+      }
+    }
+
     graph.on('node:moving', ({ node }) => {
       if (isSyncingRef.current) return
       const data = node.getData() as { kind?: string; symbolId?: string } | undefined
+      const doc = baseDocRef.current
+      const comboForNode =
+        data?.kind === 'group'
+          ? (doc.groups ?? []).find(
+              (group): group is ComboGroup => group.id === node.id && isComboGroup(group),
+            )
+          : findComboForCell(doc, node.id)
+      if (comboForNode) {
+        // A locked member freezes the whole combo: keep relative geometry intact.
+        if (getComboMemberDevices(doc, comboForNode).some((item) => isDeviceLocked(item))) {
+          const draggedDevice = doc.devices.find((item) => item.id === node.id)
+          if (draggedDevice) restoreLockedDevicePosition(node, draggedDevice)
+          setStatusMsg(
+            localize('组合「{label}」中有锁定元件，整体移动已取消。', {
+              label: comboForNode.label,
+            }),
+          )
+          return
+        }
+        if (!comboDragState || comboDragState.comboId !== comboForNode.id) {
+          comboDragState = beginComboDrag(comboForNode)
+        }
+        syncComboDrag(node.id)
+        return
+      }
+      if (data?.kind === 'group') {
+        const group = doc.groups?.find((item) => item.id === node.id)
+        if (group) syncGroupLabel(node, group)
+        return
+      }
       if (data?.kind !== 'device') return
-      const device = baseDocRef.current.devices.find((item) => item.id === node.id)
-      if (!device || isDeviceLocked(device)) return
+      const device = doc.devices.find((item) => item.id === node.id)
+      if (!device) return
+      if (isDeviceLocked(device)) {
+        restoreLockedDevicePosition(node, device)
+        return
+      }
+      // Text annotations and note points are purely visual: dragging them must
+      // never trigger live wire rerouting around their text boxes.
+      if (isRoutingNeutralDevice(device)) return
       if (!dragStartBBoxByNode.has(node.id)) {
         const initialBox = {
           x: device.x,
@@ -908,6 +1199,11 @@ export function useElecanvsGraph({
     graph.on('node:resizing', ({ node }) => {
       if (isSyncingRef.current) return
       const data = node.getData() as { kind?: string } | undefined
+      if (data?.kind === 'group') {
+        const group = baseDocRef.current.groups?.find((item) => item.id === node.id)
+        if (group) syncGroupLabel(node, group)
+        return
+      }
       if (data?.kind !== 'device') return
       const device = baseDocRef.current.devices.find((item) => item.id === node.id)
       if (!device || isDeviceLocked(device)) return
@@ -918,7 +1214,17 @@ export function useElecanvsGraph({
       if (isSyncingRef.current) return
       const currentDoc = baseDocRef.current
       const data = node.getData() as
-        { kind?: string; deviceId?: string; labelKind?: 'tag' | 'name' } | undefined
+        | {
+            kind?: string
+            deviceId?: string
+            groupId?: string
+            labelKind?: 'tag' | 'name'
+          }
+        | undefined
+      if (comboDragState && comboDragState.originPos.has(node.id)) {
+        commitComboDrag(node.id)
+        return
+      }
       if (data?.kind === 'device_label' && data.deviceId && data.labelKind) {
         const device = currentDoc.devices.find((item) => item.id === data.deviceId)
         if (!device) return
@@ -946,12 +1252,33 @@ export function useElecanvsGraph({
         )
         return
       }
+      if (data?.kind === 'group_label' && data.groupId) {
+        const group = currentDoc.groups?.find((item) => item.id === data.groupId)
+        if (!group) return
+        const pos = node.getPosition()
+        const dx = Math.round((pos.x - group.x) * 10) / 10
+        const dy = Math.round((pos.y - group.y) * 10) / 10
+        const currentOffset = getGroupLabelOffset(group)
+        if (currentOffset.dx === dx && currentOffset.dy === dy) return
+        commitDoc({
+          ...currentDoc,
+          groups: currentDoc.groups?.map((item) =>
+            item.id === group.id ? { ...item, labelDx: dx, labelDy: dy } : item,
+          ),
+        })
+        setStatusMsg(localize('已调整分组名称位置'))
+        return
+      }
       const currentEntity =
         currentDoc.devices.find((d) => d.id === node.id) ??
         currentDoc.groups?.find((g) => g.id === node.id) ??
         currentDoc.references?.find((r) => r.id === node.id) ??
         currentDoc.powerBuses?.find((b) => b.id === node.id)
-      if (currentDoc.devices.some((device) => device.id === node.id && isDeviceLocked(device))) {
+      const lockedDevice = currentDoc.devices.find(
+        (device) => device.id === node.id && isDeviceLocked(device),
+      )
+      if (lockedDevice) {
+        restoreLockedDevicePosition(node, lockedDevice)
         return
       }
       const pos = node.getPosition()
@@ -1021,6 +1348,160 @@ export function useElecanvsGraph({
         ),
       })
       if (alignedPorts) setStatusMsg(localize('已吸附对齐端口，连线保持平直'))
+    })
+
+    // Multi-selection dragging is handled inside X6's Selection plugin, which
+    // translates the selected cells directly and never emits node:moving /
+    // node:moved. Commit the final geometry when its `move-selection` batch
+    // ends so the IR (and undo history) stays in sync with the canvas.
+    graph.on('batch:stop', ({ name }: { name?: string }) => {
+      if (name !== 'move-selection' || isSyncingRef.current) return
+      const currentDoc = baseDocRef.current
+      const step = CANVAS_SNAP_GRID_SIZE
+      const deviceDeltas = new Map<string, { dx: number; dy: number }>()
+      const groupDeltas = new Map<string, { dx: number; dy: number }>()
+      const referenceDeltas = new Map<string, { dx: number; dy: number }>()
+      const busDeltas = new Map<string, { dx: number; dy: number }>()
+      const lockedDeviceIds = new Set(
+        currentDoc.devices.filter(isDeviceLocked).map((device) => device.id),
+      )
+      // Selection-plugin drags move every selected node directly: a combo that
+      // contains any locked member must snap back as a whole instead of letting
+      // the unlocked members drift away from it.
+      const blockedComboMemberIds = new Set<string>()
+      const blockedComboLabels: string[] = []
+      for (const group of currentDoc.groups ?? []) {
+        if (!isComboGroup(group)) continue
+        if (group.memberIds.some((id) => lockedDeviceIds.has(id))) {
+          blockedComboLabels.push(group.label)
+          for (const id of group.memberIds) blockedComboMemberIds.add(id)
+        }
+      }
+      for (const device of currentDoc.devices) {
+        const cell = graph.getCellById(device.id)
+        if (!cell?.isNode()) continue
+        const pos = cell.getPosition()
+        if (isDeviceLocked(device)) {
+          if (pos.x !== device.x || pos.y !== device.y) restoreLockedDevicePosition(cell, device)
+          continue
+        }
+        if (blockedComboMemberIds.has(device.id)) {
+          if (pos.x !== device.x || pos.y !== device.y) restoreLockedDevicePosition(cell, device)
+          continue
+        }
+        if (Math.abs(pos.x - device.x) > 0.01 || Math.abs(pos.y - device.y) > 0.01) {
+          deviceDeltas.set(device.id, { dx: pos.x - device.x, dy: pos.y - device.y })
+        }
+      }
+      for (const group of currentDoc.groups ?? []) {
+        // Combo frames are auto-fitted to their members (syncComboGeometry).
+        if (isComboGroup(group)) continue
+        const cell = graph.getCellById(group.id)
+        if (!cell?.isNode()) continue
+        const pos = cell.getPosition()
+        if (Math.abs(pos.x - group.x) > 0.01 || Math.abs(pos.y - group.y) > 0.01) {
+          groupDeltas.set(group.id, { dx: pos.x - group.x, dy: pos.y - group.y })
+        }
+      }
+      for (const reference of currentDoc.references ?? []) {
+        const cell = graph.getCellById(reference.id)
+        if (!cell?.isNode()) continue
+        const pos = cell.getPosition()
+        if (Math.abs(pos.x - reference.x) > 0.01 || Math.abs(pos.y - reference.y) > 0.01) {
+          referenceDeltas.set(reference.id, { dx: pos.x - reference.x, dy: pos.y - reference.y })
+        }
+      }
+      for (const bus of currentDoc.powerBuses ?? []) {
+        const cell = graph.getCellById(bus.id)
+        if (!cell?.isNode()) continue
+        const pos = cell.getPosition()
+        if (Math.abs(pos.x - bus.x) > 0.01 || Math.abs(pos.y - bus.y) > 0.01) {
+          busDeltas.set(bus.id, { dx: pos.x - bus.x, dy: pos.y - bus.y })
+        }
+      }
+      const changedEdges = new Map<string, Array<{ x: number; y: number }>>()
+      for (const wire of currentDoc.wires) {
+        const cell = graph.getCellById(wire.id)
+        if (!cell?.isEdge()) continue
+        const verts = roundVertices(cell.getVertices())
+        if (blockedComboMemberIds.has(wire.id)) {
+          if (!pointsEqual(verts, wire.vertices)) cell.setVertices(wire.vertices ?? [])
+          continue
+        }
+        if (!pointsEqual(verts, wire.vertices)) changedEdges.set(wire.id, verts)
+      }
+      const anchorDelta =
+        deviceDeltas.values().next().value ??
+        groupDeltas.values().next().value ??
+        referenceDeltas.values().next().value ??
+        busDeltas.values().next().value
+      if (!anchorDelta && changedEdges.size === 0) {
+        if (blockedComboLabels.length > 0) {
+          setStatusMsg(
+            localize('组合「{label}」中有锁定元件，整体移动已取消。', {
+              label: blockedComboLabels[0],
+            }),
+          )
+        }
+        return
+      }
+      // Snap the selection's anchor to the grid, then apply the same snapped
+      // delta to every moved node so relative spacing is preserved exactly.
+      const snapDx = anchorDelta ? Math.round(anchorDelta.dx / step) * step : 0
+      const snapDy = anchorDelta ? Math.round(anchorDelta.dy / step) * step : 0
+      if (
+        anchorDelta &&
+        Math.abs(snapDx) < 0.001 &&
+        Math.abs(snapDy) < 0.001 &&
+        changedEdges.size === 0
+      ) {
+        // Only a sub-grid jitter: re-render restores the original positions.
+        commitDoc(currentDoc)
+        return
+      }
+      const nextDevices = currentDoc.devices.map((device) =>
+        deviceDeltas.has(device.id)
+          ? { ...device, x: device.x + snapDx, y: device.y + snapDy }
+          : device,
+      )
+      const nextGroups = currentDoc.groups?.map((group) =>
+        groupDeltas.has(group.id) ? { ...group, x: group.x + snapDx, y: group.y + snapDy } : group,
+      )
+      const nextReferences = currentDoc.references?.map((reference) =>
+        referenceDeltas.has(reference.id)
+          ? { ...reference, x: reference.x + snapDx, y: reference.y + snapDy }
+          : reference,
+      )
+      const nextBuses = currentDoc.powerBuses?.map((bus) =>
+        busDeltas.has(bus.id) ? { ...bus, x: bus.x + snapDx, y: bus.y + snapDy } : bus,
+      )
+      const nextWires = currentDoc.wires.map((wire) => {
+        const graphVerts = changedEdges.get(wire.id)
+        if (!graphVerts) return wire
+        const baseVerts = wire.vertices ?? []
+        const vertices =
+          baseVerts.length > 0 && anchorDelta
+            ? baseVerts.map((point) => ({
+                x: Math.round(point.x + snapDx),
+                y: Math.round(point.y + snapDy),
+              }))
+            : graphVerts
+        return { ...wire, vertices, manualRoute: true }
+      })
+      const movedNodeCount =
+        deviceDeltas.size + groupDeltas.size + referenceDeltas.size + busDeltas.size
+      if (preserveSelectionOnSyncRef) preserveSelectionOnSyncRef.current = true
+      commitDoc({
+        ...currentDoc,
+        devices: nextDevices,
+        groups: nextGroups,
+        references: nextReferences,
+        powerBuses: nextBuses,
+        wires: nextWires,
+      })
+      if (movedNodeCount > 1) {
+        setStatusMsg(localize('已移动 {n} 个对象', { n: movedNodeCount }))
+      }
     })
 
     graph.on('node:rotated', ({ node }) => {
@@ -1097,8 +1578,11 @@ export function useElecanvsGraph({
       const size = node.getSize()
       const pos = node.getPosition()
       const step = CANVAS_SNAP_GRID_SIZE
-      const width = Math.max(40, Math.round(size.width / step) * step)
-      const height = Math.max(30, Math.round(size.height / step) * step)
+      const width = Math.max(data?.kind === 'group' ? 80 : 40, Math.round(size.width / step) * step)
+      const height = Math.max(
+        data?.kind === 'group' ? 60 : 30,
+        Math.round(size.height / step) * step,
+      )
       const x = Math.round(pos.x / step) * step
       const y = Math.round(pos.y / step) * step
       if (
@@ -1109,6 +1593,9 @@ export function useElecanvsGraph({
           currentEntity.y === y)
       )
         return
+      if (data?.kind === 'group' && preserveSelectionOnSyncRef) {
+        preserveSelectionOnSyncRef.current = true
+      }
       commitDoc({
         ...currentDoc,
         groups: currentDoc.groups?.map((g) =>
@@ -1121,6 +1608,10 @@ export function useElecanvsGraph({
           b.id === node.id ? { ...b, x, y, width, height } : b,
         ),
       })
+      if (data?.kind === 'group') {
+        setStatusMsg(localize('已调整分组框大小 {width}×{height}', { width, height }))
+        requestAnimationFrame(() => graph.resetSelection([node.id]))
+      }
     })
 
     graph.on('edge:connected', ({ edge, isNew }) => {
@@ -1147,21 +1638,38 @@ export function useElecanvsGraph({
       )
     })
 
-    graph.bindKey(['backspace', 'delete'], () => {
-      if (isSyncingRef.current) return
+    const handleDeleteSelection = () => {
       const cells = graph.getSelectedCells()
       if (cells.length === 0) return
       const currentDoc = baseDocRef.current
-      const selectedIds = new Set(cells.map((c) => c.id))
+      const selectedIds = new Set(
+        expandComboSelectionIds(
+          currentDoc,
+          cells.map((c) => c.id),
+        ),
+      )
       // Locked devices (and the wires attached to them) must survive Delete/Backspace.
       const lockedIds = new Set(currentDoc.devices.filter(isDeviceLocked).map((d) => d.id))
+      // A combo is atomic: if any member is locked, none of its members may be deleted.
+      const blockedComboMemberIds = new Set<string>()
+      for (const group of currentDoc.groups ?? []) {
+        if (!isComboGroup(group)) continue
+        if (
+          group.memberIds.some((id) => selectedIds.has(id)) &&
+          group.memberIds.some((id) => lockedIds.has(id))
+        ) {
+          for (const id of group.memberIds) blockedComboMemberIds.add(id)
+        }
+      }
       const lockedSelected = [...selectedIds].filter((id) => lockedIds.has(id))
       if (lockedSelected.length > 0) {
         setStatusMsg(
           localize('已跳过 {n} 个锁定元件；请先解锁后再删除。', { n: lockedSelected.length }),
         )
       }
-      const ids = new Set([...selectedIds].filter((id) => !lockedIds.has(id)))
+      const ids = new Set(
+        [...selectedIds].filter((id) => !lockedIds.has(id) && !blockedComboMemberIds.has(id)),
+      )
       if (ids.size === 0) return
       const hasDeletableCell =
         currentDoc.devices.some((device) => ids.has(device.id)) ||
@@ -1184,15 +1692,23 @@ export function useElecanvsGraph({
         ),
       })
       setSelectedId(null)
+    }
+    if (deleteSelectionRef) deleteSelectionRef.current = handleDeleteSelection
+    graph.bindKey(['backspace', 'delete'], () => {
+      if (isSyncingRef.current) return
+      handleDeleteSelection()
     })
 
     graphRef.current = graph
     return () => {
+      if (deleteSelectionRef?.current === handleDeleteSelection) deleteSelectionRef.current = null
       if (liveWireRefreshRaf !== null) {
         cancelAnimationFrame(liveWireRefreshRaf)
         liveWireRefreshRaf = null
       }
       window.removeEventListener('elecanvs-theme-change', applyCanvasTheme)
+      window.removeEventListener('blur', stopDraggingOnBlur)
+      document.removeEventListener('pointermove', trackPointerPosition, true)
       genericPortDragCleanup?.()
       graph.container.removeEventListener('mousedown', onGenericPortMouseDown, true)
       attachEdgeToolsRef.current = null
@@ -1209,6 +1725,7 @@ export function useElecanvsGraph({
     commitDoc,
     commitWirePatchFromCanvas,
     containerRef,
+    deleteSelectionRef,
     dirtyLabelEdgesRef,
     docRef,
     previewDocRef,
@@ -1218,6 +1735,7 @@ export function useElecanvsGraph({
     jumpToSheetRef,
     minimapRef,
     onContextMenuRef,
+    preserveSelectionOnSyncRef,
     selectedIdRef,
     snapGridRef,
     setActiveTab,

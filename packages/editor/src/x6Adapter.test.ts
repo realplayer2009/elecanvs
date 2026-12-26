@@ -14,7 +14,10 @@ import {
   getDeviceLabelNodes,
   getLargeDiagramEdgeOptions,
   getManhattanExcludeNodes,
+  getGroupLabelId,
+  groupLabelToX6Node,
   hashStringList,
+  isRoutingNeutralDevice,
   powerBusToX6Node,
   renderDocumentToGraph,
   shouldRenderDeviceLabels,
@@ -317,6 +320,36 @@ describe('deviceToX6Node', () => {
     expect(node.zIndex).toBe(-1)
     expect(node.data).toMatchObject({ kind: 'group', label: 'Group A' })
     expect(groupAttrs(node, 'body').stroke).toBe('#2563eb')
+  })
+
+  it('renders a group label as an independent draggable node', () => {
+    const group: GroupBox = {
+      id: 'g1',
+      label: 'Group A',
+      x: 100,
+      y: 80,
+      width: 300,
+      height: 200,
+      labelDx: 42,
+      labelDy: 18,
+    }
+    const node = json(groupLabelToX6Node(group))
+
+    expect(node.id).toBe('g1__label')
+    expect(node.x).toBe(142)
+    expect(node.y).toBe(98)
+    expect(node.selectable).toBe(false)
+    expect(node.movable).toBe(true)
+    expect(node.data).toMatchObject({ kind: 'group_label', groupId: 'g1' })
+    expect(groupAttrs(node, 'label').text).toBe('Group A')
+  })
+
+  it('lets wires pass through group labels', () => {
+    const doc: ElecanvsDocument = {
+      ...incrementalDoc(),
+      groups: [{ id: 'g1', label: 'Group A', x: 0, y: 0, width: 300, height: 200 }],
+    }
+    expect(getManhattanExcludeNodes(doc)).toContain(getGroupLabelId('g1'))
   })
 
   it('renders a cross-sheet reference device', () => {
@@ -1348,11 +1381,12 @@ describe('relay strip X6 node', () => {
     const groups = json(ports.groups)
     expect(groups).toHaveProperty('bottom')
     const items = ports.items as JsonRecord[]
-    expect(items).toHaveLength(6)
+    expect(items).toHaveLength(7)
     expect(items.map((item) => json(json(json(item.attrs).text).text ?? json(item).label))).toEqual(
-      ['NO', 'COM', 'NC', 'NO', 'COM', 'NC'],
+      ['NO', 'COM', 'NC', 'NO', 'COM', 'NC', 'GND'],
     )
-    expect(items.every((item) => item.group === 'bottom')).toBe(true)
+    expect(items.slice(0, 6).every((item) => item.group === 'bottom')).toBe(true)
+    expect(items[6].group).toBe('left')
   })
 
   it('puts ports on the right edge for the vertical layout', () => {
@@ -1367,8 +1401,9 @@ describe('relay strip X6 node', () => {
     const ports = json(node.ports)
     expect(json(ports.groups)).toHaveProperty('right')
     const items = ports.items as JsonRecord[]
-    expect(items).toHaveLength(6)
-    expect(items.every((item) => item.group === 'right')).toBe(true)
+    expect(items).toHaveLength(7)
+    expect(items.slice(0, 6).every((item) => item.group === 'right')).toBe(true)
+    expect(items[6].group).toBe('left')
     // The image is the relay SVG, not a generic fallback.
     expect(decodeURIComponent(String(node.imageUrl))).toContain('data-orientation="vertical"')
   })
@@ -1499,5 +1534,50 @@ describe('device tag/name label visibility', () => {
     expect(fake.cells.has(tagId)).toBe(true)
     expect(fake.cells.has(nameId)).toBe(true)
     expect(getManhattanExcludeNodes(doc)).toEqual(expect.arrayContaining([tagId, nameId]))
+  })
+})
+
+describe('visual annotation routing neutrality', () => {
+  it('lists text annotations and note points as manhattan non-obstacles', () => {
+    const coil = coilDevice('d1', { tag: 'K1' })
+    const textAnnotation: Device = {
+      id: 'txt1',
+      tag: 'TXT1',
+      symbolId: 'text_annotation',
+      name: '说明文字',
+      category: '文字标注',
+      x: 100,
+      y: 100,
+      width: 240,
+      height: 60,
+      ports: [],
+      itemKind: 'annotation',
+    }
+    const notePoint: Device = {
+      id: 'note1',
+      tag: 'NOTE1',
+      symbolId: 'note_point',
+      name: '说明文字',
+      category: '文字标注',
+      x: 100,
+      y: 200,
+      width: 220,
+      height: 32,
+      ports: [],
+      itemKind: 'annotation',
+    }
+    const doc = makeDoc({ devices: [coil, textAnnotation, notePoint] })
+
+    const excluded = getManhattanExcludeNodes(doc)
+    // X6's manhattan router treats every node NOT listed here as an obstacle.
+    expect(excluded).toContain('txt1')
+    expect(excluded).toContain('note1')
+    // Electrical devices' visible labels remain routing obstacles.
+    expect(excluded).toEqual(
+      expect.arrayContaining([getDeviceLabelId('d1', 'tag'), getDeviceLabelId('d1', 'name')]),
+    )
+    expect(isRoutingNeutralDevice(textAnnotation)).toBe(true)
+    expect(isRoutingNeutralDevice(notePoint)).toBe(true)
+    expect(isRoutingNeutralDevice(coil)).toBe(false)
   })
 })

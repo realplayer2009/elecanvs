@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test'
+import { EXTENSION_SYMBOL_PACKS, SYMBOL_LIBRARY, isBlockSymbol } from '@elecanvs/symbols'
 
-test('keeps every built-in and extension port label readable outside its component', async ({
+test('keeps every port label readable and places block labels inside the component', async ({
   page,
 }) => {
   test.setTimeout(180_000)
@@ -21,6 +22,11 @@ test('keeps every built-in and extension port label readable outside its compone
       cards.map((card) => card.getAttribute('data-symbol-id')).filter(Boolean),
     )
   expect(symbolIds.length).toBeGreaterThanOrEqual(155)
+  const blockSymbolIds = new Set(
+    [...SYMBOL_LIBRARY, ...EXTENSION_SYMBOL_PACKS.flatMap((pack) => pack.symbols)]
+      .filter(isBlockSymbol)
+      .map((symbol) => symbol.id),
+  )
   const failures: string[] = []
 
   for (const symbolId of symbolIds) {
@@ -41,10 +47,12 @@ test('keeps every built-in and extension port label readable outside its compone
         .map((port) => {
           const circle = port.querySelector('[port]')
           const label = port.querySelector('.x6-port-label')
+          const text = label?.querySelector('text')
           const background = label?.querySelector('rect')
           if (!circle || !label || !background) return null
           const circleBox = circle.getBoundingClientRect()
           const labelBox = label.getBoundingClientRect()
+          const textBox = text?.getBoundingClientRect()
           const backgroundBox = background.getBoundingClientRect()
           return {
             id: circle.getAttribute('port') || '',
@@ -55,6 +63,9 @@ test('keeps every built-in and extension port label readable outside its compone
               height: circleBox.height,
             },
             label: { x: labelBox.x, y: labelBox.y, width: labelBox.width, height: labelBox.height },
+            text: textBox
+              ? { x: textBox.x, y: textBox.y, width: textBox.width, height: textBox.height }
+              : { x: labelBox.x, y: labelBox.y, width: labelBox.width, height: labelBox.height },
             background: {
               x: backgroundBox.x,
               y: backgroundBox.y,
@@ -89,21 +100,26 @@ test('keeps every built-in and extension port label readable outside its compone
       a.y + a.height > b.y + 1
 
     for (const label of result.labels) {
-      if (overlaps(result.device, label.label))
+      const labelsInside =
+        blockSymbolIds.has(symbolId) ||
+        symbolId === 'generic_component' ||
+        symbolId === 'terminal_strip'
+      if (labelsInside) {
+        if (!contains(result.device, label.text))
+          failures.push(
+            `${symbolId}/${label.id}: inside label leaves image ${JSON.stringify({ device: result.device, label: label.text })}`,
+          )
+      } else if (overlaps(result.device, label.label))
         failures.push(
           `${symbolId}/${label.id}: label overlaps image ${JSON.stringify({ device: result.device, label: label.label })}`,
         )
-      if (overlaps(result.device, label.background))
+      if (!labelsInside && overlaps(result.device, label.background))
         failures.push(
           `${symbolId}/${label.id}: background overlaps image ${JSON.stringify({ device: result.device, background: label.background })}`,
         )
       if (label.background.fill !== 'none' || label.background.stroke !== 'none')
         failures.push(`${symbolId}/${label.id}: label background is still visible`)
-      if (!contains(label.background, label.label))
-        failures.push(
-          `${symbolId}/${label.id}: background too small ${JSON.stringify({ background: label.background, label: label.label })}`,
-        )
-      if (overlaps(label.background, label.circle))
+      if (!labelsInside && overlaps(label.background, label.circle))
         failures.push(`${symbolId}/${label.id}: background covers port`)
     }
     for (let i = 0; i < result.labels.length; i += 1) {

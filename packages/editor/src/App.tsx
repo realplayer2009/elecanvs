@@ -13,11 +13,7 @@ import {
   SAMPLE_CABINET_WIRING,
   applyPatchAtomic,
   filterDocumentBySheet,
-  findIncomingReferences,
   getDefaultSheetId,
-  getDocumentSheets,
-  resolveItemSheetId,
-  runErc,
   summarizeDocument,
   traceConnectedComponent,
   tracePath,
@@ -64,21 +60,24 @@ import {
   Sun,
   Undo2,
 } from 'lucide-react'
-import {
-  checkTerminalStrips,
-  inspectTerminalStrip,
-  listTerminalStrips,
-} from '@elecanvs/terminal-plugin'
+import { inspectTerminalStrip } from '@elecanvs/terminal-plugin'
 import {
   applyHighlights,
   labelPositionsEqual,
   pointsEqual,
   renderDocumentToGraph,
 } from './x6Adapter.js'
+import {
+  createComboGroup,
+  expandComboSelectionIds,
+  isComboGroup,
+  removeComboGroup,
+  syncComboGeometry,
+} from './deviceCombo.js'
+import type { ComboGroup } from './deviceCombo.js'
 import { runElkAutoLayout } from './elkLayout.js'
 import { captureLayoutToken, isLayoutTokenCurrent, runGuardedLayout } from './layoutGuard.js'
 import { reconcileEditorTransientUiState } from './editorStateReconcile.js'
-import { estimateFitScale, overviewScaleThreshold, resolveViewportLodLevel } from './viewportLod.js'
 import { applyEditorDocumentCommand } from './editorCommands.js'
 import type { EditorDocumentCommand } from './editorCommands.js'
 import type { TemplateKey } from './templates.js'
@@ -105,12 +104,14 @@ import type { ClipboardPayload } from './clipboardOps.js'
 import { TopBar } from './components/TopBar.js'
 import { Inspector } from './components/Inspector.js'
 import { useElecanvsGraph } from './hooks/useElecanvsGraph.js'
+import { useDocumentDerivedState } from './hooks/useDocumentDerivedState.js'
+import { useCanvasNavigation } from './hooks/useCanvasNavigation.js'
 import { useFitViewRequest } from './hooks/useFitViewRequest.js'
 import { useDshBridge } from './hooks/useDshBridge.js'
 import { useSheetNavigation } from './hooks/useSheetNavigation.js'
 import { useCanvasCommands } from './hooks/useCanvasCommands.js'
 import { isDeviceLocked } from './deviceLock.js'
-import { isRelayStripDevice, listRelayStrips } from './relayStrip.js'
+import { isRelayStripDevice } from './relayStrip.js'
 import { useProjectIO } from './hooks/useProjectIO.js'
 import { I18nProvider, localize, useI18n } from './i18n.js'
 import type { AlignMode } from './canvasOps.js'
@@ -268,12 +269,14 @@ function EditorApp() {
   >(null)
   const snapGridRef = useRef(true)
   const selectedNodeIdsRef = useRef<string[]>([])
+  const selectedCellIdsRef = useRef<string[]>([])
   const showGridRef = useRef(true)
   const handleAlignRef = useRef<((mode: AlignMode) => void) | null>(null)
   const nudgeSelectedRef = useRef<((dx: number, dy: number) => void) | null>(null)
   const preserveSelectionOnSyncRef = useRef(false)
   const lastSyncedDocRef = useRef<ElecanvsDocument | null>(null)
   const onContextMenuRef = useRef<((state: ContextMenuState) => void) | null>(null)
+  const deleteSelectionRef = useRef<(() => void) | null>(null)
   const clipboardRef = useRef<ClipboardPayload | null>(null)
   const copySelectionRef = useRef<(() => void) | null>(null)
   const pasteSelectionRef = useRef<(() => void) | null>(null)
@@ -283,6 +286,7 @@ function EditorApp() {
   const projectFileInputRef = useRef<HTMLInputElement>(null)
   const [sampleKey, setSampleKey] = useState<DocumentSourceKey>('cabinet')
   const [sheetEditingResetKey, setSheetEditingResetKey] = useState(0)
+  const [selectedCellIds, setSelectedCellIds] = useState<string[]>([])
   const [activeTab, setActiveTab] = useState<TabKey>('erc')
   // Terminal-strip settings are selection driven: '' until the user clicks a strip.
   const [selectedStripTag, setSelectedStripTag] = useState<string>('')
@@ -400,128 +404,44 @@ function EditorApp() {
     snapGridRef.current = showGrid
     showGridRef.current = showGrid
     selectedNodeIdsRef.current = selectedNodeIds
+    selectedCellIdsRef.current = selectedCellIds
     selectedIdRef.current = selectedId
-  }, [showGrid, selectedNodeIds, selectedId])
+  }, [showGrid, selectedNodeIds, selectedCellIds, selectedId])
 
-  const sheets = useMemo(() => getDocumentSheets(effectiveDoc), [effectiveDoc])
-  const resolvedActiveSheetId = sheets.some((s) => s.id === activeSheetId)
-    ? activeSheetId
-    : sheets[0].id
-  const activeSheet = sheets.find((s) => s.id === resolvedActiveSheetId) ?? sheets[0]
-  const sheetDoc = useMemo(
-    () =>
-      filterDocumentBySheet(effectiveDoc, resolvedActiveSheetId, {
-        includeCrossSheetBoundary: false,
-      }),
-    [effectiveDoc, resolvedActiveSheetId],
-  )
-  const zoomPercent = Math.round(zoomScale * 100)
-  // Viewport-aware LOD: large diagrams render the cheap overview while zoomed
-  // far out and restore full port labels / wire pills once the user zooms in.
-  const [lastRenderLod, setLastRenderLod] = useState<'full' | 'overview'>('full')
-  const renderLod = useMemo(() => {
-    let resolved = resolveViewportLodLevel(zoomScale, sheetDoc, lastRenderLod)
-    if (resolved === 'full' && fitPending && canvasSize.width > 0 && canvasSize.height > 0) {
-      const estimate = estimateFitScale(sheetDoc, canvasSize)
-      if (estimate !== null && estimate < overviewScaleThreshold(sheetDoc.devices.length)) {
-        resolved = 'overview'
-      }
-    }
-    return resolved
-  }, [zoomScale, sheetDoc, fitPending, canvasSize, lastRenderLod])
-  useEffect(() => {
-    // 仅在 LOD 实际变化时更新（返回 prev 时不触发渲染）；滞后带靠它记住上一级别。
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setLastRenderLod((prev) => (prev === renderLod ? prev : renderLod))
-  }, [renderLod])
-  const incomingRefs = useMemo(
-    () => findIncomingReferences(effectiveDoc, resolvedActiveSheetId),
-    [effectiveDoc, resolvedActiveSheetId],
-  )
-  const isSheetEmpty =
-    sheetDoc.devices.length === 0 &&
-    !sheetDoc.groups?.length &&
-    !sheetDoc.references?.length &&
-    !sheetDoc.powerBuses?.length
-  useEffect(() => {
-    activeSheetIdRef.current = resolvedActiveSheetId
-  }, [resolvedActiveSheetId])
-
-  // Monotonic epoch for async commands such as ELK layout. It advances after
-  // every document, preview or sheet change, including preview open + reject.
-  useEffect(() => {
-    documentEpochRef.current += 1
-  }, [doc, previewDoc, activeSheetId])
-
-  const prevSheetIdRef = useRef<string>(resolvedActiveSheetId)
-
-  const ercIssues = useMemo(() => runErc(effectiveDoc), [effectiveDoc])
-  const ercErrorCount = ercIssues.filter((i) => i.severity === 'error').length
-  const ercWarnCount = ercIssues.filter((i) => i.severity === 'warning').length
-  const ercCountBySheet = useMemo(() => {
-    const counts: Record<string, number> = {}
-    const defaultId = getDefaultSheetId(effectiveDoc)
-    const devSheet = new Map(
-      effectiveDoc.devices.map((d) => [d.id, resolveItemSheetId(d.sheetId, defaultId)]),
-    )
-    const wireSheet = new Map<string, string>()
-    for (const w of effectiveDoc.wires) {
-      const s = devSheet.get(w.source.deviceId) ?? devSheet.get(w.target.deviceId)
-      if (s) wireSheet.set(w.id, s)
-    }
-    for (const issue of ercIssues) {
-      if (issue.severity !== 'error' && issue.severity !== 'warning') continue
-      const hitSheets = new Set<string>()
-      for (const did of issue.deviceIds) {
-        const s = devSheet.get(did)
-        if (s) hitSheets.add(s)
-      }
-      for (const wid of issue.wireIds) {
-        const s = wireSheet.get(wid)
-        if (s) hitSheets.add(s)
-      }
-      for (const sid of hitSheets) {
-        counts[sid] = (counts[sid] ?? 0) + 1
-      }
-    }
-    return counts
-  }, [effectiveDoc, ercIssues])
-
-  const terminalStrips = useMemo(() => listTerminalStrips(effectiveDoc), [effectiveDoc])
-  // Keep the active strip in sync with the canvas selection: clicking a terminal strip opens its
-  // settings, selecting anything else clears it so no stale strip lingers on the right.
-  useEffect(() => {
-    if (!selectedId) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- Clears stale strip selection when canvas deselects; returns prev when already empty.
-      setSelectedStripTag((prev) => (prev ? '' : prev))
-      return
-    }
-    const dev = effectiveDoc.devices.find((d) => d.id === selectedId)
-    const isStrip = dev && (dev.symbolId === 'terminal_block' || dev.symbolId === 'terminal_strip')
-    setSelectedStripTag((prev) => {
-      if (isStrip) return prev === dev.tag ? prev : dev.tag
-      return prev ? '' : prev
-    })
-  }, [selectedId, effectiveDoc.devices])
-  const activeStripTag = terminalStrips.some((s) => s.tag === selectedStripTag)
-    ? selectedStripTag
-    : ''
-  const activeStripView = useMemo(
-    () => (activeStripTag ? inspectTerminalStrip(effectiveDoc, activeStripTag) : null),
-    [effectiveDoc, activeStripTag],
-  )
-  const activeStripDevice = useMemo(
-    () =>
-      activeStripView
-        ? effectiveDoc.devices.find((d) => d.id === activeStripView.deviceId)
-        : undefined,
-    [effectiveDoc.devices, activeStripView],
-  )
-  const terminalIssues = useMemo(
-    () => checkTerminalStrips(effectiveDoc, activeStripTag || undefined),
-    [effectiveDoc, activeStripTag],
-  )
-  const relayStrips = useMemo(() => listRelayStrips(effectiveDoc), [effectiveDoc])
+  const {
+    sheets,
+    resolvedActiveSheetId,
+    activeSheet,
+    sheetDoc,
+    zoomPercent,
+    renderLod,
+    incomingRefs,
+    isSheetEmpty,
+    prevSheetIdRef,
+    ercIssues,
+    ercErrorCount,
+    ercWarnCount,
+    ercCountBySheet,
+    terminalStrips,
+    activeStripTag,
+    activeStripView,
+    activeStripDevice,
+    terminalIssues,
+    relayStrips,
+  } = useDocumentDerivedState({
+    doc,
+    effectiveDoc,
+    previewDoc,
+    activeSheetId,
+    selectedId,
+    selectedStripTag,
+    setSelectedStripTag,
+    zoomScale,
+    fitPending,
+    canvasSize,
+    documentEpochRef,
+    activeSheetIdRef,
+  })
 
   const bumpSheetEditingReset = useCallback(() => {
     setSheetEditingResetKey((k) => k + 1)
@@ -538,6 +458,7 @@ function EditorApp() {
     setContextMenu(null)
     setSelectedId(null)
     setSelectedNodeIds([])
+    setSelectedCellIds([])
     setTraceFrom('')
     setTraceTo('')
     setTraceResult(null)
@@ -547,7 +468,7 @@ function EditorApp() {
   const commitDoc = useCallback(
     (next: ElecanvsDocument, recordHistory = true): boolean => {
       if (blockPreviewMutation()) return false
-      commitDocument(next, recordHistory)
+      commitDocument(syncComboGeometry(next), recordHistory)
       bridgeRevisionRef.current += 1
       return true
     },
@@ -700,6 +621,7 @@ function EditorApp() {
     graphRef.current?.cleanSelection()
     setSelectedId(null)
     setSelectedNodeIds([])
+    setSelectedCellIds([])
     setContextMenu(null)
     setHighlightedTerminalUnit(null)
     setCanvasRefreshToken((value) => value + 1)
@@ -727,7 +649,9 @@ function EditorApp() {
     setSelectedStripTag,
     setHighlightedTerminalUnit,
     setStatusMsg,
+    preserveSelectionOnSyncRef,
     onContextMenuRef,
+    deleteSelectionRef,
   })
 
   // Sync current sheet IR document -> X6 canvas
@@ -735,16 +659,17 @@ function EditorApp() {
     const graph = graphRef.current
     if (!graph) return
     isSyncingRef.current = true
+    const normalizedSheetDoc = syncComboGeometry(sheetDoc)
     const docWithMode: ElecanvsDocument = {
-      ...sheetDoc,
-      wires: sheetDoc.wires.map((w) => ({
+      ...normalizedSheetDoc,
+      wires: normalizedSheetDoc.wires.map((w) => ({
         ...w,
         routeMode: w.manualRoute && w.vertices?.length ? 'orth' : routeMode,
       })),
     }
     try {
-      const docUnchanged = lastSyncedDocRef.current === sheetDoc
-      lastSyncedDocRef.current = sheetDoc
+      const docUnchanged = lastSyncedDocRef.current === normalizedSheetDoc
+      lastSyncedDocRef.current = normalizedSheetDoc
       // A zoom-driven LOD swap (same document, different detail level) must
       // not clear the current selection.
       const preserveSelection = preserveSelectionOnSyncRef.current || docUnchanged
@@ -753,11 +678,12 @@ function EditorApp() {
         resolveSymbol: (id) => symbolRegistryRef.current.resolve(id),
         preserveSelection,
         lod: renderLod,
+        sourceDoc: doc,
       })
     } finally {
       isSyncingRef.current = false
     }
-  }, [sheetDoc, routeMode, symbolRegistryRef, canvasRefreshToken, renderLod])
+  }, [doc, sheetDoc, routeMode, symbolRegistryRef, canvasRefreshToken, renderLod])
 
   useEffect(() => {
     if (canvasRefreshToken === 0) return
@@ -809,7 +735,7 @@ function EditorApp() {
         return () => clearTimeout(timer)
       }
     }
-  }, [resolvedActiveSheetId, sheetDoc, isSheetEmpty, requestFitView, setSelectedId])
+  }, [resolvedActiveSheetId, sheetDoc, isSheetEmpty, requestFitView, setSelectedId, prevSheetIdRef])
 
   // Keep browser tab title synchronized with the active document title
   useEffect(() => {
@@ -828,21 +754,31 @@ function EditorApp() {
     const graph = graphRef.current
     if (!graph) return
     const sync = () => {
-      const ids = graph
-        .getSelectedCells()
+      const cells = graph.getSelectedCells()
+      const rawIds = cells.map((cell) => cell.id)
+      // Touching any member of a combo (or its frame) selects the whole combo,
+      // so moving / deleting / grouping operates on the complete unit.
+      const expanded = expandComboSelectionIds(baseDocRef.current, rawIds)
+      if (expanded !== rawIds) {
+        graph.resetSelection(expanded)
+        return
+      }
+      const ids = cells
         .filter((c) => {
           if (!c.isNode()) return false
-          return (c.getData() as { kind?: string } | undefined)?.kind !== 'device_label'
+          const kind = (c.getData() as { kind?: string } | undefined)?.kind
+          return kind !== 'device_label' && kind !== 'group_label'
         })
         .map((c) => c.id)
       setSelectedNodeIds(ids)
+      setSelectedCellIds(rawIds)
     }
     graph.on('selection:changed', sync)
     sync()
     return () => {
       graph.off('selection:changed', sync)
     }
-  }, [setSelectedNodeIds])
+  }, [baseDocRef, setSelectedNodeIds])
 
   // Toggle the background grid together with snapping
   useEffect(() => {
@@ -912,6 +848,16 @@ function EditorApp() {
         (['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName) || target.isContentEditable)
       )
         return
+      if (!mod && !e.altKey && (e.key === 'Delete' || e.key === 'Backspace')) {
+        // X6's keyboard plugin only fires when the graph container is focused.
+        // After clicking toolbar / inspector buttons focus stays on the button,
+        // so route Delete/Backspace to the same handler from the window instead.
+        if (document.querySelector('[aria-modal="true"]')) return
+        if (document.activeElement === graphRef.current?.container) return
+        e.preventDefault()
+        deleteSelectionRef.current?.()
+        return
+      }
       if (mod && key === 'z' && !e.shiftKey) {
         e.preventDefault()
         undoRef.current?.()
@@ -919,7 +865,12 @@ function EditorApp() {
         e.preventDefault()
         redoRef.current?.()
       } else if (mod && key === 'c') {
-        if (selectedNodeIdsRef.current.length === 0 && !selectedIdRef.current) return
+        if (
+          selectedNodeIdsRef.current.length === 0 &&
+          selectedCellIdsRef.current.length === 0 &&
+          !selectedIdRef.current
+        )
+          return
         e.preventDefault()
         copySelectionRef.current?.()
       } else if (mod && key === 'v') {
@@ -927,7 +878,12 @@ function EditorApp() {
         e.preventDefault()
         pasteSelectionRef.current?.()
       } else if (mod && key === 'd') {
-        if (selectedNodeIdsRef.current.length === 0 && !selectedIdRef.current) return
+        if (
+          selectedNodeIdsRef.current.length === 0 &&
+          selectedCellIdsRef.current.length === 0 &&
+          !selectedIdRef.current
+        )
+          return
         e.preventDefault()
         duplicateSelectionRef.current?.()
       } else if (mod && e.key === '0') {
@@ -948,7 +904,9 @@ function EditorApp() {
               .getNodes()
               .filter(
                 (node) =>
-                  (node.getData() as { kind?: string } | undefined)?.kind !== 'device_label',
+                  !['device_label', 'group_label'].includes(
+                    (node.getData() as { kind?: string } | undefined)?.kind ?? '',
+                  ),
               ),
           )
         }
@@ -998,6 +956,7 @@ function EditorApp() {
     commandPaletteOpen,
     toggleFocusMode,
     setSelectedId,
+    deleteSelectionRef,
   ])
 
   // Validate highlighted terminal unit when doc or active strip changes
@@ -1070,6 +1029,8 @@ function EditorApp() {
     handleDeleteSheetHierarchical,
     handleEnterSubdiagram,
     handleWrapAsSubdiagram,
+    handleCreateSubsheetView,
+    handleEnsureSubsheetInterfaces,
   } = useSheetNavigation({
     doc,
     docRef,
@@ -1158,6 +1119,7 @@ function EditorApp() {
     pendingFocusIdRef.current = null
     setSelectedId(null)
     setSelectedNodeIds([])
+    setSelectedCellIds([])
     setShortcutsOpen(false)
     setHighlightedTerminalUnit(null)
     setTraceResult(null)
@@ -1198,6 +1160,7 @@ function EditorApp() {
     selectedId,
     selectedIdRef,
     selectedNodeIdsRef,
+    selectedCellIdsRef,
     showGridRef,
     resolvedActiveSheetId,
     blockPreviewMutation,
@@ -1221,6 +1184,51 @@ function EditorApp() {
       setContextMenu(state)
     }
   }, [handleCopySelection, handlePasteSelection, handleDuplicateSelection])
+
+  const handleCreateCombo = useCallback(() => {
+    const cells = graphRef.current?.getSelectedCells() ?? []
+    const result = createComboGroup(
+      baseDocRef.current,
+      cells.map((cell) => cell.id),
+    )
+    if (!result.group) {
+      setStatusMsg(
+        localize(
+          result.reason === 'already-grouped'
+            ? '选中的对象已属于某个组合；请先取消组合'
+            : '请至少选择 2 个元件或导线再创建组合',
+        ),
+      )
+      return
+    }
+    preserveSelectionOnSyncRef.current = true
+    commitDoc(result.doc)
+    setStatusMsg(
+      localize('已创建组合「{label}」：{n} 个成员', {
+        label: result.group.label,
+        n: result.group.memberIds.length,
+      }),
+    )
+  }, [baseDocRef, commitDoc])
+
+  const handleDetachCombo = useCallback(() => {
+    const current = baseDocRef.current
+    const selected = new Set(selectedCellIds)
+    const combos = (current.groups ?? []).filter(
+      (group): group is ComboGroup =>
+        isComboGroup(group) && group.memberIds.some((id) => selected.has(id)),
+    )
+    if (combos.length === 0) return
+    let next = current
+    let count = 0
+    for (const combo of combos) {
+      next = removeComboGroup(next, combo.id)
+      count += combo.memberIds.length
+    }
+    preserveSelectionOnSyncRef.current = true
+    commitDoc(next)
+    setStatusMsg(localize('已取消组合：{n} 个成员已保留', { n: count }))
+  }, [baseDocRef, commitDoc, selectedCellIds])
 
   const handleExportBookletPdf = async () => {
     setStatusMsg(lang === 'en' ? 'Generating PDF booklet...' : '正在生成整本矢量 PDF...')
@@ -1316,6 +1324,7 @@ function EditorApp() {
     if (selectionInvalidated) {
       setSelectedId(null)
       setSelectedNodeIds([])
+      setSelectedCellIds([])
       selectedIdRef.current = null
       selectedNodeIdsRef.current = []
       graphRef.current?.cleanSelection()
@@ -1475,75 +1484,15 @@ function EditorApp() {
     setStatusMsg(localize('已取消 AI 补丁预览。'))
   }
 
-  const ensureNodeVisible = (stripDeviceId: string) => {
-    const graph = graphRef.current
-    if (!graph) return
-    const cell = graph.getCellById(stripDeviceId)
-    if (cell && cell.isNode()) {
-      const area = graph.getGraphArea()
-      const bbox = cell.getBBox().inflate(24)
-      if (!area.containsRect(bbox)) {
-        graph.centerCell(cell)
-      }
-    }
-  }
-
-  // Newly created or clicked relay banks should come into view even when the sheet is panned away.
-  useEffect(() => {
-    if (!selectedId) return
-    const dev = effectiveDoc.devices.find((d) => d.id === selectedId)
-    if (dev && isRelayStripDevice(dev)) ensureNodeVisible(dev.id)
-    // Only react to selection changes; dragging the strip must never re-center it.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedId])
-
-  const ensureNodeInArea = (targetDeviceId: string) => {
-    const graph = graphRef.current
-    if (!graph) return
-    const cell = graph.getCellById(targetDeviceId)
-    if (!cell || !cell.isNode()) return
-    const area = graph.getGraphArea()
-    const bbox = cell.getBBox().inflate(24)
-    if (!area.containsRect(bbox)) {
-      graph.zoomToFit({ padding: 48, maxScale: 1 })
-    }
-  }
-
-  const resolveEntitySheetId = (targetDoc: ElecanvsDocument, entityId: string): string | null => {
-    const defaultSheet = getDefaultSheetId(targetDoc)
-    const dev = targetDoc.devices.find((d) => d.id === entityId)
-    if (dev) return resolveItemSheetId(dev.sheetId, defaultSheet)
-    const bus = targetDoc.powerBuses?.find((b) => b.id === entityId)
-    if (bus) return resolveItemSheetId(bus.sheetId, defaultSheet)
-    const grp = targetDoc.groups?.find((g) => g.id === entityId)
-    if (grp) return resolveItemSheetId(grp.sheetId, defaultSheet)
-    const ref = targetDoc.references?.find((r) => r.id === entityId)
-    if (ref) return resolveItemSheetId(ref.sheetId, defaultSheet)
-    const wire = targetDoc.wires.find((w) => w.id === entityId)
-    if (wire) {
-      return (
-        resolveEntitySheetId(targetDoc, wire.source.deviceId) ??
-        resolveEntitySheetId(targetDoc, wire.target.deviceId)
-      )
-    }
-    return null
-  }
-
-  const focusIssue = (deviceIds: string[], wireIds: string[]) => {
-    const targetId = deviceIds[0] ?? wireIds[0]
-    if (!targetId) return
-    const targetSheetId = resolveEntitySheetId(effectiveDoc, targetId)
-    if (targetSheetId && targetSheetId !== resolvedActiveSheetId) {
-      jumpToSheet(targetSheetId, {
-        focusCellId: targetId,
-        status: localize('已切换到图纸页 {id} 并定位目标图元', { id: targetSheetId }),
-      })
-      return
-    }
-    setSelectedId(targetId)
-    const cell = graphRef.current?.getCellById(targetId)
-    if (cell) graphRef.current?.centerCell(cell)
-  }
+  const { ensureNodeVisible, ensureNodeInArea, focusIssue } = useCanvasNavigation({
+    graphRef,
+    effectiveDoc,
+    selectedId,
+    resolvedActiveSheetId,
+    jumpToSheet,
+    setSelectedId,
+    localize,
+  })
 
   useEffect(() => {
     handleAlignRef.current = handleAlign
@@ -1564,6 +1513,21 @@ function EditorApp() {
   )
 
   const summary = useMemo(() => summarizeDocument(effectiveDoc), [effectiveDoc])
+
+  const selectedCellSet = new Set(selectedCellIds)
+  const comboGroupsForSelection = (doc.groups ?? []).filter(
+    (group): group is ComboGroup =>
+      isComboGroup(group) && group.memberIds.some((id) => selectedCellSet.has(id)),
+  )
+  const groupedMemberIds = new Set(comboGroupsForSelection.flatMap((group) => group.memberIds))
+  const selectedDeviceWireIds = selectedCellIds.filter(
+    (id) =>
+      doc.devices.some((device) => device.id === id) || doc.wires.some((wire) => wire.id === id),
+  )
+  const canCreateCombo =
+    selectedDeviceWireIds.length >= 2 &&
+    selectedDeviceWireIds.length === selectedCellIds.length &&
+    selectedDeviceWireIds.every((id) => !groupedMemberIds.has(id))
 
   const commandItems: CommandPaletteItem[] = [
     {
@@ -2018,8 +1982,13 @@ function EditorApp() {
             <div ref={containerRef} className="canvas-host" />
             <CanvasToolbar
               selectedCount={selectedNodeIds.length}
+              selectionCount={selectedCellIds.length}
+              canCreateCombo={canCreateCombo}
+              comboCount={comboGroupsForSelection.length}
               onAlign={handleAlign}
               onDistribute={handleDistribute}
+              onCreateCombo={handleCreateCombo}
+              onDetachCombo={handleDetachCombo}
             />
             {isSheetEmpty && (
               <div className="empty-sheet-hint">
@@ -2277,6 +2246,8 @@ function EditorApp() {
             onSaveGenericComponent={handleSaveGenericComponent}
             onEnterSubdiagram={handleEnterSubdiagram}
             onWrapAsSubdiagram={(deviceId) => handleWrapAsSubdiagram(deviceId)}
+            onCreateSubsheetView={(deviceId) => handleCreateSubsheetView(deviceId)}
+            onEnsureSubsheetInterfaces={(deviceId) => handleEnsureSubsheetInterfaces(deviceId)}
             onExportBookletPdf={handleExportBookletPdf}
             onImportProject={handleImportProject}
             onSaveProject={handleSaveProject}
@@ -2384,6 +2355,7 @@ function EditorApp() {
           if (childId) handleEnterSubdiagram(childId)
         }}
         onWrapAsSubdiagram={() => handleWrapAsSubdiagram(contextMenu?.targetId)}
+        onCreateSubsheetView={() => handleCreateSubsheetView(contextMenu?.targetId)}
         onClose={() => setContextMenu(null)}
       />
     </div>

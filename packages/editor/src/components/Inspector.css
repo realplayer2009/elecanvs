@@ -394,6 +394,12 @@
   line-height: 1.45;
 }
 
+.inspector .subsheet-view-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
 .inspector .wire-hint {
   margin-bottom: 10px;
 }

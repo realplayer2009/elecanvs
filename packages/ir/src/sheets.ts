@@ -532,6 +532,7 @@ export function duplicateSheet(doc: ElecanvsDocument, sheetId: string): SheetOpe
   const usedBusIds = new Set((document.powerBuses ?? []).map((b) => b.id))
   const usedWireIds = new Set(document.wires.map((w) => w.id))
   const nodeIdMap = new Map<string, string>()
+  const wireIdMap = new Map<string, string>()
 
   const copiedDevices = document.devices
     .filter((device) => onSheet(device.sheetId))
@@ -543,11 +544,21 @@ export function duplicateSheet(doc: ElecanvsDocument, sheetId: string): SheetOpe
 
   const copiedGroups = (document.groups ?? [])
     .filter((group) => onSheet(group.sheetId))
-    .map((group) => ({
-      ...structuredClone(group),
-      id: uniqueCopyId(group.id, usedGroupIds),
-      sheetId: newSheetId,
-    }))
+    .map((group) => {
+      const cloned = structuredClone(group)
+      if (cloned.memberIds) {
+        const mapped = cloned.memberIds
+          .map((id) => nodeIdMap.get(id) ?? wireIdMap.get(id))
+          .filter((id): id is string => Boolean(id))
+        if (mapped.length >= 2) cloned.memberIds = mapped
+        else delete cloned.memberIds
+      }
+      return {
+        ...cloned,
+        id: uniqueCopyId(group.id, usedGroupIds),
+        sheetId: newSheetId,
+      }
+    })
 
   const copiedReferences = (document.references ?? [])
     .filter((reference) => onSheet(reference.sheetId))
@@ -570,9 +581,11 @@ export function duplicateSheet(doc: ElecanvsDocument, sheetId: string): SheetOpe
     .filter((wire) => nodeIdMap.has(wire.source.deviceId) && nodeIdMap.has(wire.target.deviceId))
     .map((wire) => {
       const copyWire = structuredClone(wire)
+      const id = uniqueCopyId(wire.id, usedWireIds)
+      wireIdMap.set(wire.id, id)
       return {
         ...copyWire,
-        id: uniqueCopyId(wire.id, usedWireIds),
+        id,
         source: { ...copyWire.source, deviceId: nodeIdMap.get(wire.source.deviceId)! },
         target: { ...copyWire.target, deviceId: nodeIdMap.get(wire.target.deviceId)! },
       }

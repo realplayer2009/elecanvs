@@ -8,6 +8,7 @@ import {
   selectEffectiveDocument,
 } from './editorStore'
 import type { EditorDocumentState } from './editorStore'
+import { RELAY_STRIP_GROUND_PORT_ID, createRelayStrip } from './relayStrip'
 
 function documentWithId(id: string): ElecanvsDocument {
   return { ...structuredClone(SAMPLE_CABINET_WIRING), id, title: `Document ${id}` }
@@ -65,6 +66,38 @@ describe('editor document store', () => {
     expect(state.previewDiff).toBeNull()
     expect(state.hasUserEdited).toBe(false)
     expect(selectEffectiveDocument(state)).toBe(state.doc)
+  })
+
+  it('normalizes legacy relay banks when a document enters the workspace', () => {
+    const created = createRelayStrip(documentWithId('relay-legacy'), {
+      tag: 'KA1',
+      unitCount: 1,
+    })
+    const legacy = {
+      ...created.document,
+      devices: created.document.devices.map((device) =>
+        device.id === created.relayDevice.id
+          ? {
+              ...device,
+              ports: device.ports.filter((port) => port.id !== RELAY_STRIP_GROUND_PORT_ID),
+            }
+          : device,
+      ),
+    }
+
+    const initial = createEditorDocumentState(legacy)
+    expect(initial.doc.devices.find((d) => d.id === created.relayDevice.id)?.ports.at(-1)?.id).toBe(
+      RELAY_STRIP_GROUND_PORT_ID,
+    )
+
+    const replaced = editorDocumentReducer(initial, {
+      type: 'replace',
+      next: legacy,
+      hasUserEdited: true,
+    })
+    expect(
+      replaced.doc.devices.find((d) => d.id === created.relayDevice.id)?.ports.at(-1)?.id,
+    ).toBe(RELAY_STRIP_GROUND_PORT_ID)
   })
 
   it('records the previous document, clears redo and marks the draft as edited', () => {

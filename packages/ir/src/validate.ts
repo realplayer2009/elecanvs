@@ -132,6 +132,17 @@ export function validateDocument(input: unknown): {
       ) {
         pushIssue(`groups[${idx}]`, '分组框位置或尺寸无效')
       }
+      if (rawGroup.memberIds !== undefined) {
+        const members = rawGroup.memberIds
+        if (
+          !Array.isArray(members) ||
+          members.length < 2 ||
+          members.some((id) => typeof id !== 'string' || !id.trim()) ||
+          new Set(members).size !== members.length
+        ) {
+          pushIssue(`groups[${idx}].memberIds`, '组合框成员必须是至少 2 个不重复的非空 id')
+        }
+      }
     })
   }
 
@@ -252,6 +263,12 @@ export function validateDocumentIntegrity(input: unknown): {
       if (isRecord(wire) && typeof wire.id === 'string') wireIds.add(wire.id)
     }
   }
+  const deviceIds = new Set<string>()
+  if (Array.isArray(input.devices)) {
+    for (const device of input.devices) {
+      if (isRecord(device) && typeof device.id === 'string') deviceIds.add(device.id)
+    }
+  }
   const harnessIds = new Set<string>()
   if (Array.isArray(input.harnesses)) {
     for (const harness of input.harnesses) {
@@ -312,6 +329,44 @@ export function validateDocumentIntegrity(input: unknown): {
   }
   if (Array.isArray(input.groups)) {
     input.groups.forEach((group, index) => checkSheetOwnership(group, `groups[${index}]`, '分组框'))
+  }
+
+  const memberOwner = new Map<string, string>()
+  if (Array.isArray(input.groups)) {
+    input.groups.forEach((group, index) => {
+      if (!isRecord(group) || group.memberIds === undefined) return
+      if (!Array.isArray(group.memberIds)) return
+      const groupId = typeof group.id === 'string' ? group.id : `groups[${index}]`
+      const seen = new Set<string>()
+      group.memberIds.forEach((memberId, memberIndex) => {
+        if (typeof memberId !== 'string') return
+        const exists = deviceIds.has(memberId) || wireIds.has(memberId)
+        if (!exists) {
+          issues.push({
+            path: `groups[${index}].memberIds[${memberIndex}]`,
+            message: `组合「${groupId}」引用了不存在的成员: ${memberId}`,
+          })
+          return
+        }
+        if (seen.has(memberId)) {
+          issues.push({
+            path: `groups[${index}].memberIds[${memberIndex}]`,
+            message: `组合「${groupId}」重复引用成员: ${memberId}`,
+          })
+          return
+        }
+        seen.add(memberId)
+        const owner = memberOwner.get(memberId)
+        if (owner && owner !== groupId) {
+          issues.push({
+            path: `groups[${index}].memberIds[${memberIndex}]`,
+            message: `成员 ${memberId} 同时属于组合「${owner}」与「${groupId}」`,
+          })
+        } else {
+          memberOwner.set(memberId, groupId)
+        }
+      })
+    })
   }
   if (Array.isArray(input.powerBuses)) {
     input.powerBuses.forEach((bus, index) =>

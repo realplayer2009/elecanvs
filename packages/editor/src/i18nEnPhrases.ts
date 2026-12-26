@@ -33,6 +33,7 @@ export const EN_PHRASES: Record<string, string> = {
   功能分组: 'Function group',
   虚线框内的设备属于同一功能单元: 'Devices inside the dashed frame belong to one functional unit',
   '已添加功能分组框 {label}': 'Added function group frame {label}',
+  '已调整分组框大小 {width}×{height}': 'Resized group frame to {width}×{height}',
   '端子排/设备': 'Terminal strip / device',
   '已添加跨图引用，可在属性中修改目标图纸和信号。':
     'Added a cross-sheet reference; edit its target sheet and signal in Properties.',
@@ -108,6 +109,9 @@ export const EN_PHRASES: Record<string, string> = {
   '母线端口配置错误：{msg}': 'Bus port configuration error: {msg}',
   '位号 (Tag)': 'Tag',
   旋转角度: 'Rotation',
+  元件坐标: 'Coordinates',
+  'X 坐标': 'X coordinate',
+  'Y 坐标': 'Y coordinate',
   元件缩放: 'Component scale',
   等比例缩小: 'Scale down proportionally',
   等比例放大: 'Scale up proportionally',
@@ -262,7 +266,10 @@ export const EN_PHRASES: Record<string, string> = {
     'Selected relay bank {tag}; its channel count and layout are shown on the right',
   新建继电器组: 'New relay bank',
   '当前图纸暂无多路继电器组。点击上方「新建继电器组」一次生成 4 路，每路 NO / COM / NC 三个接线端，COM 居中。':
-    'No multi-channel relay bank on this sheet yet. Click “New relay bank” to create 4 channels at once, each with NO / COM / NC terminals and COM in the middle.',
+    'No multi-channel relay bank on this sheet yet. Click “New relay bank” to create 4 channels at once, each with NO / COM / NC terminals and COM in the middle; one shared GND node is provided on the left.',
+  '共地 / 光耦隔离': 'Common ground / optocoupler isolation',
+  '左侧单个共享 GND 节点，供多路光耦隔离继电器模块公共地使用。':
+    'One shared GND node on the left for the common ground of multi-channel optocoupler-isolated relay modules.',
   当前继电器组: 'Current relay bank',
   '请选择继电器组…': 'Select a relay bank…',
   '在画布上点击一个多路继电器组，这里显示它的路数、编号与排列方向。':
@@ -277,7 +284,7 @@ export const EN_PHRASES: Record<string, string> = {
   'NO = 常开，COM = 公共端（居中），NC = 常闭；横向排列时从左到右依次为 NO / COM / NC。':
     'NO = normally open, COM = common (centre), NC = normally closed. In a horizontal row the order is NO / COM / NC from left to right.',
   'NO = 常开，COM = 公共端（居中），NC = 常闭；横向排列时从左到右依次为 NO / COM / NC。可逐路选择两路开关或一路开关，也可点击端口将其停用（未用端口在画布上显示为 X，不能接线）。':
-    'NO = normally open, COM = common (centre), NC = normally closed. In a horizontal row the order is NO / COM / NC from left to right. Each channel can be set to SPDT or SPST, and any port can be clicked to disable it (unused ports show as X on the canvas and cannot be wired).',
+    'NO = normally open, COM = common (centre), NC = normally closed. In a horizontal row the order is NO / COM / NC from left to right. The left GND node is shared by the whole bank. Each channel can be set to SPDT or SPST, and any contact port can be clicked to disable it (unused ports show as X on the canvas and cannot be wired).',
   全部通道触点形式: 'Contact form for all channels',
   逐路自定义: 'Custom per channel',
   '两路开关（NO / COM / NC）': 'SPDT (NO / COM / NC)',
@@ -552,4 +559,17 @@ export const EN_PHRASES: Record<string, string> = {
   '打开文档图纸：{name}': 'Open drawing: {name}',
   '刷新文档图纸库失败：{msg}': 'Failed to refresh Documents library: {msg}',
   '替换图纸失败：{msg}': 'Failed to replace drawing: {msg}',
+  '选中的对象已属于某个组合；请先取消组合':
+    'The selection already belongs to a combo — detach it first',
+  '请至少选择 2 个元件或导线再创建组合': 'Select at least 2 components or wires to create a combo',
+  '已创建组合「{label}」：{n} 个成员': 'Created combo "{label}" with {n} members',
+  '已取消组合：{n} 个成员已保留': 'Detached combo: {n} members kept',
+  '已整体移动组合「{label}」': 'Moved combo "{label}" as a whole',
+  '组合中有 {n} 个锁定元件，请先解锁后再删除。':
+    'The combo contains {n} locked component(s) — unlock them before deleting.',
+  '组合中有 {n} 个锁定元件，请先解锁后再移动。':
+    'The combo contains {n} locked component(s) — unlock them before moving.',
+  '组合「{label}」中有锁定元件，整体移动已取消。':
+    'Combo "{label}" contains a locked component — the whole move was cancelled.',
+  '已删除组合「{label}」及其全部成员。': 'Deleted combo "{label}" and all of its members.',
 }

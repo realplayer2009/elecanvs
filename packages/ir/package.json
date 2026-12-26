@@ -1,6 +1,6 @@
 {
   "name": "@elecanvs/ir",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Neutral electrical wiring diagram IR, validator, circuit tracer, ERC engine, patch/diff, and exporters",
   "license": "MIT",
   "repository": {

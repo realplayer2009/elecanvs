@@ -304,7 +304,6 @@ export function buildGenericComponentSvgBody(device: Device): string {
   return `
   <rect x="3" y="3" width="${Math.max(1, width - 6)}" height="${Math.max(1, height - 6)}" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.25"/>
   <text x="${width / 2}" y="${height * 0.42}" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="${titleSize}" font-weight="700" fill="#334155">${name}</text>
-  <text x="${width / 2}" y="${height * 0.86}" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="${Math.max(8, titleSize - 2)}" fill="#64748b">CUSTOM PORTS</text>
 `
 }
 

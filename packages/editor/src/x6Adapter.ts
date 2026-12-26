@@ -12,6 +12,7 @@ import type {
 import {
   buildDeviceSvgDataUrl,
   buildPowerFlagSvgDataUrl,
+  isBlockSymbol,
   isPowerFlagSymbolId,
   resolveSymbol,
   type SymbolDefinition,
@@ -20,6 +21,7 @@ import { buildTerminalStripSvgDataUrl, getTerminalStripSpec } from '@elecanvs/te
 import { buildGenericComponentSvgDataUrl, isGenericComponent } from './genericComponent.js'
 import { isDeviceLocked } from './deviceLock.js'
 import { buildRelayStripSvgDataUrl, isRelayStripDevice } from './relayStrip.js'
+import { buildSubsheetViewSvgDataUrl, isSubsheetViewDevice } from './subsheetView.js'
 import { NOTE_POINT_SYMBOL_ID, buildNotePointSvgDataUrl, isNotePointDevice } from './notePoint.js'
 import {
   deviceSupportsLabelVisibility,
@@ -290,12 +292,17 @@ export interface RenderSymbolOptions {
   preserveSelection?: boolean
   /** Optional LOD override; `overview` drops port label markup for large drawings. */
   lod?: RenderLodLevel
+  /** Full document, required by cross-sheet renderers such as embedded sub-sheet views. */
+  sourceDoc?: ElecanvsDocument
 }
 
 export function deviceToX6Node(
   device: Device,
   options?: RenderSymbolOptions,
 ): Record<string, unknown> {
+  if (isSubsheetViewDevice(device)) {
+    return subsheetViewToX6Node(device, options)
+  }
   if (device.symbolId === 'text_annotation') {
     return textAnnotationToX6Node(device)
   }
@@ -340,6 +347,7 @@ export function deviceToX6Node(
   const isHorizontalStrip = terminalSpec?.orientation === 'horizontal'
   const resolve = options?.resolveSymbol ?? resolveSymbol
   const sym = isTerminalStrip || isRelayStrip ? undefined : resolve(device.symbolId)
+  const portLabelsInside = isTerminalStrip || isGeneric || Boolean(sym && isBlockSymbol(sym))
   const imageHref = isTerminalStrip
     ? // Shorting bars are real electrical data, not a selection highlight: always draw them.
       buildTerminalStripSvgDataUrl(device)
@@ -369,7 +377,15 @@ export function deviceToX6Node(
       if (group && typeof group === 'object') delete (group as Record<string, unknown>).label
     }
   }
-  const items = buildDevicePortItems(device, isGeneric, isHorizontalStrip, overview, hidePortLabels)
+  const items = buildDevicePortItems(
+    device,
+    isGeneric,
+    isHorizontalStrip,
+    overview,
+    hidePortLabels,
+    portLabelsInside,
+    device.rotation ?? 0,
+  )
 
   const hasSubdiagram = Boolean(device.childSheetId && !isTerminalStrip && !isRelayStrip)
   const badgeX = device.width - 10
@@ -469,6 +485,47 @@ export function deviceToX6Node(
   }
 }
 
+/**
+ * Embedded sub-sheet view: a read-only image of the target sheet drawn inside a
+ * framed panel. It is a single image cell (no ports, no labels), so dragging it
+ * moves the whole panel and double-clicking can drill into the real sub-sheet.
+ */
+export function subsheetViewToX6Node(
+  device: Device,
+  options?: RenderSymbolOptions,
+): Record<string, unknown> {
+  const imageHref = buildSubsheetViewSvgDataUrl(options?.sourceDoc, device, {
+    resolveSymbol: options?.resolveSymbol,
+  })
+  return {
+    id: device.id,
+    shape: 'image',
+    x: device.x,
+    y: device.y,
+    width: device.width,
+    height: device.height,
+    zIndex: 2,
+    imageUrl: imageHref,
+    attrs: {
+      body: { fill: 'transparent' },
+      image: {
+        'xlink:href': imageHref,
+        width: device.width,
+        height: device.height,
+      },
+    },
+    ports: { groups: {}, items: [] },
+    data: {
+      kind: 'device',
+      tag: device.tag,
+      name: device.name,
+      symbolId: device.symbolId,
+      childSheetId: device.childSheetId,
+      parentDeviceId: device.meta?.parentDeviceId,
+    },
+  }
+}
+
 export function textAnnotationToX6Node(device: Device): Record<string, unknown> {
   const fontSize = Number(device.meta?.fontSize ?? 14)
   const color = String(device.meta?.color ?? '#334155')
@@ -544,8 +601,18 @@ export function notePointToX6Node(device: Device): Record<string, unknown> {
 
 export function getManhattanExcludeNodes(doc: ElecanvsDocument): string[] {
   const ids = new Set<string>()
-  for (const g of doc.groups ?? []) ids.add(g.id)
+  for (const g of doc.groups ?? []) {
+    ids.add(g.id)
+    ids.add(getGroupLabelId(g.id))
+  }
   for (const d of doc.devices) {
+    // Free-text annotations and note points are purely visual. X6's manhattan
+    // router treats every non-excluded node as an obstacle, so list them here
+    // (just like group boxes) to let wires run straight through their boxes.
+    if (isRoutingNeutralDevice(d)) {
+      ids.add(d.id)
+      continue
+    }
     if (d.symbolId === 'group_box') ids.add(d.id)
     if (shouldRenderDeviceLabels(d)) {
       // Hidden labels are not on the canvas, so wires must not detour around them.
@@ -554,6 +621,16 @@ export function getManhattanExcludeNodes(doc: ElecanvsDocument): string[] {
     }
   }
   return Array.from(ids).sort()
+}
+
+/**
+ * Visual-only annotations (free text and note points) never act as routing
+ * obstacles and moving them must not redraw unrelated wires.
+ */
+export function isRoutingNeutralDevice(
+  device: Pick<Device, 'symbolId'> | null | undefined,
+): boolean {
+  return device?.symbolId === 'text_annotation' || device?.symbolId === NOTE_POINT_SYMBOL_ID
 }
 
 export function wireToX6Edge(
@@ -695,8 +772,13 @@ export function renderDocumentToGraph(
   options?: RenderSymbolOptions,
 ): void {
   const overview = shouldUseOverviewLod(doc, options?.lod)
-  const nodeOptions: RenderSymbolOptions = { ...options, lod: overview ? 'overview' : 'full' }
+  const nodeOptions: RenderSymbolOptions = {
+    ...options,
+    sourceDoc: options?.sourceDoc ?? doc,
+    lod: overview ? 'overview' : 'full',
+  }
   const groups = (doc.groups ?? []).map(groupBoxToX6Node)
+  const groupLabels = (doc.groups ?? []).map(groupLabelToX6Node)
   const buses = (doc.powerBuses ?? []).map(powerBusToX6Node)
   const references = (doc.references ?? []).map(crossSheetReferenceToX6Node)
   const nodes = doc.devices.map((device) => ({
@@ -719,6 +801,7 @@ export function renderDocumentToGraph(
     ...references,
     ...nodes,
     ...edges,
+    ...groupLabels,
   ].map((cell) => cell as GraphCellJson)
   const nextSignatures = new Map<string, string>()
   for (const cell of desiredCells) {
@@ -738,8 +821,12 @@ export function renderDocumentToGraph(
   const movedNodeIds = plan.changedCells
     .filter((cell) => {
       if (cell.shape === 'edge') return false
-      const kind = (cell.data as { kind?: string } | undefined)?.kind
-      return kind !== 'device_label' && kind !== 'group'
+      const data = cell.data as { kind?: string; symbolId?: string } | undefined
+      // Text annotations / note points are not obstacles: adding, moving or
+      // resizing them must leave every wire's route untouched.
+      if (isRoutingNeutralDevice({ symbolId: data?.symbolId ?? '' })) return false
+      const kind = data?.kind
+      return kind !== 'device_label' && kind !== 'group_label' && kind !== 'group'
     })
     .map((cell) => cell.id)
   const previousNodeBBoxes = captureNodeBBoxes(graph, movedNodeIds)
@@ -808,6 +895,10 @@ export function renderDocumentToGraph(
     graph.cleanSelection()
   }
   renderedCellSignatures.set(graph, nextSignatures)
+  for (const group of doc.groups ?? []) {
+    const label = graph.getCellById(getGroupLabelId(group.id))
+    if (label && typeof label.toFront === 'function') label.toFront()
+  }
 }
 
 export function groupBoxToX6Node(group: GroupBox): Record<string, unknown> {
@@ -827,16 +918,60 @@ export function groupBoxToX6Node(group: GroupBox): Record<string, unknown> {
         strokeDasharray: '7 5',
         rx: 8,
         ry: 8,
+        refWidth: '100%',
+        refHeight: '100%',
       },
+    },
+    data: {
+      kind: 'group',
+      label: group.label,
+      ...(Array.isArray(group.memberIds) && group.memberIds.length >= 2 ? { combo: true } : {}),
+    },
+  }
+}
+
+export function getGroupLabelId(groupId: string): string {
+  return `${groupId}__label`
+}
+
+export function getGroupLabelOffset(group: GroupBox): { dx: number; dy: number } {
+  const dx = Number(group.labelDx ?? 10)
+  const dy = Number(group.labelDy ?? 2)
+  return {
+    dx: Number.isFinite(dx) ? dx : 10,
+    dy: Number.isFinite(dy) ? dy : 2,
+  }
+}
+
+export function groupLabelToX6Node(group: GroupBox): Record<string, unknown> {
+  const { dx, dy } = getGroupLabelOffset(group)
+  const width = Math.max(80, Math.min(320, Math.ceil(group.label.length * 12) + 20))
+  const height = 20
+  return {
+    id: getGroupLabelId(group.id),
+    shape: 'rect',
+    x: Math.round(group.x + dx),
+    y: Math.round(group.y + dy),
+    width,
+    height,
+    zIndex: 1000,
+    selectable: false,
+    movable: true,
+    data: { kind: 'group_label', groupId: group.id },
+    attrs: {
+      body: { fill: 'transparent', stroke: 'none' },
       label: {
         text: group.label,
         fill: group.color ?? '#1d4ed8',
         fontSize: 12,
         fontWeight: 700,
-        refY: 10,
+        textAnchor: 'middle',
+        textVerticalAnchor: 'middle',
+        fontFamily: 'Inter, system-ui, sans-serif',
+        textWrap: { width: width - 10, height: height - 2, ellipsis: true },
       },
     },
-    data: { kind: 'group', label: group.label },
+    label: { position: { name: 'center' } },
   }
 }
 

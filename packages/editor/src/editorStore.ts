@@ -3,6 +3,7 @@ import type { MutableRefObject } from 'react'
 import { getDefaultSheetId, getDocumentSheets } from '@elecanvs/ir'
 import type { DocumentDiff, ElecanvsDocument } from '@elecanvs/ir'
 import { collectEditorCellIds } from './editorStateReconcile.js'
+import { normalizeRelayStripDocument } from './relayStrip.js'
 
 /**
  * Maximum number of undo steps kept for the active document.
@@ -35,7 +36,7 @@ export type EditorDocumentAction =
 
 export function createEditorDocumentState(doc: ElecanvsDocument): EditorDocumentState {
   return {
-    doc: structuredClone(doc),
+    doc: normalizeRelayStripDocument(structuredClone(doc)),
     past: [],
     future: [],
     previewDoc: null,
@@ -59,7 +60,7 @@ export function editorDocumentReducer(
         : state.past
       return {
         ...state,
-        doc: action.next,
+        doc: normalizeRelayStripDocument(action.next),
         past,
         future: action.recordHistory ? [] : state.future,
         previewDoc: null,
@@ -70,7 +71,7 @@ export function editorDocumentReducer(
     case 'replace':
       return {
         ...state,
-        doc: action.next,
+        doc: normalizeRelayStripDocument(action.next),
         past: [],
         future: [],
         previewDoc: null,
@@ -78,7 +79,11 @@ export function editorDocumentReducer(
         hasUserEdited: action.hasUserEdited ?? state.hasUserEdited,
       }
     case 'preview':
-      return { ...state, previewDoc: action.next, previewDiff: action.diff }
+      return {
+        ...state,
+        previewDoc: normalizeRelayStripDocument(action.next),
+        previewDiff: action.diff,
+      }
     case 'clear-preview':
       if (state.previewDoc === null && state.previewDiff === null) return state
       return { ...state, previewDoc: null, previewDiff: null }

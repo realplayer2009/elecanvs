@@ -7,6 +7,7 @@ import type { EditorDocumentCommand } from '../../editorCommands.js'
 import {
   RELAY_STRIP_DEFAULT_PITCH,
   RELAY_STRIP_DEFAULT_UNITS,
+  RELAY_STRIP_GROUND_PORT_ID,
   RELAY_STRIP_MAX_PITCH,
   RELAY_STRIP_MAX_NUMBER,
   RELAY_STRIP_MAX_UNITS,
@@ -245,7 +246,7 @@ export function RelayStripPanel(props: RelayStripPanelProps) {
       {relayStrips.length === 0 ? (
         <div className="hint-box">
           {lt(
-            '当前图纸暂无多路继电器组。点击上方「新建继电器组」一次生成 4 路，每路 NO / COM / NC 三个接线端，COM 居中。',
+            '当前图纸暂无多路继电器组。点击上方「新建继电器组」一次生成 4 路，每路 NO / COM / NC 三个接线端，COM 居中；左侧提供一个共享 GND 共地节点。',
           )}
         </div>
       ) : (
@@ -427,6 +428,23 @@ export function RelayStripPanel(props: RelayStripPanelProps) {
                 )}
               </details>
 
+              <div className="relay-ground-row" data-testid="relay-ground-port">
+                <div>
+                  <div className="relay-ground-title">{lt('共地 / 光耦隔离')}</div>
+                  <div className="relay-ground-hint">
+                    {lt('左侧单个共享 GND 节点，供多路光耦隔离继电器模块公共地使用。')}
+                  </div>
+                </div>
+                <span
+                  className={`relay-port-chip is-ground ${
+                    wiredPortIds.has(RELAY_STRIP_GROUND_PORT_ID) ? 'is-wired' : ''
+                  }`}
+                  data-testid="relay-ground-chip"
+                >
+                  {RELAY_STRIP_GROUND_PORT_ID}
+                </span>
+              </div>
+
               <div className="relay-unit-box">
                 <div className="relay-unit-box-title">
                   {lt('通道接线端（{count} 路）', { count: activeSpec.unitCount })}
@@ -491,7 +509,7 @@ export function RelayStripPanel(props: RelayStripPanelProps) {
                 </div>
                 <div className="relay-unit-note">
                   {lt(
-                    'NO = 常开，COM = 公共端（居中），NC = 常闭；横向排列时从左到右依次为 NO / COM / NC。可逐路选择两路开关或一路开关，也可点击端口将其停用（未用端口在画布上显示为 X，不能接线）。',
+                    'NO = 常开，COM = 公共端（居中），NC = 常闭；横向排列时从左到右依次为 NO / COM / NC。左侧 GND 为整组共享共地节点。可逐路选择两路开关或一路开关，也可点击触点端口将其停用（未用端口在画布上显示为 X，不能接线）。',
                   )}
                 </div>
               </div>

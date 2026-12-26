@@ -300,6 +300,14 @@ export const ELECANVS_DOCUMENT_SCHEMA = {
         height: { type: 'number', exclusiveMinimum: 0 },
         color: { type: 'string' },
         zIndex: { type: 'number' },
+        labelDx: { type: 'number' },
+        labelDy: { type: 'number' },
+        memberIds: {
+          type: 'array',
+          minItems: 2,
+          uniqueItems: true,
+          items: { type: 'string', minLength: 1, pattern: '\\S' },
+        },
       },
     },
     crossSheetReference: {

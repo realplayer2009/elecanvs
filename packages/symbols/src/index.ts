@@ -12,6 +12,7 @@ import { createSymbolRegistry, type SymbolRegistry } from './registry.js'
 
 export { SYMBOL_LIBRARY, BUILT_IN_SYMBOL_IDS, SYMBOL_MAP, SINGLE_ENDPOINT_SYMBOL_ID, getSymbol }
 export type { SymbolDefinition }
+export { isBlockSymbol } from './blockSymbol.js'
 export { createSymbolRegistry, type SymbolRegistry }
 
 export function buildDeviceSvgDataUrl(

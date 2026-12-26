@@ -5,6 +5,7 @@ import {
   addChildSheet,
   addSheet,
   duplicateSheet,
+  ensureSubdiagramInterfaceDevices,
   getDefaultSheetId,
   getDocumentSheets,
   removeSheetCascade,
@@ -18,6 +19,7 @@ import {
 import type { ElecanvsDocument, Sheet } from '@elecanvs/ir'
 import type { HighlightedTerminalUnit } from '../constants.js'
 import type { Lang, LocalizeFn, TranslateFn } from '../i18n.js'
+import { createSubsheetView } from '../subsheetView.js'
 
 export type JumpToSheet = (
   targetSheetId: string,
@@ -280,6 +282,80 @@ export function useSheetNavigation({
     setStatusMsg(res.message)
   }
 
+  const handleCreateSubsheetView = (deviceId?: string) => {
+    if (blockPreviewMutation()) return
+    const targetId = deviceId ?? selectedIdRef.current ?? selectedNodeIdsRef.current[0] ?? null
+    const device = targetId
+      ? baseDocRef.current.devices.find((item) => item.id === targetId)
+      : undefined
+    if (!device) {
+      setStatusMsg(
+        lang === 'en'
+          ? 'Select a module with an internal sub-sheet first.'
+          : '请先选中一个带内部子图的模块。',
+      )
+      return
+    }
+    // Compute the graph-coordinate rectangle of the visible canvas area so the new
+    // view can be auto-placed where the user can actually see and click it.
+    // X6 naming: `graphToLocal` maps client/screen coordinates into model/graph space.
+    let visibleArea: { x: number; y: number; width: number; height: number } | undefined
+    const graph = graphRef.current
+    if (graph?.container) {
+      const rect = graph.container.getBoundingClientRect()
+      // `graphToLocal` expects container-relative coordinates (the canvas container
+      // does not start at the browser window origin).
+      const left = 12
+      const top = 12
+      const width = rect.width - 24
+      const height = rect.height - 24
+      if (width > 160 && height > 160) {
+        const area = graph.graphToLocal({ x: left, y: top, width, height })
+        visibleArea = { x: area.x, y: area.y, width: area.width, height: area.height }
+      }
+    }
+    const res = createSubsheetView(baseDocRef.current, device.id, { visibleArea })
+    if (!res.ok || !res.viewDevice) {
+      setStatusMsg(res.message)
+      return
+    }
+    commitDoc(res.document)
+    setSelectedId(res.viewDevice.id)
+    setSelectedNodeIds([res.viewDevice.id])
+    setStatusMsg(res.message)
+  }
+
+  const handleEnsureSubsheetInterfaces = (deviceId?: string) => {
+    if (blockPreviewMutation()) return
+    const targetId = deviceId ?? selectedIdRef.current ?? selectedNodeIdsRef.current[0] ?? null
+    const device = targetId
+      ? baseDocRef.current.devices.find((item) => item.id === targetId)
+      : undefined
+    if (!device) {
+      setStatusMsg(
+        lang === 'en'
+          ? 'Select a module with an internal sub-sheet first.'
+          : '请先选中一个带内部子图的模块。',
+      )
+      return
+    }
+    const res = ensureSubdiagramInterfaceDevices(baseDocRef.current, device.id)
+    if (!res.ok) {
+      setStatusMsg(res.message)
+      return
+    }
+    if (res.created.length > 0) {
+      commitDoc(res.document)
+      setStatusMsg(res.message)
+    } else {
+      setStatusMsg(
+        lang === 'en'
+          ? 'All module ports already have interface nodes.'
+          : '该模块的所有端口都已有接口节点，无需补齐。',
+      )
+    }
+  }
+
   return {
     jumpToSheet,
     handleSelectSheet,
@@ -293,5 +369,7 @@ export function useSheetNavigation({
     handleDeleteSheetHierarchical,
     handleEnterSubdiagram,
     handleWrapAsSubdiagram,
+    handleCreateSubsheetView,
+    handleEnsureSubsheetInterfaces,
   }
 }

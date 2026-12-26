@@ -1,7 +1,8 @@
 import { expect, test } from '@playwright/test'
 import type { Locator, Page } from '@playwright/test'
 
-const RELAY_NODE = '.canvas-host .x6-node[data-cell-id^="dev_relay_"]:not([data-cell-id*="__label_"])'
+const RELAY_NODE =
+  '.canvas-host .x6-node[data-cell-id^="dev_relay_"]:not([data-cell-id*="__label_"])'
 
 async function openRelayTab(page: Page): Promise<void> {
   await page.locator('.symbol-card').first().waitFor()
@@ -33,7 +34,12 @@ async function dragPort(page: Page, from: Locator, to: Locator): Promise<void> {
 
 async function applyConfig(
   page: Page,
-  patch: { units?: string; prefix?: string; start?: string; orientation?: 'horizontal' | 'vertical' },
+  patch: {
+    units?: string
+    prefix?: string
+    start?: string
+    orientation?: 'horizontal' | 'vertical'
+  },
 ): Promise<void> {
   if (patch.units !== undefined) await page.getByTestId('relay-unit-count').fill(patch.units)
   if (patch.prefix !== undefined) await page.getByTestId('relay-prefix').fill(patch.prefix)
@@ -63,7 +69,9 @@ test.describe('multi-channel relay banks', () => {
     }
     await expect(page.locator('.relay-port-chip.is-com')).toHaveCount(4)
     await expect(page.locator('.relay-port-chip.is-com')).toHaveText(['COM', 'COM', 'COM', 'COM'])
-    await expect(node.locator('.x6-port')).toHaveCount(12)
+    await expect(node.locator('.x6-port')).toHaveCount(13)
+    await expect(page.getByTestId('relay-ground-port')).toContainText('共地 / 光耦隔离')
+    await expect(page.getByTestId('relay-ground-chip')).toHaveText('GND')
 
     // Horizontal order: NO, COM, NC per unit; COM is exactly in the middle of NO and NC.
     const ports = node.locator('[port]')
@@ -81,6 +89,7 @@ test.describe('multi-channel relay banks', () => {
       'U4_NO',
       'U4_COM',
       'U4_NC',
+      'GND',
     ])
     const x = await ports.evaluateAll((els) =>
       els.map((el) => {
@@ -91,14 +100,24 @@ test.describe('multi-channel relay banks', () => {
     expect(x[0]).toBeLessThan(x[1])
     expect(x[1]).toBeLessThan(x[2])
     expect(Math.abs(x[1] - (x[0] + x[2]) / 2)).toBeLessThan(1)
+    const imageBox = await node.locator('image').first().boundingBox()
+    const groundBox = await node.locator('[port="GND"]').boundingBox()
+    expect(imageBox).not.toBeNull()
+    expect(groundBox).not.toBeNull()
+    if (imageBox && groundBox) {
+      expect(groundBox.x + groundBox.width / 2).toBeLessThan(imageBox.x + 1)
+      expect(
+        Math.abs(groundBox.y + groundBox.height / 2 - (imageBox.y + imageBox.height / 2)),
+      ).toBeLessThan(1)
+    }
 
     // 4 -> 2 channels: node and ports shrink immediately.
-    const before = await node.boundingBox()
+    const before = await node.locator('image').first().boundingBox()
     expect(before).not.toBeNull()
     await applyConfig(page, { units: '2' })
     await expect(rows).toHaveCount(2)
-    await expect(node.locator('.x6-port')).toHaveCount(6)
-    const after = await node.boundingBox()
+    await expect(node.locator('.x6-port')).toHaveCount(7)
+    const after = await node.locator('image').first().boundingBox()
     expect(after).not.toBeNull()
     if (before && after) expect(after.width / before.width).toBeCloseTo(0.5, 1)
     await expect(page.getByTestId('relay-strip-select')).toContainText('2路')
@@ -113,10 +132,11 @@ test.describe('multi-channel relay banks', () => {
     // Vertical: ports move to the right edge, still NO / COM / NC from top to bottom.
     await applyConfig(page, { orientation: 'vertical' })
     await expect(rows).toHaveCount(2)
-    const vertical = await node.boundingBox()
+    const vertical = await node.locator('image').first().boundingBox()
     expect(vertical).not.toBeNull()
     if (vertical) expect(vertical.height).toBeGreaterThan(vertical.width)
     await expect(node.locator('.x6-port-right')).toHaveCount(6)
+    await expect(node.locator('.x6-port-left')).toHaveCount(1)
     await expect(node.locator('.x6-port-bottom')).toHaveCount(0)
     const y = await ports.evaluateAll((els) =>
       els.map((el) => {
@@ -134,7 +154,7 @@ test.describe('multi-channel relay banks', () => {
     await expect(page.getByTestId('relay-config-error')).toBeVisible()
     await expect(page.getByTestId('relay-config-error')).toContainText('路数')
     await expect(rows).toHaveCount(2)
-    await expect(node.locator('.x6-port')).toHaveCount(6)
+    await expect(node.locator('.x6-port')).toHaveCount(7)
     expect(errors).toEqual([])
   })
 
@@ -155,13 +175,18 @@ test.describe('multi-channel relay banks', () => {
     await expect.poll(() => graph.locator('.x6-edge').count()).toBe(edgeCountBefore + 1)
 
     // Re-select the relay bank: the wired COM chip is marked and its unit is K1.
-    await node.click({ position: { x: 30, y: 30 } })
+    await node
+      .locator('image')
+      .first()
+      .click({ position: { x: 30, y: 30 } })
     await expect(page.locator('.tab-btn', { hasText: '继电器组' })).toHaveClass(/active/)
     await expect(page.getByTestId('relay-strip-select')).toHaveValue('KA1')
     const wiredChips = page.locator('.relay-port-chip.is-wired')
     await expect(wiredChips).toHaveCount(1)
     await expect(wiredChips).toHaveText('COM')
-    await expect(page.getByTestId('relay-unit-K2').locator('.relay-port-chip.is-wired')).toHaveCount(1)
+    await expect(
+      page.getByTestId('relay-unit-K2').locator('.relay-port-chip.is-wired'),
+    ).toHaveCount(1)
 
     // Removing the wired channel is blocked; the bank and wire stay intact.
     await applyConfig(page, { units: '1' })
@@ -169,15 +194,17 @@ test.describe('multi-channel relay banks', () => {
     await expect(page.getByTestId('relay-config-error')).toContainText('已接线')
     await expect(page.getByTestId('relay-config-error')).toContainText('第 2 路')
     await expect(page.locator('.relay-unit-row')).toHaveCount(4)
-    await expect(node.locator('.x6-port')).toHaveCount(12)
+    await expect(node.locator('.x6-port')).toHaveCount(13)
     await expect.poll(() => graph.locator('.x6-edge').count()).toBe(edgeCountBefore + 1)
 
     // Adding channels and renumbering keep the wired port and the wire.
     await applyConfig(page, { units: '5' })
     await expect(page.locator('.relay-unit-row')).toHaveCount(5)
-    await expect(node.locator('.x6-port')).toHaveCount(15)
+    await expect(node.locator('.x6-port')).toHaveCount(16)
     await expect(wiredChips).toHaveCount(1)
-    await expect(page.getByTestId('relay-unit-K2').locator('.relay-port-chip.is-wired')).toHaveCount(1)
+    await expect(
+      page.getByTestId('relay-unit-K2').locator('.relay-port-chip.is-wired'),
+    ).toHaveCount(1)
     await applyConfig(page, { start: '10' })
     await expect(page.locator('.relay-unit-row .relay-unit-tag')).toHaveText([
       'K10',
@@ -186,7 +213,9 @@ test.describe('multi-channel relay banks', () => {
       'K13',
       'K14',
     ])
-    await expect(page.getByTestId('relay-unit-K11').locator('.relay-port-chip.is-wired')).toHaveCount(1)
+    await expect(
+      page.getByTestId('relay-unit-K11').locator('.relay-port-chip.is-wired'),
+    ).toHaveCount(1)
     await expect(node.locator('[port="U2_COM"]')).toHaveCount(1)
     await expect.poll(() => graph.locator('.x6-edge').count()).toBe(edgeCountBefore + 1)
 
@@ -198,9 +227,34 @@ test.describe('multi-channel relay banks', () => {
     expect(errors).toEqual([])
   })
 
-  test('persists a configured relay bank and its wiring across draft restore', async ({
+  test('exposes one shared left GND node and preserves its wiring when the bank changes', async ({
     page,
   }) => {
+    const errors: string[] = []
+    page.on('pageerror', (error) => errors.push(error.message))
+    await page.goto('/')
+    await openRelayTab(page)
+    const node = await createRelayBank(page)
+    const graph = page.locator('.x6-graph').first()
+    const edgesBefore = await graph.locator('.x6-edge').count()
+
+    await expect(node.locator('[port="GND"]')).toHaveCount(1)
+    await expect(node.locator('.x6-port-left')).toHaveCount(1)
+    const target = page.locator('.x6-node[data-cell-id="sb1"] [port]').first()
+    await dragPort(page, node.locator('[port="GND"]'), target)
+    await expect.poll(() => graph.locator('.x6-edge').count()).toBe(edgesBefore + 1)
+
+    await node.locator('image').first().click()
+    await expect(page.getByTestId('relay-ground-chip')).toHaveClass(/is-wired/)
+    await applyConfig(page, { units: '2', orientation: 'vertical' })
+    await expect(node.locator('[port="GND"]')).toHaveCount(1)
+    await expect(node.locator('.x6-port-left')).toHaveCount(1)
+    await expect(page.getByTestId('relay-ground-chip')).toHaveClass(/is-wired/)
+    await expect.poll(() => graph.locator('.x6-edge').count()).toBe(edgesBefore + 1)
+    expect(errors).toEqual([])
+  })
+
+  test('persists a configured relay bank and its wiring across draft restore', async ({ page }) => {
     const errors: string[] = []
     page.on('pageerror', (error) => errors.push(error.message))
     await page.goto('/')
@@ -233,7 +287,10 @@ test.describe('multi-channel relay banks', () => {
     await page.getByRole('button', { name: /恢复草稿/ }).click()
     const restored = page.locator(RELAY_NODE).first()
     await expect(restored).toBeVisible()
-    await restored.click({ position: { x: 30, y: 30 } })
+    await restored
+      .locator('image')
+      .first()
+      .click({ position: { x: 30, y: 30 } })
     await expect(page.locator('.tab-btn', { hasText: '继电器组' })).toHaveClass(/active/)
     await expect(page.getByTestId('relay-strip-select')).toHaveValue('KA1')
     await expect(rows).toHaveCount(2)
@@ -244,7 +301,9 @@ test.describe('multi-channel relay banks', () => {
     await expect(page.getByTestId('relay-port-KA6-COM')).toHaveAttribute('data-disabled', 'true')
     await expect(restored.locator('path[port="U1_NC"]')).toHaveCount(1)
     await expect(restored.locator('path[port="U2_COM"]')).toHaveCount(1)
-    await expect(page.getByTestId('relay-unit-KA5').locator('.relay-port-chip.is-wired')).toHaveCount(1)
+    await expect(
+      page.getByTestId('relay-unit-KA5').locator('.relay-port-chip.is-wired'),
+    ).toHaveCount(1)
     await expect(restored.locator('[port="U1_COM"]')).toHaveCount(1)
     await expect.poll(() => graph.locator('.x6-edge').count()).toBe(edgesBefore + 1)
     expect(errors).toEqual([])
@@ -273,9 +332,12 @@ test.describe('multi-channel relay banks', () => {
     await expect(page.getByTestId('relay-config-ok')).toContainText('触点形式与停用端口已保存')
 
     // The SVG reflects each channel's contact form.
-    const imageHref = await node.locator('image').first().evaluate((el) => {
-      return el.getAttribute('href') || el.getAttributeNS('http://www.w3.org/1999/xlink', 'href')
-    })
+    const imageHref = await node
+      .locator('image')
+      .first()
+      .evaluate((el) => {
+        return el.getAttribute('href') || el.getAttributeNS('http://www.w3.org/1999/xlink', 'href')
+      })
     const decoded = decodeURIComponent(imageHref ?? '')
     expect(decoded).toContain('data-unit-tag="K1" data-mode="spdt"')
     expect(decoded).toContain('data-unit-tag="K2" data-mode="spst_no"')
@@ -330,19 +392,26 @@ test.describe('multi-channel relay banks', () => {
     await dragPort(page, node.locator('[port="U1_NO"]'), target)
     await expect.poll(() => graph.locator('.x6-edge').count()).toBe(edgesBefore + 1)
 
-    await node.click({ position: { x: 30, y: 30 } })
+    await node
+      .locator('image')
+      .first()
+      .click({ position: { x: 30, y: 30 } })
     await expect(page.getByTestId('relay-strip-select')).toHaveValue('KA1')
     await expect(page.getByTestId('relay-port-K1-NO')).toHaveClass(/is-wired/)
     await page.getByTestId('relay-port-K1-NO').click()
     await expect(page.getByTestId('relay-port-K1-NO')).toHaveAttribute('data-disabled', 'true')
     await page.getByTestId('relay-config-apply').click()
-    await expect(page.getByTestId('relay-config-error')).toContainText('第 1 路（K1）的 NO 端口已接线')
+    await expect(page.getByTestId('relay-config-error')).toContainText(
+      '第 1 路（K1）的 NO 端口已接线',
+    )
     await expect(page.getByTestId('relay-config-error')).toContainText('不能停用')
     // Switching the wired channel to SPST-NC would also drop its wired NO terminal.
     await page.getByTestId('relay-port-K1-NO').click() // re-enable locally
     await page.getByTestId('relay-unit-mode-K1').selectOption('spst_nc')
     await page.getByTestId('relay-config-apply').click()
-    await expect(page.getByTestId('relay-config-error')).toContainText('第 1 路（K1）的 NO 端口已接线')
+    await expect(page.getByTestId('relay-config-error')).toContainText(
+      '第 1 路（K1）的 NO 端口已接线',
+    )
     await expect(node.locator('circle[port="U1_NO"]')).toHaveCount(1)
     await expect.poll(() => graph.locator('.x6-edge').count()).toBe(edgesBefore + 1)
     expect(errors).toEqual([])

@@ -2,10 +2,12 @@ import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import {
+  EXTENSION_SYMBOL_PACKS,
   SYMBOL_LIBRARY,
   SYMBOL_MAP,
   buildDeviceSvgDataUrl,
   getSymbol,
+  isBlockSymbol,
   instantiateDeviceFromSymbol,
   normalizeCustomSymbol,
   registerCustomSymbol,
@@ -117,6 +119,16 @@ describe('@elecanvs/symbols library validation', () => {
     expect(single.svgBody.match(/>COM</g)).toHaveLength(1)
     expect(single.svgBody.match(/>NC</g)).toHaveLength(1)
     expect(single.svgBody.match(/>NO</g)).toHaveLength(1)
+  })
+
+  it('detects block-shaped symbols by their dominant rectangular body', () => {
+    const plc = EXTENSION_SYMBOL_PACKS.flatMap((pack) => pack.symbols).find(
+      (symbol) => symbol.id === 'plc_cpu',
+    )!
+    expect(isBlockSymbol(getSymbol('relay_module')!)).toBe(true)
+    expect(isBlockSymbol(plc)).toBe(true)
+    expect(isBlockSymbol(getSymbol('coil')!)).toBe(false)
+    expect(isBlockSymbol(getSymbol('contact_no')!)).toBe(false)
   })
 
   it('has a valid Draft 2020-12 JSON Schema covering all SymbolDefinition fields', () => {

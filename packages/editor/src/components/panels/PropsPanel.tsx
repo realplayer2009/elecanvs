@@ -33,6 +33,7 @@ import {
   LockOpen,
   Maximize2,
   MousePointer2,
+  PanelsTopLeft,
   RotateCcw,
   RotateCw,
   Route,
@@ -55,6 +56,7 @@ import {
 import { getDeviceScale, resetDeviceSize, scaleDevice } from '../../deviceScale.js'
 import { DEVICE_PARAM_FIELDS } from '../../deviceParams.js'
 import { isGenericComponent } from '../../genericComponent.js'
+import { isSubsheetViewDevice } from '../../subsheetView.js'
 import { localize, useI18n } from '../../i18n.js'
 import {
   NOTE_POINT_FONT_SIZE_PRESETS,
@@ -68,6 +70,7 @@ import { WIRE_COLOR_PRESETS, isWireColorActive, swatchForeground } from '../../w
 import type { EditorDocumentCommand } from '../../editorCommands.js'
 import { GenericComponentPanel } from './GenericComponentPanel.js'
 import { SheetPropsCard } from './SheetPropsCard.js'
+import { SubsheetViewPanel } from './SubsheetViewPanel.js'
 
 /** Quick-pick font sizes offered for text annotations (px). */
 const TEXT_FONT_SIZE_PRESETS = [12, 14, 18, 24, 32] as const
@@ -97,6 +100,8 @@ interface PropsPanelProps {
   onSaveGenericComponent: (device: Device) => void
   onEnterSubdiagram?: (sheetId: string) => void
   onWrapAsSubdiagram?: (deviceId: string) => void
+  onCreateSubsheetView?: (deviceId: string) => void
+  onEnsureSubsheetInterfaces?: (deviceId: string) => void
 }
 
 export function PropsPanel({
@@ -121,6 +126,8 @@ export function PropsPanel({
   onSaveGenericComponent,
   onEnterSubdiagram,
   onWrapAsSubdiagram,
+  onCreateSubsheetView,
+  onEnsureSubsheetInterfaces,
 }: PropsPanelProps) {
   const { t, lt, lang } = useI18n()
   const [portDraft, setPortDraft] = useState('')
@@ -190,6 +197,15 @@ export function PropsPanel({
     const normalized = ((Math.round(rotation) % 360) + 360) % 360
     onCommand({ type: 'patch-device', id: selectedDevice.id, patch: { rotation: normalized } })
     onStatusMsg(localize('{tag} 已旋转至 {angle}°', { tag: selectedDevice.tag, angle: normalized }))
+  }
+
+  const setDeviceCoordinate = (axis: 'x' | 'y', value: number) => {
+    if (!selectedDevice || isDeviceLocked(selectedDevice) || !Number.isFinite(value)) return
+    onCommand({
+      type: 'patch-device',
+      id: selectedDevice.id,
+      patch: { [axis]: Math.round(value) },
+    })
   }
 
   const scaleSelectedDevice = (factor: number) => {
@@ -303,6 +319,23 @@ export function PropsPanel({
   }
 
   const deviceLocked = isDeviceLocked(selectedDevice)
+  if (selectedDevice && isSubsheetViewDevice(selectedDevice)) {
+    return (
+      <SubsheetViewPanel
+        doc={doc}
+        sheets={sheets}
+        device={selectedDevice}
+        activeSheetId={activeSheetId}
+        locked={deviceLocked}
+        onCommand={onCommand}
+        onDeleteSelected={onDeleteSelected}
+        onEnterSubdiagram={onEnterSubdiagram}
+        onEnsureSubsheetInterfaces={onEnsureSubsheetInterfaces}
+        onJumpToSheet={onJumpToSheet}
+        onStatusMsg={onStatusMsg}
+      />
+    )
+  }
   const notePointStyle =
     selectedDevice && isNotePointDevice(selectedDevice)
       ? getNotePointStyle(selectedDevice)
@@ -470,6 +503,41 @@ export function PropsPanel({
               {deviceLocked ? <Lock size={14} /> : <LockOpen size={14} />}
               {deviceLocked ? lt('已锁定 · 点击解锁') : lt('未锁定 · 点击锁定')}
             </button>
+          </div>
+          <div className="field">
+            <label>{lt('元件坐标')}</label>
+            <div className="coordinate-control">
+              <label>
+                {lt('X 坐标')}
+                <input
+                  data-testid="device-x"
+                  type="number"
+                  step={1}
+                  disabled={deviceLocked}
+                  key={`${selectedDevice.id}-x-${selectedDevice.x}`}
+                  defaultValue={selectedDevice.x}
+                  onBlur={(event) => setDeviceCoordinate('x', Number(event.target.value))}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter') event.currentTarget.blur()
+                  }}
+                />
+              </label>
+              <label>
+                {lt('Y 坐标')}
+                <input
+                  data-testid="device-y"
+                  type="number"
+                  step={1}
+                  disabled={deviceLocked}
+                  key={`${selectedDevice.id}-y-${selectedDevice.y}`}
+                  defaultValue={selectedDevice.y}
+                  onBlur={(event) => setDeviceCoordinate('y', Number(event.target.value))}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter') event.currentTarget.blur()
+                  }}
+                />
+              </label>
+            </div>
           </div>
           {selectedDevice.symbolId !== 'text_annotation' && !isNotePointDevice(selectedDevice) && (
             <div className="field">
@@ -825,6 +893,28 @@ export function PropsPanel({
                             <ArrowRight size={13} />{' '}
                             {lang === 'en' ? 'Open subdiagram' : '进入子图'}
                           </button>
+                          {onCreateSubsheetView && (
+                            <button
+                              type="button"
+                              className="btn secondary full-width"
+                              data-testid="create-subsheet-view-btn"
+                              onClick={() => onCreateSubsheetView(selectedDevice.id)}
+                            >
+                              <PanelsTopLeft size={13} />{' '}
+                              {lang === 'en' ? 'Embed internal diagram' : '内嵌内部图'}
+                            </button>
+                          )}
+                          {onEnsureSubsheetInterfaces && (
+                            <button
+                              type="button"
+                              className="btn secondary full-width"
+                              data-testid="ensure-subsheet-interfaces-btn"
+                              onClick={() => onEnsureSubsheetInterfaces(selectedDevice.id)}
+                            >
+                              <Settings2 size={13} />{' '}
+                              {lang === 'en' ? 'Ensure interface nodes' : '补齐接口节点'}
+                            </button>
+                          )}
                           {!linkedSheet && (
                             <div className="subdiagram-warning">
                               {lt('目标子图「{id}」不存在，请重新选择或解除关联。', {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Device } from '@elecanvs/ir'
-import { isDeviceLocked } from './deviceLock'
+import { isDeviceLocked, restoreLockedDevicePosition } from './deviceLock'
 
 function device(overrides: Partial<Device> = {}): Device {
   return {
@@ -28,5 +28,18 @@ describe('device lock', () => {
     expect(isDeviceLocked(device({ meta: { locked: false } }))).toBe(false)
     expect(isDeviceLocked(device({ meta: { locked: 'true' } }))).toBe(false)
     expect(isDeviceLocked(device({ meta: { locked: true } }))).toBe(true)
+  })
+
+  it('restores a locked device to its persisted canvas position', () => {
+    const calls: unknown[][] = []
+    const node = {
+      position: (...args: unknown[]) => {
+        calls.push(args)
+      },
+    }
+
+    restoreLockedDevicePosition(node, device({ x: 123, y: 456 }))
+
+    expect(calls).toEqual([[123, 456]])
   })
 })

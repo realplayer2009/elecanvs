@@ -133,6 +133,14 @@ export interface GroupBox {
   height: number
   color?: string
   zIndex?: number
+  /** Label offset from the group's top-left corner, in canvas pixels. */
+  labelDx?: number
+  labelDy?: number
+  /**
+   * When present (at least two ids), this box is a 「组合」 frame whose geometry
+   * is auto-fitted to the member devices and wires. Standalone group boxes omit it.
+   */
+  memberIds?: string[]
 }
 
 export interface CrossSheetReference {

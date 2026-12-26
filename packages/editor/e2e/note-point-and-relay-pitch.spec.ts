@@ -1,8 +1,7 @@
 import { expect, test } from '@playwright/test'
 import type { Locator, Page } from '@playwright/test'
 
-const NOTE_NODE =
-  '.canvas-host .x6-node[data-cell-id^="note_"]:not([data-cell-id*="__label_"])'
+const NOTE_NODE = '.canvas-host .x6-node[data-cell-id^="note_"]:not([data-cell-id*="__label_"])'
 const RELAY_NODE =
   '.canvas-host .x6-node[data-cell-id^="dev_relay_"]:not([data-cell-id*="__label_"])'
 
@@ -121,7 +120,7 @@ test.describe('relay bank pitch', () => {
         return { id: el.getAttribute('port'), x: r.x + r.width / 2, y: r.y + r.height / 2 }
       })
     })
-    expect(portCenters).toHaveLength(12)
+    expect(portCenters).toHaveLength(13)
     const expectedX: Record<string, number> = {
       U1_NO: 25,
       U1_COM: 60,
@@ -134,12 +133,17 @@ test.describe('relay bank pitch', () => {
       U4_NC: 455,
     }
     for (const port of portCenters) {
+      if (port.id === 'GND') continue
       if (expectedX[port.id] === undefined) continue
       expect(Math.abs(port.x - box.x - expectedX[port.id] * scaleX)).toBeLessThan(2)
     }
     for (const port of portCenters) {
+      if (port.id === 'GND') continue
       expect(Math.abs(port.y - box.y - box.height)).toBeLessThan(3)
     }
+    const ground = portCenters.find((port) => port.id === 'GND')!
+    expect(Math.abs(ground.x - box.x)).toBeLessThan(2)
+    expect(Math.abs(ground.y - (box.y + box.height / 2))).toBeLessThan(2)
 
     // Compact pitch: 4 × 60 = 240px.
     await pitch.fill('60')
@@ -148,7 +152,7 @@ test.describe('relay bank pitch', () => {
     const tightSvg = await imageHref(image)
     expect(tightSvg).toContain('data-pitch="60"')
     expect(tightSvg).toContain('scale(0.625)')
-    await expect(node.locator('.x6-port')).toHaveCount(12)
+    await expect(node.locator('.x6-port')).toHaveCount(13)
 
     // Out-of-range pitch is rejected and leaves the device unchanged.
     await pitch.fill('30')

@@ -18,9 +18,13 @@ export const DEVICE_LABEL_HIDDEN_META_KEYS: Record<DeviceLabelKind, string> = {
  */
 export function deviceSupportsLabelVisibility(device: Device): boolean {
   return (
-    !['text_annotation', NOTE_POINT_SYMBOL_ID, 'group_box', 'cross_sheet_reference'].includes(
-      device.symbolId,
-    ) && !isPowerFlagSymbolId(device.symbolId)
+    ![
+      'text_annotation',
+      NOTE_POINT_SYMBOL_ID,
+      'group_box',
+      'cross_sheet_reference',
+      'subsheet_view',
+    ].includes(device.symbolId) && !isPowerFlagSymbolId(device.symbolId)
   )
 }
 

@@ -31,6 +31,7 @@ import {
 } from '../clipboardOps.js'
 import type { ClipboardPayload } from '../clipboardOps.js'
 import type { Lang, LocalizeFn, MessageKey, TranslateFn } from '../i18n.js'
+import { findComboForCell, isComboGroup } from '../deviceCombo.js'
 
 export interface UseCanvasCommandsOptions {
   doc: ElecanvsDocument
@@ -43,6 +44,7 @@ export interface UseCanvasCommandsOptions {
   selectedId: string | null
   selectedIdRef: MutableRefObject<string | null>
   selectedNodeIdsRef: MutableRefObject<string[]>
+  selectedCellIdsRef: MutableRefObject<string[]>
   showGridRef: MutableRefObject<boolean>
   resolvedActiveSheetId: string
   blockPreviewMutation: () => boolean
@@ -69,6 +71,7 @@ export function useCanvasCommands({
   selectedId,
   selectedIdRef,
   selectedNodeIdsRef,
+  selectedCellIdsRef,
   showGridRef,
   resolvedActiveSheetId,
   blockPreviewMutation,
@@ -83,13 +86,16 @@ export function useCanvasCommands({
   t,
   localize,
 }: UseCanvasCommandsOptions) {
+  const getSelectionIds = useCallback((): string[] => {
+    const ids = new Set<string>()
+    for (const id of selectedNodeIdsRef.current) ids.add(id)
+    for (const id of selectedCellIdsRef.current) ids.add(id)
+    if (ids.size === 0 && selectedIdRef.current) ids.add(selectedIdRef.current)
+    return [...ids]
+  }, [selectedCellIdsRef, selectedIdRef, selectedNodeIdsRef])
+
   const handleCopySelection = useCallback(() => {
-    const ids =
-      selectedNodeIdsRef.current.length > 0
-        ? selectedNodeIdsRef.current
-        : selectedIdRef.current
-          ? [selectedIdRef.current]
-          : []
+    const ids = getSelectionIds()
     const payload = copySelectionToClipboard(baseDocRef.current, ids)
     if (!payload) return
     clipboardRef.current = payload
@@ -99,15 +105,7 @@ export function useCanvasCommands({
         ? `Copied ${payload.devices.length} device(s) and ${payload.wires.length} wire(s).`
         : `已复制 ${payload.devices.length} 个设备、${payload.wires.length} 条内部导线。`,
     )
-  }, [
-    baseDocRef,
-    clipboardRef,
-    selectedIdRef,
-    selectedNodeIdsRef,
-    lang,
-    setHasClipboard,
-    setStatusMsg,
-  ])
+  }, [baseDocRef, clipboardRef, getSelectionIds, lang, setHasClipboard, setStatusMsg])
 
   const handlePasteSelection = useCallback(() => {
     if (blockPreviewMutation()) return
@@ -139,12 +137,7 @@ export function useCanvasCommands({
 
   const handleDuplicateSelection = useCallback(() => {
     if (blockPreviewMutation()) return
-    const ids =
-      selectedNodeIdsRef.current.length > 0
-        ? selectedNodeIdsRef.current
-        : selectedIdRef.current
-          ? [selectedIdRef.current]
-          : []
+    const ids = getSelectionIds()
     const res = duplicateSelectionInDocument(baseDocRef.current, ids, {
       sheetId: activeSheetIdRef.current,
     })
@@ -162,8 +155,7 @@ export function useCanvasCommands({
     activeSheetIdRef,
     blockPreviewMutation,
     commitDoc,
-    selectedIdRef,
-    selectedNodeIdsRef,
+    getSelectionIds,
     setSelectedId,
     setSelectedNodeIds,
     setStatusMsg,
@@ -311,6 +303,28 @@ export function useCanvasCommands({
     if (!selectedId) return
     // Locked devices are protected from every delete entry point (button, context menu, shortcut).
     const currentDoc = baseDocRef.current
+    const comboCandidate =
+      findComboForCell(currentDoc, selectedId) ??
+      (currentDoc.groups ?? []).find((group) => group.id === selectedId && isComboGroup(group))
+    if (comboCandidate && isComboGroup(comboCandidate)) {
+      const memberIds = new Set(comboCandidate.memberIds)
+      const lockedCount = currentDoc.devices.filter(
+        (device) => memberIds.has(device.id) && isDeviceLocked(device),
+      ).length
+      if (lockedCount > 0) {
+        setStatusMsg(localize('组合中有 {n} 个锁定元件，请先解锁后再删除。', { n: lockedCount }))
+        return
+      }
+      commitDoc({
+        ...currentDoc,
+        devices: currentDoc.devices.filter((device) => !memberIds.has(device.id)),
+        wires: currentDoc.wires.filter((wire) => !memberIds.has(wire.id)),
+        groups: (currentDoc.groups ?? []).filter((group) => group.id !== comboCandidate.id),
+      })
+      setSelectedId(null)
+      setStatusMsg(localize('已删除组合「{label}」及其全部成员。', { label: comboCandidate.label }))
+      return
+    }
     if (currentDoc.devices.some((d) => d.id === selectedId && isDeviceLocked(d))) {
       setStatusMsg(localize('元件已锁定，请先解锁后再删除。'))
       return
@@ -326,8 +340,13 @@ export function useCanvasCommands({
     const lockedDeviceIds = new Set(
       baseDocRef.current.devices.filter(isDeviceLocked).map((device) => device.id),
     )
+    const comboMemberIds = new Set<string>()
+    for (const group of baseDocRef.current.groups ?? []) {
+      if (isComboGroup(group)) for (const id of group.memberIds) comboMemberIds.add(id)
+    }
     for (const id of selectedNodeIdsRef.current) {
       if (lockedDeviceIds.has(id)) continue
+      if (comboMemberIds.has(id)) continue
       const cell = graph.getCellById(id)
       if (cell && cell.isNode()) {
         const p = cell.getPosition()
@@ -368,9 +387,26 @@ export function useCanvasCommands({
   function nudgeSelected(dx: number, dy: number) {
     const graph = graphRef.current
     if (!graph) return false
+    const currentDoc = baseDocRef.current
+    // A combo moves as one unit: if any member is locked the whole nudge is blocked.
+    const touchedCombos = new Map<string, ReturnType<typeof findComboForCell>>()
+    for (const id of selectedNodeIdsRef.current) {
+      const combo = findComboForCell(currentDoc, id)
+      if (combo) touchedCombos.set(combo.id, combo)
+    }
+    for (const combo of touchedCombos.values()) {
+      if (!combo) continue
+      const lockedCount = currentDoc.devices.filter(
+        (device) => combo.memberIds.includes(device.id) && isDeviceLocked(device),
+      ).length
+      if (lockedCount > 0) {
+        setStatusMsg(localize('组合中有 {n} 个锁定元件，请先解锁后再移动。', { n: lockedCount }))
+        return false
+      }
+    }
     const positions: RectLike[] = []
     const lockedDeviceIds = new Set(
-      baseDocRef.current.devices.filter(isDeviceLocked).map((device) => device.id),
+      currentDoc.devices.filter(isDeviceLocked).map((device) => device.id),
     )
     for (const id of selectedNodeIdsRef.current) {
       if (lockedDeviceIds.has(id)) continue
@@ -382,7 +418,44 @@ export function useCanvasCommands({
       }
     }
     if (positions.length === 0) return false
-    return applyNodePositions(positions, t('statusbar.nudged'))
+    const wireIds = new Set<string>()
+    for (const id of selectedCellIdsRef.current) {
+      if (currentDoc.wires.some((wire) => wire.id === id)) wireIds.add(id)
+    }
+    for (const combo of touchedCombos.values()) {
+      if (!combo) continue
+      for (const id of combo.memberIds) {
+        if (currentDoc.wires.some((wire) => wire.id === id)) wireIds.add(id)
+      }
+    }
+    const byId = new Map(positions.map((position) => [position.id, position]))
+    let changed = false
+    function move<T extends { id: string; x: number; y: number }>(item: T): T {
+      const p = byId.get(item.id)
+      if (!p || lockedDeviceIds.has(item.id) || (item.x === p.x && item.y === p.y)) return item
+      changed = true
+      return { ...item, x: p.x, y: p.y }
+    }
+    const next: ElecanvsDocument = {
+      ...currentDoc,
+      devices: currentDoc.devices.map(move),
+      groups: currentDoc.groups?.map(move),
+      references: currentDoc.references?.map(move),
+      powerBuses: currentDoc.powerBuses?.map(move),
+      wires: currentDoc.wires.map((wire) => {
+        if (!wireIds.has(wire.id) || !wire.vertices?.length) return wire
+        changed = true
+        return {
+          ...wire,
+          vertices: wire.vertices.map((point) => ({ x: point.x + dx, y: point.y + dy })),
+          manualRoute: true,
+        }
+      }),
+    }
+    if (!changed) return false
+    const committed = commitDoc(next)
+    if (committed) setStatusMsg(t('statusbar.nudged'))
+    return committed
   }
 
   const handleAlign = (mode: AlignMode) => {

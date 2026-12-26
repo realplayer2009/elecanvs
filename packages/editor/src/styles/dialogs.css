@@ -187,6 +187,14 @@
   cursor: default;
 }
 
+.align-btn-label {
+  width: auto;
+  gap: 4px;
+  padding: 0 8px;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
 .align-sep {
   width: 1px;
   height: 16px;

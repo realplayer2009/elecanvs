@@ -7,14 +7,23 @@ import {
   AlignStartHorizontal,
   AlignStartVertical,
   AlignVerticalDistributeCenter,
+  Group,
+  Ungroup,
 } from 'lucide-react'
 import type { AlignMode, DistributeAxis } from '../canvasOps.js'
 import { useI18n } from '../i18n.js'
 
 interface CanvasToolbarProps {
   selectedCount: number
+  /** Devices + wires currently selected (edges do not count as nodes). */
+  selectionCount: number
+  canCreateCombo: boolean
+  /** Number of existing combos touched by the current selection. */
+  comboCount: number
   onAlign: (mode: AlignMode) => void
   onDistribute: (axis: DistributeAxis) => void
+  onCreateCombo: () => void
+  onDetachCombo: () => void
 }
 
 const ALIGN_BUTTONS: Array<{ mode: AlignMode; key: string; Icon: typeof AlignStartVertical }> = [
@@ -26,16 +35,26 @@ const ALIGN_BUTTONS: Array<{ mode: AlignMode; key: string; Icon: typeof AlignSta
   { mode: 'bottom', key: 'align.bottom', Icon: AlignEndHorizontal },
 ]
 
-export function CanvasToolbar({ selectedCount, onAlign, onDistribute }: CanvasToolbarProps) {
+export function CanvasToolbar({
+  selectedCount,
+  selectionCount,
+  canCreateCombo,
+  comboCount,
+  onAlign,
+  onDistribute,
+  onCreateCombo,
+  onDetachCombo,
+}: CanvasToolbarProps) {
   const { t } = useI18n()
   const disabled = selectedCount < 2
   const distributeDisabled = selectedCount < 3
-  if (selectedCount < 2) return null
+  const showCombo = canCreateCombo || comboCount > 0
+  if (selectionCount < 2 && !showCombo) return null
 
   return (
     <div className="align-bar" role="toolbar" aria-label={t('align.barLabel')}>
-      <span className={`align-count ${selectedCount > 0 ? 'has-selection' : ''}`}>
-        {selectedCount > 0 ? t('align.selected', { n: selectedCount }) : t('align.hint')}
+      <span className={`align-count ${selectionCount > 0 ? 'has-selection' : ''}`}>
+        {selectionCount > 0 ? t('align.selected', { n: selectionCount }) : t('align.hint')}
       </span>
       <div className="align-btn-group">
         {ALIGN_BUTTONS.map(({ mode, key, Icon }) => (
@@ -78,6 +97,41 @@ export function CanvasToolbar({ selectedCount, onAlign, onDistribute }: CanvasTo
           <AlignVerticalDistributeCenter size={13} />
         </button>
       </div>
+      {showCombo && (
+        <>
+          <span className="align-sep" aria-hidden="true" />
+          <div className="align-btn-group">
+            {comboCount > 0 ? (
+              <button
+                type="button"
+                className="align-btn align-btn-label"
+                data-align="combo-detach"
+                data-testid="combo-detach-btn"
+                title={t('combo.detachTitle')}
+                aria-label={t('combo.detachTitle')}
+                onClick={onDetachCombo}
+              >
+                <Ungroup size={13} />
+                <span>{t('combo.detach')}</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="align-btn align-btn-label"
+                data-align="combo-create"
+                data-testid="combo-create-btn"
+                disabled={!canCreateCombo}
+                title={t('combo.createTitle')}
+                aria-label={t('combo.createTitle')}
+                onClick={onCreateCombo}
+              >
+                <Group size={13} />
+                <span>{t('combo.create')}</span>
+              </button>
+            )}
+          </div>
+        </>
+      )}
     </div>
   )
 }

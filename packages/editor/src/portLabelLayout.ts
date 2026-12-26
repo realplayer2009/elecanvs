@@ -171,6 +171,8 @@ export function buildDevicePortItems(
   isHorizontalStrip: boolean,
   overview = false,
   hidePortLabels = false,
+  portLabelsInside = false,
+  rotation = 0,
 ): Record<string, unknown>[] {
   const fontSize = isHorizontalStrip ? 7.5 : 8.5
   const disabledMarkup = [{ tagName: 'path', selector: 'circle' }]
@@ -243,6 +245,32 @@ export function buildDevicePortItems(
   return portLayouts.map(({ port: p, displayLabel, x, y }) => {
     const shift = labelShifts.get(p.id) ?? { x: 0, y: 0 }
     const horizontal = p.side === 'top' || p.side === 'bottom'
+    const labelAngle = rotation === 0 ? 0 : -rotation
+    const labelArgs = horizontal
+      ? {
+          x: shift.x,
+          y: portLabelsInside
+            ? p.side === 'top'
+              ? PORT_LABEL_GAP
+              : -PORT_LABEL_GAP
+            : p.side === 'top'
+              ? -PORT_LABEL_GAP
+              : PORT_LABEL_GAP,
+          attrs: { '.': { y: 0 } },
+          angle: labelAngle,
+        }
+      : {
+          x: portLabelsInside
+            ? p.side === 'left'
+              ? PORT_LABEL_GAP
+              : -PORT_LABEL_GAP
+            : p.side === 'left'
+              ? -PORT_LABEL_GAP
+              : PORT_LABEL_GAP,
+          y: shift.y,
+          attrs: { '.': { y: 0 } },
+          angle: labelAngle,
+        }
 
     const circleAttrs = p.disabled
       ? { ...disabledCircleAttrs, title: `${p.id} (未使用端口)` }
@@ -264,17 +292,7 @@ export function buildDevicePortItems(
       label: {
         position: {
           name: 'outside',
-          args: horizontal
-            ? {
-                x: shift.x,
-                y: p.side === 'top' ? -PORT_LABEL_GAP : PORT_LABEL_GAP,
-                attrs: { '.': { y: 0 } },
-              }
-            : {
-                x: p.side === 'left' ? -PORT_LABEL_GAP : PORT_LABEL_GAP,
-                y: shift.y,
-                attrs: { '.': { y: 0 } },
-              },
+          args: labelArgs,
         },
       },
       attrs: {
@@ -285,7 +303,15 @@ export function buildDevicePortItems(
           strokeWidth: 2.5,
           strokeLinejoin: 'round',
           paintOrder: 'stroke',
-          textAnchor: horizontal ? 'middle' : p.side === 'left' ? 'end' : 'start',
+          textAnchor: horizontal
+            ? 'middle'
+            : portLabelsInside
+              ? p.side === 'left'
+                ? 'start'
+                : 'end'
+              : p.side === 'left'
+                ? 'end'
+                : 'start',
           dominantBaseline: 'middle',
           ...(p.disabled ? { fill: '#94a3b8' } : {}),
         },

@@ -31,6 +31,8 @@ test('locks a component against accidental movement and unlocks it again', async
   await page.mouse.move(locked.x + locked.width / 2 + 70, locked.y + locked.height / 2 + 45, {
     steps: 8,
   })
+  await expect.poll(async () => (await geometry()).x).toBeCloseTo(locked.x, 0)
+  await expect.poll(async () => (await geometry()).y).toBeCloseTo(locked.y, 0)
   await page.mouse.up()
   await page.keyboard.press('ArrowRight')
   await expect.poll(async () => (await geometry()).x).toBeCloseTo(locked.x, 0)
@@ -41,9 +43,13 @@ test('locks a component against accidental movement and unlocks it again', async
   const unlocked = await geometry()
   await page.mouse.move(unlocked.x + unlocked.width / 2, unlocked.y + unlocked.height / 2)
   await page.mouse.down()
-  await page.mouse.move(unlocked.x + unlocked.width / 2 + 70, unlocked.y + unlocked.height / 2 + 45, {
-    steps: 8,
-  })
+  await page.mouse.move(
+    unlocked.x + unlocked.width / 2 + 70,
+    unlocked.y + unlocked.height / 2 + 45,
+    {
+      steps: 8,
+    },
+  )
   await page.mouse.up()
   await expect.poll(async () => (await geometry()).x).toBeGreaterThan(unlocked.x + 20)
   expect(errors).toEqual([])

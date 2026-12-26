@@ -1,10 +1,19 @@
 # Session Handoff — elecanvs
 
-> 转移时间：2026-12-23 · 最近更新：2026-12-26（v1.1.0 收口发布：生态波 E2–E8 交付）
+> 转移时间：2026-12-23 · 最近更新：2026-12-26（v1.2.0 发布：内嵌内部图 / 元件组合 / 线路图语料 / 布局质量）
 > 原会话 ID：`532c41b8-8397-4376-a1a5-f8bb4f9176d4`
 > 目标工作区：`/Users/han24-m5air/gitw/elecanvs`
 
 本文件用于在切换到 `elecanvs` 作为独立工作区后，快速恢复完整上下文，无需回查旧会话或 `.gemini` 目录。
+
+---
+
+## v1.2.0（2026-12-26）：内嵌内部图 / 元件组合 / 线路图语料 / 布局质量
+
+- **范围**：`subsheet_view` 内嵌内部图（只读引用子图直接印在同一页、双击进入编辑、返回自动刷新）；元件组合 `deviceCombo.ts`（多选生成组合框，整组拖动/复制/删除/撤销，含锁定保护）；17 份公开线路图语料 `examples/circuit-corpus/` + `docs/LAYOUT_CORPUS.md` + `packages/editor/scripts/audit-layout-corpus.mjs`；X6 导线刷新修复（保留 `lines.connection` / `wrap` 默认 attrs，穿器件采样 413→0）；manhattan padding 12→4（端点穿入 14→0）；ELK `wrapping MULTI_EDGE + aspectRatio 1.6`（交叉 319→272，回退警告 432→376）；`docs/LAYOUT_CORPUS.md` 记录了 5 组未采用的 ELK 实验。
+- **版本**：12 个 manifest 1.2.0；`CHANGELOG.md` `[1.2.0] - 2026-12-26`；tag `v1.2.0`。
+- **验证**：`pnpm run test` 1411/1411（124 vitest 文件 + create-elecanvs 5，11 包）、`test:e2e` 133/133（53 文件）、E2E 门禁 35/35（12 文件）、typecheck、lint（0 error / 2 warning）、format、build、docs:verify、release:check、arch:check（hierarchy.ts 行预算 1350→1550）。
+- **遗留**：ELK 交叉优化（`lq-crossings`、`lq-label`）仍待办，已记录 5 组未采用实验；`packages/editor/scripts/__probe-*.mjs` 等并行会话临时文件未提交。
 
 ---
 

@@ -3,6 +3,8 @@ import {
   addChildSheet,
   buildNetlist,
   detectSheetCycles,
+  ensureSubdiagramInterfaceDevices,
+  exportBomCsv,
   flattenSheetTree,
   getChildSheets,
   getInterfaceDevicesForChildSheet,
@@ -984,5 +986,133 @@ describe('cross-level bindings, netlist, trace & hierarchy ERC', () => {
     const ercIssues = runErc(nextDoc)
     expect(ercIssues.filter((i) => i.code.startsWith('ERR_'))).toEqual([])
     expect(ercIssues.filter((i) => i.code === 'WARN_DUPLICATE_WIRE_LABEL')).toEqual([])
+  })
+})
+
+describe('ensureSubdiagramInterfaceDevices', () => {
+  function makeParentDoc(): ElecanvsDocument {
+    const doc = makeBaseDoc([
+      { id: 'S1', name: 'Main', sheetKind: 'overview' },
+      { id: 'S2', name: 'Child', parentSheetId: 'S1', sheetKind: 'subdiagram' },
+    ])
+    doc.devices = [
+      {
+        ...makeDevice({ id: 'U1', tag: 'U1', sheetId: 'S1', x: 100, y: 80, childSheetId: 'S2' }),
+        name: '控制器模块',
+        ports: [
+          { id: 'IN1', label: 'IN1', side: 'left', offset: 0.3, electricalType: 'generic' },
+          { id: 'OUT1', label: 'OUT1', side: 'right', offset: 0.5, electricalType: 'generic' },
+          { id: 'PE', label: 'PE', side: 'bottom', offset: 0.5, electricalType: 'ground' },
+        ],
+      },
+      makeDevice({ id: 'R1', tag: 'R1', sheetId: 'S2', x: 120, y: 100 }),
+    ]
+    return doc
+  }
+
+  it('creates a bound interface device for every unbound parent port without touching the original doc', () => {
+    const doc = makeParentDoc()
+    const snapshot = JSON.stringify(doc)
+    const res = ensureSubdiagramInterfaceDevices(doc, 'U1')
+    expect(res.ok).toBe(true)
+    expect(res.created).toHaveLength(3)
+    expect(res.existing).toBe(0)
+    expect(JSON.stringify(doc)).toBe(snapshot)
+
+    const nextDoc = res.document
+    expect(validateDocument(nextDoc).valid).toBe(true)
+    const interfaces = getInterfaceDevicesForChildSheet(nextDoc, 'S2')
+    expect(interfaces).toHaveLength(3)
+    expect(interfaces.map((d) => d.meta?.interfacePortId).sort()).toEqual(['IN1', 'OUT1', 'PE'])
+    for (const iface of interfaces) {
+      expect(iface.symbolId).toBe('terminal_block')
+      expect(iface.sheetId).toBe('S2')
+      expect(iface.meta?.sheetInterface).toBe(true)
+      expect(iface.meta?.parentDeviceId).toBe('U1')
+      expect(iface.ports).toHaveLength(1)
+    }
+    const byPort = new Map(interfaces.map((d) => [String(d.meta?.interfacePortId), d]))
+    expect(byPort.get('IN1')!.ports[0].side).toBe('right')
+    expect(byPort.get('OUT1')!.ports[0].side).toBe('left')
+    expect(byPort.get('PE')!.ports[0].side).toBe('top')
+
+    const report = resolveSubdiagramPortBindings(nextDoc)
+    expect(report.bindings).toHaveLength(3)
+    expect(report.unboundParentPorts).toHaveLength(0)
+    expect(report.orphanInterfaceDevices).toHaveLength(0)
+
+    // Auto-placed nodes must not overlap the pre-existing child device.
+    const existing = nextDoc.devices.find((d) => d.id === 'R1')!
+    for (const iface of interfaces) {
+      const overlaps =
+        iface.x < existing.x + existing.width &&
+        iface.x + iface.width > existing.x &&
+        iface.y < existing.y + existing.height &&
+        iface.y + iface.height > existing.y
+      expect(overlaps).toBe(false)
+    }
+  })
+
+  it('is idempotent and keeps already-bound ports untouched', () => {
+    const first = ensureSubdiagramInterfaceDevices(makeParentDoc(), 'U1')
+    expect(first.ok).toBe(true)
+    const second = ensureSubdiagramInterfaceDevices(first.document, 'U1')
+    expect(second.ok).toBe(true)
+    expect(second.created).toHaveLength(0)
+    expect(second.existing).toBe(3)
+    expect(second.document).toBe(first.document)
+
+    const partialDoc = makeParentDoc()
+    partialDoc.devices.push({
+      ...makeDevice({ id: 'if_existing', tag: 'IF_OLD', sheetId: 'S2', x: 40, y: 40 }),
+      symbolId: 'terminal_block',
+      name: 'U1.IN1',
+      ports: [{ id: '1', label: 'IN1', side: 'right', offset: 0.5, electricalType: 'terminal' }],
+      meta: { sheetInterface: true, interfacePortId: 'IN1', parentDeviceId: 'U1' },
+    })
+    const res = ensureSubdiagramInterfaceDevices(partialDoc, 'U1')
+    expect(res.ok).toBe(true)
+    expect(res.existing).toBe(1)
+    expect(res.created.map((c) => c.parentPortId).sort()).toEqual(['OUT1', 'PE'])
+    expect(res.document.devices.find((d) => d.id === 'if_existing')!.tag).toBe('IF_OLD')
+  })
+
+  it('rejects missing parents, unlinked modules and missing child sheets', () => {
+    const doc = makeParentDoc()
+    expect(ensureSubdiagramInterfaceDevices(doc, 'NOPE').ok).toBe(false)
+    const unlinked = structuredClone(doc)
+    delete unlinked.devices.find((d) => d.id === 'U1')!.childSheetId
+    expect(ensureSubdiagramInterfaceDevices(unlinked, 'U1').ok).toBe(false)
+    const broken = structuredClone(doc)
+    broken.devices.find((d) => d.id === 'U1')!.childSheetId = 'MISSING'
+    expect(ensureSubdiagramInterfaceDevices(broken, 'U1').ok).toBe(false)
+  })
+
+  it('supports empty child sheets and custom placement options', () => {
+    const doc = makeParentDoc()
+    doc.devices = doc.devices.filter((d) => d.id === 'U1')
+    const res = ensureSubdiagramInterfaceDevices(doc, 'U1', {
+      originX: 200,
+      originY: 140,
+      spacing: 60,
+    })
+    expect(res.ok).toBe(true)
+    const created = res.document.devices.filter((d) => d.id !== 'U1')
+    expect(created).toHaveLength(3)
+    expect(Math.min(...created.map((d) => d.x))).toBeGreaterThanOrEqual(200)
+    expect(Math.min(...created.map((d) => d.y))).toBe(140)
+  })
+
+  it('keeps read-only embedded subsheet views out of the BOM', () => {
+    const doc = makeParentDoc()
+    doc.devices.push({
+      ...makeDevice({ id: 'view_1', tag: 'U1V', name: 'U1 · 内部图' }),
+      symbolId: 'subsheet_view',
+      meta: { subsheetView: { parentDeviceId: 'U1', targetSheetId: 'S2' } },
+    })
+    const csv = exportBomCsv(doc)
+    expect(csv).not.toContain('subsheet_view')
+    expect(csv).not.toContain('U1V')
+    expect(csv).toContain('U1')
   })
 })

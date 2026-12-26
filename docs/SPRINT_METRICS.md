@@ -7,8 +7,8 @@
 
 | 指标                                      | 当前值                                                    | 采集方式                                              |
 | ----------------------------------------- | --------------------------------------------------------- | ----------------------------------------------------- |
-| 单元测试                                  | 1321 / 1321（121 vitest 文件 + create-elecanvs 5，11 包） | `pnpm run test`                                       |
-| Playwright E2E                            | 116 / 117（47 文件；1 项并行负载超时，单跑通过）          | `env -u CI pnpm run test:e2e`                         |
+| 单元测试                                  | 1411 / 1411（124 vitest 文件 + create-elecanvs 5，11 包） | `pnpm run test`                                       |
+| Playwright E2E                            | 133 / 133（53 文件）                                      | `env -u CI pnpm run test:e2e`                         |
 | 发布 E2E 门禁                             | 35 / 35（12 文件）                                        | `pnpm run test:e2e:gate`                              |
 | 核心算法 + X6 首屏                        | PASS（X6 中位 3154 / 5253 / 4797 ms）                     | `pnpm run perf:gate`                                  |
 | 交互墙钟（edit/undo/preview/cancel/切页） | 68 / 65 / 72 / 62 / 305 ms                                | `packages/editor/e2e/interaction-performance.spec.ts` |
@@ -54,6 +54,7 @@
 
 | 2026-12-26 | 长期路线图 v1.0.0 收口发布 | **1207/1207**（109 文件，10 包） | 未重采（沿用 116/117，47 文件）；门禁 **35/35**（12 文件） | dsh-utils statements 83.93→**87.98%**（新增 4 测试） | 未重采（沿用 perf:gate PASS） | 全绿（PASS / PASS / PASS） | 0 / 0 | 11 个 manifest 1.0.0；CHANGELOG `[1.0.0] - 2026-12-26`；tag `v1.0.0`；M7/M8/M9 ✅；COMPATIBILITY.md SemVer 承诺；CI 51912185454 绿 |
 | 2026-12-26 | 长期路线图 v1.1.0 生态波发布 | **1321/1321**（121 vitest 文件，11 包，含 plugin-sdk 13 + create-elecanvs 5） | 未重采（沿用 116/117，47 文件）；门禁 **35/35**（12 文件） | 未重采 | 未重采 | 未重采（format/lint 受并行会话未提交 editor 文件影响） | 未重采 | 11 个 workspace 包；12 个 manifest 1.1.0；CHANGELOG `[1.1.0] - 2026-12-26`；tag `v1.1.0`；E2–E8 ✅ |
+| 2026-12-26 | v1.2.0 布局质量与画布协作发布 | **1411/1411**（124 vitest 文件，11 包，含 create-elecanvs 5） | **133/133**（53 文件）；门禁 **35/35**（12 文件） | 未重采 | 未重采 | 全绿（PASS / PASS / PASS） | 0 / 0 | 12 个 manifest 1.2.0；CHANGELOG `[1.2.0] - 2026-12-26`；tag `v1.2.0`；内嵌内部图 / 元件组合 / 线路图语料 / 导线刷新修复 |
 
 ## 复采命令
 

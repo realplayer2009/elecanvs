@@ -86,6 +86,32 @@ export interface WrapDevicesAsSubdiagramResult {
   message: string
 }
 
+export interface EnsureSubdiagramInterfacesOptions {
+  /** Child-sheet placement origin for the first new interface device when the child sheet is empty. */
+  originX?: number
+  originY?: number
+  /** Spacing between newly created interface devices on the same side. */
+  spacing?: number
+}
+
+export interface EnsuredInterfaceDevice {
+  deviceId: string
+  tag: string
+  /** Port id on the newly created interface device. */
+  portId: string
+  /** Parent block port id that the new interface device is bound to. */
+  parentPortId: string
+}
+
+export interface EnsureSubdiagramInterfacesResult {
+  ok: boolean
+  document: ElecanvsDocument
+  created: EnsuredInterfaceDevice[]
+  /** Number of parent ports that already had an interface device before this call. */
+  existing: number
+  message: string
+}
+
 function getOrderValue(sheet: Sheet): number {
   return typeof sheet.order === 'number' && Number.isFinite(sheet.order)
     ? sheet.order
@@ -1248,5 +1274,215 @@ export function wrapDevicesAsSubdiagram(
     parentDeviceId,
     childSheetId,
     message: `已将 ${selectedDevices.length} 个设备封装为子图「${sheetName}」（${childSheetId}），并生成 ${boundaryPlans.length} 个跨层接口端口。`,
+  }
+}
+
+interface PlacementRect {
+  x: number
+  y: number
+  width: number
+  height: number
+}
+
+function placementRectsOverlap(a: PlacementRect, b: PlacementRect, margin = 8): boolean {
+  return (
+    a.x < b.x + b.width + margin &&
+    a.x + a.width + margin > b.x &&
+    a.y < b.y + b.height + margin &&
+    a.y + a.height + margin > b.y
+  )
+}
+
+/**
+ * Ensure every port of a parent block (`device.childSheetId`) has a wireable
+ * interface device on the child sheet. Existing bindings are kept untouched;
+ * only missing ports get a new `terminal_block` interface device carrying
+ * `meta.sheetInterface`, `meta.interfacePortId` and `meta.parentDeviceId`, so
+ * `resolveSubdiagramPortBindings` / cross-level connectivity pick them up.
+ */
+export function ensureSubdiagramInterfaceDevices(
+  doc: ElecanvsDocument,
+  parentDeviceId: string,
+  options: EnsureSubdiagramInterfacesOptions = {},
+): EnsureSubdiagramInterfacesResult {
+  const parent = doc.devices.find((device) => device.id === parentDeviceId)
+  if (!parent) {
+    return {
+      ok: false,
+      document: doc,
+      created: [],
+      existing: 0,
+      message: `未找到父模块：${parentDeviceId}。`,
+    }
+  }
+  const childSheetId = parent.childSheetId?.trim()
+  if (!childSheetId) {
+    return {
+      ok: false,
+      document: doc,
+      created: [],
+      existing: 0,
+      message: `模块 ${parent.tag} 尚未关联内部子图。`,
+    }
+  }
+  if (!getDocumentSheets(doc).some((sheet) => sheet.id === childSheetId)) {
+    return {
+      ok: false,
+      document: doc,
+      created: [],
+      existing: 0,
+      message: `目标子图「${childSheetId}」不存在。`,
+    }
+  }
+
+  const report = resolveSubdiagramPortBindings(doc)
+  const boundParentPorts = new Set(
+    report.bindings
+      .filter((binding) => binding.parentDeviceId === parent.id)
+      .map((binding) => binding.parentPortId),
+  )
+  const pendingPorts = parent.ports.filter((port) => !boundParentPorts.has(port.id))
+  if (pendingPorts.length === 0) {
+    return {
+      ok: true,
+      document: doc,
+      created: [],
+      existing: boundParentPorts.size,
+      message: `${parent.tag} 的 ${boundParentPorts.size} 个端口均已绑定接口节点。`,
+    }
+  }
+
+  const nextDoc = structuredClone(doc)
+  const nextParent = nextDoc.devices.find((device) => device.id === parent.id)!
+  const defaultSheetId = getDefaultSheetId(nextDoc)
+  const usedIds = new Set<string>([
+    ...nextDoc.devices.map((device) => device.id),
+    ...(nextDoc.powerBuses ?? []).map((bus) => bus.id),
+    ...(nextDoc.groups ?? []).map((group) => group.id),
+    ...(nextDoc.references ?? []).map((reference) => reference.id),
+    ...nextDoc.wires.map((wire) => wire.id),
+  ])
+  const usedTags = new Set<string>(nextDoc.devices.map((device) => device.tag))
+
+  const sheetDevices = nextDoc.devices.filter(
+    (device) => resolveItemSheetId(device.sheetId, defaultSheetId) === childSheetId,
+  )
+  const occupied: PlacementRect[] = sheetDevices.map((device) => ({
+    x: device.x,
+    y: device.y,
+    width: device.width,
+    height: device.height,
+  }))
+
+  const ifaceSize = 36
+  const gap = Math.max(40, options.spacing ?? 52)
+  const originX = options.originX ?? 80
+  const originY = options.originY ?? 80
+
+  let minX = Number.POSITIVE_INFINITY
+  let minY = Number.POSITIVE_INFINITY
+  let maxX = Number.NEGATIVE_INFINITY
+  let maxY = Number.NEGATIVE_INFINITY
+  for (const device of sheetDevices) {
+    minX = Math.min(minX, device.x)
+    minY = Math.min(minY, device.y)
+    maxX = Math.max(maxX, device.x + device.width)
+    maxY = Math.max(maxY, device.y + device.height)
+  }
+  const hasContent = sheetDevices.length > 0
+  const centerX = hasContent ? (minX + maxX) / 2 : originX
+  const centerY = hasContent ? (minY + maxY) / 2 : originY
+
+  const countsBySide: Record<PortSide, number> = { left: 0, right: 0, top: 0, bottom: 0 }
+  for (const port of pendingPorts) countsBySide[port.side] += 1
+  const indexBySide: Record<PortSide, number> = { left: 0, right: 0, top: 0, bottom: 0 }
+
+  const created: EnsuredInterfaceDevice[] = []
+  for (const port of pendingPorts) {
+    const side = port.side
+    const sideIndex = indexBySide[side]++
+    const sideCount = countsBySide[side]
+    let x: number
+    let y: number
+    let verticalStack: boolean
+    if (!hasContent) {
+      x = originX + sideIndex * (ifaceSize + 16)
+      y = originY
+      verticalStack = false
+    } else if (side === 'left') {
+      x = Math.round(minX - ifaceSize - 56)
+      y = Math.round(centerY - ((sideCount - 1) * gap) / 2 + sideIndex * gap - ifaceSize / 2)
+      verticalStack = true
+    } else if (side === 'right') {
+      x = Math.round(maxX + 56)
+      y = Math.round(centerY - ((sideCount - 1) * gap) / 2 + sideIndex * gap - ifaceSize / 2)
+      verticalStack = true
+    } else if (side === 'top') {
+      x = Math.round(centerX - ((sideCount - 1) * gap) / 2 + sideIndex * gap - ifaceSize / 2)
+      y = Math.round(minY - ifaceSize - 44)
+      verticalStack = false
+    } else {
+      x = Math.round(centerX - ((sideCount - 1) * gap) / 2 + sideIndex * gap - ifaceSize / 2)
+      y = Math.round(maxY + 44)
+      verticalStack = false
+    }
+
+    // Nudge away from any existing device so auto-created interface nodes never overlap the sheet.
+    const step = ifaceSize + 14
+    for (let attempt = 0; attempt < 80; attempt += 1) {
+      const candidate: PlacementRect = { x, y, width: ifaceSize, height: ifaceSize }
+      if (!occupied.some((rect) => placementRectsOverlap(candidate, rect))) break
+      if (verticalStack) y += step
+      else x += step
+    }
+
+    const ifaceDeviceId = uniqueId(
+      `if_${childSheetId.toLowerCase()}_${port.id.toLowerCase()}`,
+      usedIds,
+    )
+    const ifaceTag = uniqueIndexedTag(`IF_${nextParent.tag}_`, usedTags)
+    const ifacePortId = '1'
+    const ifaceDevice: Device = {
+      id: ifaceDeviceId,
+      tag: ifaceTag,
+      symbolId: 'terminal_block',
+      name: `${nextParent.tag}.${port.label || port.id}`,
+      category: 'terminal',
+      width: ifaceSize,
+      height: ifaceSize,
+      x,
+      y,
+      sheetId: childSheetId,
+      ports: [
+        {
+          id: ifacePortId,
+          label: port.label || port.id,
+          side: oppositePortSide(port.side),
+          offset: 0.5,
+          electricalType: 'terminal',
+        },
+      ],
+      meta: {
+        sheetInterface: true,
+        interfacePortId: port.id,
+        parentDeviceId: nextParent.id,
+      },
+    }
+    nextDoc.devices.push(ifaceDevice)
+    occupied.push({ x, y, width: ifaceSize, height: ifaceSize })
+    created.push({
+      deviceId: ifaceDeviceId,
+      tag: ifaceTag,
+      portId: ifacePortId,
+      parentPortId: port.id,
+    })
+  }
+
+  return {
+    ok: true,
+    document: nextDoc,
+    created,
+    existing: boundParentPorts.size,
+    message: `已为 ${nextParent.tag} 在子图「${childSheetId}」补齐 ${created.length} 个接口节点：${created.map((item) => item.tag).join('、')}。`,
   }
 }

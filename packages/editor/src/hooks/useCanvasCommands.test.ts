@@ -34,6 +34,7 @@ function makeHarness(overrides: Partial<UseCanvasCommandsOptions> = {}) {
   const symbolRegistryRef = { current: createSymbolRegistry() }
   const selectedIdRef = { current: null as string | null }
   const selectedNodeIdsRef = { current: [] as string[] }
+  const selectedCellIdsRef = { current: [] as string[] }
   const showGridRef = { current: false }
   const clipboardRef = { current: null as ClipboardPayload | null }
   const setHasClipboard = vi.fn()
@@ -57,6 +58,7 @@ function makeHarness(overrides: Partial<UseCanvasCommandsOptions> = {}) {
     selectedId: null,
     selectedIdRef,
     selectedNodeIdsRef,
+    selectedCellIdsRef,
     showGridRef,
     resolvedActiveSheetId: sheetId,
     blockPreviewMutation,

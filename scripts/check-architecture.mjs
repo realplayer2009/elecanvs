@@ -27,7 +27,8 @@ const FILE_LINE_BUDGETS = new Map([
   ['packages/editor/src/x6Adapter.ts', 1150],
   ['packages/terminal-plugin/src/engine.ts', 1600],
   ['packages/terminal-plugin/src/dsh.ts', 1300],
-  ['packages/ir/src/hierarchy.ts', 1350],
+  // v1.2.0: +ensureSubdiagramInterfaceDevices for subsheet_view (added ~240 lines); reviewed for 1.2.0.
+  ['packages/ir/src/hierarchy.ts', 1550],
   // 7 domain templates of data definitions (M11 added 4); reviewed for v1.0.0.
   ['packages/ir/src/domainTemplates.ts', 2300],
 ])

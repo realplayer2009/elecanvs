@@ -67,10 +67,30 @@ describe('portLabelLayout', () => {
     }>
     const byId = new Map(items.map((item) => [item.id, item]))
 
-    expect(byId.get('L')!.label.position.args).toEqual({ x: -15, y: 0, attrs: { '.': { y: 0 } } })
-    expect(byId.get('R')!.label.position.args).toEqual({ x: 15, y: 0, attrs: { '.': { y: 0 } } })
-    expect(byId.get('T')!.label.position.args).toEqual({ x: 0, y: -15, attrs: { '.': { y: 0 } } })
-    expect(byId.get('B')!.label.position.args).toEqual({ x: 0, y: 15, attrs: { '.': { y: 0 } } })
+    expect(byId.get('L')!.label.position.args).toEqual({
+      x: -15,
+      y: 0,
+      attrs: { '.': { y: 0 } },
+      angle: 0,
+    })
+    expect(byId.get('R')!.label.position.args).toEqual({
+      x: 15,
+      y: 0,
+      attrs: { '.': { y: 0 } },
+      angle: 0,
+    })
+    expect(byId.get('T')!.label.position.args).toEqual({
+      x: 0,
+      y: -15,
+      attrs: { '.': { y: 0 } },
+      angle: 0,
+    })
+    expect(byId.get('B')!.label.position.args).toEqual({
+      x: 0,
+      y: 15,
+      attrs: { '.': { y: 0 } },
+      angle: 0,
+    })
     expect(byId.get('L')!.attrs.text.textAnchor).toBe('end')
     expect(byId.get('R')!.attrs.text.textAnchor).toBe('start')
     expect(byId.get('T')!.attrs.text.textAnchor).toBe('middle')
@@ -79,6 +99,48 @@ describe('portLabelLayout', () => {
       stroke: '#ffffff',
       paintOrder: 'stroke',
     })
+  })
+
+  it('places block-component port labels inside the symbol on all four sides', () => {
+    const dev = sampleDevice([
+      { id: 'L', label: 'IN', side: 'left', offset: 0.5, electricalType: 'generic' },
+      { id: 'R', label: 'OUT', side: 'right', offset: 0.5, electricalType: 'generic' },
+      { id: 'T', label: 'TOP', side: 'top', offset: 0.5, electricalType: 'generic' },
+      { id: 'B', label: 'BOTTOM', side: 'bottom', offset: 0.5, electricalType: 'generic' },
+    ])
+    const items = buildDevicePortItems(dev, false, false, false, false, true) as Array<{
+      id: string
+      label: { position: { args: { x: number; y: number } } }
+      attrs: { text: { textAnchor: string } }
+    }>
+    const byId = new Map(items.map((item) => [item.id, item]))
+
+    expect(byId.get('L')!.label.position.args).toEqual({
+      x: 15,
+      y: 0,
+      attrs: { '.': { y: 0 } },
+      angle: 0,
+    })
+    expect(byId.get('R')!.label.position.args).toEqual({
+      x: -15,
+      y: 0,
+      attrs: { '.': { y: 0 } },
+      angle: 0,
+    })
+    expect(byId.get('T')!.label.position.args).toEqual({
+      x: 0,
+      y: 15,
+      attrs: { '.': { y: 0 } },
+      angle: 0,
+    })
+    expect(byId.get('B')!.label.position.args).toEqual({
+      x: 0,
+      y: -15,
+      attrs: { '.': { y: 0 } },
+      angle: 0,
+    })
+    expect(byId.get('L')!.attrs.text.textAnchor).toBe('start')
+    expect(byId.get('R')!.attrs.text.textAnchor).toBe('end')
   })
 
   it('aligns paired vertical ports horizontally when their offsets are nearly identical', () => {
@@ -171,4 +233,18 @@ describe('portLabelLayout', () => {
     })
     expect(overview.find((item) => item.id === 'U1_COM')!.markup).toBeUndefined()
   })
+})
+
+it('counter-rotates port labels so their text stays upright', () => {
+  const dev = sampleDevice([
+    { id: 'L', label: 'IN', side: 'left', offset: 0.5, electricalType: 'generic' },
+    { id: 'R', label: 'OUT', side: 'right', offset: 0.5, electricalType: 'generic' },
+  ])
+  const items = buildDevicePortItems(dev, false, false, false, false, false, 90) as Array<{
+    id: string
+    label: { position: { args: { angle?: number } } }
+  }>
+
+  expect(items.find((item) => item.id === 'L')!.label.position.args.angle).toBe(-90)
+  expect(items.find((item) => item.id === 'R')!.label.position.args.angle).toBe(-90)
 })

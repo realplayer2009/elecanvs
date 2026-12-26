@@ -206,7 +206,7 @@ Rules:
 - Labels are excluded from box selection, `Ctrl/⌘+A`, alignment and multi-select; they cannot be deleted by `Delete` (select the device instead).
 - Text annotations, group boxes and cross-sheet references do not have labels.
 - **Show / hide**: with a regular device selected, the **Tag / name labels** group in Properties offers **Show tag** and **Show name** switches to hide or restore each label independently. A hidden label is not drawn on the canvas and no longer acts as a wire-routing obstacle; re-check it to bring it back (the dragged position is kept). This only affects display and **still works while the device is locked**. Text annotations, note points, group boxes, cross-sheet references and single-ended power flags draw their own text and have no such switches. The flags are stored in `Device.meta.tagLabelHidden` / `nameLabelHidden` and persist with IR export and draft autosave.
-- **Pin names show / hide**: for devices with ports (regular symbols, generic components, relay banks, terminal strips and so on), the **Pin names** area in Properties offers a **Show pin names** switch that hides the pin names / port numbers drawn outside the ports (for example `13`, `14` or `U1_NO`). Hiding them leaves port anchors, connection points, existing wires and nets completely unchanged, and does not affect the tag / name labels; unused ports still render as X. When pin names are hidden, the tag and name labels automatically move closer to the device (manually dragged offsets are kept). This only affects display and **still works while the device is locked**. Devices without ports, text annotations, note points, group boxes, cross-sheet references and power flags (which draw their own text) have no such switch. The flag is stored in `Device.meta.portLabelsHidden` and persists with IR export and draft autosave.
+- **Pin names show / hide**: for devices with ports (regular symbols, generic components, relay banks, terminal strips and so on), the **Pin names** area in Properties offers a **Show pin names** switch that hides the pin names / port numbers (for example `13`, `14` or `U1_NO`). Block/module symbols such as PLCs, IO-Link masters, relay modules, generic components and terminal strips place their text inside the body by default so external wires cannot cover it; ordinary contacts remain outside. Hiding them leaves port anchors, connection points, existing wires and nets completely unchanged, and does not affect the tag / name labels; unused ports still render as X. When pin names are hidden, the tag and name labels automatically move closer to the device (manually dragged offsets are kept). This only affects display and **still works while the device is locked**. Devices without ports, text annotations, note points, group boxes, cross-sheet references and power flags (which draw their own text) have no such switch. The flag is stored in `Device.meta.portLabelsHidden` and persists with IR export and draft autosave.
 
 ### 5.5 Wires and junctions
 
@@ -221,11 +221,11 @@ Rules:
 
 ### 5.7 Functional groups and text annotations
 
-- **Group box**: a labelled rectangle used to visually group devices. Edit its title, description, width and height in Properties.
-- **Text annotation**: free text on the canvas; not a device, no ports, not rotatable. Use it for notes and title-block remarks.
+- **Group box**: a labelled rectangle used to visually group devices. Edit its title, description, width and height in Properties, or drag the canvas resize handles repeatedly after selecting it. The minimum size is 80×60 and the size is saved in the IR document. The title is an independent label that can be dragged anywhere inside or outside the frame and may overlap wires; its offset is saved in the IR document.
+- **Text annotation**: free text on the canvas; not a device, no ports, not rotatable. Use it for notes and title-block remarks. Its text box is purely visual: **wires (including the interactive connection preview) run straight through it and never detour around it**, and moving or editing the annotation does not re-route wires.
 - **Note point** (`note_point`): a “dot + explanation” annotation tool in the **Annotation tools** group at the top of the left palette. Click **Note point** to drop a hollow dot on the canvas; Properties opens automatically so you can type the explanation text (multi-line, word-wrapped to the pixel width, with the node height following the line count).
   - **Dot style**: hollow dot (optional point), solid dot, or no dot (text only). Font size (8–48, presets 11 / 13 / 16 / 20 / 28) and text colour are adjustable.
-  - Dragging, deleting, copy/paste, undo/redo and double-click-to-focus work like other annotations. A note point does **not** rotate, scale, connect electrically or participate in ERC, and it is not counted as a built-in symbol. Its style lives in device `meta` (`dotStyle` / `fontSize` / `color`), its text in the device `name`, and everything persists through IR export, project packages and draft autosave.
+  - Dragging, deleting, copy/paste, undo/redo and double-click-to-focus work like other annotations. A note point does **not** rotate, scale, connect electrically, participate in ERC or block wire routing (wires may run straight through its area), and it is not counted as a built-in symbol. Its style lives in device `meta` (`dotStyle` / `fontSize` / `color`), its text in the device `name`, and everything persists through IR export, project packages and draft autosave.
 
 ### 5.8 Cross-sheet references
 
@@ -242,7 +242,7 @@ Select a regular device and use the **Device scale** area in Properties to resiz
 - You can also drag the **resize handle** at a corner of the selected device on the canvas — the aspect ratio is preserved;
 - The scale range is **25%–400%**; the − / + buttons scale around the device center, the canvas handle anchors the opposite corner, and ports and attached wires follow;
 - The original size is stored in `Device.meta.originalWidth / originalHeight` in the IR; scaling is undoable / redoable;
-- Text annotations, group boxes and cross-sheet references cannot be scaled.
+- Text annotations and cross-sheet references cannot be scaled; group boxes can be resized as described in 5.7.
 
 ### 5.10 Locking devices
 
@@ -250,12 +250,16 @@ Locking protects a device from accidental movement after layout. No lock icon is
 
 - Select the device and click **未锁定 · 点击锁定** in the **Component lock** area of Properties; the button becomes **已锁定 · 点击解锁**. Click again to unlock;
 - A locked device cannot be dragged, nudged with arrow keys, moved by align/distribute, rotated or scaled. ELK auto-layout also preserves its position;
+- Canvas drag events immediately restore a locked device to its saved coordinates, preventing visible drift or snap-back;
 - Rotation and scaling controls in Properties are disabled while the device is locked;
 - The state is stored in `Device.meta.locked` in the IR, so it survives save/import and supports undo / redo;
 - A locked device is also **protected from deletion**: the Properties delete button is disabled and shows "Locked", the context-menu entry reads "Delete (locked)" and is disabled, and `Delete` / `Backspace` skips locked devices (and their wires) with a status-bar notice. Unlock the device first to delete it;
+- **Combos are atomic under lock**: if any member of a combo is locked, the whole combo cannot be dragged, nudged, aligned or deleted, and dragging snaps it back with a notice. Copying a combo duplicates the frame, members and internal wires; any locked flags on members are preserved, so unlock the copy before moving or deleting it;
 - Locking restricts position, size and deletion. Tag, name, specification and BOM parameters remain editable; for generic components the port name and electrical type also stay editable. Port side, position, add/remove, distribute and spacing controls, Alt+dragging a port on the canvas, and the relay bank's channel count, orientation, pitch, contact form and disabled-port settings are disabled or rejected until the device is unlocked;
 - Document integrity validation rejects wires and shorting bridges that reference a disabled port (drawn as **X**);
 - The lock has no canvas icon and adds no routing obstacle: wires are routed around the device's actual footprint and ports only.
+- The **Coordinates** field in Properties provides numeric X / Y inputs for precise placement; both are disabled while the device is locked.
+- When a device rotates, its tag, name and pin/port text stay upright instead of rotating with the symbol graphic.
 
 ### 5.11 Component parameters (selection / BOM)
 
@@ -278,6 +282,18 @@ The **Component parameters (selection / BOM)** section in Properties provides 12
 
 - All values are stored as strings on the device; leave a field empty to omit it. Changes persist in IR JSON, `.elecanvs` project packages and the IndexedDB draft autosave.
 - Manufacturer and cross-reference group use existing IR device fields; the other ten fields live in `Device.meta`, so older documents still import and export cleanly.
+
+### 5.12 Device combos
+
+Bundle devices (and the wires between them) into one unit so they always move together:
+
+- **Create a combo**: multi-select two or more devices or wires (`Shift` / `⌘` click or rubber-band selection); the toolbar above the canvas then offers **Create combo** (创建组合). Clicking it adds a purple frame auto-fitted around the members, named `组合 1`, `组合 2` and so on. Objects that already belong to a combo cannot be grouped again — detach first;
+- **Select and move as one**: clicking any member or the combo frame selects the whole combo. Dragging any member moves every member and its internal wires together, with the frame following automatically; arrow-key nudging and align / distribute also act on the whole combo;
+- **Copy / paste / duplicate**: `⌘/Ctrl+C`, `⌘/Ctrl+V` and `⌘/Ctrl+D` copy the whole combo as a new combo (member devices and wires get fresh IDs, and the combo number increments);
+- **Detach**: with a combo selected, click **Detach combo** (取消组合) on the toolbar. Only the frame is removed; all member devices, wires and connections stay intact;
+- **Delete**: pressing `Delete` / `Backspace` with a combo selected removes the frame and all members (attached wires are cascaded as usual) and can be undone. As long as focus is not inside a text input, `Delete` / `Backspace` also works when keyboard focus sits on a toolbar or Properties button;
+- **Lock protection**: if any member of a combo is locked, the whole combo is frozen — dragging, nudging or aligning snaps it back with a status-bar notice, and deleting is blocked for every member, not just the locked one. Unlock the member first;
+- **Persistence**: a combo is a group box in `doc.groups` carrying `memberIds` (ordinary group boxes have no `memberIds` and are unaffected). Combos persist in IR JSON, `.elecanvs` project packages, draft autosave and undo / redo.
 
 ---
 
@@ -382,6 +398,16 @@ When the sheet is part of a project, document-level fields (drawing title, proje
 - References are devices of symbol `cross_sheet_reference`. They point to a target sheet and optionally a target device.
 - Use the **Jump** button in Properties to go to the target sheet; the target device is selected and highlighted.
 - References appear in tracing results as cross-sheet hops.
+
+### 8.5 Embedded internal diagram (sub-sheet shown on the same page)
+
+Drawings are usually printed, so a device's internals should be readable without flipping pages. When a device has a **Drill-down sub-sheet** (`childSheetId`, e.g. on a generic configurable component, function module or custom device), you can place an **Embedded internal diagram** on the current sheet:
+
+- Select a device that has a drill-down sub-sheet and press **Embed internal diagram** in the **Nested subdiagram** section of Properties; or right-click the device and choose **Embed internal diagram**. An embedded view (`subsheet_view`) is created on the current sheet and bound to the device's sub-sheet; its **Target sub-sheet** can then be changed in the view's Properties;
+- The view shows the target sub-sheet's devices, wires, power buses and nested embedded views read-only and live, scaled to fit its frame. **Double-click** the view or press **Open sub-sheet** in Properties to edit the target sheet; the view refreshes when you return;
+- In Properties you can edit the **Title** (default `<tag> · 内部图`), switch the **Target sub-sheet**, **Locate source module** (select and centre the parent device), **Create missing interface nodes** (add interface/port nodes defined on the parent device but missing from the sub-sheet), and **Delete embedded view** (removes only the view, never the target sub-sheet);
+- The view can be moved, resized, copied and deleted, supports undo/redo, locking and tag/name label visibility. It is a read-only reference: it does not participate in connectivity, ERC, BOM or netlist exports;
+- If the target sheet is missing, a placeholder is shown. After edits to the sub-sheet or the parent's interfaces, reopen the drawing or re-enter/return from the sub-sheet to see the latest content.
 
 ---
 
@@ -505,6 +531,7 @@ Use the **Relay banks** tab on the right to create and configure multi-channel r
 - Each channel is an independent contact unit with a coil box and NO / COM / NC contacts. Port IDs are `U{channel}_NO`, `U{channel}_COM`, `U{channel}_NC` (for example `U1_COM`).
   - **Horizontal**: channels are numbered left to right; ports of each channel are NO / COM / NC from left to right, with COM centred;
   - **Vertical**: channels are stacked top to bottom; ports sit on the right side of each unit, NO / COM / NC from top to bottom.
+- **Shared left GND node**: the whole bank exposes one `GND` port at the midpoint of its left edge, with electrical type `ground`, for the common ground of optocoupler-isolated relay modules. It is not duplicated per channel and remains present in both orientations. Legacy banks receive it automatically when opened, without changing existing wires or other port IDs.
 - **Parameters** (shown when a bank is selected; click **Apply parameters** to commit):
 
 | Parameter    | Range / default       | Meaning                                                                                                                           |
@@ -525,7 +552,7 @@ Use the **Relay banks** tab on the right to create and configure multi-channel r
 - **Wired-terminal protection**: a terminal that already has a wire cannot be disabled; switching a wired channel to a contact form without that terminal is rejected as well, with the channel number and terminal named in the panel error while the configuration and wires stay unchanged.
 - **Terminal status**: the panel lists NO / COM / NC for every channel; terminals with wires are highlighted in green.
 - **Canvas linkage**: clicking a relay bank on the canvas switches the inspector to the **Relay banks** tab and selects that bank; clicking another device switches back to **Properties**. Relay ports accept wires like any other device port.
-- **Persistence**: relay banks are stored in the IR document as ordinary devices and ports. Channel count, tag prefix/start number, orientation, pitch, per-channel contact form, disabled ports, ports and wires persist through the IndexedDB draft autosave, `.elecanvs` project packages and IR export; after a refresh, restore the draft to continue editing.
+- **Persistence**: relay banks are stored in the IR document as ordinary devices and ports. Channel count, tag prefix/start number, orientation, pitch, per-channel contact form, disabled ports, the shared left `GND` port and wires persist through the IndexedDB draft autosave, `.elecanvs` project packages and IR export; after a refresh, restore the draft to continue editing.
 - **Scope**: relay banks are created and configured in the editor only. They are not part of the built-in IR symbol table and have no `dsh` tool; they are stored as ordinary devices and ports, so ERC, tracing, BOM and import/export treat them by their actual ports and wires.
 
 ---

@@ -238,6 +238,11 @@ const zh = {
   'align.distributeV': '垂直等距分布',
   'align.selected': '已选 {n} 个图元',
   'align.hint': 'Shift / ⌘ 多选或框选；方向键微调',
+  // Device / wire combo
+  'combo.create': '创建组合',
+  'combo.detach': '取消组合',
+  'combo.createTitle': '将选中的元件与导线组合为一个整体（移动、复制、删除同步）',
+  'combo.detachTitle': '取消组合，保留所有成员',
   // Canvas overlay & status bar
   'canvas.empty': '当前图纸页（{id} · {name}）为空，可从左侧符号库点击或拖拽图元到此页',
   'canvas.traceHighlight': '追踪高亮：{devices} 设备 / {wires} 导线',
@@ -499,6 +504,11 @@ const en: Record<MessageKey, string> = {
   'align.distributeV': 'Distribute vertically',
   'align.selected': '{n} selected',
   'align.hint': 'Shift / ⌘ multi-select or rubber-band; arrow keys nudge',
+  'combo.create': 'Group',
+  'combo.detach': 'Ungroup',
+  'combo.createTitle':
+    'Group the selected components and wires into one unit (move, copy, delete together)',
+  'combo.detachTitle': 'Ungroup while keeping every member',
   'canvas.empty':
     'Sheet {id} · {name} is empty. Click or drag symbols from the left palette onto this sheet.',
   'canvas.traceHighlight': 'Trace highlight: {devices} devices / {wires} wires',

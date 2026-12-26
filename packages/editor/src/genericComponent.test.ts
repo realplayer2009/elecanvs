@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Device, DevicePort } from '@elecanvs/ir'
 import {
+  buildGenericComponentSvgBody,
   canAddGenericPort,
   canSetGenericMinPortSpacing,
   createGenericPort,
@@ -157,5 +158,14 @@ describe('generic component port spacing', () => {
     expect(first.minPortSpacing).toBe(40)
     expect(second.minPortSpacing).toBe(60)
     expect(second.id).not.toBe(first.id)
+  })
+
+  it('draws only the component name without a CUSTOM PORTS caption', () => {
+    const body = buildGenericComponentSvgBody(
+      device({ name: '自定义端子箱', width: 180, height: 120 }),
+    )
+
+    expect(body).toContain('自定义端子箱')
+    expect(body).not.toContain('CUSTOM PORTS')
   })
 })

@@ -12,7 +12,7 @@ async function addSymbol(page: import('@playwright/test').Page, symbolId: string
   return { graph, device }
 }
 
-test('keeps left and right port labels outside the symbol image', async ({ page }) => {
+test('keeps left and right port labels inside a block symbol image', async ({ page }) => {
   const { device } = await addSymbol(page, 'dcdc_converter')
   const deviceBox = await device.locator('image').first().boundingBox()
   expect(deviceBox).not.toBeNull()
@@ -20,7 +20,7 @@ test('keeps left and right port labels outside the symbol image', async ({ page 
 
   for (const portId of ['VIN+', 'VIN-', 'VOUT+', 'VOUT-']) {
     const port = device.locator(`.x6-port:has([port="${portId}"])`)
-    const label = port.locator('.x6-port-label')
+    const label = port.locator('.x6-port-label text')
     await expect(label).toBeVisible()
     const portBox = await port.locator(`[port="${portId}"]`).boundingBox()
     const labelBox = await label.boundingBox()
@@ -29,9 +29,9 @@ test('keeps left and right port labels outside the symbol image', async ({ page 
     if (!portBox || !labelBox) continue
 
     if (portId.startsWith('VIN')) {
-      expect(labelBox.x + labelBox.width).toBeLessThanOrEqual(deviceBox.x - 1)
+      expect(labelBox.x).toBeGreaterThanOrEqual(deviceBox.x - 1)
     } else {
-      expect(labelBox.x).toBeGreaterThanOrEqual(deviceBox.x + deviceBox.width + 1)
+      expect(labelBox.x + labelBox.width).toBeLessThanOrEqual(deviceBox.x + deviceBox.width + 1)
     }
   }
 })
@@ -60,7 +60,7 @@ test('keeps top and bottom port labels outside the symbol image', async ({ page 
   }
 })
 
-test('keeps industrial control port labels outside IO-Link and PLC module images', async ({
+test('keeps industrial control port labels inside IO-Link and PLC module images', async ({
   page,
 }) => {
   const symbols = EXTENSION_SYMBOL_PACKS.find(
@@ -76,18 +76,16 @@ test('keeps industrial control port labels outside IO-Link and PLC module images
     expect(deviceBox).not.toBeNull()
     if (!deviceBox) continue
 
-    const labels = device.locator('.x6-port-label')
+    const labels = device.locator('.x6-port-label text')
     expect(await labels.count()).toBeGreaterThan(0)
     for (let index = 0; index < (await labels.count()); index += 1) {
       const labelBox = await labels.nth(index).boundingBox()
       expect(labelBox).not.toBeNull()
       if (!labelBox) continue
-      const overlaps =
-        labelBox.x < deviceBox.x + deviceBox.width &&
-        labelBox.x + labelBox.width > deviceBox.x &&
-        labelBox.y < deviceBox.y + deviceBox.height &&
-        labelBox.y + labelBox.height > deviceBox.y
-      expect(overlaps).toBe(false)
+      expect(labelBox.x).toBeGreaterThanOrEqual(deviceBox.x - 1)
+      expect(labelBox.y).toBeGreaterThanOrEqual(deviceBox.y - 1)
+      expect(labelBox.x + labelBox.width).toBeLessThanOrEqual(deviceBox.x + deviceBox.width + 1)
+      expect(labelBox.y + labelBox.height).toBeLessThanOrEqual(deviceBox.y + deviceBox.height + 1)
     }
   }
 })

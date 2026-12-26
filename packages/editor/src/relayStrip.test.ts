@@ -5,6 +5,7 @@ import {
   RELAY_STRIP_BASE_UNIT_HEIGHT,
   RELAY_STRIP_BASE_UNIT_WIDTH,
   RELAY_STRIP_DEFAULT_PITCH,
+  RELAY_STRIP_GROUND_PORT_ID,
   RELAY_STRIP_MAX_PITCH,
   RELAY_STRIP_MIN_PITCH,
   RELAY_STRIP_PORT_OFFSETS,
@@ -16,6 +17,7 @@ import {
   computeRelayStripLayout,
   configureRelayStrip,
   createRelayStrip,
+  ensureRelayStripGroundPort,
   findRelayStripSpawnPosition,
   formatRelayStripSpecText,
   getRelayStripEffectiveDisabledPorts,
@@ -24,6 +26,7 @@ import {
   isRelayStripDevice,
   listRelayStrips,
   normalizeRelayStripSpec,
+  normalizeRelayStripDocument,
   relayStripPortId,
   renderRelayStripSvg,
   suggestRelayStripTag,
@@ -34,7 +37,7 @@ function baseDoc(): ElecanvsDocument {
 }
 
 describe('relayStrip', () => {
-  it('creates a horizontal bank of 4 relays with NO / COM / NC on every unit and COM in the middle', () => {
+  it('creates a horizontal bank with per-unit contacts and one shared left GND node', () => {
     const doc = baseDoc()
     const { document: next, relayDevice } = createRelayStrip(doc, { tag: 'KA1' })
     expect(doc.devices.some((d) => d.tag === 'KA1')).toBe(false) // pure, does not mutate input
@@ -42,7 +45,16 @@ describe('relayStrip', () => {
     expect(relayDevice.symbolId).toBe('relay_strip')
     expect(relayDevice.width).toBe(4 * RELAY_STRIP_UNIT_WIDTH)
     expect(relayDevice.height).toBe(RELAY_STRIP_UNIT_HEIGHT)
-    expect(relayDevice.ports).toHaveLength(12)
+    expect(relayDevice.ports).toHaveLength(13)
+    expect(relayDevice.ports.at(-1)).toMatchObject({
+      id: RELAY_STRIP_GROUND_PORT_ID,
+      label: 'GND',
+      side: 'left',
+      offset: 0.5,
+      electricalType: 'ground',
+      pinNumber: 'KA1-GND',
+      optional: true,
+    })
     expect(getRelayStripSpec(relayDevice)).toEqual({
       unitCount: 4,
       startNumber: 1,
@@ -98,7 +110,14 @@ describe('relayStrip', () => {
     })
     expect(relayDevice.width).toBe(RELAY_STRIP_VERTICAL_WIDTH)
     expect(relayDevice.height).toBe(3 * RELAY_STRIP_VERTICAL_UNIT_HEIGHT)
-    expect(relayDevice.ports).toHaveLength(9)
+    expect(relayDevice.ports).toHaveLength(10)
+    expect(relayDevice.ports.at(-1)).toMatchObject({
+      id: RELAY_STRIP_GROUND_PORT_ID,
+      side: 'left',
+      offset: 0.5,
+      electricalType: 'ground',
+      pinNumber: 'KAR-GND',
+    })
     const tags = relayDevice.ports.filter((p) => p.label === 'COM').map((p) => p.pinNumber)
     expect(tags).toEqual(['KA5-COM', 'KA6-COM', 'KA7-COM'])
     const no = relayDevice.ports.find((p) => p.id === relayStripPortId(1, 'NO'))!
@@ -122,6 +141,8 @@ describe('relayStrip', () => {
     expect(svg).toContain('data-unit-tag="K1"')
     expect(svg).toContain('data-unit-tag="K2"')
     expect(svg).toContain('class="relay-coil"')
+    expect(svg).toContain('class="relay-ground"')
+    expect(svg).toContain(`data-port-id="${RELAY_STRIP_GROUND_PORT_ID}"`)
     // COM blade touches NC in the de-energised rest position, NO stays open.
     expect(svg).toContain('x2="78" y2="79"')
     expect(svg).toContain('stroke-dasharray="2 3"')
@@ -160,10 +181,13 @@ describe('relayStrip', () => {
     if (!grown.ok) return
     const dev = grown.relayDevice
     expect(dev.width).toBe(4 * RELAY_STRIP_UNIT_WIDTH)
-    expect(dev.ports).toHaveLength(12)
-    expect(dev.ports.slice(0, 6).map((p) => p.id)).toEqual(relay.ports.map((p) => p.id))
+    expect(dev.ports).toHaveLength(13)
+    expect(dev.ports.slice(0, 6).map((p) => p.id)).toEqual(
+      relay.ports.filter((p) => p.id !== RELAY_STRIP_GROUND_PORT_ID).map((p) => p.id),
+    )
     expect(dev.ports.map((p) => p.id)).toContain('U3_COM')
     expect(dev.ports.map((p) => p.id)).toContain('U4_NC')
+    expect(dev.ports.map((p) => p.id)).toContain(RELAY_STRIP_GROUND_PORT_ID)
     expect(dev.name).toBe('KA1 多路继电器组 (4路)')
     expect(grown.document.wires).toContainEqual(wire)
 
@@ -176,7 +200,7 @@ describe('relayStrip', () => {
     const shrinkOk = configureRelayStrip(grown.document, 'KA1', { unitCount: 2 })
     expect(shrinkOk.ok).toBe(true)
     if (!shrinkOk.ok) return
-    expect(shrinkOk.relayDevice.ports).toHaveLength(6)
+    expect(shrinkOk.relayDevice.ports).toHaveLength(7)
     expect(shrinkOk.relayDevice.ports.map((p) => p.id)).toEqual(relay.ports.map((p) => p.id))
     expect(shrinkOk.document.wires).toContainEqual(wire)
   })
@@ -211,8 +235,43 @@ describe('relayStrip', () => {
     expect([res.relayDevice.x, res.relayDevice.y]).toEqual([120, 240])
     expect(res.relayDevice.width).toBe(RELAY_STRIP_VERTICAL_WIDTH)
     expect(res.relayDevice.height).toBe(2 * RELAY_STRIP_VERTICAL_UNIT_HEIGHT)
-    expect(res.relayDevice.ports.every((p) => p.side === 'right')).toBe(true)
+    expect(
+      res.relayDevice.ports
+        .filter((p) => p.id !== RELAY_STRIP_GROUND_PORT_ID)
+        .every((p) => p.side === 'right'),
+    ).toBe(true)
     expect(res.relayDevice.ports.map((p) => p.id)).toEqual(relay.ports.map((p) => p.id))
+  })
+
+  it('adds the shared GND node to legacy relay banks without mutating the source document', () => {
+    const created = createRelayStrip(baseDoc(), { tag: 'KAL', unitCount: 2 })
+    const legacy = {
+      ...created.relayDevice,
+      ports: created.relayDevice.ports.filter((p) => p.id !== RELAY_STRIP_GROUND_PORT_ID),
+    }
+    const legacyDoc = {
+      ...created.document,
+      devices: created.document.devices.map((d) => (d.id === legacy.id ? legacy : d)),
+    }
+
+    const migrated = ensureRelayStripGroundPort(legacy)
+    expect(migrated).not.toBe(legacy)
+    expect(legacy.ports).toHaveLength(6)
+    expect(migrated.ports).toHaveLength(7)
+    expect(migrated.ports.at(-1)).toMatchObject({
+      id: RELAY_STRIP_GROUND_PORT_ID,
+      side: 'left',
+      offset: 0.5,
+      electricalType: 'ground',
+      pinNumber: 'KAL-GND',
+    })
+
+    const normalized = normalizeRelayStripDocument(legacyDoc)
+    expect(normalized).not.toBe(legacyDoc)
+    expect(normalized.devices.find((d) => d.id === legacy.id)?.ports.at(-1)?.id).toBe(
+      RELAY_STRIP_GROUND_PORT_ID,
+    )
+    expect(normalizeRelayStripDocument(normalized)).toBe(normalized)
   })
 
   it('validates unit count, numbering and prefix', () => {
@@ -287,7 +346,7 @@ describe('relayStrip', () => {
     expect(spec.channelModes).toEqual(['spdt', 'spst_no', 'spst_nc', 'spst_no'])
     expect(spec.disabledPorts).toEqual(['U1_NC', 'U3_NO', 'U3_NC', 'U4_COM'])
     // Port ids stay stable: all three terminals are still present for wiring checks.
-    expect(relay.ports).toHaveLength(12)
+    expect(relay.ports).toHaveLength(13)
     expect(relay.ports.find((p) => p.id === 'U1_NC')?.disabled).toBe(true)
     expect(relay.ports.find((p) => p.id === 'U2_NC')?.disabled).toBe(true) // SPST NO has no NC
     expect(relay.ports.find((p) => p.id === 'U2_NO')?.disabled).toBeUndefined()
@@ -425,7 +484,11 @@ describe('relayStrip', () => {
       Math.round(RELAY_STRIP_BASE_UNIT_HEIGHT * (90 / RELAY_STRIP_BASE_UNIT_WIDTH)),
     )
     expect(vertical.relayDevice.height).toBe(3 * 90)
-    expect(vertical.relayDevice.ports.every((p) => p.side === 'right')).toBe(true)
+    expect(
+      vertical.relayDevice.ports
+        .filter((p) => p.id !== RELAY_STRIP_GROUND_PORT_ID)
+        .every((p) => p.side === 'right'),
+    ).toBe(true)
 
     const bad = configureRelayStrip(created.document, relay.id, { unitPitch: 500 })
     expect(bad.ok).toBe(false)

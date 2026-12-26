@@ -6,6 +6,7 @@ import type {
   PowerBus,
   Wire,
 } from '@elecanvs/ir'
+import { isComboGroup } from './deviceCombo.js'
 
 export interface ClipboardPayload {
   devices: Device[]
@@ -32,6 +33,7 @@ export interface PasteResult {
 const DEFAULT_OFFSET_X = 36
 const DEFAULT_OFFSET_Y = 36
 const DEVICE_LABEL_ID_RE = /__label_(tag|name)$/
+const GROUP_LABEL_ID_RE = /__label$/
 const COPY_SUFFIX_RE = /^(.*)_copy(?:_\d+)?$/
 const TRAILING_NUMBER_RE = /^(.*?)(\d+)$/
 
@@ -40,7 +42,7 @@ function cloneDeep<T>(value: T): T {
 }
 
 function isDeviceLabelId(id: string): boolean {
-  return DEVICE_LABEL_ID_RE.test(id)
+  return DEVICE_LABEL_ID_RE.test(id) || GROUP_LABEL_ID_RE.test(id)
 }
 
 function isAnnotationDevice(device: Device): boolean {
@@ -135,6 +137,15 @@ export function copySelectionToClipboard(
       idSet.add(id)
     }
   }
+  // A combo is an atomic unit: touching any member (or the frame) copies every
+  // member device / internal wire together with the combo frame itself.
+  for (const group of doc.groups ?? []) {
+    if (!isComboGroup(group)) continue
+    if (idSet.has(group.id) || group.memberIds.some((id) => idSet.has(id))) {
+      idSet.add(group.id)
+      for (const id of group.memberIds) idSet.add(id)
+    }
+  }
   if (idSet.size === 0) return null
 
   const devices = doc.devices.filter((d) => idSet.has(d.id)).map(cloneDeep)
@@ -154,9 +165,17 @@ export function copySelectionToClipboard(
   const selectedNodeIds = new Set<string>()
   for (const device of devices) selectedNodeIds.add(device.id)
   for (const bus of powerBuses) selectedNodeIds.add(bus.id)
+  const explicitWireIds = new Set<string>()
+  for (const wire of doc.wires) {
+    if (idSet.has(wire.id)) explicitWireIds.add(wire.id)
+  }
 
   const wires = doc.wires
-    .filter((w) => selectedNodeIds.has(w.source.deviceId) && selectedNodeIds.has(w.target.deviceId))
+    .filter(
+      (w) =>
+        explicitWireIds.has(w.id) ||
+        (selectedNodeIds.has(w.source.deviceId) && selectedNodeIds.has(w.target.deviceId)),
+    )
     .map(cloneDeep)
 
   return {
@@ -228,17 +247,64 @@ export function pasteClipboardIntoDocument(
     }
   })
 
-  const newGroups: GroupBox[] = payload.groups.map((group) => {
-    const newId = allocateCopyId(group.id, usedIds)
+  const newWires: Wire[] = []
+  const comboMemberIds = new Set<string>()
+  for (const group of payload.groups) {
+    if (Array.isArray(group.memberIds) && group.memberIds.length >= 2) {
+      for (const id of group.memberIds) comboMemberIds.add(id)
+    }
+  }
+  for (const wire of payload.wires) {
+    const fromCombo = comboMemberIds.has(wire.id)
+    const mappedSourceId =
+      nodeIdMap.get(wire.source.deviceId) ??
+      (fromCombo && doc.devices.some((device) => device.id === wire.source.deviceId)
+        ? wire.source.deviceId
+        : undefined)
+    const mappedTargetId =
+      nodeIdMap.get(wire.target.deviceId) ??
+      (fromCombo && doc.devices.some((device) => device.id === wire.target.deviceId)
+        ? wire.target.deviceId
+        : undefined)
+    if (!mappedSourceId || !mappedTargetId) continue
+
+    const newId = allocateCopyId(wire.id, usedIds)
+    nodeIdMap.set(wire.id, newId)
+    const cloned = cloneDeep(wire)
+    newWires.push({
+      ...cloned,
+      id: newId,
+      source: { ...cloned.source, deviceId: mappedSourceId },
+      target: { ...cloned.target, deviceId: mappedTargetId },
+      vertices: cloned.vertices?.map((pt) => ({ x: pt.x + dx, y: pt.y + dy })),
+    })
+  }
+
+  let comboNumber = 0
+  for (const group of doc.groups ?? []) {
+    const match = /^组合\s*(\d+)$/.exec(group.label)
+    if (match) comboNumber = Math.max(comboNumber, Number(match[1]))
+  }
+  const newGroups: GroupBox[] = []
+  for (const group of payload.groups) {
     const cloned = cloneDeep(group)
-    return {
+    let memberIds = cloned.memberIds
+    if (Array.isArray(memberIds) && memberIds.length >= 2) {
+      memberIds = memberIds.map((id) => nodeIdMap.get(id)).filter((id): id is string => Boolean(id))
+      if (memberIds.length < 2) continue
+      comboNumber += 1
+      cloned.label = `组合 ${comboNumber}`
+    }
+    const newId = allocateCopyId(group.id, usedIds)
+    newGroups.push({
       ...cloned,
       id: newId,
       sheetId,
       x: cloned.x + dx,
       y: cloned.y + dy,
-    }
-  })
+      ...(memberIds ? { memberIds } : {}),
+    })
+  }
 
   const newReferences: CrossSheetReference[] = payload.references.map((ref) => {
     const newId = allocateCopyId(ref.id, usedIds)
@@ -251,23 +317,6 @@ export function pasteClipboardIntoDocument(
       y: cloned.y + dy,
     }
   })
-
-  const newWires: Wire[] = []
-  for (const wire of payload.wires) {
-    const mappedSourceId = nodeIdMap.get(wire.source.deviceId)
-    const mappedTargetId = nodeIdMap.get(wire.target.deviceId)
-    if (!mappedSourceId || !mappedTargetId) continue
-
-    const newId = allocateCopyId(wire.id, usedIds)
-    const cloned = cloneDeep(wire)
-    newWires.push({
-      ...cloned,
-      id: newId,
-      source: { ...cloned.source, deviceId: mappedSourceId },
-      target: { ...cloned.target, deviceId: mappedTargetId },
-      vertices: cloned.vertices?.map((pt) => ({ x: pt.x + dx, y: pt.y + dy })),
-    })
-  }
 
   const pastedDeviceIds = newDevices.map((d) => d.id)
   const pastedWireIds = newWires.map((w) => w.id)

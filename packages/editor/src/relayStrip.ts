@@ -8,6 +8,8 @@ import type { Device, DevicePort, ElecanvsDocument, PortSide } from '@elecanvs/i
  * 它不进入内置符号库（保持 94 个符号的稳定计数），而是通过 IR 的 Device + meta 持久化。
  */
 export const RELAY_STRIP_SYMBOL_ID = 'relay_strip'
+/** 继电器组左侧共享共地端；光耦隔离继电器模块通常只有一个公共地节点。 */
+export const RELAY_STRIP_GROUND_PORT_ID = 'GND'
 export const RELAY_STRIP_DEFAULT_UNITS = 4
 export const RELAY_STRIP_MIN_UNITS = 1
 export const RELAY_STRIP_MAX_UNITS = 32
@@ -317,10 +319,11 @@ export interface RelayStripLayout {
   width: number
   height: number
   ports: DevicePort[]
+  groundPort: DevicePort
   units: RelayStripUnitView[]
 }
 
-export function computeRelayStripLayout(input: RelayStripSpec): RelayStripLayout {
+export function computeRelayStripLayout(input: RelayStripSpec, tag?: string): RelayStripLayout {
   const spec = normalizeRelayStripSpec(input)
   const horizontal = spec.orientation !== 'vertical'
   const scale = spec.unitPitch / RELAY_STRIP_BASE_UNIT_WIDTH
@@ -356,7 +359,35 @@ export function computeRelayStripLayout(input: RelayStripSpec): RelayStripLayout
     }
     units.push(view)
   }
-  return { width, height, ports, units }
+  const groundPort: DevicePort = {
+    id: RELAY_STRIP_GROUND_PORT_ID,
+    label: 'GND',
+    side: 'left',
+    offset: 0.5,
+    electricalType: 'ground',
+    pinNumber: `${tag ?? relayStripUnitTag(spec, 0)}-GND`,
+    optional: true,
+  }
+  return { width, height, ports: [...ports, groundPort], groundPort, units }
+}
+
+/** 为旧版继电器组补上左侧共享 GND 节点；不修改输入对象。 */
+export function ensureRelayStripGroundPort(device: Device): Device {
+  if (!isRelayStripDevice(device)) return device
+  if (device.ports.some((port) => port.id === RELAY_STRIP_GROUND_PORT_ID)) return device
+  const { groundPort } = computeRelayStripLayout(getRelayStripSpec(device), device.tag)
+  return { ...device, ports: [...device.ports, groundPort] }
+}
+
+/** 文档进入编辑器时迁移旧版继电器组，使新端口可连接、可导出并参与校验。 */
+export function normalizeRelayStripDocument(doc: ElecanvsDocument): ElecanvsDocument {
+  let changed = false
+  const devices = doc.devices.map((device) => {
+    const next = ensureRelayStripGroundPort(device)
+    if (next !== device) changed = true
+    return next
+  })
+  return changed ? { ...doc, devices } : doc
 }
 
 export function listRelayStrips(doc: ElecanvsDocument): Device[] {
@@ -390,7 +421,7 @@ export function createRelayStrip(
     channelModes: opts.channelModes,
     disabledPorts: opts.disabledPorts,
   })
-  const layout = computeRelayStripLayout(spec)
+  const layout = computeRelayStripLayout(spec, tag)
   const next = structuredClone(doc)
   const device: Device = {
     id: createId('dev_relay_' + tag.replace(/[^a-zA-Z0-9_]/g, '_')),
@@ -482,7 +513,7 @@ export function configureRelayStrip(
     }
   }
 
-  const layout = computeRelayStripLayout(newSpec)
+  const layout = computeRelayStripLayout(newSpec, dev.tag)
   const autoOldName = `${dev.tag} 多路继电器组 (${oldSpec.unitCount}路)`
   dev.width = layout.width
   dev.height = layout.height
@@ -641,11 +672,16 @@ export function renderRelayStripSvg(device: Device): string {
         : renderVerticalUnit(unit, unit.index * spec.unitPitch, scale),
     )
   }
+  const groundY = height / 2
+  const ground = horizontal
+    ? `<g class="relay-ground" data-port-id="${RELAY_STRIP_GROUND_PORT_ID}"><line x1="0" y1="${groundY}" x2="10" y2="${groundY}" stroke="#475569" stroke-width="1.4"/><line x1="10" y1="${groundY}" x2="10" y2="${groundY + 5}" stroke="#475569" stroke-width="1.4"/><line x1="6" y1="${groundY + 5}" x2="14" y2="${groundY + 5}" stroke="#334155" stroke-width="1.4"/><line x1="8" y1="${groundY + 8}" x2="12" y2="${groundY + 8}" stroke="#334155" stroke-width="1.4"/></g>`
+    : `<g class="relay-ground" data-port-id="${RELAY_STRIP_GROUND_PORT_ID}"><line x1="0" y1="${groundY}" x2="6" y2="${groundY}" stroke="#475569" stroke-width="1.4"/><line x1="6" y1="${groundY}" x2="6" y2="${groundY + 4}" stroke="#475569" stroke-width="1.4"/><line x1="3" y1="${groundY + 4}" x2="9" y2="${groundY + 4}" stroke="#334155" stroke-width="1.4"/><line x1="4.5" y1="${groundY + 6}" x2="7.5" y2="${groundY + 6}" stroke="#334155" stroke-width="1.4"/></g>`
   const label = escapeXml(`${device.tag} ${device.name}`)
   return [
     `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-label="${label}">`,
     `<g class="relay-strip" data-units="${spec.unitCount}" data-orientation="${spec.orientation}" data-pitch="${spec.unitPitch}">`,
     ...units,
+    ground,
     `</g>`,
     `</svg>`,
   ].join('')

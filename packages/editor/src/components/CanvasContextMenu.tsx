@@ -8,6 +8,7 @@ import {
   FolderInput,
   FolderPlus,
   Maximize2,
+  PanelsTopLeft,
   RotateCw,
   Route,
   Trash2,
@@ -38,6 +39,7 @@ export interface CanvasContextMenuProps {
   onAddSheet?: () => void
   onEnterSubdiagram?: () => void
   onWrapAsSubdiagram?: () => void
+  onCreateSubsheetView?: () => void
   hasSubdiagram?: boolean
 }
 
@@ -101,6 +103,7 @@ export function CanvasContextMenu({
   onAddSheet,
   onEnterSubdiagram,
   onWrapAsSubdiagram,
+  onCreateSubsheetView,
   hasSubdiagram = false,
 }: CanvasContextMenuProps) {
   const { lang } = useI18n()
@@ -224,6 +227,14 @@ export function CanvasContextMenu({
           icon: <FolderInput size={14} />,
           onClick: run(onEnterSubdiagram),
         })
+        if (onCreateSubsheetView) {
+          subdiagramGroup.push({
+            id: 'embed-subdiagram',
+            label: isEn ? 'Embed Internal Diagram' : '内嵌内部图',
+            icon: <PanelsTopLeft size={14} />,
+            onClick: run(onCreateSubsheetView),
+          })
+        }
       } else if (!hasSubdiagram && onWrapAsSubdiagram) {
         subdiagramGroup.push({
           id: 'wrap-subdiagram',
@@ -266,6 +277,7 @@ export function CanvasContextMenu({
     onDelete,
     onDuplicate,
     onEnterSubdiagram,
+    onCreateSubsheetView,
     onFitView,
     onPaste,
     onResetWire,

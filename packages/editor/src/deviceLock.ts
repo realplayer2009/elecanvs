@@ -9,3 +9,12 @@ import type { Device } from '@elecanvs/ir'
 export function isDeviceLocked(device?: Device): boolean {
   return device?.meta?.locked === true
 }
+
+export function restoreLockedDevicePosition(
+  node: { position: (x: number, y: number, options?: { silent?: boolean }) => unknown },
+  device: Pick<Device, 'x' | 'y'>,
+): void {
+  // Must not be silent: the view has to snap back immediately after a
+  // selection-plugin drag (which translates nodes without node:moving).
+  node.position(device.x, device.y)
+}
