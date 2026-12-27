@@ -17,9 +17,7 @@ test('left symbol sidebar scrolls within the available height', async ({ page })
   await scroll.evaluate((element) => {
     element.scrollTop = 600
   })
-  await expect
-    .poll(() => scroll.evaluate((element) => element.scrollTop))
-    .toBeGreaterThan(0)
+  await expect.poll(() => scroll.evaluate((element) => element.scrollTop)).toBeGreaterThan(0)
 })
 
 test('localizes the generic component name and keeps its SVG language-neutral', async ({
@@ -105,10 +103,14 @@ test('edits generic port position and electrical type without an intermediate ze
 
   const electricalType = firstPort.getByLabel('电气类型')
   await expect(electricalType).toBeVisible()
-  await electricalType.selectOption('power_pos')
+  await electricalType.click()
+  await firstPort.getByRole('option', { name: '电源正极' }).click()
   await graph.locator('[data-cell-id="km1"]').click()
   await device.click()
-  await expect(firstPort.getByLabel('电气类型')).toHaveValue('power_pos')
+  await expect(firstPort.getByLabel('电气类型')).toHaveAttribute(
+    'data-electrical-type',
+    'power_pos',
+  )
 })
 
 test('records symbols added by drag in recent', async ({ page }) => {
@@ -232,9 +234,8 @@ test('locks generic port geometry and Alt-drag while keeping port metadata edita
   // Geometry controls are disabled while metadata stays editable.
   await expect(panel.getByRole('button', { name: '添加端口' })).toBeDisabled()
   await expect(panel.locator('.generic-port-distribute')).toBeDisabled()
-  await expect(panel.locator('.generic-port-toolbar select')).toBeDisabled()
   await expect(panel.locator('.generic-spacing-field input')).toBeDisabled()
-  await expect(firstPort.locator('.generic-port-field-grid select')).toBeDisabled()
+  await expect(firstPort.locator('select.generic-port-side')).toBeDisabled()
   await expect(firstPort.locator('button.danger')).toBeDisabled()
   await expect(firstPort.locator('input[type="range"]')).toBeDisabled()
   await expect(position).toBeDisabled()

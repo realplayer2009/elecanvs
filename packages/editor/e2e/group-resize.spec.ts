@@ -14,7 +14,9 @@ test('resizes a function group frame from the canvas and keeps it in the documen
   expect(original).not.toBeNull()
   if (!original) return
 
-  await page.mouse.click(original.x + 100, original.y + 30)
+  // Click the frame body itself near its top-left corner: the interior now carries routed
+  // wires, so a point deeper inside would select a wire instead of the group.
+  await page.mouse.click(original.x + 8, original.y + 8)
   await expect(page.locator('.field', { hasText: '功能分组名称' })).toBeVisible()
   const handle = graph.locator('.x6-widget-transform-cursor-se').first()
   await expect(handle).toBeVisible()
@@ -61,11 +63,11 @@ test('resizes a function group frame from the canvas and keeps it in the documen
     { steps: 8 },
   )
   await page.mouse.up()
-  await expect.poll(async () => (await group.boundingBox())?.width ?? 0).toBeGreaterThan(
-    firstResize.width + 30,
-  )
-  await expect.poll(async () => (await group.boundingBox())?.height ?? 0).toBeGreaterThan(
-    firstResize.height + 25,
-  )
+  await expect
+    .poll(async () => (await group.boundingBox())?.width ?? 0)
+    .toBeGreaterThan(firstResize.width + 30)
+  await expect
+    .poll(async () => (await group.boundingBox())?.height ?? 0)
+    .toBeGreaterThan(firstResize.height + 25)
   expect(errors).toEqual([])
 })
