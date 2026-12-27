@@ -105,7 +105,12 @@ const GENERAL_ELECTRICAL_SYMBOLS: SymbolDefinition[] = [
     aliases: ['RCD', 'RCCB', '漏电开关', '剩余电流保护器', 'residual current breaker'],
     keywords: ['漏电保护', '剩余电流', '30mA', 'RCD', 'RCCB', 'earth leakage'],
     label: 'RCD',
-    detail: '<circle cx="28" cy="49" r="3" fill="#ffffff" stroke="#dc2626" stroke-width="1.6"/>',
+    detail: `
+      <ellipse cx="29" cy="48" rx="11" ry="7.5" fill="none" stroke="#dc2626" stroke-width="1.6"/>
+      <line x1="24" y1="41.5" x2="24" y2="54.5" stroke="#0f172a" stroke-width="1.3"/>
+      <line x1="34" y1="41.5" x2="34" y2="54.5" stroke="#0f172a" stroke-width="1.3"/>
+      <text x="13" y="45" font-size="7" font-weight="700" fill="#dc2626">T</text>
+    `,
     body: { x: 12, y: 12, width: 32, height: 48 },
     ports: [
       port('L_IN', 'L', 'top', 0.25, 'ac_phase'),
@@ -1503,7 +1508,14 @@ const INDUSTRIAL_CONTROL_SYMBOLS: SymbolDefinition[] = [
     keywords: ['电机保护', '过载', '缺相', 'motor protector', 'overload', 'phase loss'],
     label: 'MP',
     subtitle: 'MOTOR',
-    detail: '<text x="32" y="60" text-anchor="middle" font-size="9" fill="#991b1b">I&gt;</text>',
+    detail: `
+      <g fill="none" stroke="#991b1b" stroke-width="1.3">
+        <rect x="18" y="52" width="6" height="7" rx="1"/>
+        <rect x="29" y="52" width="6" height="7" rx="1"/>
+        <rect x="40" y="52" width="6" height="7" rx="1"/>
+      </g>
+      <text x="32" y="67" text-anchor="middle" font-size="6.5" font-weight="600" fill="#991b1b">I&gt;</text>
+    `,
     body: { x: 12, y: 12, width: 40, height: 56 },
     ports: [
       port('L1', 'L1', 'top', 0.2, 'ac_phase'),
