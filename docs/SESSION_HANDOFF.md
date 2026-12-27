@@ -8,6 +8,15 @@
 
 ---
 
+## v1.2.0 之后（2026-12-27）：ELK 干线路由正式落地（`autoRouted`，`visualCrossings = 70`）
+
+- **IR**：`@elecanvs/ir` 新增可选布尔字段 `Wire.autoRouted`（`types.ts`、`schema.ts`、`elecanvs-document.schema.json`、`validate.ts`，`schemaVersion` 保持 `0.1.0`），与用户手动锁定 `manualRoute` 清晰分离。
+- **布局与渲染**：`elkWorker.ts` 返回 `edges`；`elkLayout.ts` 子节点设置 `elk.portConstraints: 'FIXED_POS'` 并传精确端口偏移（移除触发 `elkjs@0.12.2` `reading 'Qg'` 的 `MULTI_EDGE`），保留 `0.1px` 折点精度写入 `vertices` + `autoRouted: true`；`x6Adapter.ts` 对 `autoRouted && vertices && !manualRoute` 使用 `router: { name: 'normal' }` 避免 `orth` 在 10px 短引线处绕行。
+- **交互回退**：新增 `packages/editor/src/elkAutoRoute.ts`（`clearAutoRoutedWiresForDevices`），在 `useElecanvsGraph.ts`（单拖 / 多选 / 组合 / 旋转 / 缩放）和 `useCanvasCommands.ts`（对齐 / 分布 / 微调）自动清除受影响导线的 `autoRouted` 并回退 `manhattan`（多选/组合双端同移保留干线），手动拖线段/折点则切换为 `manualRoute: true`。`PropsPanel.tsx` 显示「自动正交（ELK 干线，N 个折点）」。
+- **审计与结果**：`audit-layout-corpus.mjs` 新增 `visualCrossings`（去重跨网真交叉点）。17 份语料：`overlaps=0, hits=0, endpointHits=0, labelHits=0, labelOverlaps=0, manhattanFinalFallbacks=0, visualCrossings=70`（`plc-io` 6、`temperature-control` 6、`ats/bridge/lighting/relay` 均 0），`crossings=573`（`overlapCrossings=402`），`manhattanFallbacks=20`（ELK 阶段 0）。拖动 `ps1` 实测 `drag-after-ELK diagonal segments: []`。
+
+---
+
 ## v1.2.0 之后（2026-12-27）：布局门禁收紧至全 0（labelHits 4 → 0）与 ELK sections 实测
 
 - **实现**（`packages/editor/src/labelAvoidance.ts` + `audit-layout-corpus.mjs`）：增加二阶段回退搜索窗口 `±180 × ±160`（仅默认窗口无解且未显式传入边界时触发），清零 `temperature-control` 的 `ps1` 穿线（`labelHits` 4 → **0**）；`pnpm run layout:gate` 默认阈值同步收紧至 `labelHits <= 0`（已接入 `.github/workflows/e2e.yml`）。

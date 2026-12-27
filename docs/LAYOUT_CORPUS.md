@@ -123,19 +123,20 @@
 - **修复**（`packages/editor/src/labelAvoidance.ts`）：仅在默认窗口无可行候选、且调用方未显式传入 `maxShiftX` / `maxShiftY` 时启用二阶段回退窗口 `±180 × ±160`（步长 10）；其他 16 份语料与手工偏移标签不受影响。
 - **结果**：17 份语料 `labelHits` 4 → **0**、`labelOverlaps` **0**、`overlaps` / `hits` / `endpointHits` / `manhattanFinalFallbacks` 全为 **0**；`crossings: 256`（`overlapCrossings: 96`）；`pnpm run layout:gate` 默认阈值同步收紧至 `labelHits <= 0`。
 
-## 已尝试未采用：ELK `sections → X6 vertices`（2026-12-27）
+## 已修复 8：ELK 干线路由正式落地（`autoRouted`，`visualCrossings = 70`）
 
-实测将 ELK `edge.sections[0].bendPoints` 写入 X6 `vertices`（保留 `0.1px` 精度对齐小数端口偏移）的 4 组结果：
-
-| 方案                                             | `overlaps` | `hits` | `endpointHits` | `labelHits` | `labelOverlaps` | `crossings`（共线重叠） | 非重叠交叉 | 备注                                                                                                                   |
-| ------------------------------------------------ | ---------: | -----: | -------------: | ----------: | --------------: | ----------------------: | ---------: | ---------------------------------------------------------------------------------------------------------------------- |
-| 当前基线（`manhattan`）                          |          0 |      0 |              0 |       **0** |               0 |            **256** (96) |    **160** | 拖动器件自动重算                                                                                                       |
-| `FIXED_POS`（根节点）+ `MULTI_EDGE` + `orth(16)` |          0 |     19 |           2148 |          20 |               1 |               455 (246) |        209 | `FIXED_POS` 仅在子节点生效                                                                                             |
-| `FIXED_POS`（子节点）+ `MULTI_EDGE`              |          — |      — |              — |           — |               — |                       — |          — | `elkjs@0.12.2` 在 `delayed-sequence-start` / `plc-io-wiring` 抛 `reading 'Qg'`                                         |
-| `FIXED_POS`（子节点）+ 无折行 + `orth(16/0)`     |          0 |  55/63 |          31/35 |           0 |               0 |       500/529 (281/315) |    219/214 | `orth` 仍对 10px 端口引线插入绕行                                                                                      |
-| `FIXED_POS`（子节点）+ 无折行 + `normal`         |          0 |      0 |              0 |           0 |               0 |               573 (402) |        171 | 13/17 份交叉显著下降（-69），但 `estop`/`dist` 同网共线干线使重叠计数升高，且拖动器件需先清 `manualRoute` 否则出现斜线 |
-
-- **结论**：暂不合入；后续若要启用 ELK 干线路由，需先配套「拖动器件时自动清除 ELK 自动生成的 `manualRoute`」并调整同网共线干线的 `jumpover` 与审计口径。
+- **设计**：
+  - `@elecanvs/ir` 为 `Wire` 增加向后兼容的可选字段 `autoRouted?: boolean`（`schemaVersion` 保持 `0.1.0`），与用户手动锁定的 `manualRoute` 清晰分离。
+  - `elkWorker.ts` 同步返回 `edges`；`elkLayout.ts` 在每个子节点设置 `elk.portConstraints: 'FIXED_POS'` 并传精确端口偏移坐标（移除触发 `elkjs@0.12.2` `reading 'Qg'` 的 `MULTI_EDGE` 折行），保留 `0.1px` 折点精度写入 `vertices` + `autoRouted: true`（跳过锁定/旋转设备相连导线）。
+  - `x6Adapter.ts` 仅对 `autoRouted && vertices && !manualRoute` 使用 `router: { name: 'normal' }` 原样绘制 ELK 干线，消除 `orth` 对 `10px` 端口引线的绕行；手工 `manualRoute` 仍保留 `orth (padding: 16)`。
+  - 新增 `packages/editor/src/elkAutoRoute.ts`（`clearAutoRoutedWiresForDevices`）：在单拖、多选/组合拖动（双端同移保留平移后干线）、旋转、缩放、对齐/分布、方向键微调时自动清除受影响的 `autoRouted` 并回退正交 `manhattan`，**无斜线**；手动拖线段/折点则转为 `manualRoute: true`。
+  - `PropsPanel.tsx` 与中英文文案显示「自动正交（ELK 干线，N 个折点）」，并支持「重置自动走线」。
+  - `audit-layout-corpus.mjs` 新增 **`visualCrossings`** 指标（忽略同网共线重叠、按 6px 网格去重后的真实跨网视觉交叉点）。
+- **结果**（`docs/layout-corpus-report.json`，17 份语料）：
+  - **`overlaps = 0`、`hits = 0`、`endpointHits = 0`、`labelHits = 0`、`labelOverlaps = 0`、`manhattanFinalFallbacks = 0`**
+  - **`visualCrossings = 70`**（`ats-changeover / bridge-rectifier / lighting-branch / relay-self-hold` 均为 **0**，`npn / robot / two-way` 均为 **1**，`dol / transformer` 均为 **2**，`traffic / vfd` 均为 **4**，`plc-io / temperature-control` 均为 **6**）
+  - 原始采样 `crossings = 573`（其中 `overlapCrossings = 402` 为同网 `+24V`/`0V` 共享干线重叠）；`manhattanFallbacks = 20`（全部发生在 ELK 前导入原始坐标阶段，ELK 阶段为 0）。
+- **视觉与交互核验**：已核验 `plc-io-wiring`、`temperature-control`、`estop-safety-relay` 截图（干净的共享干线、零穿器件、零标签冲突），并在真实浏览器拖动 `ps1` 验证回退后无斜线段（`drag-after-ELK diagonal segments: []`）。
 
 ## 发现的问题（修复后）
 
@@ -152,7 +153,7 @@
 
 ## 后续建议
 
-1. 交叉优化：把 ELK 的边路由（`sections`）转成 X6 `vertices` 使用（`manualRoute`），不再二次寻路；或至少把端口顺序 / 固定端口位置约束喂给 ELK。
+1. ~~交叉优化：把 ELK 的边路由（`sections`）转成 X6 `vertices` 使用~~（已正式落地为 `autoRouted` ELK 干线路由，`visualCrossings = 70`、`0/0/0/0/0/0`，见「已修复 8」）。
 2. ~~定位并消除剩余 104 条 manhattan 回退警告~~（已查明为过渡态，终态 0 回退，见「已修复 6」）；可选：在 `renderDocumentToGraph` 里把节点位置一次性落地后再触发视图更新，从源头消掉过渡态警告。
 3. ~~标签避让策略统一~~（已做：布局后 `resolveLabelAvoidance` 自动避让 + 二阶段 `±180 × ±160` 回退，17 份语料 `labelHits` 985 → 16 → 4 → **0**，见「已修复 4 / 已修复 7」）。
 4. ~~把 `audit-layout-corpus.mjs` 的 totals（overlaps / hits / endpointHits 为 0，labelHits ≤16）接入 CI 作为回归门禁~~（已接入 `.github/workflows/e2e.yml`：`pnpm run layout:gate`，断言 `overlaps / hits / endpointHits / labelOverlaps / manhattanFinalFallbacks / labelHits === 0`）。
