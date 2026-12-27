@@ -4,12 +4,12 @@
 
 ## 总览
 
-- **内置符号**：**105**（`packages/symbols/src/builtinSymbols.ts` 62 个（含无图形、单端口的「单端点」元件 `single_endpoint`）+ `terminalWiringSymbols.ts` 端子接线图单色符号 8 个 + `expansionSymbols.ts` 扩展符号 26 个 + `powerFlags.ts` 单端点电源符号 9 个）
-- **扩展符号包**：**2** 个包、**50** 个可一键安装符号（安装后作为自定义符号保存，不计入内置 105 个）
-- **可安装符号总数**：**154**
-- **分类**：13 个规范分类（`taxonomy.ts`），归并为 4 个内置大类 + 自定义与扩展 + 最近使用；旧 10kV / 机器人分类名自动归并到规范分类
-- **标准分布（内置）**：`GB/T 4728` 61 / `IEC 60617` 31 / `CUSTOM` 12
-- **领域分布（内置）**：`power-secondary` 74 / `hybrid` 6 / `robotics-harness` 24
+- **内置符号**：**106**（`packages/symbols/src/builtinSymbols.ts` 63 个（含无图形、单端口的「单端点」元件 `single_endpoint`）+ `terminalWiringSymbols.ts` 端子接线图单色符号 8 个 + `expansionSymbols.ts` 扩展符号 26 个 + `powerFlags.ts` 单端点电源符号 9 个）
+- **扩展符号包**：**2** 个包、**50** 个默认安装符号（不计入内置 106 个，按自身规范分类展示）
+- **符号总数**：**156**
+- **分类**：13 个规范分类（`taxonomy.ts`），归并为 4 个内置大类 + 自定义 + 已删除 + 最近使用；旧 10kV / 机器人分类名自动归并到规范分类
+- **标准分布（内置）**：`GB/T 4728` 62 / `IEC 60617` 32 / `CUSTOM` 12
+- **领域分布（内置）**：`power-secondary` 75 / `hybrid` 7 / `robotics-harness` 24
 - **版权与来源说明**：见 [packages/symbols/PROVENANCE.md](../packages/symbols/PROVENANCE.md)
 - **Schema**：见 [packages/symbols/schema/symbol-definition.schema.json](../packages/symbols/schema/symbol-definition.schema.json)
 
@@ -20,17 +20,17 @@
 | 电源与配电   | 电源与配电   |       15 |
 | 电源与配电   | 电力一次设备 |       10 |
 | 电源与配电   | 动力设备     |        5 |
-| 控制与保护   | 开关与保护   |        7 |
+| 控制与保护   | 开关与保护   |        8 |
 | 控制与保护   | 主令电器     |        8 |
 | 控制与保护   | 信号与报警   |        3 |
-| 控制与保护   | 传感与测量   |        8 |
+| 控制与保护   | 传感与测量   |        9 |
 | 控制与保护   | 测量与保护   |        6 |
 | 电子与机器人 | 电子元件     |       12 |
 | 电子与机器人 | 机器人系统   |       14 |
 | 柜体与接线   | 端子与接地   |        3 |
 | 柜体与接线   | 柜内通用图元 |        5 |
 | 柜体与接线   | 端子接线图   |        8 |
-|              | **合计**     |  **105** |
+|              | **合计**     |  **106** |
 
 ## 内置符号明细
 
@@ -113,18 +113,19 @@
 | `indicator_lamp_hl` | 指示灯 (HL) | `HL`     | GB/T 4728 | `power-secondary` |      2 | LED AC220V |
 | `buzzer`            | 蜂鸣器 (HA) | `HA`     | GB/T 4728 | `power-secondary` |      2 | DC24V 85dB |
 
-### 传感与测量 (8)
+### 传感与测量 (9)
 
-| ID                     | 名称              | 位号前缀 | 标准      | 领域              | 端口数 | 默认规格           |
-| ---------------------- | ----------------- | -------- | --------- | ----------------- | -----: | ------------------ |
-| `pt100_sensor`         | PT100 温度传感器  | `PT`     | IEC 60617 | `hybrid`          |      2 | Pt100 A级 -50~350℃ |
-| `temp_humidity_sensor` | 温湿度变送器 (TH) | `TH`     | IEC 60617 | `hybrid`          |      3 | 4-20mA -40~80℃     |
-| `voltmeter`            | 直流电压表 (PV)   | `PV`     | GB/T 4728 | `power-secondary` |      2 | DC500V             |
-| `energy_meter`         | 电能表 (PJ)       | `PJ`     | GB/T 4728 | `power-secondary` |      6 | AC380V 3相4线      |
-| `proximity_sensor`     | 接近开关 (SQ)     | `SQ`     | IEC 60617 | `power-secondary` |      3 | 三线 NPN DC24V     |
-| `photoelectric_sensor` | 光电传感器 (SP)   | `SP`     | IEC 60617 | `power-secondary` |      3 | 三线 PNP DC24V     |
-| `float_switch`         | 浮球液位开关 (SL) | `SL`     | IEC 60617 | `power-secondary` |      2 | 两线式液位开关     |
-| `pressure_switch`      | 压力开关 (SP)     | `SP`     | IEC 60617 | `power-secondary` |      3 | SPDT 0–1.6MPa      |
+| ID                     | 名称                  | 位号前缀 | 标准      | 领域              | 端口数 | 默认规格                         |
+| ---------------------- | --------------------- | -------- | --------- | ----------------- | -----: | -------------------------------- |
+| `pt100_sensor`         | PT100 温度传感器      | `PT`     | IEC 60617 | `hybrid`          |      3 | Pt100 A级 -50~350℃ 三线制        |
+| `pt100_transmitter`    | PT100 温度变送器 (TT) | `TT`     | IEC 60617 | `hybrid`          |      5 | PT100 三线制输入 / 两线制 4–20mA |
+| `temp_humidity_sensor` | 温湿度变送器 (TH)     | `TH`     | IEC 60617 | `hybrid`          |      4 | DC24V RS485 -40~80℃              |
+| `voltmeter`            | 直流电压表 (PV)       | `PV`     | GB/T 4728 | `power-secondary` |      2 | DC500V                           |
+| `energy_meter`         | 电能表 (PJ)           | `PJ`     | GB/T 4728 | `power-secondary` |      6 | AC380V 3相4线                    |
+| `proximity_sensor`     | 接近开关 (SQ)         | `SQ`     | IEC 60617 | `power-secondary` |      3 | 三线 NPN DC24V                   |
+| `photoelectric_sensor` | 光电传感器 (SP)       | `SP`     | IEC 60617 | `power-secondary` |      3 | 三线 PNP DC24V                   |
+| `float_switch`         | 浮球液位开关 (SL)     | `SL`     | IEC 60617 | `power-secondary` |      2 | 两线式液位开关                   |
+| `pressure_switch`      | 压力开关 (SP)         | `SP`     | IEC 60617 | `power-secondary` |      3 | SPDT 0–1.6MPa                    |
 
 ### 测量与保护 (6)
 
@@ -204,9 +205,9 @@
 | `tw_power_switch`     | 电源开关        | `QS`     | GB/T 4728 | `power-secondary` |      2 | AC220V 电源开关    |
 | `tw_ac_inlet`         | 220VAC 电源入口 | `AC`     | GB/T 4728 | `power-secondary` |      2 | AC220V 50Hz        |
 
-## 扩展符号包（按需一键安装）
+## 扩展符号包（默认安装）
 
-在编辑器左侧符号库顶部点击「安装」即可把整个包注册为自定义符号（IndexedDB 持久化，随项目包 `.elecanvs` 保存/恢复）。
+两个扩展包在首次打开编辑器时自动注册并持久化到 IndexedDB，符号库不再显示安装入口；扩展符号按自身规范分类展示，不计入「自定义」。
 
 ### 通用电气补充包 / General Electrical Essentials `general-electrical` (28)
 

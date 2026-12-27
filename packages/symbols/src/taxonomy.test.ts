@@ -38,6 +38,13 @@ describe('symbol taxonomy', () => {
     expect(getSymbolCategoryGroup(CUSTOM_SYMBOL_CATEGORY)).toBe('custom')
   })
 
+  it('keeps deleted symbols in a dedicated group before recents', () => {
+    expect(PALETTE_GROUP_ORDER).toContain('deleted')
+    expect(PALETTE_GROUP_ORDER.indexOf('deleted')).toBeLessThan(
+      PALETTE_GROUP_ORDER.indexOf('recent'),
+    )
+  })
+
   it('folds legacy category names into their canonical section', () => {
     for (const [legacy, target] of Object.entries(LEGACY_CATEGORY_ALIASES)) {
       expect(canonical.has(target), `${legacy} -> ${target}`).toBe(true)

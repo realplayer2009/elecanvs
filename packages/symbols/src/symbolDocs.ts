@@ -546,28 +546,64 @@ export const SYMBOL_DOCS: Record<string, SymbolDoc> = {
 
   // ---- Sensing & measurement ----
   pt100_sensor: {
-    nameEn: 'PT100 Temperature Sensor',
+    nameEn: 'PT100 Temperature Sensor (3-wire)',
     descriptionZh:
-      'PT100 铂电阻温度传感器，阻值随温度线性变化（0℃ 时 100Ω），接入温控器或采集模块测量温度。',
+      '三线制 PT100 铂热电阻传感器本体，阻值随温度变化（0℃ 时 100Ω），三根引线（1 单线端、2/3 同侧双线端）接温度变送器或温控表的三线制 RTD 输入端；不含变送器。',
     descriptionEn:
-      'PT100 platinum resistance thermometer whose resistance varies with temperature (100 Ω at 0 °C), wired to a controller or acquisition module.',
+      'Three-wire PT100 platinum resistance thermometer body (100 Ω at 0 °C) with three leads — terminal 1 single, terminals 2 and 3 paired on the same side — wired to a 3-wire RTD input of a temperature transmitter or controller; does not include the transmitter.',
     aliases: [
       'PT100',
       '温度传感器',
       '铂电阻',
       '热电阻',
       'RTD',
+      '三线制',
+      '三线',
+      '3-wire',
       'temperature sensor',
       'wendu chuanganqi',
+    ],
+  },
+  pt100_transmitter: {
+    nameEn: 'PT100 Temperature Transmitter (TT)',
+    descriptionZh:
+      '与三线制 PT100 配套的温度变送器（独立元件）：左侧 1/2/3 三个端子为一组三线制 RTD 输入，接 PT100 的三根引线；右侧 OUT+/OUT- 为两线制 4–20mA 电流环输出。',
+    descriptionEn:
+      'Temperature transmitter for a 3-wire PT100 (separate component): terminals 1/2/3 on the left form one 3-wire RTD input group for the sensor leads, and OUT+/OUT- on the right form a 2-wire 4–20 mA current-loop output.',
+    aliases: [
+      'PT100',
+      'PT100 变送器',
+      '温度变送器',
+      '变送器',
+      'TT',
+      '三线制',
+      'RTD',
+      '4-20mA',
+      'temperature transmitter',
+      'wendu biansongqi',
     ],
   },
   temp_humidity_sensor: {
     nameEn: 'Temperature & Humidity Transmitter (TH)',
     descriptionZh:
-      '温湿度变送器，测量环境温度与相对湿度并输出模拟量或 RS485 信号，用于配电柜环境监测。',
+      '四线制温湿度变送器（RS485 / Modbus RTU），测量环境温度与相对湿度：左侧 VIN、GND 接直流电源正极与电源地，右侧 485A、485B 为 RS485 差分通讯端，用于配电柜环境监测。',
     descriptionEn:
-      'Temperature and humidity transmitter that measures ambient temperature and relative humidity and outputs analogue or RS485 signals for cabinet environmental monitoring.',
-    aliases: ['TH', '温湿度', '温湿度传感器', '变送器', 'humidity', 'transmitter', 'wenshidu'],
+      'Four-wire temperature and humidity transmitter (RS485 / Modbus RTU): VIN and GND on the left are the DC supply positive and ground, and 485A / 485B on the right are the RS485 differential communication pair, for cabinet environmental monitoring.',
+    aliases: [
+      'TH',
+      '温湿度',
+      '温湿度传感器',
+      '变送器',
+      'humidity',
+      'transmitter',
+      'wenshidu',
+      'VIN',
+      'GND',
+      '485A',
+      '485B',
+      'RS485',
+      'Modbus',
+    ],
   },
   voltmeter: {
     nameEn: 'DC Voltmeter (PV)',

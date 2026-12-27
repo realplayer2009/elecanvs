@@ -1820,25 +1820,72 @@ const BASE_SYMBOL_LIBRARY: SymbolDefinition[] = [
     category: '传感与测量',
     domain: 'hybrid',
     standard: 'IEC 60617',
-    standardReference: 'IEC 60617 温度敏感电阻符号',
-    usage: '表示 PT100 铂热电阻，通过变送器接入温度测量回路。',
-    keywords: ['PT100', '温度传感器', '铂热电阻', '测温'],
+    standardReference: 'IEC 60617 温度敏感电阻符号（三线制）',
+    usage:
+      '表示三线制 PT100 铂热电阻传感器本体：1 端为单线端，2、3 端为同侧双线端，三根引线分别接至温度变送器或温控表的三线制 RTD 输入端；本符号不含变送器。',
+    keywords: ['PT100', '温度传感器', '铂热电阻', '测温', '三线制', '3-wire', 'RTD'],
     itemKind: 'electrical',
     width: 96,
-    height: 76,
+    height: 86,
     accent: '#dc2626',
-    defaultSpec: 'Pt100 A级 -50~350℃',
+    defaultSpec: 'Pt100 A级 -50~350℃ 三线制',
     svgBody: `
-      <rect x="4" y="4" width="88" height="68" rx="5" fill="#fff7ed" stroke="#fed7aa"/>
-      <rect x="28" y="24" width="40" height="22" fill="#fff" stroke="#b91c1c" stroke-width="2"/>
-      <text x="48" y="39" text-anchor="middle" font-size="11" font-weight="700" fill="#b91c1c">Pt100</text>
-      <line x1="48" y1="4" x2="48" y2="24" stroke="#0f172a" stroke-width="2"/>
-      <line x1="48" y1="46" x2="48" y2="72" stroke="#0f172a" stroke-width="2"/>
-      <path d="M69 12q8 8 0 16" fill="none" stroke="#ea580c" stroke-width="1.6"/>
+      <rect x="4" y="4" width="88" height="78" rx="6" fill="#fff7ed" stroke="#fed7aa" stroke-width="1.4"/>
+      <line x1="48" y1="4" x2="48" y2="26" stroke="#0f172a" stroke-width="2"/>
+      <rect x="30" y="26" width="36" height="24" rx="2" fill="#fff" stroke="#b91c1c" stroke-width="2"/>
+      <text x="48" y="41" text-anchor="middle" font-size="10.5" font-weight="700" fill="#b91c1c">Pt100</text>
+      <line x1="36" y1="50" x2="36" y2="82" stroke="#0f172a" stroke-width="2"/>
+      <line x1="60" y1="50" x2="60" y2="82" stroke="#0f172a" stroke-width="2"/>
+      <path d="M72 14q7 7 0 14" fill="none" stroke="#ea580c" stroke-width="1.6"/>
+      <text x="78" y="74" text-anchor="middle" font-size="7.5" font-weight="600" fill="#9a3412">3W</text>
     `,
     ports: [
       { id: '1', label: '1', side: 'top', offset: 0.5, electricalType: 'generic' },
-      { id: '2', label: '2', side: 'bottom', offset: 0.5, electricalType: 'generic' },
+      { id: '2', label: '2', side: 'bottom', offset: 0.375, electricalType: 'generic' },
+      { id: '3', label: '3', side: 'bottom', offset: 0.625, electricalType: 'generic' },
+    ],
+  },
+  {
+    id: 'pt100_transmitter',
+    name: 'PT100 温度变送器 (TT)',
+    defaultTagPrefix: 'TT',
+    category: '传感与测量',
+    domain: 'hybrid',
+    standard: 'IEC 60617',
+    standardReference: 'IEC 60617 变送器通用符号',
+    usage:
+      '表示与三线制 PT100 配套的温度变送器（独立元件，不含传感器本体）：左侧 1/2/3 三个输入端子为一组三线制 RTD 输入，接 PT100 的三根引线；右侧 OUT+/OUT- 为两线制 4–20mA 电流环输出。',
+    keywords: ['PT100', '温度变送器', '变送器', 'TT', '三线制', 'RTD', '4-20mA', '温度'],
+    itemKind: 'electrical',
+    width: 168,
+    height: 112,
+    accent: '#0369a1',
+    defaultSpec: 'PT100 三线制输入 / 两线制 4–20mA',
+    svgBody: `
+      <rect x="4" y="4" width="160" height="104" rx="8" fill="#f0f9ff" stroke="#7dd3fc" stroke-width="1.6"/>
+      <rect x="16" y="14" width="30" height="84" rx="6" fill="#fff" stroke="#0284c7" stroke-width="1.6"/>
+      <line x1="0" y1="28" x2="16" y2="28" stroke="#0f172a" stroke-width="2"/>
+      <line x1="0" y1="56" x2="16" y2="56" stroke="#0f172a" stroke-width="2"/>
+      <line x1="0" y1="84" x2="16" y2="84" stroke="#0f172a" stroke-width="2"/>
+      <circle cx="25" cy="28" r="3.2" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.4"/>
+      <circle cx="25" cy="56" r="3.2" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.4"/>
+      <circle cx="25" cy="84" r="3.2" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.4"/>
+      <text x="55" y="25" font-size="9" font-weight="700" fill="#075985">PT100 输入</text>
+      <text x="55" y="38" font-size="7.5" fill="#0369a1">3-WIRE RTD</text>
+      <path d="M76 48 L76 84 L106 66 Z" fill="#e0f2fe" stroke="#0369a1" stroke-width="1.8" stroke-linejoin="round"/>
+      <text x="82" y="70" font-size="9" font-weight="700" fill="#075985">TT</text>
+      <line x1="106" y1="66" x2="136" y2="66" stroke="#0f172a" stroke-width="2"/>
+      <line x1="136" y1="34" x2="136" y2="78" stroke="#0f172a" stroke-width="2"/>
+      <line x1="136" y1="34" x2="168" y2="34" stroke="#0f172a" stroke-width="2"/>
+      <line x1="136" y1="78" x2="168" y2="78" stroke="#0f172a" stroke-width="2"/>
+      <text x="142" y="97" text-anchor="middle" font-size="8.5" font-weight="600" fill="#075985">4–20mA</text>
+    `,
+    ports: [
+      { id: '1', label: '1', side: 'left', offset: 0.25, electricalType: 'generic' },
+      { id: '2', label: '2', side: 'left', offset: 0.5, electricalType: 'generic' },
+      { id: '3', label: '3', side: 'left', offset: 0.75, electricalType: 'generic' },
+      { id: 'OUT+', label: 'OUT+', side: 'right', offset: 34 / 112, electricalType: 'signal_io' },
+      { id: 'OUT-', label: 'OUT-', side: 'right', offset: 78 / 112, electricalType: 'signal_io' },
     ],
   },
   {
@@ -1849,39 +1896,56 @@ const BASE_SYMBOL_LIBRARY: SymbolDefinition[] = [
     domain: 'hybrid',
     standard: 'IEC 60617',
     standardReference: 'IEC 60617 传感器/变送器通用符号',
-    usage: '表示温湿度一体变送器，输出标准模拟量或通讯信号。',
-    keywords: ['温湿度', '变送器', 'TH', '传感器'],
+    usage:
+      '表示四线制温湿度一体变送器：VIN 接直流电源正极，GND 接电源地，485A / 485B 为 RS485 差分通讯端（Modbus RTU）。',
+    keywords: ['温湿度', '变送器', 'TH', '传感器', 'VIN', 'GND', '485A', '485B', 'RS485', 'Modbus'],
     itemKind: 'electrical',
     width: 124,
     height: 88,
     accent: '#0d9488',
-    defaultSpec: '4-20mA -40~80℃',
+    defaultSpec: 'DC24V RS485 -40~80℃',
     svgBody: `
       <rect x="4" y="4" width="116" height="80" rx="6" fill="#f0fdfa" stroke="#5eead4" stroke-width="1.6"/>
-      <path d="M22 34a10 10 0 0 1 20 0v12a10 10 0 0 1-20 0Z" fill="#fff" stroke="#0f766e" stroke-width="1.8"/>
-      <line x1="32" y1="56" x2="32" y2="62" stroke="#0f766e" stroke-width="2"/>
-      <path d="M58 22v18m-7-7 7 7 7-7" fill="none" stroke="#0d9488" stroke-width="1.8"/>
-      <text x="85" y="52" text-anchor="middle" font-size="12" font-weight="700" fill="#0f766e">TH</text>
-      <text x="85" y="67" text-anchor="middle" font-size="9" fill="#115e59">T / RH</text>
+      <g stroke="#0f766e" stroke-width="1.8" fill="#fff">
+        <line x1="0" y1="26" x2="18" y2="26"/><circle cx="18" cy="26" r="2.4"/>
+        <line x1="0" y1="62" x2="18" y2="62"/><circle cx="18" cy="62" r="2.4"/>
+        <line x1="106" y1="26" x2="124" y2="26"/><circle cx="106" cy="26" r="2.4"/>
+        <line x1="106" y1="62" x2="124" y2="62"/><circle cx="106" cy="62" r="2.4"/>
+      </g>
+      <text x="62" y="43" text-anchor="middle" font-size="13" font-weight="700" fill="#0f766e">TH</text>
+      <text x="62" y="56" text-anchor="middle" font-size="7.5" fill="#115e59">T / RH</text>
     `,
     ports: [
       {
-        id: 'V+',
-        label: '+24V',
+        id: 'VIN',
+        label: 'VIN',
         side: 'left',
-        offset: 0.3,
+        offset: 26 / 88,
         electricalType: 'power_pos',
         voltage: 'DC24V',
       },
       {
-        id: 'V-',
-        label: '0V',
+        id: 'GND',
+        label: 'GND',
         side: 'left',
-        offset: 0.7,
+        offset: 62 / 88,
         electricalType: 'power_neg',
         voltage: 'DC24V',
       },
-      { id: 'AO', label: '4-20mA', side: 'right', offset: 0.5, electricalType: 'signal_io' },
+      {
+        id: '485A',
+        label: '485A',
+        side: 'right',
+        offset: 26 / 88,
+        electricalType: 'rs485',
+      },
+      {
+        id: '485B',
+        label: '485B',
+        side: 'right',
+        offset: 62 / 88,
+        electricalType: 'rs485',
+      },
     ],
   },
   {

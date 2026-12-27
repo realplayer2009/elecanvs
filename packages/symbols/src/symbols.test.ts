@@ -11,6 +11,7 @@ import {
   instantiateDeviceFromSymbol,
   normalizeCustomSymbol,
   registerCustomSymbol,
+  searchSymbols,
   unregisterCustomSymbol,
   validateSymbolDefinition,
   validateSymbolLibrary,
@@ -35,12 +36,72 @@ const VALID_SAMPLE: SymbolDefinition = {
 }
 
 describe('@elecanvs/symbols library validation', () => {
-  it('validates the entire SYMBOL_LIBRARY (all 105 symbols: 79 existing + 26 expansion)', () => {
-    expect(SYMBOL_LIBRARY.length).toBe(105)
+  it('validates the entire SYMBOL_LIBRARY (all 106 symbols: 80 existing + 26 expansion)', () => {
+    expect(SYMBOL_LIBRARY.length).toBe(106)
     expect(SYMBOL_MAP.size).toBe(SYMBOL_LIBRARY.length)
     const result = validateSymbolLibrary(SYMBOL_LIBRARY)
     expect(result.issues).toEqual([])
     expect(result.valid).toBe(true)
+  })
+
+  it('draws the PT100 sensor as a 3-wire RTD and keeps the transmitter as a separate symbol', () => {
+    const sensor = getSymbol('pt100_sensor')
+    const transmitter = getSymbol('pt100_transmitter')
+    expect(sensor).toBeDefined()
+    expect(transmitter).toBeDefined()
+    if (!sensor || !transmitter) return
+
+    // Sensor body: three leads (1 single top lead, 2/3 paired bottom leads).
+    expect(sensor.ports).toHaveLength(3)
+    expect(sensor.ports.map((port) => [port.id, port.side, port.offset])).toEqual([
+      ['1', 'top', 0.5],
+      ['2', 'bottom', 0.375],
+      ['3', 'bottom', 0.625],
+    ])
+    expect(sensor.svgBody.match(/<line\b/g)?.length).toBe(3)
+    expect(sensor.svgBody).toContain('Pt100')
+
+    // Transmitter: separate component with a grouped 3-terminal RTD input and 2-wire 4-20mA output.
+    expect(transmitter.id).not.toBe(sensor.id)
+    expect(transmitter.ports.map((port) => [port.id, port.side, port.electricalType])).toEqual([
+      ['1', 'left', 'generic'],
+      ['2', 'left', 'generic'],
+      ['3', 'left', 'generic'],
+      ['OUT+', 'right', 'signal_io'],
+      ['OUT-', 'right', 'signal_io'],
+    ])
+    const inputs = transmitter.ports.filter((port) => port.side === 'left')
+    expect(inputs).toHaveLength(3)
+    expect(inputs.every((port) => port.offset >= 0.25 && port.offset <= 0.75)).toBe(true)
+    expect(transmitter.svgBody).toContain('PT100 输入')
+    expect(transmitter.svgBody).toContain('4–20mA')
+    expect(transmitter.category).toBe(sensor.category)
+    expect(transmitter.name).toContain('PT100')
+    expect(transmitter.name).toContain('变送器')
+  })
+
+  it('wires the temperature & humidity sensor with VIN, GND, 485A and 485B', () => {
+    const symbol = getSymbol('temp_humidity_sensor')
+    expect(symbol).toBeDefined()
+    if (!symbol) return
+
+    expect(
+      symbol.ports.map((port) => [port.id, port.label, port.side, port.electricalType]),
+    ).toEqual([
+      ['VIN', 'VIN', 'left', 'power_pos'],
+      ['GND', 'GND', 'left', 'power_neg'],
+      ['485A', '485A', 'right', 'rs485'],
+      ['485B', '485B', 'right', 'rs485'],
+    ])
+    expect(symbol.ports.map((port) => port.offset)).toEqual([26 / 88, 62 / 88, 26 / 88, 62 / 88])
+    expect(symbol.svgBody).not.toContain('4-20mA')
+    expect(symbol.defaultSpec).toContain('RS485')
+    expect(
+      searchSymbols(SYMBOL_LIBRARY, { query: '温湿度传感器' }).map((hit) => hit.symbol.id)[0],
+    ).toBe('temp_humidity_sensor')
+    expect(searchSymbols(SYMBOL_LIBRARY, { query: '485A' }).map((hit) => hit.symbol.id)).toContain(
+      'temp_humidity_sensor',
+    )
   })
 
   it('provides a configurable generic component with ports on all four sides', () => {

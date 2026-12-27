@@ -8,7 +8,8 @@
  */
 
 /** Top-level sections shown in the symbol palette, in display order. */
-export type PaletteGroupId = 'power' | 'control' | 'electronics' | 'cabinet' | 'custom' | 'recent'
+export type PaletteGroupId =
+  'power' | 'control' | 'electronics' | 'cabinet' | 'custom' | 'deleted' | 'recent'
 
 export const PALETTE_GROUP_ORDER: readonly PaletteGroupId[] = [
   'power',
@@ -16,6 +17,7 @@ export const PALETTE_GROUP_ORDER: readonly PaletteGroupId[] = [
   'electronics',
   'cabinet',
   'custom',
+  'deleted',
   'recent',
 ]
 
