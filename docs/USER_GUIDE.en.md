@@ -719,6 +719,7 @@ In **Import / Export**, choose a file with **Import JSON / YAML / QET** (`.kicad
 | `G`                       | Toggle grid snap                                   |
 | `?`                       | Open the shortcuts panel                           |
 | `Space` + drag            | Pan the canvas                                     |
+| Middle button + drag      | Pan the canvas from anywhere (CAD style)           |
 | `Shift` / `⌘` + click     | Add to selection                                   |
 | Drag on empty canvas      | Rubber-band select                                 |
 | `Alt+A`                   | Align left                                         |

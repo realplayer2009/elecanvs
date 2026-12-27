@@ -27,6 +27,7 @@ import {
   isGenericComponent,
 } from '../genericComponent.js'
 import { localize } from '../i18n.js'
+import { attachMiddleButtonPan } from '../middleButtonPan.js'
 import { isRelayStripDevice } from '../relayStrip.js'
 import {
   expandComboSelectionIds,
@@ -259,6 +260,11 @@ export function useElecanvsGraph({
           args: { attrs: { fill: '#dbeafe', stroke: '#2563eb', strokeWidth: 2.5 } },
         },
       },
+    })
+
+    // CAD 风格：按住鼠标中键拖动平移视图（X6 原生 panning 只有空格+左键 / 右键 / 滚轮）。
+    const detachMiddleButtonPan = attachMiddleButtonPan(graph.container, (dx, dy) => {
+      graph.translateBy(dx, dy)
     })
 
     const applyCanvasTheme = () => {
@@ -1711,6 +1717,7 @@ export function useElecanvsGraph({
       document.removeEventListener('pointermove', trackPointerPosition, true)
       genericPortDragCleanup?.()
       graph.container.removeEventListener('mousedown', onGenericPortMouseDown, true)
+      detachMiddleButtonPan()
       attachEdgeToolsRef.current = null
       const schedule = (
         graph.renderer as unknown as { schedule?: { queue?: { clearJobs(): void } } }

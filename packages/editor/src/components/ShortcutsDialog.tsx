@@ -44,6 +44,7 @@ const GROUPS: Array<{ title: MessageKey; rows: Row[] }> = [
     title: 'shortcuts.groupCanvas',
     rows: [
       { keys: ['Space', 'Drag'], label: 'shortcuts.pan' },
+      { keys: ['Middle', 'Drag'], label: 'shortcuts.panMiddle' },
       { keys: ['Shift', 'Click'], label: 'shortcuts.multiSelect' },
       { keys: ['Alt', 'A'], label: 'shortcuts.align' },
     ],

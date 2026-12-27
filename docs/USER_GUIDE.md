@@ -857,6 +857,7 @@ pnpm dsh --profile headless --patch /path/to/elecanvs/cordis.patch.generated.yml
 | `G`                    | 切换 10px 网格吸附                         |
 | `?`                    | 打开快捷键面板                             |
 | `Space + 拖动`         | 平移画布                                   |
+| 鼠标中键拖动           | 平移画布（任意位置，CAD 习惯）             |
 | `⌘/Ctrl + 滚轮`        | 缩放画布（0.35×–2.5×）                     |
 | `Shift` / `⌘` + 点击   | 多选；或在空白处拖拽框选                   |
 | `Alt + A`              | 左对齐                                     |

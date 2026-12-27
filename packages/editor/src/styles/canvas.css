@@ -19,6 +19,13 @@
   height: 100%;
 }
 
+/* 中键平移：画布任意位置（含节点、端口、标签）统一显示抓手光标并禁止选中文本 */
+.canvas-host.is-middle-panning,
+.canvas-host.is-middle-panning * {
+  cursor: grabbing !important;
+  user-select: none;
+}
+
 .minimap-box {
   position: absolute;
   right: 12px;
