@@ -87,6 +87,9 @@ export function validateDocument(input: unknown): {
       if (rawWire.manualRoute !== undefined && typeof rawWire.manualRoute !== 'boolean') {
         pushIssue(`wires[${idx}].manualRoute`, `导线 ${wireLabel} manualRoute 必须是布尔值`)
       }
+      if (rawWire.autoRouted !== undefined && typeof rawWire.autoRouted !== 'boolean') {
+        pushIssue(`wires[${idx}].autoRouted`, `导线 ${wireLabel} autoRouted 必须是布尔值`)
+      }
       if (rawWire.vertices !== undefined && Array.isArray(rawWire.vertices)) {
         rawWire.vertices.forEach((pt, pIdx) => {
           if (!isRecord(pt) || !Number.isFinite(pt.x) || !Number.isFinite(pt.y)) {

@@ -414,6 +414,7 @@ export const ELECANVS_DOCUMENT_SCHEMA = {
         coreId: { type: 'string' },
         routeMode: { type: 'string', enum: ['manhattan', 'orth', 'er'] },
         manualRoute: { type: 'boolean' },
+        autoRouted: { type: 'boolean' },
         vertices: {
           type: 'array',
           items: { $ref: '#/$defs/point' },

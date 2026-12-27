@@ -167,6 +167,7 @@ describe('@elecanvs/ir', () => {
         id: targetWire.id,
         changes: {
           manualRoute: true,
+          autoRouted: false,
           vertices: [
             { x: 240, y: 180 },
             { x: 240, y: 260 },
@@ -187,6 +188,7 @@ describe('@elecanvs/ir', () => {
     badDoc.wires[0] = {
       ...badDoc.wires[0],
       manualRoute: 'yes' as unknown as boolean,
+      autoRouted: 1 as unknown as boolean,
       vertices: [{ x: Number.NaN, y: 10 }],
       labelPosition: { distance: Number.POSITIVE_INFINITY },
       labelVisible: 'yes' as unknown as boolean,
@@ -194,6 +196,7 @@ describe('@elecanvs/ir', () => {
     const invalid = validateDocument(badDoc)
     expect(invalid.valid).toBe(false)
     expect(invalid.issues.some((i) => i.path.includes('manualRoute'))).toBe(true)
+    expect(invalid.issues.some((i) => i.path.includes('autoRouted'))).toBe(true)
     expect(invalid.issues.some((i) => i.path.includes('vertices'))).toBe(true)
     expect(invalid.issues.some((i) => i.path.includes('labelPosition'))).toBe(true)
     expect(invalid.issues.some((i) => i.path.includes('labelVisible'))).toBe(true)

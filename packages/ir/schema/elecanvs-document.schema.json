@@ -726,6 +726,9 @@
         "manualRoute": {
           "type": "boolean"
         },
+        "autoRouted": {
+          "type": "boolean"
+        },
         "vertices": {
           "type": "array",
           "items": {
