@@ -76,7 +76,7 @@ license: MIT
 
 ### 查符号
 
-`search_symbols` 支持 `query/category/domain/limit`。内置 105 个符号，另有 2 个扩展包共 50 个。找不到时不要虚构 `symbolId`；在编辑器安装扩展包或按 `docs/SYMBOL_IMPORT.md` 导入自有符号。外部符号端口电气类型通常为 `generic`，需人工复核。
+`search_symbols` 支持 `query/category/domain/limit`。内置 106 个符号，另有 2 个默认安装扩展包共 50 个。找不到时不要虚构 `symbolId`；在编辑器查看「已删除」分类、恢复符号，或按 `docs/SYMBOL_IMPORT.md` 导入自有符号。外部符号端口电气类型通常为 `generic`，需人工复核。
 
 ### 查连通性
 

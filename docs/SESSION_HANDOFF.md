@@ -1,10 +1,21 @@
 # Session Handoff — elecanvs
 
-> 转移时间：2026-12-23 · 最近更新：2026-12-27（标签避让：ELK 布局后标签自动避开导线）
+> 转移时间：2026-12-23 · 最近更新：2026-12-27（元件名称多行显示与 Ctrl+Enter 换行）
 > 原会话 ID：`532c41b8-8397-4376-a1a5-f8bb4f9176d4`
 > 目标工作区：`/Users/han24-m5air/gitw/elecanvs`
 
 本文件用于在切换到 `elecanvs` 作为独立工作区后，快速恢复完整上下文，无需回查旧会话或 `.gemini` 目录。
+
+---
+
+## v1.2.0 之后（2026-12-27）：元件名称多行显示与 Ctrl+Enter 换行
+
+- **需求**：元件名称支持多行（用户截图中名称分两行），画布标签随行数增高并保持居中，不压住元件本体。
+- **编辑**：`packages/editor/src/components/panels/PropsPanel.tsx` 的「名称」由单行 input 改为自动增高 textarea（`data-testid="device-name-input"`，高 32–180px）；`Ctrl+Enter` / `Cmd+Enter` 在光标处插入换行并恢复 caret，普通 `Enter` 不换行，输入法组合期间不拦截；换行直接写入 `Device.name`。英文文案（`i18nEnPhrases.ts`）与 `Inspector.css` / `styles/inspector.css` 同步。
+- **几何**：`packages/editor/src/deviceLabelGeometry.ts` 新增 `DEVICE_LABEL_LINE_HEIGHT = 14`、`normalizeDeviceLabelText`（CRLF/CR 归一化）；`getDeviceLabelSize` 单行 96×20，多行按最长行定宽、高 = 行数 × 14 + 6；`getDeviceLabelOffset` 对多行向外侧移动 `(height − 20)/2`（位号上移、名称下移）；`getDeviceLabelRect` 使用实际宽高。
+- **X6 就地更新根因与修复**（`packages/editor/src/x6Adapter.ts`）：更新循环用 `existing.setProp('attrs', value)` 整对象替换 attrs，丢掉了 X6 rect 默认的 `body.refWidth/refHeight = '100%'` 与初始居中的 `label.refX/refY = '50%'`，所以即使 `setSize` 后 rect 仍停在旧 96×20、text transform 仍停在旧 `matrix(...,48,10)`。修复：`deviceLabelToX6Node` 显式写 `label.refX/refY:'50%'`、`body.refWidth/refHeight:'100%'`、`textWrap` 宽高、`lineHeight:14`；`textAnnotationToX6Node`、`groupLabelToX6Node`、`powerBusToX6Node` 的 body 同样显式补 `refWidth/refHeight`。`renderDocumentToGraph` 更新顺序为 position → attrs → setSize（X6 resize 是 PRIOR 同步任务，需在 attrs 后执行）。
+- **验证**：`x6Adapter.test.ts` 新增 `multi-line device labels` 2 项（几何/CRLF/ref 属性/增量 sizeUpdates+1/未删除重建、textAnnotation 合约）；editor `tsc --noEmit` 通过；`vitest run` 42 文件 **437 项**全部通过；新增 `e2e/device-multiline-label.spec.ts` 通过（Ctrl+Enter 换行、普通 Enter 不换行、textarea 增高、rect 96×34、两个 tspan、text `matrix(1,0,0,1,48,17)`、名称向下扩展、Ctrl+S 导出 `sb1.name === '电机\n启动'`）；`subsheet-view.spec.ts` 的旧 `.inspector-body input` 选择器改为 `getByTestId('device-name-input')` 后通过；复跑 `subsheet-view`、`symbol-library-management`、`symbol-library-upgrade` 共 8 项通过。视觉截图 `/tmp/multiline-after.png` 显示两行名称居中、不压元件。
+- **文档**：`docs/USER_GUIDE.md` 4.4、`docs/USER_GUIDE.en.md` 5.4、`CHANGELOG.md` Fixed、`AGENTS.md` 编辑器说明已更新。
 
 ---
 
@@ -16,6 +27,34 @@
 - **结果**：crossings 272 → **257**、labelHits 16 → **4**（只剩 temperature-control 的 ps1）、manhattanFallbacks 174 → **104**、hits/endpointHits/overlaps/labelOverlaps 保持 0；宽高比 0.62–2.61。审计新增 `overlapCrossings`（共线并行 / jumpover 弧采样相位差被误计的交叉：257 中 97）。
 - **验证**：editor vitest 42 文件 435 项通过；typecheck、lint（0 error / 3 warning 既有）、prettier、docs:verify 通过；`docs/layout-corpus-report.json` 重生成。
 - **遗留**：`docs/LAYOUT_CORPUS.md` 后续建议 1（ELK sections → vertices）、2（剩余 104 条 manhattan 回退）、4（审计接入 CI 门禁）。
+
+---
+
+## v1.2.0 之后（2026-12-27）：温湿度变送器四线制 RS485 端口
+
+- **需求**：温湿度传感器接线改为一个 `VIN`、一个 `GND`、一个 `485A`、一个 `485B`。
+- **实现**（`packages/symbols/src/builtinSymbols.ts`）：`temp_humidity_sensor` 去掉原 `+24V` / `0V` / `4-20mA` 三个端口，改为左侧 `VIN`（`power_pos`，DC24V）与 `GND`（`power_neg`，DC24V）、右侧 `485A` 与 `485B`（`rs485`），四端口均位于 y=26/62（偏移 26/88、62/88），与重绘的四端子 TH 本体引线对齐；`defaultSpec` 改为 `DC24V RS485 -40~80℃`，usage 与 `symbolDocs.ts` 中英文说明、别名（`VIN`、`GND`、`485A`、`485B`、`RS485`、`Modbus`）同步更新。
+- **测试**：`packages/symbols/src/symbols.test.ts` 新增四端口/类型/偏移、默认规格与搜索断言；symbols 10 个文件 122 项通过；`packages/editor` 重新 `tsc --noEmit` + `vite build`；`all-port-labels.spec.ts` 通过（所有 156 个符号端口标签可读、不压字）。
+- **文档**：`docs/symbol-catalog.md` 端口数改为 4、默认规格更新；`docs/screenshots/temp-humidity-sensor.png` 保存四端口预览；CHANGELOG Unreleased 已记录。
+
+---
+
+## v1.2.0 之后（2026-12-27）：PT100 三线制传感器与独立温度变送器
+
+- **需求**：PT100 传感器是 3 个输出的三线制本体；PT100 对应的温度变送器是三个接头一组的独立元件，两者分开。
+- **实现**：`packages/symbols/src/builtinSymbols.ts` 将 `pt100_sensor` 改为 3 端口三线制 RTD 本体（1 上单线端、2/3 下同侧双线端，96×86，标 `3W`，说明明确不含变送器）；新增独立内置符号 `pt100_transmitter`（`PT100 温度变送器 (TT)`，168×112）：左侧 `1/2/3` 成组三线制 RTD 输入，右侧 `OUT+`/`OUT-` 两线制 4–20mA 电流环输出。`symbolDocs.ts` 补充中英文描述与别名（PT100、三线制、RTD、4-20mA、TT）。
+- **验证**：`packages/symbols` 10 个测试文件 / 121 项全部通过（新增 PT100 专项断言）；已 `tsc` 构建 dist 并用无头 Chrome 预览 `/tmp/pt100-symbols.png` 确认传感器 3 线、变送器输入成组与文字不重叠。
+- **文档/计数**：内置 105→106（63 基础，合计 156）；同步 AGENTS.md、README.md、中英文用户指南、SYMBOL_IMPORT、ROADMAP、LONG_TERM_PLAN、`docs/symbol-catalog.md` 与 E2E 计数断言；CHANGELOG Unreleased 已记录。
+
+---
+
+## v1.2.0 之后（2026-12-27）：多路继电器组左侧每路线圈驱动端
+
+- **需求**：多路继电器组左侧原来只有一个共享 `GND`，无法按路驱动线圈；改为每路一个驱动节点，有几路就有几个 `IN`，再加一个公共 `GND`。
+- **实现**（`packages/editor/src/relayStrip.ts`）：`RelayStripLayout` 新增 `coilPorts`；每路生成 `U{路}_IN`（标签 `IN{n}`、引脚号 `{单元位号}-IN`、`electricalType: 'coil'`、`side: 'left'`、`optional: true`），位于触点端口之后、`GND` 之前。横向排列控制列自上而下为 `GND, IN1..INn`，路数多时自动加高（`height = max(99, 20 + n×18)`），单元卡片同步拉伸到底边、触点引线在卡片内延伸；竖向排列 `IN_i` 位于各单元线圈中心（y = i×pitch + 48×scale），并绘制 `relay-coil-lead` 接入线圈。新增 14px 左侧控制端口留白 `RELAY_STRIP_CONTROL_GUTTER`，避免接地符号/标签压住第一路卡片（横向 width = n×pitch+14，竖向 width = crossSpan+14）。`ensureRelayStripGroundPort` 扩展为同时补齐 `IN` 与 `GND`，载入旧数据自动修复并加高；改路数/节距/方向保留既有端口 ID 与已接导线，`U{路}_IN` 已接线同样阻止减少路数。
+- **面板/文案**：`RelayStripPanel.tsx` 在端子列表上方展示左侧控制端口列：`GND` 芯片 + 每路 `IN{i}` 芯片（`data-testid=relay-coil-chip-K{i}`，已接线高亮）；i18n 中英文与样式已更新。
+- **验证**：`relayStrip.test.ts` 18 项、`x6Adapter.test.ts` 54 项通过；editor `vite build` 成功；Playwright `relay-strip.spec.ts`（6 项）、`note-point-and-relay-pitch.spec.ts`（2 项）、`relay-strip-labels.spec.ts`（1 项）共 11 项通过。视觉核验：4 路横向 302×99（17 端口）、12 路横向自动加高至 236px 且卡片拉伸、3 路竖向 113×216，左侧 GND/IN 与卡片无重叠。
+- **文档**：`docs/USER_GUIDE.md` 8.7 与 `docs/USER_GUIDE.en.md` 9.7 已更新；CHANGELOG Unreleased 已记录。
 
 ---
 

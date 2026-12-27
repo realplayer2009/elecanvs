@@ -25,7 +25,7 @@
 
 ## 1. What is elecanvs
 
-**elecanvs** is an open-source (MIT) AI-assisted electrical wiring diagram and terminal-strip plugin suite for **DeepSeek Harness (dsh)**. It includes a browser-based editor, a typed Intermediate Representation (IR), a 105-symbol built-in library with installable symbol packs, an ERC/tracing engine and 22 `dsh` tools (12 `elecanvs_*` + 10 `terminal_*`).
+**elecanvs** is an open-source (MIT) AI-assisted electrical wiring diagram and terminal-strip plugin suite for **DeepSeek Harness (dsh)**. It includes a browser-based editor, a typed Intermediate Representation (IR), a 106-symbol built-in library with two default-installed symbol packs, an ERC/tracing engine and 22 `dsh` tools (12 `elecanvs_*` + 10 `terminal_*`).
 
 Core ideas:
 
@@ -47,14 +47,14 @@ Core ideas:
 
 ### Documentation map
 
-| Document                              | Contents                                                                             |
-| ------------------------------------- | ------------------------------------------------------------------------------------ |
-| [README](../README.md)                | Project overview and quick start                                                     |
-| [Symbol catalogue](symbol-catalog.md) | All 105 built-in symbols and 50 installable pack symbols with ports and descriptions |
-| [Performance report](PERFORMANCE.md)  | Benchmark method and results                                                         |
-| [Model E2E](MODEL_E2E.md)             | Real `dsh` headless model test                                                       |
-| [Plan](PLAN.md)                       | Roadmap and design notes                                                             |
-| [Session handoff](SESSION_HANDOFF.md) | Engineering handoff notes                                                            |
+| Document                              | Contents                                                                                   |
+| ------------------------------------- | ------------------------------------------------------------------------------------------ |
+| [README](../README.md)                | Project overview and quick start                                                           |
+| [Symbol catalogue](symbol-catalog.md) | All 106 built-in symbols and 50 default-installed pack symbols with ports and descriptions |
+| [Performance report](PERFORMANCE.md)  | Benchmark method and results                                                               |
+| [Model E2E](MODEL_E2E.md)             | Real `dsh` headless model test                                                             |
+| [Plan](PLAN.md)                       | Roadmap and design notes                                                                   |
+| [Session handoff](SESSION_HANDOFF.md) | Engineering handoff notes                                                                  |
 
 ---
 
@@ -205,6 +205,7 @@ Rules:
 - Labels follow the device when it is moved or resized. When a device rotates around its center, labels **do not rotate with it** — they keep their offset from the center. Drag them again if they overlap the rotated body.
 - Labels are excluded from box selection, `Ctrl/⌘+A`, alignment and multi-select; they cannot be deleted by `Delete` (select the device instead).
 - Text annotations, group boxes and cross-sheet references do not have labels.
+- **Multi-line names**: the **Name** field in Properties is an auto-growing textarea. Press **Ctrl+Enter** (or **Cmd+Enter** on macOS) to insert a line break at the caret; a plain `Enter` does not add one, and pasted text containing line breaks works too. The canvas name label is as wide as its longest line and grows by 14 px per line, staying horizontally centred and expanding outward from the device; the tag label remains single-line. Line breaks are stored in `Device.name` and persist through undo/redo, IR export, project packages and draft autosave.
 - **Show / hide**: with a regular device selected, the **Tag / name labels** group in Properties offers **Show tag** and **Show name** switches to hide or restore each label independently. A hidden label is not drawn on the canvas and no longer acts as a wire-routing obstacle; re-check it to bring it back (the dragged position is kept). This only affects display and **still works while the device is locked**. Text annotations, note points, group boxes, cross-sheet references and single-ended power flags draw their own text and have no such switches. The flags are stored in `Device.meta.tagLabelHidden` / `nameLabelHidden` and persist with IR export and draft autosave.
 - **Pin names show / hide**: for devices with ports (regular symbols, generic components, relay banks, terminal strips and so on), the **Pin names** area in Properties offers a **Show pin names** switch that hides the pin names / port numbers (for example `13`, `14` or `U1_NO`). Block/module symbols such as PLCs, IO-Link masters, relay modules, generic components and terminal strips place their text inside the body by default so external wires cannot cover it; ordinary contacts remain outside. Hiding them leaves port anchors, connection points, existing wires and nets completely unchanged, and does not affect the tag / name labels; unused ports still render as X. When pin names are hidden, the tag and name labels automatically move closer to the device (manually dragged offsets are kept). This only affects display and **still works while the device is locked**. Devices without ports, text annotations, note points, group boxes, cross-sheet references and power flags (which draw their own text) have no such switch. The flag is stored in `Device.meta.portLabelsHidden` and persists with IR export and draft autosave.
 
@@ -299,14 +300,19 @@ Bundle devices (and the wires between them) into one unit so they always move to
 
 ## 6. Symbol library
 
-- **105 built-in symbols**: 62 base symbols (breakers, contactors, relays, fuses, transformers, motors, switches, lamps, grounds, terminal blocks, etc., including the generic configurable component and the bare **Single Endpoint**) plus 8 monochrome terminal-wiring symbols, 26 expansion symbols and 9 single-terminal power symbols (L, N, L1, L2, L3, PE, 24V, 0V and a textless generic **Power / 电源**) with editable **Power text**.
+- **106 built-in symbols**: 63 base symbols (breakers, contactors, relays, fuses, transformers, motors, switches, lamps, grounds, terminal blocks, etc., including the generic configurable component and the bare **Single Endpoint**) plus 8 monochrome terminal-wiring symbols, 26 expansion symbols and 9 single-terminal power symbols (L, N, L1, L2, L3, PE, 24V, 0V and a textless generic **Power / 电源**) with editable **Power text**.
+- **PT100 sensor and transmitter (two separate components)**: search "PT100" to find both. **PT100 Temperature Sensor** is the **3-wire RTD body only** with three terminals — terminal 1 on top (single lead) and terminals 2/3 paired on the bottom — and contains no transmitter. **PT100 Temperature Transmitter (TT)** is a separate component whose left **terminals 1/2/3 form one grouped 3-wire RTD input** (for the three sensor leads), with `OUT+` / `OUT-` on the right as a 2-wire 4–20 mA current-loop output. Wire 1↔1, 2↔2, 3↔3.
+
+  ![PT100 3-wire sensor and separate temperature transmitter](screenshots/pt100-symbols.png)
+
 - **Single Endpoint (one port only)**: under **Cabinet & wiring → Terminals & grounding**, or search "single endpoint / endpoint / test point". It draws nothing but a single terminal ring: no body graphic, no tag, no name and no pin number by default (each can be switched on in the Properties panel). Its footprint is 20 × 20 px, and the ring is a normal wireable port that takes part in net tracing and ERC.
-- **2 one-click extension packs (50 more symbols)**: General Electrical (28: RCD/OVP protectors, fuse-switches, pushbuttons with lamp, alarm devices, rectifier bridge, Zener/PNP/PMOS/IGBT/SCR/optocoupler/triac, motors, generator, battery, UPS, socket, plug …) and Industrial Control & Instrumentation (22: PLC CPU/DI/DO/AI/AO/comm, HMI, industrial switch, safety light curtain, guard locking switch, stack light, flow/level/pressure transmitters, load cell, servo motor, braking unit, EMI filter, vision camera, IO-Link master, motor protector, phase-sequence relay). Installed packs become custom symbols persisted in IndexedDB and travel with `.elecanvs` project packages — **155 symbols in total**.
+- **2 extension packs installed by default (50 more symbols)**: General Electrical (28: RCD/OVP protectors, fuse-switches, pushbuttons with lamp, alarm devices, rectifier bridge, Zener/PNP/PMOS/IGBT/SCR/optocoupler/triac, motors, generator, battery, UPS, socket, plug …) and Industrial Control & Instrumentation (22: PLC CPU/DI/DO/AI/AO/comm, HMI, industrial switch, safety light curtain, guard locking switch, stack light, flow/level/pressure transmitters, load cell, servo motor, braking unit, EMI filter, vision camera, IO-Link master, motor protector, phase-sequence relay). They are registered automatically on first open, persisted in IndexedDB and grouped under their normal categories — **156 symbols in total**. No install panel is shown.
 - Each symbol carries Chinese and English names, a bilingual description (`descriptionZh` / `descriptionEn`), usage notes, keywords and aliases, and port anchor metadata.
-- Symbols are organised into **13 canonical categories** folded into 4 built-in groups (**Power & distribution**, **Control & protection**, **Electronics & robotics**, **Cabinet & wiring**), plus **Custom & extensions** and **Recently used** — six collapsible groups. Legacy 10 kV, robotics sub-category and process-instrumentation names are folded automatically; custom symbols and installed packs live under Custom & extensions.
+- Symbols are organised into **13 canonical categories** folded into 4 built-in groups (**Power & distribution**, **Control & protection**, **Electronics & robotics**, **Cabinet & wiring**), plus **Custom**, **Deleted** and **Recently used**. Legacy 10 kV, robotics sub-category and process-instrumentation names are folded automatically; extension-pack symbols stay in their normal categories, while imported or user-saved symbols live under Custom.
 - **Search** supports weighted Chinese/English matching. Use the category / standard / domain filters to narrow results.
-- **Favourites and recents** are stored locally in the browser.
+- **Favourites and recents** are stored locally in the browser. Favourite symbols are placed first within their category.
 - **Custom symbols**: the import button accepts custom JSON files and also KiCad `.kicad_sym`, QElectroTech `.elmt` and standalone `.svg` files directly (converted automatically). A custom symbol must pass validation (ports, bounds, metadata) and persists in IndexedDB; symbols still used by a device cannot be removed.
+- **Delete and restore**: every symbol card has a remove action. Built-in and extension-pack symbols move to the **Deleted** group and can be restored; true custom symbols are permanently removed, and custom symbols still used by a device remain protected.
 - Selecting a symbol shows a **bilingual info card** with its description, usage and port list.
 
 ### 6.1 Configurable custom component
@@ -531,7 +537,8 @@ Use the **Relay banks** tab on the right to create and configure multi-channel r
 - Each channel is an independent contact unit with a coil box and NO / COM / NC contacts. Port IDs are `U{channel}_NO`, `U{channel}_COM`, `U{channel}_NC` (for example `U1_COM`).
   - **Horizontal**: channels are numbered left to right; ports of each channel are NO / COM / NC from left to right, with COM centred;
   - **Vertical**: channels are stacked top to bottom; ports sit on the right side of each unit, NO / COM / NC from top to bottom.
-- **Shared left GND node**: the whole bank exposes one `GND` port at the midpoint of its left edge, with electrical type `ground`, for the common ground of optocoupler-isolated relay modules. It is not duplicated per channel and remains present in both orientations. Legacy banks receive it automatically when opened, without changing existing wires or other port IDs.
+- **Left control column (one coil drive input per channel + one shared GND)**: the top-left `GND` port (electrical type `ground`) provides the common ground, and below it every channel gets its own coil drive terminal `U{channel}_IN` (label `IN1`, `IN2`, …, pin number `{unit tag}-IN`, electrical type `coil`). A bank with N channels therefore has N drive nodes plus one GND; for example a 4-channel horizontal bank exposes 17 ports (12 contacts + `U1_IN`–`U4_IN` + `GND`). In horizontal orientation the control ports stack down the left edge; with many channels the bank grows taller, its unit cards stretch to the new bottom edge, and `IN` spacing never drops below 18 px. In vertical orientation each `IN` sits at the coil centre of its own unit and a lead connects it straight into the coil. A 14 px left gutter keeps the ground symbol and `IN` labels clear of the first card.
+- **Legacy relay banks**: when an older bank only has contact ports, opening/loading it automatically adds the missing `U{channel}_IN` and `GND` ports and adjusts the footprint height, while existing contact port IDs and wires stay intact. `U{channel}_IN` terminals take part in wired-channel protection too (for example, a wired `IN3` blocks reducing the bank from 3 to 2 channels).
 - **Parameters** (shown when a bank is selected; click **Apply parameters** to commit):
 
 | Parameter    | Range / default       | Meaning                                                                                                                           |
@@ -542,7 +549,7 @@ Use the **Relay banks** tab on the right to create and configure multi-channel r
 | Orientation  | horizontal / vertical | Changes the footprint and port positions                                                                                          |
 | Pitch (px)   | 60–240, default 72    | Centre-to-centre distance between adjacent relays; smaller is more compact, and the bank footprint and port offsets scale with it |
 
-- **Pitch**: the default pitch is now **72 px** (down from the legacy 96 px), so a 4-channel horizontal bank measures about 288 × 99 px (vertical: 99 × 288 px); the canvas and the panel preview share the same scale. Applying a new pitch recomputes the device width (horizontal) or height (vertical) and all port positions while keeping port IDs, wires and nets unchanged. **Reset to default pitch** fills in 72 px. Non-integer values or values outside 60–240 are rejected with an error message.
+- **Pitch**: the default pitch is now **72 px** (down from the legacy 96 px), so a 4-channel horizontal bank measures about 302 × 99 px (vertical: 113 × 288 px), both including the 14 px left control-port gutter; the canvas and the panel preview share the same scale. Applying a new pitch recomputes the device width (horizontal) or height (vertical) and all port positions while keeping port IDs, wires and nets unchanged. **Reset to default pitch** fills in 72 px. Non-integer values or values outside 60–240 are rejected with an error message.
 - **Legacy compatibility**: relay banks saved without pitch metadata infer it from their actual width/channel count (old default 96 px), so existing wire endpoints do not move.
 
 - **Stable port IDs**: changing channel count, prefix, start number or orientation keeps port IDs of retained channels unchanged (`U1_COM`, …), so existing wires and net tracing stay connected. Tags and the name update automatically (for example `KA5`, `KA6`, …).
@@ -552,7 +559,7 @@ Use the **Relay banks** tab on the right to create and configure multi-channel r
 - **Wired-terminal protection**: a terminal that already has a wire cannot be disabled; switching a wired channel to a contact form without that terminal is rejected as well, with the channel number and terminal named in the panel error while the configuration and wires stay unchanged.
 - **Terminal status**: the panel lists NO / COM / NC for every channel; terminals with wires are highlighted in green.
 - **Canvas linkage**: clicking a relay bank on the canvas switches the inspector to the **Relay banks** tab and selects that bank; clicking another device switches back to **Properties**. Relay ports accept wires like any other device port.
-- **Persistence**: relay banks are stored in the IR document as ordinary devices and ports. Channel count, tag prefix/start number, orientation, pitch, per-channel contact form, disabled ports, the shared left `GND` port and wires persist through the IndexedDB draft autosave, `.elecanvs` project packages and IR export; after a refresh, restore the draft to continue editing.
+- **Persistence**: relay banks are stored in the IR document as ordinary devices and ports. Channel count, tag prefix/start number, orientation, pitch, per-channel contact form, disabled ports, per-channel coil drive terminals `U{channel}_IN`, the shared left `GND` port and wires persist through the IndexedDB draft autosave, `.elecanvs` project packages and IR export; after a refresh, restore the draft to continue editing.
 - **Scope**: relay banks are created and configured in the editor only. They are not part of the built-in IR symbol table and have no `dsh` tool; they are stored as ordinary devices and ports, so ERC, tracing, BOM and import/export treat them by their actual ports and wires.
 
 ---
