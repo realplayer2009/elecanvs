@@ -596,25 +596,28 @@ export const EXPANSION_SYMBOLS: SymbolDefinition[] = [
     keywords: ['安全继电器', '急停', '安全回路', 'safety relay'],
     svgBody: `
       <rect x="3.5" y="3.5" width="123" height="123" rx="6" fill="#fff7ed" stroke="#fdba74" stroke-width="1.25"/>
-      <rect x="34" y="20" width="62" height="90" rx="4" fill="#fff" stroke="#dc2626" stroke-width="1.8"/>
-      <text x="65" y="48" text-anchor="middle" font-size="11" font-weight="700" fill="#b91c1c">SAFETY</text>
-      <text x="65" y="64" text-anchor="middle" font-size="8" fill="#9a3412">DUAL CHANNEL</text>
+      <rect x="28" y="22" width="74" height="86" rx="4" fill="#fff" stroke="#dc2626" stroke-width="1.8"/>
+      <text x="65" y="38" text-anchor="middle" font-size="7" fill="#9a3412">RESET</text>
+      <text x="65" y="59" text-anchor="middle" font-size="11" font-weight="700" fill="#b91c1c">SAFETY</text>
+      <text x="65" y="75" text-anchor="middle" font-size="7" fill="#9a3412">DUAL CHANNEL</text>
       <g stroke="#0f172a" stroke-width="1.8" fill="none">
-        <line x1="3.5" y1="26" x2="34" y2="26"/><line x1="3.5" y1="52" x2="34" y2="52"/>
-        <line x1="3.5" y1="78" x2="34" y2="78"/><line x1="3.5" y1="104" x2="34" y2="104"/>
-        <line x1="96" y1="43" x2="126.5" y2="43"/><line x1="96" y1="65" x2="126.5" y2="65"/>
-        <line x1="65" y1="3.5" x2="65" y2="20"/><line x1="65" y1="110" x2="65" y2="126.5"/>
-        <line x1="42" y1="126.5" x2="42" y2="110"/><line x1="88" y1="126.5" x2="88" y2="110"/>
+        <line x1="0" y1="23.4" x2="28" y2="23.4"/>
+        <line x1="0" y1="45.5" x2="28" y2="45.5"/>
+        <line x1="0" y1="67.6" x2="28" y2="67.6"/>
+        <line x1="0" y1="89.7" x2="28" y2="89.7"/>
+        <line x1="102" y1="39" x2="130" y2="39"/>
+        <line x1="102" y1="91" x2="130" y2="91"/>
+        <line x1="65" y1="0" x2="65" y2="22"/>
+        <line x1="39" y1="108" x2="39" y2="130"/>
+        <line x1="91" y1="108" x2="91" y2="130"/>
       </g>
-      <circle cx="65" cy="118" r="4" fill="#fff" stroke="#dc2626" stroke-width="1.5"/>
-      <text x="65" y="99" text-anchor="middle" font-size="8" fill="#9a3412">RESET</text>
     `,
     ports: [
       {
         id: 'S11',
         label: 'S11',
         side: 'left',
-        offset: 0.2,
+        offset: 0.18,
         electricalType: 'signal_io',
         voltage: 'DC24V',
       },
@@ -622,7 +625,7 @@ export const EXPANSION_SYMBOLS: SymbolDefinition[] = [
         id: 'S12',
         label: 'S12',
         side: 'left',
-        offset: 0.4,
+        offset: 0.35,
         electricalType: 'signal_io',
         voltage: 'DC24V',
       },
@@ -630,7 +633,7 @@ export const EXPANSION_SYMBOLS: SymbolDefinition[] = [
         id: 'S21',
         label: 'S21',
         side: 'left',
-        offset: 0.6,
+        offset: 0.52,
         electricalType: 'signal_io',
         voltage: 'DC24V',
       },
@@ -638,7 +641,7 @@ export const EXPANSION_SYMBOLS: SymbolDefinition[] = [
         id: 'S22',
         label: 'S22',
         side: 'left',
-        offset: 0.8,
+        offset: 0.69,
         electricalType: 'signal_io',
         voltage: 'DC24V',
       },

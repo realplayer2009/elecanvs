@@ -22,6 +22,7 @@ const DEFAULT_GATE_THRESHOLDS = {
   labelOverlaps: 0,
   manhattanFinalFallbacks: 0,
   labelHits: 0,
+  visualCrossings: 70,
 }
 
 function parseArgs(argv) {
@@ -33,6 +34,7 @@ function parseArgs(argv) {
     headed: false,
     assert: false,
     maxLabelHits: DEFAULT_GATE_THRESHOLDS.labelHits,
+    maxVisualCrossings: DEFAULT_GATE_THRESHOLDS.visualCrossings,
   }
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i]
@@ -44,9 +46,10 @@ function parseArgs(argv) {
     else if (arg === '--headed') options.headed = true
     else if (arg === '--assert') options.assert = true
     else if (arg === '--max-label-hits') options.maxLabelHits = Number(value())
+    else if (arg === '--max-visual-crossings') options.maxVisualCrossings = Number(value())
     else if (arg === '--help' || arg === '-h') {
       console.log(
-        'node packages/editor/scripts/audit-layout-corpus.mjs [--base-url URL] [--json PATH] [--only ID] [--assert] [--max-label-hits N]',
+        'node packages/editor/scripts/audit-layout-corpus.mjs [--base-url URL] [--json PATH] [--only ID] [--assert] [--max-label-hits N] [--max-visual-crossings N]',
       )
       process.exit(0)
     }
@@ -381,6 +384,7 @@ async function main() {
     const thresholds = {
       ...DEFAULT_GATE_THRESHOLDS,
       labelHits: options.maxLabelHits,
+      visualCrossings: options.maxVisualCrossings,
     }
     const failures = evaluateGate(summary.totals, thresholds)
     if (failures.length > 0) {
@@ -389,7 +393,7 @@ async function main() {
       process.exitCode = 1
     } else {
       console.log(
-        `\nLayout corpus gate passed (overlaps=0, hits=0, endpointHits=0, labelOverlaps=0, manhattanFinalFallbacks=0, labelHits<=${thresholds.labelHits}).`,
+        `\nLayout corpus gate passed (overlaps=0, hits=0, endpointHits=0, labelOverlaps=0, manhattanFinalFallbacks=0, labelHits<=${thresholds.labelHits}, visualCrossings<=${thresholds.visualCrossings}).`,
       )
     }
   }
