@@ -8,6 +8,17 @@
 
 ---
 
+## v1.2.0 之后（2026-12-27）：ELK 层间距降低导线交叉（lq-crossings）
+
+- **需求**：用户恢复 `lq-crossings`——降低 17 份线路图语料在 ELK 自动布局后的导线交叉数（基线 crossings 272、labelHits 16、manhattanFallbacks 174、hits/endpointHits 0）。
+- **实验**：对 `packages/editor/src/elkLayout.ts` 的 ELK `layoutOptions` 做 20+ 组单变量全量扫描（greedySwitch、favorStraightEdges、bk.*、layering.*、wrapping、aspectRatio、crossingMinimization、edgeNodeBetweenLayers、edgeEdgeBetweenLayers），结果见 `docs/LAYOUT_CORPUS.md`「已尝试未采用（2026-12-27，交叉优化扫描）」。
+- **采用**（`7b593bd`）：`elk.layered.spacing.edgeEdgeBetweenLayers: '44'`（ELK 默认 10）并 `edgeNodeBetweenLayers` 44 → 60。
+- **结果**：crossings 272 → **257**、labelHits 16 → **4**（只剩 temperature-control 的 ps1）、manhattanFallbacks 174 → **104**、hits/endpointHits/overlaps/labelOverlaps 保持 0；宽高比 0.62–2.61。审计新增 `overlapCrossings`（共线并行 / jumpover 弧采样相位差被误计的交叉：257 中 97）。
+- **验证**：editor vitest 42 文件 435 项通过；typecheck、lint（0 error / 3 warning 既有）、prettier、docs:verify 通过；`docs/layout-corpus-report.json` 重生成。
+- **遗留**：`docs/LAYOUT_CORPUS.md` 后续建议 1（ELK sections → vertices）、2（剩余 104 条 manhattan 回退）、4（审计接入 CI 门禁）。
+
+---
+
 ## v1.2.0 之后（2026-12-27）：布局后标签自动避让导线
 
 - **问题**：ELK 布局后，元件位号 / 名称标签（默认在器件上下方居中）常被垂直或拐入的导线穿过：语料审计 `labelHits` 985（17 份全部命中，61 个标签、111 条导线）。
