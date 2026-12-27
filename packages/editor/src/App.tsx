@@ -76,6 +76,8 @@ import {
 } from './deviceCombo.js'
 import type { ComboGroup } from './deviceCombo.js'
 import { runElkAutoLayout } from './elkLayout.js'
+import { resolveLabelAvoidance } from './labelAvoidance.js'
+import { collectGraphRoutes } from './graphRoutes.js'
 import { captureLayoutToken, isLayoutTokenCurrent, runGuardedLayout } from './layoutGuard.js'
 import { reconcileEditorTransientUiState } from './editorStateReconcile.js'
 import { applyEditorDocumentCommand } from './editorCommands.js'
@@ -299,6 +301,9 @@ function EditorApp() {
   const [layoutBusy, setLayoutBusy] = useState(false)
   const [canvasRefreshToken, setCanvasRefreshToken] = useState(0)
   const layoutBusyRef = useRef(false)
+  // Set right before an ELK layout is committed; the next document sync then
+  // nudges device labels off the freshly routed wires.
+  const pendingLabelAvoidRef = useRef(false)
   const documentEpochRef = useRef(0)
   const [leftTab, setLeftTab] = useState<'symbols' | 'sheets'>('symbols')
   const [leftWidth, setLeftWidth] = useState(() =>
@@ -682,6 +687,26 @@ function EditorApp() {
       })
     } finally {
       isSyncingRef.current = false
+    }
+    if (pendingLabelAvoidRef.current) {
+      pendingLabelAvoidRef.current = false
+      // ELK only places devices; the wires are routed by X6 afterwards. Once
+      // the routed polylines exist, nudge the labels that a wire runs through.
+      const routes = collectGraphRoutes(graph)
+      const outcome = resolveLabelAvoidance(normalizedSheetDoc, routes)
+      if (outcome.moved > 0) {
+        const updated = new Map(outcome.devices.map((device) => [device.id, device]))
+        const currentDoc = baseDocRef.current
+        commitDoc({
+          ...currentDoc,
+          devices: currentDoc.devices.map((device) => updated.get(device.id) ?? device),
+        })
+        setStatusMsg(
+          localize('ELK 自动正交布局完成。已自动调整 {n} 个标签位置避开导线。', {
+            n: outcome.moved,
+          }),
+        )
+      }
     }
   }, [doc, sheetDoc, routeMode, symbolRegistryRef, canvasRefreshToken, renderLod])
 
@@ -1382,6 +1407,7 @@ function EditorApp() {
           }),
         layout: runElkAutoLayout,
         apply: (laidOut) => {
+          pendingLabelAvoidRef.current = true
           commitDoc(laidOut)
           requestFitView(50)
           setStatusMsg(localize('ELK 自动正交布局完成。'))

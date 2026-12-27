@@ -24,7 +24,6 @@ import { buildRelayStripSvgDataUrl, isRelayStripDevice } from './relayStrip.js'
 import { buildSubsheetViewSvgDataUrl, isSubsheetViewDevice } from './subsheetView.js'
 import { NOTE_POINT_SYMBOL_ID, buildNotePointSvgDataUrl, isNotePointDevice } from './notePoint.js'
 import {
-  deviceSupportsLabelVisibility,
   getVisibleDeviceLabelKinds,
   isDeviceLabelHidden,
   isDevicePortLabelsHidden,
@@ -205,38 +204,21 @@ export { getWireColor }
 
 export type { DeviceLabelKind } from './deviceLabelVisibility.js'
 
-export function getDeviceLabelId(deviceId: string, kind: DeviceLabelKind): string {
-  return `${deviceId}__label_${kind}`
-}
+import {
+  getDeviceLabelId,
+  getDeviceLabelRect,
+  getDeviceLabelSize,
+  shouldRenderDeviceLabels,
+} from './deviceLabelGeometry.js'
 
-export function shouldRenderDeviceLabels(device: Device): boolean {
-  return deviceSupportsLabelVisibility(device)
-}
-
-export function getDeviceLabelOffset(
-  device: Device,
-  kind: DeviceLabelKind,
-): { dx: number; dy: number } {
-  // Port labels are drawn outside the device box (PORT_LABEL_GAP + text height),
-  // so the default tag / name label must clear them on the top / bottom sides.
-  // Without this the name label of relay strips and generic components with
-  // bottom ports was printed straight on top of the port labels.
-  // When the pin names are hidden there is nothing to clear, so the tag/name
-  // labels can sit close to the device again.
-  const portLabelsVisible = !isDevicePortLabelsHidden(device)
-  const hasTopPorts = portLabelsVisible && device.ports.some((port) => port.side === 'top')
-  const hasBottomPorts = portLabelsVisible && device.ports.some((port) => port.side === 'bottom')
-  const fallbackDy =
-    kind === 'tag'
-      ? -device.height / 2 - (hasTopPorts ? PORT_LABEL_GAP + 21 : 14)
-      : device.height / 2 + (hasBottomPorts ? PORT_LABEL_GAP + 21 : 16)
-  const dx = Number(device.meta?.[`${kind}LabelDx`] ?? 0)
-  const dy = Number(device.meta?.[`${kind}LabelDy`] ?? fallbackDy)
-  return {
-    dx: Number.isFinite(dx) ? dx : 0,
-    dy: Number.isFinite(dy) ? dy : fallbackDy,
-  }
-}
+export {
+  getDeviceLabelId,
+  getDeviceLabelOffset,
+  getDeviceLabelRect,
+  getDeviceLabelSize,
+  hasManualDeviceLabelOffset,
+  shouldRenderDeviceLabels,
+} from './deviceLabelGeometry.js'
 
 export function deviceLabelToX6Node(
   device: Device,
@@ -244,19 +226,13 @@ export function deviceLabelToX6Node(
 ): Record<string, unknown> {
   const text = kind === 'tag' ? device.tag : device.name
   const fontSize = kind === 'tag' ? 11.5 : 10.5
-  const width = Math.max(
-    kind === 'tag' ? 56 : 96,
-    Math.min(260, Math.ceil(text.length * (kind === 'tag' ? 8 : 11)) + 18),
-  )
-  const height = 20
-  const { dx, dy } = getDeviceLabelOffset(device, kind)
-  const centerX = device.x + device.width / 2 + dx
-  const centerY = device.y + device.height / 2 + dy
+  const { width, height } = getDeviceLabelSize(device, kind)
+  const rect = getDeviceLabelRect(device, kind)
   return {
     id: getDeviceLabelId(device.id, kind),
     shape: 'rect',
-    x: Math.round(centerX - width / 2),
-    y: Math.round(centerY - height / 2),
+    x: rect.x,
+    y: rect.y,
     width,
     height,
     zIndex: 0,

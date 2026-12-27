@@ -71,6 +71,8 @@ export const EN_PHRASES: Record<string, string> = {
     'Locked: unlock to change the channel count, orientation, pitch or port settings.',
   '正在使用 ELK (elkjs) 计算正交布局...': 'Computing orthogonal layout with ELK (elkjs)...',
   'ELK 自动正交布局完成。': 'ELK automatic orthogonal layout complete.',
+  'ELK 自动正交布局完成。已自动调整 {n} 个标签位置避开导线。':
+    'ELK automatic orthogonal layout complete. Moved {n} label(s) to keep them clear of wires.',
   '请先应用或取消 AI 补丁预览，再执行自动布局。':
     'Apply or discard the AI patch preview before running auto layout.',
   '文档已变化，已丢弃过期的自动布局结果。':

@@ -6,6 +6,7 @@ import {
 } from '@elecanvs/ir'
 import { isDeviceLocked } from './deviceLock.js'
 import { CANVAS_SNAP_GRID_SIZE } from './grid.js'
+import { stripAutoLabelOffsets } from './labelAvoidance.js'
 
 type ElkModule = typeof import('elkjs/lib/elk.bundled.js')
 type ElkInstance = InstanceType<ElkModule['default']>
@@ -199,7 +200,9 @@ export async function runElkAutoLayout(doc: ElecanvsDocument): Promise<ElecanvsD
 
   return {
     ...doc,
-    devices: nextDevices,
+    // Wire routes are recomputed from scratch, so drop label offsets produced
+    // by the previous post-route avoidance pass; App re-runs it after layout.
+    devices: nextDevices.map(stripAutoLabelOffsets),
     groups: nextGroups,
     powerBuses: doc.powerBuses?.map((bus) => {
       const pos = posMap.get(bus.id)

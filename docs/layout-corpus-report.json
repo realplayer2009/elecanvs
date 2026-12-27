@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-26T09:23:33.118Z",
+  "generatedAt": "2026-12-27T03:30:36.693Z",
   "baseUrl": "http://127.0.0.1:4173",
   "results": [
     {
@@ -9,14 +9,18 @@
       "overlaps": 0,
       "hits": 0,
       "endpointHits": 0,
+      "labelHits": 0,
+      "labelOverlaps": 0,
+      "labelCount": 10,
       "crossings": 1,
       "spanX": 404,
       "spanY": 532,
       "compactness": 26.7,
       "hitsByEdge": {},
       "endpointHitsByEdge": {},
-      "manhattanFallbacks": 20,
-      "warnings": 20
+      "labelHitsByEdge": {},
+      "manhattanFallbacks": 10,
+      "warnings": 10
     },
     {
       "id": "bridge-rectifier",
@@ -25,14 +29,18 @@
       "overlaps": 0,
       "hits": 0,
       "endpointHits": 0,
+      "labelHits": 0,
+      "labelOverlaps": 0,
+      "labelCount": 10,
       "crossings": 13,
       "spanX": 452,
       "spanY": 468,
       "compactness": 13.7,
       "hitsByEdge": {},
       "endpointHitsByEdge": {},
-      "manhattanFallbacks": 16,
-      "warnings": 16
+      "labelHitsByEdge": {},
+      "manhattanFallbacks": 8,
+      "warnings": 8
     },
     {
       "id": "delayed-sequence-start",
@@ -41,14 +49,28 @@
       "overlaps": 0,
       "hits": 0,
       "endpointHits": 0,
+      "labelHits": 12,
+      "labelOverlaps": 0,
+      "labelCount": 32,
       "crossings": 31,
       "spanX": 1001,
       "spanY": 584,
       "compactness": 14.7,
       "hitsByEdge": {},
       "endpointHitsByEdge": {},
-      "manhattanFallbacks": 36,
-      "warnings": 36
+      "labelHitsByEdge": {
+        "delayed-sequence-start-w15": {
+          "km2__label_name": 4
+        },
+        "delayed-sequence-start-w16": {
+          "km2__label_name": 4
+        },
+        "delayed-sequence-start-w17": {
+          "km2__label_name": 4
+        }
+      },
+      "manhattanFallbacks": 18,
+      "warnings": 18
     },
     {
       "id": "distribution-board-bus",
@@ -57,14 +79,18 @@
       "overlaps": 0,
       "hits": 0,
       "endpointHits": 0,
+      "labelHits": 0,
+      "labelOverlaps": 0,
+      "labelCount": 20,
       "crossings": 34,
       "spanX": 1004,
       "spanY": 607,
       "compactness": 12.3,
       "hitsByEdge": {},
       "endpointHitsByEdge": {},
-      "manhattanFallbacks": 46,
-      "warnings": 46
+      "labelHitsByEdge": {},
+      "manhattanFallbacks": 16,
+      "warnings": 16
     },
     {
       "id": "dol-starter",
@@ -73,14 +99,18 @@
       "overlaps": 0,
       "hits": 0,
       "endpointHits": 0,
+      "labelHits": 0,
+      "labelOverlaps": 0,
+      "labelCount": 24,
       "crossings": 0,
       "spanX": 1001,
       "spanY": 568,
       "compactness": 15.6,
       "hitsByEdge": {},
       "endpointHitsByEdge": {},
-      "manhattanFallbacks": 40,
-      "warnings": 40
+      "labelHitsByEdge": {},
+      "manhattanFallbacks": 20,
+      "warnings": 20
     },
     {
       "id": "estop-safety-relay",
@@ -89,14 +119,18 @@
       "overlaps": 0,
       "hits": 0,
       "endpointHits": 0,
+      "labelHits": 0,
+      "labelOverlaps": 0,
+      "labelCount": 12,
       "crossings": 57,
       "spanX": 537,
       "spanY": 679,
       "compactness": 14.6,
       "hitsByEdge": {},
       "endpointHitsByEdge": {},
-      "manhattanFallbacks": 20,
-      "warnings": 20
+      "labelHitsByEdge": {},
+      "manhattanFallbacks": 10,
+      "warnings": 10
     },
     {
       "id": "forward-reverse-starter",
@@ -105,14 +139,18 @@
       "overlaps": 0,
       "hits": 0,
       "endpointHits": 0,
+      "labelHits": 0,
+      "labelOverlaps": 0,
+      "labelCount": 36,
       "crossings": 14,
       "spanX": 994,
       "spanY": 503,
       "compactness": 13,
       "hitsByEdge": {},
       "endpointHitsByEdge": {},
-      "manhattanFallbacks": 52,
-      "warnings": 52
+      "labelHitsByEdge": {},
+      "manhattanFallbacks": 26,
+      "warnings": 26
     },
     {
       "id": "lighting-branch",
@@ -121,12 +159,16 @@
       "overlaps": 0,
       "hits": 0,
       "endpointHits": 0,
+      "labelHits": 0,
+      "labelOverlaps": 0,
+      "labelCount": 8,
       "crossings": 3,
       "spanX": 432,
       "spanY": 272,
       "compactness": 20.1,
       "hitsByEdge": {},
       "endpointHitsByEdge": {},
+      "labelHitsByEdge": {},
       "manhattanFallbacks": 0,
       "warnings": 0
     },
@@ -137,14 +179,18 @@
       "overlaps": 0,
       "hits": 0,
       "endpointHits": 0,
+      "labelHits": 0,
+      "labelOverlaps": 0,
+      "labelCount": 18,
       "crossings": 3,
       "spanX": 828,
       "spanY": 360,
       "compactness": 14.1,
       "hitsByEdge": {},
       "endpointHitsByEdge": {},
-      "manhattanFallbacks": 16,
-      "warnings": 16
+      "labelHitsByEdge": {},
+      "manhattanFallbacks": 8,
+      "warnings": 8
     },
     {
       "id": "plc-io-wiring",
@@ -153,14 +199,18 @@
       "overlaps": 0,
       "hits": 0,
       "endpointHits": 0,
+      "labelHits": 0,
+      "labelOverlaps": 0,
+      "labelCount": 12,
       "crossings": 40,
       "spanX": 890,
       "spanY": 512,
       "compactness": 16.7,
       "hitsByEdge": {},
       "endpointHitsByEdge": {},
-      "manhattanFallbacks": 8,
-      "warnings": 8
+      "labelHitsByEdge": {},
+      "manhattanFallbacks": 4,
+      "warnings": 4
     },
     {
       "id": "relay-self-hold",
@@ -169,12 +219,16 @@
       "overlaps": 0,
       "hits": 0,
       "endpointHits": 0,
+      "labelHits": 0,
+      "labelOverlaps": 0,
+      "labelCount": 10,
       "crossings": 2,
       "spanX": 493,
       "spanY": 422,
       "compactness": 15.4,
       "hitsByEdge": {},
       "endpointHitsByEdge": {},
+      "labelHitsByEdge": {},
       "manhattanFallbacks": 0,
       "warnings": 0
     },
@@ -185,14 +239,18 @@
       "overlaps": 0,
       "hits": 0,
       "endpointHits": 0,
+      "labelHits": 0,
+      "labelOverlaps": 0,
+      "labelCount": 14,
       "crossings": 6,
       "spanX": 1006,
       "spanY": 445,
       "compactness": 16,
       "hitsByEdge": {},
       "endpointHitsByEdge": {},
-      "manhattanFallbacks": 36,
-      "warnings": 36
+      "labelHitsByEdge": {},
+      "manhattanFallbacks": 18,
+      "warnings": 18
     },
     {
       "id": "temperature-control",
@@ -201,14 +259,22 @@
       "overlaps": 0,
       "hits": 0,
       "endpointHits": 0,
+      "labelHits": 4,
+      "labelOverlaps": 0,
+      "labelCount": 10,
       "crossings": 28,
       "spanX": 600,
       "spanY": 530,
       "compactness": 25.3,
       "hitsByEdge": {},
       "endpointHitsByEdge": {},
-      "manhattanFallbacks": 62,
-      "warnings": 62
+      "labelHitsByEdge": {
+        "temperature-control-w3": {
+          "ps1__label_name": 4
+        }
+      },
+      "manhattanFallbacks": 24,
+      "warnings": 24
     },
     {
       "id": "traffic-light",
@@ -217,12 +283,16 @@
       "overlaps": 0,
       "hits": 0,
       "endpointHits": 0,
+      "labelHits": 0,
+      "labelOverlaps": 0,
+      "labelCount": 10,
       "crossings": 20,
       "spanX": 740,
       "spanY": 485,
       "compactness": 11.8,
       "hitsByEdge": {},
       "endpointHitsByEdge": {},
+      "labelHitsByEdge": {},
       "manhattanFallbacks": 0,
       "warnings": 0
     },
@@ -233,14 +303,18 @@
       "overlaps": 0,
       "hits": 0,
       "endpointHits": 0,
+      "labelHits": 0,
+      "labelOverlaps": 0,
+      "labelCount": 16,
       "crossings": 11,
       "spanX": 926,
       "spanY": 564,
       "compactness": 17.3,
       "hitsByEdge": {},
       "endpointHitsByEdge": {},
-      "manhattanFallbacks": 16,
-      "warnings": 16
+      "labelHitsByEdge": {},
+      "manhattanFallbacks": 8,
+      "warnings": 8
     },
     {
       "id": "two-way-stair-light",
@@ -249,12 +323,16 @@
       "overlaps": 0,
       "hits": 0,
       "endpointHits": 0,
+      "labelHits": 0,
+      "labelOverlaps": 0,
+      "labelCount": 6,
       "crossings": 1,
       "spanX": 290,
       "spanY": 432,
       "compactness": 17.3,
       "hitsByEdge": {},
       "endpointHitsByEdge": {},
+      "labelHitsByEdge": {},
       "manhattanFallbacks": 0,
       "warnings": 0
     },
@@ -265,14 +343,18 @@
       "overlaps": 0,
       "hits": 0,
       "endpointHits": 0,
+      "labelHits": 0,
+      "labelOverlaps": 0,
+      "labelCount": 12,
       "crossings": 8,
       "spanX": 689,
       "spanY": 682,
       "compactness": 15.5,
       "hitsByEdge": {},
       "endpointHitsByEdge": {},
-      "manhattanFallbacks": 8,
-      "warnings": 8
+      "labelHitsByEdge": {},
+      "manhattanFallbacks": 4,
+      "warnings": 4
     }
   ],
   "totals": {
@@ -280,8 +362,11 @@
     "overlaps": 0,
     "hits": 0,
     "endpointHits": 0,
+    "labelHits": 16,
+    "labelOverlaps": 0,
+    "corporaWithLabelHits": 2,
     "crossings": 272,
     "corporaWithHits": 0,
-    "manhattanFallbacks": 376
+    "manhattanFallbacks": 174
   }
 }

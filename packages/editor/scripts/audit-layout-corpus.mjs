@@ -91,7 +91,10 @@ async function auditOne(browser, baseUrl, file, options) {
     await page.getByRole('menuitem', { name: /ELK/ }).click()
     await page
       .locator('.statusbar')
-      .filter({ hasText: /自动正交布局完成|automatic orthogonal layout complete/ })
+      .filter({
+        hasText:
+          /自动正交布局完成|已自动调整 \d+ 个标签|automatic orthogonal layout complete|Moved \d+ label/,
+      })
       .waitFor({ timeout: options.timeoutMs })
     await page.waitForTimeout(700)
 
@@ -133,6 +136,26 @@ async function auditOne(browser, baseUrl, file, options) {
           for (let j = i + 1; j < nodes.length; j += 1)
             if (boxOverlap(nodes[i], nodes[j])) overlaps += 1
 
+        // Device tag/name labels and group labels are separate X6 nodes
+        // (…__label_tag / …__label_name / …__label). Measure them in the same
+        // screen space as the device boxes and wire samples.
+        const labels = []
+        for (const el of document.querySelectorAll('.canvas-host .x6-node')) {
+          const cellId = el.getAttribute('data-cell-id') ?? ''
+          if (!cellId.includes('__label')) continue
+          const body = el.querySelector('rect')
+          if (!body) continue
+          const bbox = body.getBBox()
+          const ctm = body.getScreenCTM()
+          const p0 = new DOMPoint(bbox.x, bbox.y).matrixTransform(ctm)
+          const p1 = new DOMPoint(bbox.x + bbox.width, bbox.y + bbox.height).matrixTransform(ctm)
+          labels.push({ id: cellId, x: p0.x, y: p0.y, w: p1.x - p0.x, h: p1.y - p0.y })
+        }
+        let labelOverlaps = 0
+        for (let i = 0; i < labels.length; i += 1)
+          for (let j = i + 1; j < labels.length; j += 1)
+            if (boxOverlap(labels[i], labels[j])) labelOverlaps += 1
+
         const inside = (pt, n) =>
           pt.x > n.x + 3 && pt.x < n.x + n.w - 3 && pt.y > n.y + 3 && pt.y < n.y + n.h - 3
         const hitsByEdge = {}
@@ -154,6 +177,19 @@ async function auditOne(browser, baseUrl, file, options) {
               hitsByEdge[e.id] = hitsByEdge[e.id] ?? {}
               hitsByEdge[e.id][n.id] = count
             }
+          }
+        }
+
+        const labelHitsByEdge = {}
+        let labelHits = 0
+        for (const e of edges) {
+          for (const l of labels) {
+            let count = 0
+            for (const pt of e.pts) if (inside(pt, l)) count += 1
+            if (count === 0) continue
+            labelHits += count
+            labelHitsByEdge[e.id] = labelHitsByEdge[e.id] ?? {}
+            labelHitsByEdge[e.id][l.id] = count
           }
         }
 
@@ -194,12 +230,16 @@ async function auditOne(browser, baseUrl, file, options) {
           overlaps,
           hits,
           endpointHits,
+          labelHits,
+          labelOverlaps,
+          labelCount: labels.length,
           crossings,
           spanX: Math.round(maxX - minX),
           spanY: Math.round(maxY - minY),
           compactness: Math.round(compactness * 10) / 10,
           hitsByEdge,
           endpointHitsByEdge,
+          labelHitsByEdge,
         }
       },
       { deviceIds, wireIds, deviceDims, wireEnds },
@@ -233,7 +273,7 @@ async function main() {
       const result = await auditOne(browser, options.baseUrl, path.join(CORPUS_DIR, name), options)
       results.push(result)
       console.log(
-        `${result.id.padEnd(24)} overlap ${String(result.overlaps).padStart(2)}  hit ${String(result.hits).padStart(4)}  cross ${String(result.crossings).padStart(3)}  span ${result.spanX}x${result.spanY}  compact ${result.compactness}%  manhattanFallback ${result.manhattanFallbacks}`,
+        `${result.id.padEnd(24)} overlap ${String(result.overlaps).padStart(2)}  hit ${String(result.hits).padStart(4)}  labelHit ${String(result.labelHits).padStart(4)}  labelOverlap ${String(result.labelOverlaps).padStart(2)}  cross ${String(result.crossings).padStart(3)}  span ${result.spanX}x${result.spanY}  compact ${result.compactness}%  manhattanFallback ${result.manhattanFallbacks}`,
       )
     }
   } finally {
@@ -248,6 +288,9 @@ async function main() {
       overlaps: results.reduce((sum, r) => sum + r.overlaps, 0),
       hits: results.reduce((sum, r) => sum + r.hits, 0),
       endpointHits: results.reduce((sum, r) => sum + r.endpointHits, 0),
+      labelHits: results.reduce((sum, r) => sum + r.labelHits, 0),
+      labelOverlaps: results.reduce((sum, r) => sum + r.labelOverlaps, 0),
+      corporaWithLabelHits: results.filter((r) => r.labelHits > 0).length,
       crossings: results.reduce((sum, r) => sum + r.crossings, 0),
       corporaWithHits: results.filter((r) => r.hits > 0).length,
       manhattanFallbacks: results.reduce((sum, r) => sum + r.manhattanFallbacks, 0),

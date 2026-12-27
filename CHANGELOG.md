@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Post-layout label avoidance**: after ELK auto layout, `resolveLabelAvoidance` (`packages/editor/src/labelAvoidance.ts`) nudges device tag/name labels that a wire runs through to the nearest position clear of wires, device bodies and other labels (search window ±120 × ±70 px, step 10). Automatic offsets live in `meta.<tag|name>LabelAutoDx/Dy`, separate from manual drags (`*LabelDx/Dy`) so hand-placed labels are never moved, and are stripped before the next ELK run (`stripAutoLabelOffsets`). Routed wires are read through the new `collectGraphRoutes` (`packages/editor/src/graphRoutes.ts`), which prepends/appends the edge's connection points because X6 v3 `EdgeView.routePoints` only holds the interior bend points. Corpus label-wire hits 985 → 16 (2 labels left in 2 circuits), label overlaps 1 → 0; crossings and through-device counts unchanged; the status bar reports how many labels were moved. Covered by `labelAvoidance.test.ts` and `graphRoutes.test.ts`; `audit-layout-corpus.mjs` now reports `labelHits` / `labelOverlaps` / `labelCount` / `labelHitsByEdge` (`docs/LAYOUT_CORPUS.md`).
+
 ### Fixed
 
 - **LD-B10 document switch jank**: X6's `MiniMap` target graph shares the main model but was created with `async: false`, so every document change re-routed all wires synchronously in the minimap (11k manhattan routes for a single LD-B10 load). It now renders async, and `renderDocumentToGraph` / `applyHighlights` run inside a new `withDeferredRender` helper (`packages/editor/src/deferredRender.ts`) that batches X6 view updates and drains the queue once. LD-B10 switch 7.2 s → 0.56 s (80.9 s → 3.4 s long task under 6× CPU throttling), manhattan routes 6132 → 753; other built-in samples switch in 12–55 ms.
