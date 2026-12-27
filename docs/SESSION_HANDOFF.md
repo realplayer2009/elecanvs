@@ -1,10 +1,20 @@
 # Session Handoff — elecanvs
 
-> 转移时间：2026-12-23 · 最近更新：2026-12-27（v1.2.0 性能修复：小地图 targetGraph / 延迟渲染）
+> 转移时间：2026-12-23 · 最近更新：2026-12-27（标签避让：ELK 布局后标签自动避开导线）
 > 原会话 ID：`532c41b8-8397-4376-a1a5-f8bb4f9176d4`
 > 目标工作区：`/Users/han24-m5air/gitw/elecanvs`
 
 本文件用于在切换到 `elecanvs` 作为独立工作区后，快速恢复完整上下文，无需回查旧会话或 `.gemini` 目录。
+
+---
+
+## v1.2.0 之后（2026-12-27）：布局后标签自动避让导线
+
+- **问题**：ELK 布局后，元件位号 / 名称标签（默认在器件上下方居中）常被垂直或拐入的导线穿过：语料审计 `labelHits` 985（17 份全部命中，61 个标签、111 条导线）。
+- **方案**（`a16a650`）：ELK 布局提交后、在 X6 完成路由的同一同步周期内读取各边折线（`packages/editor/src/graphRoutes.ts` 的 `collectGraphRoutes`：`[sourcePoint ?? sourceAnchor, ...view.routePoints, targetPoint ?? targetAnchor]`；X6 `EdgeView.routePoints` 只含内部折点），由 `packages/editor/src/labelAvoidance.ts` 的 `resolveLabelAvoidance` 为每个被穿过的标签搜索最近的无导线 / 无器件 / 无标签冲突位置（10px 步进），写回 `Device.meta.<tag|name>LabelAutoDx/Dy`（与手工拖动的 `tagLabelDx/Dy` 分开，手工偏移优先）；再次执行 ELK 布局时 `stripAutoLabelOffsets` 清除旧的自动偏移。
+- **结果**：17 份语料 `labelHits` 985 → 16（仅 delayed-sequence-start 的 km2 名称 12、temperature-control 的 ps1 名称 4，周围无可行位置）、`labelOverlaps` 1 → 0、`hits` / `endpointHits` 0、`crossings` 272、`manhattanFallbacks` 174；状态栏提示「ELK 自动正交布局完成。已自动调整 {n} 个标签位置避开导线。」（含英文）。
+- **测试**：新增 `packages/editor/src/labelAvoidance.test.ts`（8 项）、`graphRoutes.test.ts`（3 项）；editor 422/422、coverage 77.07% stmts / 79.23% lines、e2e:gate 35/35；CI 52051625861 与 E2E 52051625933 成功。
+- **遗留**：`lq-crossings`（ELK 交叉优化）仍待办；`lq-label` 已完成。
 
 ---
 
@@ -14,7 +24,7 @@
 - **修复**（`b8e6355`）：小地图 `graphOptions: { async: true }`；新增 `packages/editor/src/deferredRender.ts` 的 `withDeferredRender(graph, fn)`，`renderDocumentToGraph` 与 `applyHighlights` 包入；`renderDocumentToGraph` 在 `addCells` 前先 `flushJobsSync()` 清掉挂起的删除任务（X6 JobQueue 按 cell id 去重，删节点会连带删边，否则导入复用 id 的文档后 DOM 残留重复导线视图）。
 - **结果**：`ld-b10-field` 切换 7223 ms → 557 ms（6× CPU 降速长任务 80.9 s → 3.4 s），manhattan 路由 6132 → 753，其他内置样例 12–55 ms；editor 单测 411/411、全量 E2E 133/133、CI 与 E2E 工作流绿。
 - **新增测试**：`packages/editor/src/deviceCombo.test.ts`、`deferredRender.test.ts`（editor statements 覆盖率 76.42%）。
-- **遗留**：ELK 交叉优化（`lq-crossings`、`lq-label`）仍待办（5 组未采用实验已记录在 `docs/LAYOUT_CORPUS.md`）。
+- **遗留**：ELK 交叉优化（`lq-crossings`）仍待办（`lq-label` 已在下一节完成；5 组未采用实验已记录在 `docs/LAYOUT_CORPUS.md`）。
 
 ---
 
