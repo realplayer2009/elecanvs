@@ -50,6 +50,57 @@ export function getDefaultWireStrokeWidth(metadata?: DocumentMetadata): number |
   return clampNumber(metadata.wireStrokeWidth, 1.8, MIN_WIRE_STROKE_WIDTH, MAX_WIRE_STROKE_WIDTH)
 }
 
+export interface WireSettingsPatch {
+  wireClearance?: number
+  wireSpacing?: number
+  wireStrokeWidth?: number | null
+}
+
+/**
+ * Apply a wire settings patch to document metadata. An explicit `undefined`
+ * (or `null` for `wireStrokeWidth`) clears the field so the legacy default
+ * applies again; numeric values are clamped to their allowed ranges.
+ */
+export function applyWireSettingsPatch(
+  metadata: DocumentMetadata,
+  patch: WireSettingsPatch,
+): DocumentMetadata {
+  const next: DocumentMetadata = { ...metadata }
+  if ('wireClearance' in patch) {
+    if (patch.wireClearance === undefined) delete next.wireClearance
+    else
+      next.wireClearance = clampNumber(
+        patch.wireClearance,
+        DEFAULT_WIRE_CLEARANCE,
+        MIN_WIRE_CLEARANCE,
+        MAX_WIRE_CLEARANCE,
+      )
+  }
+  if ('wireSpacing' in patch) {
+    if (patch.wireSpacing === undefined) delete next.wireSpacing
+    else
+      next.wireSpacing = clampNumber(
+        patch.wireSpacing,
+        DEFAULT_WIRE_SPACING,
+        MIN_WIRE_SPACING,
+        MAX_WIRE_SPACING,
+      )
+  }
+  if ('wireStrokeWidth' in patch) {
+    if (patch.wireStrokeWidth === undefined || patch.wireStrokeWidth === null) {
+      delete next.wireStrokeWidth
+    } else {
+      next.wireStrokeWidth = clampNumber(
+        patch.wireStrokeWidth,
+        1.8,
+        MIN_WIRE_STROKE_WIDTH,
+        MAX_WIRE_STROKE_WIDTH,
+      )
+    }
+  }
+  return next
+}
+
 /** Resolve the effective stroke width of one wire. */
 export function getWireStrokeWidth(
   wire: Pick<Wire, 'strokeWidth'> & { signalType?: Wire['signalType'] },

@@ -8,11 +8,10 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
   type PointerEvent as ReactPointerEvent,
 } from 'react'
-import { Export, Graph } from '@antv/x6'
+import { Graph } from '@antv/x6'
 import {
   SAMPLE_CABINET_WIRING,
   applyPatchAtomic,
-  filterDocumentBySheet,
   getDefaultSheetId,
   summarizeDocument,
   traceConnectedComponent,
@@ -91,9 +90,9 @@ import type {
   SampleKey,
   TabKey,
 } from './constants.js'
-import { exportGraphPdf, exportGraphPng, exportGraphSvg, generateGraphSvg } from './exportImage.js'
+import { exportGraphPdf, exportGraphPng, exportGraphSvg } from './exportImage.js'
 import { HistoryDrawer } from './components/HistoryDrawer.js'
-import { exportBookletPdf } from './exportBookletPdf.js'
+import { exportBookletToPdf } from './exportBooklet.js'
 import { SymbolPalette } from './components/SymbolPalette.js'
 import { SheetTabs } from './components/SheetTabs.js'
 import { SheetTree } from './components/SheetTree.js'
@@ -105,16 +104,12 @@ import type { ContextMenuState } from './components/CanvasContextMenu.js'
 import type { ClipboardPayload } from './clipboardOps.js'
 import { TopBar } from './components/TopBar.js'
 import {
-  MAX_WIRE_CLEARANCE,
-  MAX_WIRE_SPACING,
-  MAX_WIRE_STROKE_WIDTH,
-  MIN_WIRE_CLEARANCE,
-  MIN_WIRE_SPACING,
-  MIN_WIRE_STROKE_WIDTH,
+  applyWireSettingsPatch,
+  getDefaultWireStrokeWidth,
   getWireClearance,
   getWireSpacing,
-  getDefaultWireStrokeWidth,
 } from './wireStyle.js'
+import type { WireSettingsPatch } from './wireStyle.js'
 import { Inspector } from './components/Inspector.js'
 import { useElecanvsGraph } from './hooks/useElecanvsGraph.js'
 import { useDocumentDerivedState } from './hooks/useDocumentDerivedState.js'
@@ -1117,36 +1112,13 @@ function EditorApp() {
     setStatusMsg(localize('已将图纸重命名为：{title}', { title: trimmed }))
   }
 
-  const handleWireSettingsChange = (patch: {
-    wireClearance?: number
-    wireSpacing?: number
-    wireStrokeWidth?: number | null
-  }) => {
+  const handleWireSettingsChange = (patch: WireSettingsPatch) => {
     if (blockPreviewMutation()) return
     const current = baseDocRef.current
-    const metadata = { ...current.metadata }
-    const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value))
-    if ('wireClearance' in patch) {
-      if (patch.wireClearance === undefined) delete metadata.wireClearance
-      else
-        metadata.wireClearance = clamp(patch.wireClearance, MIN_WIRE_CLEARANCE, MAX_WIRE_CLEARANCE)
+    const metadata = {
+      ...applyWireSettingsPatch(current.metadata, patch),
+      updatedAt: new Date().toISOString(),
     }
-    if ('wireSpacing' in patch) {
-      if (patch.wireSpacing === undefined) delete metadata.wireSpacing
-      else metadata.wireSpacing = clamp(patch.wireSpacing, MIN_WIRE_SPACING, MAX_WIRE_SPACING)
-    }
-    if ('wireStrokeWidth' in patch) {
-      if (patch.wireStrokeWidth === undefined || patch.wireStrokeWidth === null) {
-        delete metadata.wireStrokeWidth
-      } else {
-        metadata.wireStrokeWidth = clamp(
-          patch.wireStrokeWidth,
-          MIN_WIRE_STROKE_WIDTH,
-          MAX_WIRE_STROKE_WIDTH,
-        )
-      }
-    }
-    metadata.updatedAt = new Date().toISOString()
     preserveSelectionOnSyncRef.current = true
     commitDoc({ ...current, metadata })
     setStatusMsg(localize('走线设置已更新。'))
@@ -1304,69 +1276,15 @@ function EditorApp() {
     setStatusMsg(localize('已取消组合：{n} 个成员已保留', { n: count }))
   }, [baseDocRef, commitDoc, selectedCellIds])
 
-  const handleExportBookletPdf = async () => {
-    setStatusMsg(lang === 'en' ? 'Generating PDF booklet...' : '正在生成整本矢量 PDF...')
-    const currentDoc = effectiveDoc
-    const host = document.createElement('div')
-    host.style.position = 'fixed'
-    host.style.left = '-10000px'
-    host.style.top = '-10000px'
-    host.style.width = '1200px'
-    host.style.height = '800px'
-    host.style.opacity = '0'
-    host.style.pointerEvents = 'none'
-    document.body.appendChild(host)
-    let tempGraph: Graph | null = null
-    try {
-      tempGraph = new Graph({
-        container: host,
-        width: 1200,
-        height: 800,
-        async: false,
-        background: { color: '#ffffff' },
-      })
-      tempGraph.use(new Export())
-      const result = await exportBookletPdf(
-        currentDoc,
-        async (sheetId) => {
-          const single = filterDocumentBySheet(currentDoc, sheetId, {
-            includeCrossSheetBoundary: false,
-          })
-          if (
-            single.devices.length === 0 &&
-            !single.groups?.length &&
-            !single.references?.length &&
-            !single.powerBuses?.length
-          ) {
-            return null
-          }
-          renderDocumentToGraph(
-            tempGraph!,
-            {
-              ...single,
-              wires: single.wires.map((w) => ({
-                ...w,
-                routeMode: w.manualRoute && w.vertices?.length ? 'orth' : routeMode,
-              })),
-            },
-            { resolveSymbol: (id) => symbolRegistryRef.current.resolve(id) },
-          )
-          return generateGraphSvg(tempGraph!)
-        },
-        doc.title || doc.id,
-      )
-      setStatusMsg(result.message)
-    } catch (err) {
-      setStatusMsg(
-        localize('导出 PDF 失败：{msg}', {
-          msg: err instanceof Error ? err.message : String(err),
-        }),
-      )
-    } finally {
-      tempGraph?.dispose()
-      host.remove()
-    }
-  }
+  const handleExportBookletPdf = () =>
+    exportBookletToPdf({
+      doc: effectiveDoc,
+      title: doc.title || doc.id,
+      routeMode,
+      lang,
+      resolveSymbol: (id) => symbolRegistryRef.current.resolve(id),
+      setStatusMsg,
+    })
 
   const reconcileUiAfterHistory = (nextDoc: ElecanvsDocument) => {
     const nextUi = reconcileEditorTransientUiState(nextDoc, {

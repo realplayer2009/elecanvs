@@ -4,6 +4,7 @@ import {
   DEFAULT_WIRE_COLOR,
   DEFAULT_WIRE_SPACING,
   WIRE_COLOR_PRESETS,
+  applyWireSettingsPatch,
   getDefaultWireStrokeWidth,
   getWireArrowMarkers,
   getWireClearance,
@@ -112,5 +113,33 @@ describe('wireStyle', () => {
     expect(getWireStrokeWidth({}, undefined)).toBe(1.8)
     expect(getWireLineAttrs({}, 3.5).strokeWidth).toBe(3.5)
     expect(getWireLineAttrs({ strokeWidth: 5 }, 3.5).strokeWidth).toBe(5)
+  })
+
+  it('clamps wire settings patches and clears fields with undefined / null', () => {
+    const base = { title: 'T', updatedAt: 'old' } as const
+    const applied = applyWireSettingsPatch(
+      { ...base },
+      { wireClearance: 999, wireSpacing: 1, wireStrokeWidth: 40 },
+    )
+    expect(applied).toEqual({
+      title: 'T',
+      updatedAt: 'old',
+      wireClearance: 32,
+      wireSpacing: 4,
+      wireStrokeWidth: 12,
+    })
+    expect(base).not.toHaveProperty('wireClearance')
+
+    const cleared = applyWireSettingsPatch(applied, {
+      wireClearance: undefined,
+      wireSpacing: undefined,
+      wireStrokeWidth: null,
+    })
+    expect(cleared).toEqual({ title: 'T', updatedAt: 'old' })
+
+    const partial = applyWireSettingsPatch(applied, { wireSpacing: 24 })
+    expect(partial.wireSpacing).toBe(24)
+    expect(partial.wireClearance).toBe(32)
+    expect(partial.wireStrokeWidth).toBe(12)
   })
 })
