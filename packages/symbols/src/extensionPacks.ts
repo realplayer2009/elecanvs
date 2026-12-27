@@ -138,7 +138,11 @@ const GENERAL_ELECTRICAL_SYMBOLS: SymbolDefinition[] = [
     aliases: ['OUP', 'OVP', '过压保护', '欠压保护', 'over undervoltage relay'],
     keywords: ['过欠压', '电压保护', '自动重合', 'OUP', 'OVP', 'undervoltage'],
     label: 'OUP',
-    detail: '<text x="28" y="50" text-anchor="middle" font-size="8" fill="#92400e">U / I</text>',
+    detail: `
+      <text x="28" y="54" text-anchor="middle" font-size="10" font-weight="600" fill="#92400e">U</text>
+      <path d="M16 50 L21 50 L18.5 45 Z" fill="#92400e"/>
+      <path d="M35 48 L40 48 L37.5 53 Z" fill="#92400e"/>
+    `,
     body: { x: 12, y: 12, width: 32, height: 48 },
     ports: [
       port('L_IN', 'L', 'top', 0.25, 'ac_phase'),
