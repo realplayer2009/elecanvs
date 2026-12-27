@@ -1,6 +1,6 @@
 # elecanvs 持续工程路线图（Roadmap）
 
-> 起点：**v0.8.0**（2026-12-26） · 本文回答：**除了「更快、更稳」的优化，elecanvs 接下来要持续做成什么？**
+> 当前基线：**v1.2.0**（2026-12-27） · 历史起点：v0.8.0（2026-12-26） · 本文回答：**除了「更快、更稳」的优化，elecanvs 接下来要持续做成什么？**
 > 相关：[README](../README.md) · [MCP 指南](MCP.md) · [Skills 套件](../skills/README.md) · [DSH 集成](DSH_INTEGRATION.md) · [性能优化计划](OPTIMIZATION_PLAN.md) · [长期执行计划](LONG_TERM_PLAN.md)（任务拆解与顺序）
 
 ---
@@ -13,7 +13,7 @@
 
 > 一个新用户（人或 AI）从 clone 仓库开始，到产出一张通过 ERC 的图并导出 BOM / 接线表，需要几次人工干预？
 
-v0.8.0 已经让「AI 调用电气工具」这件事成立。接下来的工程，是把**能调用**变成**敢托付**。
+v0.8.0 已经让「AI 调用电气工具」这件事成立，v0.9–v1.2.0 已落地 MCP 22 工具、规则包、变更集、交付包、KiCad 往返、插件 SDK 与符号市场。接下来的工程，是把**工程可用**继续推向**真实团队长期信赖**。
 
 ---
 
@@ -32,27 +32,25 @@ v0.8.0 已经让「AI 调用电气工具」这件事成立。接下来的工程�
 
 ---
 
-## 2. v0.8.0 基线
+## 2. v1.2.0 基线
 
 已经具备：
 
-- **IR 与内核**：`ElecanvsDocument` JSON、校验、回路追踪、确定性 ERC、原子 Patch / Diff、BOM / 接线表 / WireViz / KiCad 网表导出、领域模板与示例、schema 迁移框架。
-- **编辑器**：React 19 + AntV X6 v3 + elkjs；7 个右侧面板、106 内置符号 + 2 个扩展包（50）、11 个模板、多页、继电器组、端子排与短接组、版本历史、`.elecanvs` 项目包、中英双语。
-- **互通**：WireViz / QET / KiCad 原理图导入，DXF 导出，KiCad 网表导出，端子接线卡 SVG / HTML / CSV / MD。
-- **驱动**：DeepSeek Harness 插件 24 个工具 + 右侧栏桥接（带宿主审批与写网关）；**本地 MCP 服务器** 16 个工具（stdio / Streamable HTTP / CLI）；4 个 Agent Skills。
-- **分发**：源码构建、独立服务、macOS / Windows 桌面分发包。
+- **IR 与内核**：`ElecanvsDocument` JSON + 公开 JSON Schema（Ajv 2020-12）、迁移框架、规则包（10 kV / 机器人 / 通用柜）、回路追踪、确定性 ERC、原子 Patch / Diff、变更集与批注审批、分支/基线/三路合并、线束建模、标准代号（IEC 81346 / GB/T 5094）、交付包（SVG/PDF/BOM XLSX/接线表/端子卡/网表/manifest）、领域模板与示例。
+- **编辑器**：React 19 + AntV X6 v3 + elkjs；7 个右侧面板、106 内置符号 + 2 个默认安装扩展包（合计 156）、11 个模板、多页与内嵌内部图（`subsheet_view`）、元件组合（`deviceCombo`）、继电器组（含每路 `IN` 驱动端/节距/触点形式/停用端口）、多行名称、端子排与短接组、版本历史、`.elecanvs` 项目包、中英双语、17 份电路语料自动布局回归门禁（`layout:gate`）。
+- **互通**：WireViz / QET / KiCad 6–10 层次化原理图导入与导出（`exportKicadSchematic`）、EPLAN / AutoCAD Electrical 开放子集与厂商 CSV 导入、DXF 导出、BOM XLSX 双向、KiCad 网表导出、可配置端子接线卡 SVG / HTML / CSV / MD。
+- **驱动**：DeepSeek Harness 插件 24 个工具 + 右侧栏桥接（带宿主审批、evidence 守卫与写网关）；**本地 MCP 服务器** 22 个工具 + 15 resources + 3 prompts（stdio / Streamable HTTP / CLI、四级风险审批/审计/限流/token 轮换）；4 个 Agent Skills + 38 条黄金任务（36 离线门禁 + 2 模型）。
+- **分发与治理**：源码构建、独立服务、systemd/launchd 模板、Docker、`create-elecanvs` 脚手架、macOS / Windows 桌面分发包、插件 SDK（`@elecanvs/plugin-sdk`）、符号市场校验、RFC 流程与 `SECURITY.md`。
 
-v0.8.0 的已知短板（不是缺陷清单，是下一段路要填的坑）：
+v1.2.0 之后的已知待补项（按外部依赖与工程价值排序）：
 
-| 短板                      | 现状                                                                                                                    |
-| ------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| MCP 端子面只读 + 短接     | `terminal_create` / `configure` / `append` / `bridge` / `auto_renumber` / `export` 仍只在 dsh 插件与编辑器里            |
-| MCP 写入没有「人审批」    | 只有 `write:true` + ERC 门禁 + hash / revision 乐观并发；审批只在 DSH 宿主里                                            |
-| Skills 只有说明，没有评测 | 不知道模型是否会按预期触发、按步骤做对                                                                                  |
-| 没有审阅对象              | 只能审一个 Patch 的 diff；没有「变更集 / 批注 / 审批记录」                                                              |
-| 分发还是仓库内构建        | 没有 npm 发布、Docker、常驻服务模板、自动更新                                                                           |
-| 互通边界                  | KiCad 只有「导入 + 网表导出」，没有 EPLAN / PDF / Excel 双向；bus 等已知几何边界见 [KICAD_INTEROP.md](KICAD_INTEROP.md) |
-| 真实模型 E2E 覆盖面窄     | 写路径只在 DSH 0.3.0-rc.5 上完整验证过                                                                                  |
+| 待补项                    | 现状                                                                                                                     |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| 真实发布与签名凭据        | npm 实际发布、Docker 镜像构建、macOS 公证与 Windows 代码签名需维护者凭据；`release:check` / `publish:check` 已就绪       |
+| 多客户端 GUI 与多模型实测 | MCP 协议矩阵 stdio/HTTP 14/14 已过；5 客户端 GUI 实测与 v4-pro / glm-5.2 写路径 E2E 仍待配置执行                         |
+| 布局进一步收敛            | ELK 布局期 `manhattan` 回退已清零（0）、`hits`/`endpointHits` 为 0；剩交叉优化（ELK `sections → vertices`）与 `ps1` 标签 |
+| 协作与市场生态            | `collab.ts` 为纯函数锁状态机，尚无远端同步服务；符号市场无在线下载与签名校验；教程视频未制作                             |
+| EPLAN / PDF 边界          | EPLAN / AutoCAD Electrical 为开放子集非官方兼容；PDF 仅导出不编辑                                                        |
 
 ---
 
@@ -260,4 +258,4 @@ v0.8.0 的已知短板（不是缺陷清单，是下一段路要填的坑）：
 3. PR 记得工具五件套：实现 + 测试 + 文档 + Skill 说明 + 错误码；
 4. 发布前跑：`pnpm run verify`、`pnpm run docs:verify`、`pnpm run release:check`（以及涉及编辑器时的 E2E）。
 
-> 这张路线图是活的。最后更新：2026-12-26（v0.8.0）。
+> 这张路线图是活的。最后更新：2026-12-27（v1.2.0）。
