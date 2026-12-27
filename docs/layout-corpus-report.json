@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-27T04:35:02.731Z",
+  "generatedAt": "2026-12-27T07:33:38.522Z",
   "baseUrl": "http://127.0.0.1:4173",
   "results": [
     {
@@ -21,6 +21,7 @@
       "endpointHitsByEdge": {},
       "labelHitsByEdge": {},
       "manhattanFallbacks": 10,
+      "manhattanFinalFallbacks": 0,
       "warnings": 10
     },
     {
@@ -42,6 +43,7 @@
       "endpointHitsByEdge": {},
       "labelHitsByEdge": {},
       "manhattanFallbacks": 8,
+      "manhattanFinalFallbacks": 0,
       "warnings": 8
     },
     {
@@ -63,6 +65,7 @@
       "endpointHitsByEdge": {},
       "labelHitsByEdge": {},
       "manhattanFallbacks": 10,
+      "manhattanFinalFallbacks": 0,
       "warnings": 10
     },
     {
@@ -75,15 +78,16 @@
       "labelHits": 0,
       "labelOverlaps": 0,
       "labelCount": 20,
-      "crossings": 36,
-      "overlapCrossings": 22,
-      "spanX": 925,
-      "spanY": 689,
+      "crossings": 37,
+      "overlapCrossings": 23,
+      "spanX": 926,
+      "spanY": 690,
       "compactness": 10,
       "hitsByEdge": {},
       "endpointHitsByEdge": {},
       "labelHitsByEdge": {},
       "manhattanFallbacks": 16,
+      "manhattanFinalFallbacks": 0,
       "warnings": 16
     },
     {
@@ -98,13 +102,14 @@
       "labelCount": 24,
       "crossings": 0,
       "overlapCrossings": 0,
-      "spanX": 992,
-      "spanY": 627,
+      "spanX": 1001,
+      "spanY": 632,
       "compactness": 14,
       "hitsByEdge": {},
       "endpointHitsByEdge": {},
       "labelHitsByEdge": {},
       "manhattanFallbacks": 6,
+      "manhattanFinalFallbacks": 0,
       "warnings": 6
     },
     {
@@ -126,6 +131,7 @@
       "endpointHitsByEdge": {},
       "labelHitsByEdge": {},
       "manhattanFallbacks": 0,
+      "manhattanFinalFallbacks": 0,
       "warnings": 0
     },
     {
@@ -147,6 +153,7 @@
       "endpointHitsByEdge": {},
       "labelHitsByEdge": {},
       "manhattanFallbacks": 8,
+      "manhattanFinalFallbacks": 0,
       "warnings": 8
     },
     {
@@ -168,6 +175,7 @@
       "endpointHitsByEdge": {},
       "labelHitsByEdge": {},
       "manhattanFallbacks": 0,
+      "manhattanFinalFallbacks": 0,
       "warnings": 0
     },
     {
@@ -189,6 +197,7 @@
       "endpointHitsByEdge": {},
       "labelHitsByEdge": {},
       "manhattanFallbacks": 0,
+      "manhattanFinalFallbacks": 0,
       "warnings": 0
     },
     {
@@ -201,15 +210,16 @@
       "labelHits": 0,
       "labelOverlaps": 0,
       "labelCount": 12,
-      "crossings": 31,
-      "overlapCrossings": 9,
-      "spanX": 962,
-      "spanY": 474,
+      "crossings": 33,
+      "overlapCrossings": 11,
+      "spanX": 1006,
+      "spanY": 496,
       "compactness": 14.3,
       "hitsByEdge": {},
       "endpointHitsByEdge": {},
       "labelHitsByEdge": {},
       "manhattanFallbacks": 6,
+      "manhattanFinalFallbacks": 0,
       "warnings": 6
     },
     {
@@ -231,6 +241,7 @@
       "endpointHitsByEdge": {},
       "labelHitsByEdge": {},
       "manhattanFallbacks": 2,
+      "manhattanFinalFallbacks": 0,
       "warnings": 2
     },
     {
@@ -252,6 +263,7 @@
       "endpointHitsByEdge": {},
       "labelHitsByEdge": {},
       "manhattanFallbacks": 14,
+      "manhattanFinalFallbacks": 0,
       "warnings": 14
     },
     {
@@ -277,6 +289,7 @@
         }
       },
       "manhattanFallbacks": 14,
+      "manhattanFinalFallbacks": 0,
       "warnings": 14
     },
     {
@@ -298,6 +311,7 @@
       "endpointHitsByEdge": {},
       "labelHitsByEdge": {},
       "manhattanFallbacks": 0,
+      "manhattanFinalFallbacks": 0,
       "warnings": 0
     },
     {
@@ -319,6 +333,7 @@
       "endpointHitsByEdge": {},
       "labelHitsByEdge": {},
       "manhattanFallbacks": 6,
+      "manhattanFinalFallbacks": 0,
       "warnings": 6
     },
     {
@@ -340,6 +355,7 @@
       "endpointHitsByEdge": {},
       "labelHitsByEdge": {},
       "manhattanFallbacks": 0,
+      "manhattanFinalFallbacks": 0,
       "warnings": 0
     },
     {
@@ -361,6 +377,7 @@
       "endpointHitsByEdge": {},
       "labelHitsByEdge": {},
       "manhattanFallbacks": 4,
+      "manhattanFinalFallbacks": 0,
       "warnings": 4
     }
   ],
@@ -372,9 +389,10 @@
     "labelHits": 4,
     "labelOverlaps": 0,
     "corporaWithLabelHits": 1,
-    "crossings": 257,
-    "overlapCrossings": 97,
+    "crossings": 260,
+    "overlapCrossings": 100,
     "corporaWithHits": 0,
-    "manhattanFallbacks": 104
+    "manhattanFallbacks": 104,
+    "manhattanFinalFallbacks": 0
   }
 }

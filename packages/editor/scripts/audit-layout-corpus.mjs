@@ -266,12 +266,29 @@ async function auditOne(browser, baseUrl, file, options) {
       },
       { deviceIds, wireIds, deviceDims, wireEnds },
     )
+    const layoutFallbackWarnings = warnings.filter((w) => w.includes('manhattan')).length
+    // X6 updates views synchronously for node position changes (PRIOR priority
+    // bypasses the async queue), so while the layout is applied the edges are
+    // re-routed against a half-moved diagram and X6 logs transient "Unable to
+    // execute manhattan algorithm, use orth instead" warnings. They do not
+    // survive the settled state. Measure that state by forcing a full re-route:
+    // switch the router to orth and back to manhattan once the layout is done.
+    const beforeReroute = warnings.length
+    const routeSelect = page.locator('select.route-select')
+    await routeSelect.selectOption('orth')
+    await page.waitForTimeout(150)
+    await routeSelect.selectOption('manhattan')
+    await page.waitForTimeout(150)
+    const finalFallbacks = warnings
+      .slice(beforeReroute)
+      .filter((w) => w.includes('manhattan')).length
     return {
       id,
       devices: doc.devices.length,
       wires: doc.wires.length,
       ...metrics,
-      manhattanFallbacks: warnings.filter((w) => w.includes('manhattan')).length,
+      manhattanFallbacks: layoutFallbackWarnings,
+      manhattanFinalFallbacks: finalFallbacks,
       warnings: warnings.length,
     }
   } finally {
@@ -295,7 +312,7 @@ async function main() {
       const result = await auditOne(browser, options.baseUrl, path.join(CORPUS_DIR, name), options)
       results.push(result)
       console.log(
-        `${result.id.padEnd(24)} overlap ${String(result.overlaps).padStart(2)}  hit ${String(result.hits).padStart(4)}  labelHit ${String(result.labelHits).padStart(4)}  labelOverlap ${String(result.labelOverlaps).padStart(2)}  cross ${String(result.crossings).padStart(3)}  span ${result.spanX}x${result.spanY}  compact ${result.compactness}%  manhattanFallback ${result.manhattanFallbacks}`,
+        `${result.id.padEnd(24)} overlap ${String(result.overlaps).padStart(2)}  hit ${String(result.hits).padStart(4)}  labelHit ${String(result.labelHits).padStart(4)}  labelOverlap ${String(result.labelOverlaps).padStart(2)}  cross ${String(result.crossings).padStart(3)}  span ${result.spanX}x${result.spanY}  compact ${result.compactness}%  manhattanFallback ${result.manhattanFallbacks}  finalFallback ${result.manhattanFinalFallbacks}`,
       )
     }
   } finally {
@@ -317,6 +334,7 @@ async function main() {
       overlapCrossings: results.reduce((sum, r) => sum + r.overlapCrossings, 0),
       corporaWithHits: results.filter((r) => r.hits > 0).length,
       manhattanFallbacks: results.reduce((sum, r) => sum + r.manhattanFallbacks, 0),
+      manhattanFinalFallbacks: results.reduce((sum, r) => sum + r.manhattanFinalFallbacks, 0),
     },
   }
   if (options.output) {
