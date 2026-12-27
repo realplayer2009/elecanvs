@@ -60,6 +60,7 @@ export {
   type SymbolSearchOptions,
   type SymbolSearchHit,
 } from './search.js'
+export { pinyinReadings, type PinyinReading } from './pinyin.js'
 export {
   SYMBOL_DOCS,
   SYMBOL_CATEGORY_LABELS,

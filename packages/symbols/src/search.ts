@@ -1,9 +1,13 @@
 import type { DiagramDomain, DiagramStandard } from '@elecanvs/ir'
 import type { SymbolDefinition } from './index.js'
+import { pinyinReadings } from './pinyin.js'
 import { sortSymbolCategories } from './taxonomy.js'
 
 export interface SymbolSearchOptions {
-  /** Free text: name, English name, id, aliases, keywords, category, description. */
+  /**
+   * Free text: name, English name, id, aliases, keywords, category, description,
+   * and pinyin (full syllables or initials, e.g. "duanluqi" / "dlq").
+   */
   query?: string
   domain?: DiagramDomain | 'all'
   category?: string | 'all'
@@ -35,6 +39,25 @@ interface Field {
   text: string
 }
 
+/**
+ * Append pinyin match fields derived from a Chinese text. The compact reading
+ * matches full pinyin ("duanluqi", prefix "duanl") and the initials reading
+ * matches acronym-style queries ("dlq", prefix "dl"). Polyphonic characters
+ * contribute one pair of fields per reading.
+ */
+function pushPinyinFields(
+  fields: Field[],
+  kind: string,
+  text: string,
+  compactWeight: number,
+  initialsWeight: number,
+): void {
+  for (const reading of pinyinReadings(text)) {
+    fields.push({ name: `${kind}Pinyin`, weight: compactWeight, text: reading.compact })
+    fields.push({ name: `${kind}Initials`, weight: initialsWeight, text: reading.initials })
+  }
+}
+
 function fieldsOf(symbol: SymbolDefinition): Field[] {
   const fields: Field[] = [
     { name: 'id', weight: 30, text: normalize(symbol.id) },
@@ -50,11 +73,15 @@ function fieldsOf(symbol: SymbolDefinition): Field[] {
     },
     { name: 'descriptionEn', weight: 8, text: normalize(symbol.descriptionEn ?? '') },
   ]
+  pushPinyinFields(fields, 'name', symbol.name, 40, 26)
+  pushPinyinFields(fields, 'category', symbol.category, 12, 8)
   for (const alias of symbol.aliases ?? []) {
     fields.push({ name: 'alias', weight: 34, text: normalize(alias) })
+    pushPinyinFields(fields, 'alias', alias, 28, 18)
   }
   for (const keyword of symbol.keywords ?? []) {
     fields.push({ name: 'keyword', weight: 24, text: normalize(keyword) })
+    pushPinyinFields(fields, 'keyword', keyword, 20, 12)
   }
   return fields
 }

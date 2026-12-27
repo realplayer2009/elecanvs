@@ -1,8 +1,12 @@
 import { describe, expect, it } from 'vitest'
+import { EXTENSION_SYMBOL_PACKS } from './extensionPacks.js'
 import { SYMBOL_LIBRARY, listSymbolCategories, searchSymbols } from './index.js'
 
 const ids = (query: string, extra: Parameters<typeof searchSymbols>[1] = {}) =>
   searchSymbols(SYMBOL_LIBRARY, { query, ...extra }).map((h) => h.symbol.id)
+
+const ALL_SYMBOLS = [...SYMBOL_LIBRARY, ...EXTENSION_SYMBOL_PACKS.flatMap((pack) => pack.symbols)]
+const allIds = (query: string) => searchSymbols(ALL_SYMBOLS, { query }).map((h) => h.symbol.id)
 
 describe('searchSymbols', () => {
   it('returns the whole library for an empty query', () => {
@@ -24,6 +28,42 @@ describe('searchSymbols', () => {
     expect(ids('VFD')[0]).toBe('inverter')
     expect(ids('PT100')[0]).toBe('pt100_sensor')
     expect(ids('encoder')[0]).toBe('encoder_enc')
+  })
+
+  it('derives full pinyin and pinyin initials for symbols without a pinyin alias', () => {
+    // 断路器 / 变频器 already have hand-written pinyin aliases; 急停按钮 /
+    // 熔断器 / 蜂鸣器 / 旋钮开关 / 报警电铃 / 复位按钮 do not.
+    expect(ids('dlq')[0]).toBe('breaker_qf')
+    expect(ids('DLQ')[0]).toBe('breaker_qf')
+    expect(ids('bpq')[0]).toBe('inverter')
+    expect(ids('bianpinqi')[0]).toBe('inverter')
+    expect(ids('wdcgq')[0]).toBe('pt100_sensor')
+    expect(ids('jitinganniu')[0]).toBe('estop_button')
+    expect(ids('jtan')[0]).toBe('estop_button')
+    expect(ids('rongduanqi')[0]).toBe('fuse_fu')
+    expect(ids('rdq')[0]).toBe('fuse_fu')
+    expect(ids('fmq')[0]).toBe('buzzer')
+    expect(allIds('xuanniukaiguan')[0]).toBe('rotary_switch')
+    expect(allIds('xnkg')[0]).toBe('rotary_switch')
+    expect(allIds('baojingdianling')[0]).toBe('alarm_bell')
+    expect(allIds('bjdl')[0]).toBe('alarm_bell')
+    expect(allIds('fwan')[0]).toBe('reset_pushbutton')
+    expect(ids('zddz')).toContain('can_terminator')
+    expect(ids('zddz')).toContain('brake_resistor')
+  })
+
+  it('matches multi-token pinyin queries and ignores non-Han characters', () => {
+    expect(ids('bian pin qi')[0]).toBe('inverter')
+    expect(ids('wd cgq')).toContain('pt100_sensor')
+    expect(ids('pt100 wdcgq')[0]).toBe('pt100_sensor')
+    expect(ids('duan')).toContain('breaker_qf')
+  })
+
+  it('supports polyphonic characters and falls back gracefully', () => {
+    // 自动重合 (chong) in the OVP keyword; 称重 (zhong) in the load-cell name.
+    expect(allIds('chonghe')).toContain('ovp_protector')
+    expect(allIds('chengzhong')).toContain('load_cell')
+    expect(ids('zzzzqqqqxxxx')).toEqual([])
   })
 
   it('searches inside bilingual descriptions', () => {
