@@ -69,11 +69,14 @@ test.describe('multi-channel relay banks', () => {
     }
     await expect(page.locator('.relay-port-chip.is-com')).toHaveCount(4)
     await expect(page.locator('.relay-port-chip.is-com')).toHaveText(['COM', 'COM', 'COM', 'COM'])
-    await expect(node.locator('.x6-port')).toHaveCount(13)
-    await expect(page.getByTestId('relay-ground-port')).toContainText('共地 / 光耦隔离')
+    await expect(node.locator('.x6-port')).toHaveCount(17)
+    await expect(page.getByTestId('relay-control-ports')).toContainText('左侧线圈驱动端（4 路 + GND）')
+    for (let i = 1; i <= 4; i++) {
+      await expect(page.getByTestId(`relay-coil-chip-K${i}`)).toHaveText(`IN${i}`)
+    }
     await expect(page.getByTestId('relay-ground-chip')).toHaveText('GND')
 
-    // Horizontal order: NO, COM, NC per unit; COM is exactly in the middle of NO and NC.
+    // Horizontal order: NO, COM, NC per unit, then one coil drive input per channel, then GND.
     const ports = node.locator('[port]')
     const ids = await ports.evaluateAll((els) => els.map((el) => el.getAttribute('port')))
     expect(ids).toEqual([
@@ -89,6 +92,10 @@ test.describe('multi-channel relay banks', () => {
       'U4_NO',
       'U4_COM',
       'U4_NC',
+      'U1_IN',
+      'U2_IN',
+      'U3_IN',
+      'U4_IN',
       'GND',
     ])
     const x = await ports.evaluateAll((els) =>
@@ -106,9 +113,19 @@ test.describe('multi-channel relay banks', () => {
     expect(groundBox).not.toBeNull()
     if (imageBox && groundBox) {
       expect(groundBox.x + groundBox.width / 2).toBeLessThan(imageBox.x + 1)
-      expect(
-        Math.abs(groundBox.y + groundBox.height / 2 - (imageBox.y + imageBox.height / 2)),
-      ).toBeLessThan(1)
+      // GND is the topmost left-side control terminal; IN1..IN4 follow below it.
+      expect(groundBox.y + groundBox.height / 2).toBeLessThan(imageBox.y + imageBox.height * 0.25)
+      let previousY = groundBox.y + groundBox.height / 2
+      for (let i = 1; i <= 4; i++) {
+        const coilBox = await node.locator(`[port="U${i}_IN"]`).boundingBox()
+        expect(coilBox).not.toBeNull()
+        if (!coilBox) continue
+        expect(coilBox.x + coilBox.width / 2).toBeLessThan(imageBox.x + 1)
+        const cy = coilBox.y + coilBox.height / 2
+        expect(cy).toBeGreaterThan(previousY + 8)
+        expect(cy).toBeLessThan(imageBox.y + imageBox.height)
+        previousY = cy
+      }
     }
 
     // 4 -> 2 channels: node and ports shrink immediately.
@@ -116,10 +133,12 @@ test.describe('multi-channel relay banks', () => {
     expect(before).not.toBeNull()
     await applyConfig(page, { units: '2' })
     await expect(rows).toHaveCount(2)
-    await expect(node.locator('.x6-port')).toHaveCount(7)
+    await expect(node.locator('.x6-port')).toHaveCount(9)
+    await expect(page.locator('[data-testid^="relay-coil-chip-"]')).toHaveText(['IN1', 'IN2'])
     const after = await node.locator('image').first().boundingBox()
     expect(after).not.toBeNull()
-    if (before && after) expect(after.width / before.width).toBeCloseTo(0.5, 1)
+    // Width includes the 14px left control gutter: (2×72+14)/(4×72+14).
+    if (before && after) expect(after.width / before.width).toBeCloseTo(158 / 302, 2)
     await expect(page.getByTestId('relay-strip-select')).toContainText('2路')
 
     // Re-number and re-prefix: tags follow, port ids stay stable.
@@ -136,7 +155,7 @@ test.describe('multi-channel relay banks', () => {
     expect(vertical).not.toBeNull()
     if (vertical) expect(vertical.height).toBeGreaterThan(vertical.width)
     await expect(node.locator('.x6-port-right')).toHaveCount(6)
-    await expect(node.locator('.x6-port-left')).toHaveCount(1)
+    await expect(node.locator('.x6-port-left')).toHaveCount(3)
     await expect(node.locator('.x6-port-bottom')).toHaveCount(0)
     const y = await ports.evaluateAll((els) =>
       els.map((el) => {
@@ -154,7 +173,7 @@ test.describe('multi-channel relay banks', () => {
     await expect(page.getByTestId('relay-config-error')).toBeVisible()
     await expect(page.getByTestId('relay-config-error')).toContainText('路数')
     await expect(rows).toHaveCount(2)
-    await expect(node.locator('.x6-port')).toHaveCount(7)
+    await expect(node.locator('.x6-port')).toHaveCount(9)
     expect(errors).toEqual([])
   })
 
@@ -194,13 +213,13 @@ test.describe('multi-channel relay banks', () => {
     await expect(page.getByTestId('relay-config-error')).toContainText('已接线')
     await expect(page.getByTestId('relay-config-error')).toContainText('第 2 路')
     await expect(page.locator('.relay-unit-row')).toHaveCount(4)
-    await expect(node.locator('.x6-port')).toHaveCount(13)
+    await expect(node.locator('.x6-port')).toHaveCount(17)
     await expect.poll(() => graph.locator('.x6-edge').count()).toBe(edgeCountBefore + 1)
 
     // Adding channels and renumbering keep the wired port and the wire.
     await applyConfig(page, { units: '5' })
     await expect(page.locator('.relay-unit-row')).toHaveCount(5)
-    await expect(node.locator('.x6-port')).toHaveCount(16)
+    await expect(node.locator('.x6-port')).toHaveCount(21)
     await expect(wiredChips).toHaveCount(1)
     await expect(
       page.getByTestId('relay-unit-K2').locator('.relay-port-chip.is-wired'),
@@ -227,7 +246,7 @@ test.describe('multi-channel relay banks', () => {
     expect(errors).toEqual([])
   })
 
-  test('exposes one shared left GND node and preserves its wiring when the bank changes', async ({
+  test('exposes per-channel coil inputs plus one shared GND and preserves their wiring', async ({
     page,
   }) => {
     const errors: string[] = []
@@ -239,18 +258,44 @@ test.describe('multi-channel relay banks', () => {
     const edgesBefore = await graph.locator('.x6-edge').count()
 
     await expect(node.locator('[port="GND"]')).toHaveCount(1)
-    await expect(node.locator('.x6-port-left')).toHaveCount(1)
-    const target = page.locator('.x6-node[data-cell-id="sb1"] [port]').first()
-    await dragPort(page, node.locator('[port="GND"]'), target)
+    await expect(node.locator('.x6-port-left')).toHaveCount(5)
+    const targets = page.locator('.x6-node[data-cell-id="sb1"] [port]')
+    await dragPort(page, node.locator('[port="GND"]'), targets.first())
     await expect.poll(() => graph.locator('.x6-edge').count()).toBe(edgesBefore + 1)
+    // The second channel's coil drive node is a real, wireable port.
+    await dragPort(page, node.locator('[port="U2_IN"]'), targets.nth(1))
+    await expect.poll(() => graph.locator('.x6-edge').count()).toBe(edgesBefore + 2)
 
     await node.locator('image').first().click()
     await expect(page.getByTestId('relay-ground-chip')).toHaveClass(/is-wired/)
+    await expect(page.getByTestId('relay-coil-chip-K2')).toHaveClass(/is-wired/)
+    await expect(page.getByTestId('relay-coil-chip-K1')).not.toHaveClass(/is-wired/)
+
+    // Removing the wired K2 channel is blocked, and both wires stay intact.
+    await applyConfig(page, { units: '1' })
+    await expect(page.getByTestId('relay-config-error')).toContainText('第 2 路（K2）已接线')
+    await expect(node.locator('[port="U2_IN"]')).toHaveCount(1)
+    await expect.poll(() => graph.locator('.x6-edge').count()).toBe(edgesBefore + 2)
+
+    // Changing count / orientation keeps GND and each IN node wired to its own wire.
     await applyConfig(page, { units: '2', orientation: 'vertical' })
     await expect(node.locator('[port="GND"]')).toHaveCount(1)
-    await expect(node.locator('.x6-port-left')).toHaveCount(1)
+    await expect(node.locator('.x6-port-left')).toHaveCount(3)
     await expect(page.getByTestId('relay-ground-chip')).toHaveClass(/is-wired/)
-    await expect.poll(() => graph.locator('.x6-edge').count()).toBe(edgesBefore + 1)
+    await expect(page.getByTestId('relay-coil-chip-K2')).toHaveClass(/is-wired/)
+    await applyConfig(page, { units: '5' })
+    await expect(page.locator('[data-testid^="relay-coil-chip-"]')).toHaveCount(5)
+    await expect(page.locator('[data-testid^="relay-coil-chip-"]')).toHaveText([
+      'IN1',
+      'IN2',
+      'IN3',
+      'IN4',
+      'IN5',
+    ])
+    await expect(node.locator('.x6-port-left')).toHaveCount(6)
+    await expect(page.getByTestId('relay-coil-chip-K2')).toHaveClass(/is-wired/)
+    await expect(page.getByTestId('relay-coil-chip-K5')).not.toHaveClass(/is-wired/)
+    await expect.poll(() => graph.locator('.x6-edge').count()).toBe(edgesBefore + 2)
     expect(errors).toEqual([])
   })
 

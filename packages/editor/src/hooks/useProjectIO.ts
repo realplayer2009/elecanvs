@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ChangeEvent, MutableRefObject } from 'react'
 import type { Graph } from '@antv/x6'
 import {
@@ -56,6 +56,8 @@ import { clearDraft, isMeaningfulDraft, listDrafts, saveDraft } from '../draftSt
 import type { SavedDraft } from '../draftStore.js'
 import { loadCustomSymbolsFromDB, saveCustomSymbolsToDB } from '../customSymbolStore.js'
 import { createSymbolFromGenericComponent } from '../genericComponent.js'
+import { installMissingExtensionSymbols } from '../extensionPackInstall.js'
+import { isExtensionSymbolId } from '../symbolLibraryState.js'
 import type { LocalizeFn, TranslateFn } from '../i18n.js'
 
 const CUSTOM_SYMBOLS_KEY = 'elecanvs.customSymbols'
@@ -195,6 +197,14 @@ export function useProjectIO({
       if (!ok) setPersistenceWarning(true)
     })
   }
+  const ensureDefaultExtensionPacks = useCallback(() => {
+    const added = installMissingExtensionSymbols(symbolRegistryRef.current)
+    if (added === 0) return
+    void persistCustomSymbols(symbolRegistryRef.current.getCustomSymbols()).then((ok) => {
+      if (!ok) setPersistenceWarning(true)
+    })
+    setCustomSymbols(symbolRegistryRef.current.getCustomSymbols())
+  }, [])
   const clearLocalProjectBinding = (clearHost = true) => {
     localProjectBindingRef.current = null
     setLocalProjectDirName('')
@@ -352,9 +362,11 @@ export function useProjectIO({
               if (!ok && active) setPersistenceWarning(true)
             })
           }
+          ensureDefaultExtensionPacks()
           return
         }
         symbolRegistryRef.current.replace(stored)
+        ensureDefaultExtensionPacks()
         setCustomSymbols(symbolRegistryRef.current.getCustomSymbols())
       })
       .catch(() => {
@@ -363,7 +375,7 @@ export function useProjectIO({
     return () => {
       active = false
     }
-  }, [])
+  }, [ensureDefaultExtensionPacks])
 
   // Debounced IndexedDB auto-save after user edits (custom symbols travel with the draft, 6.1)
   useEffect(() => {
@@ -417,6 +429,7 @@ export function useProjectIO({
     setPendingDraft(null)
     if (Array.isArray(pendingDraft.customSymbols)) {
       symbolRegistryRef.current.replace(pendingDraft.customSymbols)
+      ensureDefaultExtensionPacks()
       persistSymbols()
       setCustomSymbols(symbolRegistryRef.current.getCustomSymbols())
     }
@@ -617,6 +630,7 @@ export function useProjectIO({
       projectIdentityRef.current = previousIdentity
       return false
     }
+    ensureDefaultExtensionPacks()
     persistSymbols()
     setCustomSymbols(symbolRegistryRef.current.getCustomSymbols())
     const warning =
@@ -630,7 +644,7 @@ export function useProjectIO({
         title: project.document.title,
         devices: project.document.devices.length,
         wires: project.document.wires.length,
-        n: added.length,
+        n: added.filter((symbol) => !isExtensionSymbolId(symbol.id)).length,
         warning,
       }),
     )
@@ -684,6 +698,7 @@ export function useProjectIO({
           symbolRegistryRef.current.replace(previousCustomSymbols)
           projectIdentityRef.current = previousIdentity
         } else {
+          ensureDefaultExtensionPacks()
           persistSymbols()
           setCustomSymbols(symbolRegistryRef.current.getCustomSymbols())
         }
@@ -724,6 +739,7 @@ export function useProjectIO({
           symbolRegistryRef.current.replace(previousCustomSymbols)
           projectIdentityRef.current = previousIdentity
         } else {
+          ensureDefaultExtensionPacks()
           persistSymbols()
           setCustomSymbols(symbolRegistryRef.current.getCustomSymbols())
         }

@@ -76,7 +76,7 @@ import {
 } from './deviceCombo.js'
 import type { ComboGroup } from './deviceCombo.js'
 import { runElkAutoLayout } from './elkLayout.js'
-import { resolveLabelAvoidance } from './labelAvoidance.js'
+import { applyLabelAvoidanceToDoc, resolveLabelAvoidance } from './labelAvoidance.js'
 import { collectGraphRoutes } from './graphRoutes.js'
 import { captureLayoutToken, isLayoutTokenCurrent, runGuardedLayout } from './layoutGuard.js'
 import { reconcileEditorTransientUiState } from './editorStateReconcile.js'
@@ -690,17 +690,10 @@ function EditorApp() {
     }
     if (pendingLabelAvoidRef.current) {
       pendingLabelAvoidRef.current = false
-      // ELK only places devices; the wires are routed by X6 afterwards. Once
-      // the routed polylines exist, nudge the labels that a wire runs through.
-      const routes = collectGraphRoutes(graph)
-      const outcome = resolveLabelAvoidance(normalizedSheetDoc, routes)
+      // ELK only places devices; nudge labels off the freshly routed X6 polylines.
+      const outcome = resolveLabelAvoidance(normalizedSheetDoc, collectGraphRoutes(graph))
       if (outcome.moved > 0) {
-        const updated = new Map(outcome.devices.map((device) => [device.id, device]))
-        const currentDoc = baseDocRef.current
-        commitDoc({
-          ...currentDoc,
-          devices: currentDoc.devices.map((device) => updated.get(device.id) ?? device),
-        })
+        commitDoc(applyLabelAvoidanceToDoc(baseDocRef.current, outcome.devices))
         setStatusMsg(
           localize('ELK 自动正交布局完成。已自动调整 {n} 个标签位置避开导线。', {
             n: outcome.moved,
@@ -708,7 +701,16 @@ function EditorApp() {
         )
       }
     }
-  }, [doc, sheetDoc, routeMode, symbolRegistryRef, canvasRefreshToken, renderLod])
+  }, [
+    doc,
+    sheetDoc,
+    routeMode,
+    symbolRegistryRef,
+    canvasRefreshToken,
+    renderLod,
+    baseDocRef,
+    commitDoc,
+  ])
 
   useEffect(() => {
     if (canvasRefreshToken === 0) return

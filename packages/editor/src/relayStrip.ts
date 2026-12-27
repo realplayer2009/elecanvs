@@ -10,6 +10,14 @@ import type { Device, DevicePort, ElecanvsDocument, PortSide } from '@elecanvs/i
 export const RELAY_STRIP_SYMBOL_ID = 'relay_strip'
 /** 继电器组左侧共享共地端；光耦隔离继电器模块通常只有一个公共地节点。 */
 export const RELAY_STRIP_GROUND_PORT_ID = 'GND'
+/** 每路线圈驱动端口的编号前缀；端口 id 为 U{路}_IN，显示标签为 IN{路}。 */
+export const RELAY_STRIP_COIL_PORT_LABEL_PREFIX = 'IN'
+/** 左侧控制端口列的上下留白（px）。 */
+export const RELAY_STRIP_CONTROL_PORT_MARGIN = 10
+/** 横向排列时左侧控制端口的最小纵向间距（px）；需大于 7.5px 端口标签高度 15.5px 并留间隙，超过时自动加高器件。 */
+export const RELAY_STRIP_CONTROL_PORT_MIN_SPACING = 18
+/** 左侧控制端口（GND / IN1..INn）专用留白区宽度（px），避免接地符号压住第一路单元卡片。 */
+export const RELAY_STRIP_CONTROL_GUTTER = 14
 export const RELAY_STRIP_DEFAULT_UNITS = 4
 export const RELAY_STRIP_MIN_UNITS = 1
 export const RELAY_STRIP_MAX_UNITS = 32
@@ -283,6 +291,16 @@ export function relayStripPortId(index: number, kind: RelayStripChannelKind): st
   return `U${index + 1}_${kind}`
 }
 
+/** 第 index 路（0 基）的线圈驱动端口 id，例如 U1_IN。 */
+export function relayStripCoilPortId(index: number): string {
+  return `U${index + 1}_IN`
+}
+
+/** 第 index 路（0 基）的线圈驱动端口显示标签，例如 IN1。 */
+export function relayStripCoilPortLabel(index: number): string {
+  return `${RELAY_STRIP_COIL_PORT_LABEL_PREFIX}${index + 1}`
+}
+
 export function formatRelayStripSpecText(spec: RelayStripSpec): string {
   const modes = spec.channelModes
   const spdtCount = modes.filter((mode) => mode === 'spdt').length
@@ -320,6 +338,8 @@ export interface RelayStripLayout {
   height: number
   ports: DevicePort[]
   groundPort: DevicePort
+  /** 左侧每路线圈驱动端口（IN1..INn），与 units 一一对应。 */
+  coilPorts: DevicePort[]
   units: RelayStripUnitView[]
 }
 
@@ -328,8 +348,16 @@ export function computeRelayStripLayout(input: RelayStripSpec, tag?: string): Re
   const horizontal = spec.orientation !== 'vertical'
   const scale = spec.unitPitch / RELAY_STRIP_BASE_UNIT_WIDTH
   const crossSpan = Math.round(RELAY_STRIP_BASE_UNIT_HEIGHT * scale)
-  const width = horizontal ? spec.unitCount * spec.unitPitch : crossSpan
-  const height = horizontal ? crossSpan : spec.unitCount * spec.unitPitch
+  const controlPortCount = spec.unitCount + 1
+  const minControlHeight =
+    RELAY_STRIP_CONTROL_PORT_MARGIN * 2 +
+    (controlPortCount - 1) * RELAY_STRIP_CONTROL_PORT_MIN_SPACING
+  const width = horizontal
+    ? spec.unitCount * spec.unitPitch + RELAY_STRIP_CONTROL_GUTTER
+    : crossSpan + RELAY_STRIP_CONTROL_GUTTER
+  const height = horizontal
+    ? Math.max(crossSpan, minControlHeight)
+    : spec.unitCount * spec.unitPitch
   const side: PortSide = horizontal ? 'bottom' : 'right'
   const ports: DevicePort[] = []
   const units: RelayStripUnitView[] = []
@@ -341,7 +369,10 @@ export function computeRelayStripLayout(input: RelayStripSpec, tag?: string): Re
     for (const kind of RELAY_STRIP_CHANNEL_KINDS) {
       const portId = relayStripPortId(index, kind)
       const disabled = disabledPorts.has(portId)
-      const along = index * spec.unitPitch + RELAY_STRIP_BASE_PORT_OFFSETS[kind] * scale
+      const along =
+        (horizontal ? RELAY_STRIP_CONTROL_GUTTER : 0) +
+        index * spec.unitPitch +
+        RELAY_STRIP_BASE_PORT_OFFSETS[kind] * scale
       const offset = horizontal ? along / width : along / height
       const port: DevicePort = {
         id: portId,
@@ -359,31 +390,82 @@ export function computeRelayStripLayout(input: RelayStripSpec, tag?: string): Re
     }
     units.push(view)
   }
+  // 左侧控制列：顶部为共享 GND，其下每路一个线圈驱动端口（IN1..INn）。
+  // 横向排列时各路共用同一行，按左侧边线高度均分；竖向排列时 IN 与对应单元线圈中心对齐。
+  const controlSpan = height - RELAY_STRIP_CONTROL_PORT_MARGIN * 2
+  const coilPorts: DevicePort[] = []
+  for (let index = 0; index < spec.unitCount; index++) {
+    const unitTag = relayStripUnitTag(spec, index)
+    const y = horizontal
+      ? RELAY_STRIP_CONTROL_PORT_MARGIN + ((index + 1) * controlSpan) / (controlPortCount - 1)
+      : index * spec.unitPitch + 48 * scale
+    coilPorts.push({
+      id: relayStripCoilPortId(index),
+      label: relayStripCoilPortLabel(index),
+      side: 'left',
+      offset: y / height,
+      electricalType: 'coil',
+      pinNumber: `${unitTag}-IN`,
+      optional: true,
+    })
+  }
+  const groundY = horizontal ? RELAY_STRIP_CONTROL_PORT_MARGIN : 12 * scale
   const groundPort: DevicePort = {
     id: RELAY_STRIP_GROUND_PORT_ID,
     label: 'GND',
     side: 'left',
-    offset: 0.5,
+    offset: groundY / height,
     electricalType: 'ground',
     pinNumber: `${tag ?? relayStripUnitTag(spec, 0)}-GND`,
     optional: true,
   }
-  return { width, height, ports: [...ports, groundPort], groundPort, units }
+  return {
+    width,
+    height,
+    ports: [...ports, ...coilPorts, groundPort],
+    groundPort,
+    coilPorts,
+    units,
+  }
 }
 
-/** 为旧版继电器组补上左侧共享 GND 节点；不修改输入对象。 */
-export function ensureRelayStripGroundPort(device: Device): Device {
-  if (!isRelayStripDevice(device)) return device
-  if (device.ports.some((port) => port.id === RELAY_STRIP_GROUND_PORT_ID)) return device
-  const { groundPort } = computeRelayStripLayout(getRelayStripSpec(device), device.tag)
-  return { ...device, ports: [...device.ports, groundPort] }
+function samePortGeometry(a: DevicePort, b: DevicePort): boolean {
+  return (
+    a.id === b.id &&
+    a.label === b.label &&
+    a.side === b.side &&
+    a.offset === b.offset &&
+    a.electricalType === b.electricalType &&
+    a.pinNumber === b.pinNumber &&
+    a.optional === b.optional &&
+    (a.disabled === true) === (b.disabled === true)
+  )
 }
+
+/** 为旧版继电器组补齐左侧共享 GND 与每路线圈驱动节点（IN1..INn）；不修改输入对象。 */
+export function ensureRelayStripControlPorts(device: Device): Device {
+  if (!isRelayStripDevice(device)) return device
+  const layout = computeRelayStripLayout(getRelayStripSpec(device), device.tag)
+  const generatedIds = new Set(layout.ports.map((port) => port.id))
+  const extras = device.ports.filter((port) => !generatedIds.has(port.id))
+  const nextPorts = [...layout.ports, ...extras]
+  const portsUnchanged =
+    nextPorts.length === device.ports.length &&
+    nextPorts.every((port, index) => samePortGeometry(port, device.ports[index]))
+  if (portsUnchanged && device.width === layout.width && device.height === layout.height) {
+    return device
+  }
+  return { ...device, width: layout.width, height: layout.height, ports: nextPorts }
+}
+
+/** 兼容旧导出名；实际同时补齐每路线圈驱动节点与 GND。 */
+export const ensureRelayStripGroundPort = ensureRelayStripControlPorts
 
 /** 文档进入编辑器时迁移旧版继电器组，使新端口可连接、可导出并参与校验。 */
 export function normalizeRelayStripDocument(doc: ElecanvsDocument): ElecanvsDocument {
   let changed = false
   const devices = doc.devices.map((device) => {
-    const next = ensureRelayStripGroundPort(device)
+    const next = ensureRelayStripControlPorts(device)
     if (next !== device) changed = true
     return next
   })
@@ -549,7 +631,12 @@ function escapeXml(text: string): string {
 
 const FONT_FAMILY = "'Noto Sans SC','PingFang SC','Microsoft YaHei',Arial,sans-serif"
 
-function renderHorizontalUnit(unit: RelayStripUnitView, ox: number, scale: number): string {
+function renderHorizontalUnit(
+  unit: RelayStripUnitView,
+  ox: number,
+  scale: number,
+  totalHeight: number,
+): string {
   // 单元内部按 96×132 基准坐标绘制，整体由外层 <g transform="translate() scale()"> 缩放。
   const { NO, COM, NC } = RELAY_STRIP_BASE_PORT_OFFSETS
   const tag = escapeXml(unit.tag)
@@ -561,14 +648,18 @@ function renderHorizontalUnit(unit: RelayStripUnitView, ox: number, scale: numbe
   const noOnly = unit.mode === 'spst_no'
   const movingTargetX = noOnly ? NO + 8 : NC + 2
   const movingTargetY = noOnly ? 82 : 79
+  // 路数较多时器件会为左侧控制端口加高；单元卡片同步拉伸到底边，触点引线在卡片内延伸。
+  const baseHeight = Math.max(RELAY_STRIP_BASE_UNIT_HEIGHT, totalHeight / scale)
   const lines: string[] = []
   lines.push(
     `<g class="relay-unit" data-unit-index="${unit.index + 1}" data-unit-tag="${tag}" data-mode="${unit.mode}" transform="translate(${ox} 0) scale(${scale})">`,
-    `<rect x="3" y="4" width="90" height="124" rx="6" fill="#ffffff" stroke="#94a3b8" stroke-width="1.2"/>`,
+    `<rect x="3" y="4" width="90" height="${baseHeight - 8}" rx="6" fill="#ffffff" stroke="#94a3b8" stroke-width="1.2"/>`,
     `<rect x="3" y="4" width="90" height="22" rx="6" fill="#eef2f7"/>`,
     `<rect x="3" y="18" width="90" height="8" fill="#eef2f7"/>`,
     `<line x1="3" y1="26" x2="93" y2="26" stroke="#cbd5e1" stroke-width="1"/>`,
     `<text x="48" y="19" text-anchor="middle" font-family="${FONT_FAMILY}" font-size="10.5" font-weight="700" fill="#0f172a">${tag}</text>`,
+    // 线圈驱动端标记：与左侧 IN{n} 端口一一对应，提示该路继电器由哪个节点驱动。
+    `<text class="relay-coil-input" x="48" y="33" text-anchor="middle" font-family="${FONT_FAMILY}" font-size="7" font-weight="600" fill="#64748b">${escapeXml(relayStripCoilPortLabel(unit.index))}</text>`,
     // 线圈（IEC 矩形符号）
     `<rect class="relay-coil" x="34" y="36" width="28" height="20" rx="2" fill="#f8fafc" stroke="#334155" stroke-width="1.4"/>`,
     // 线圈到触点的机械联动（虚线）
@@ -619,7 +710,7 @@ function renderVerticalUnit(unit: RelayStripUnitView, oy: number, scale: number)
   const movingTargetY = noOnly ? NO + 7 : NC - 2
   const lines: string[] = []
   lines.push(
-    `<g class="relay-unit" data-unit-index="${unit.index + 1}" data-unit-tag="${tag}" data-mode="${unit.mode}" transform="translate(0 ${oy}) scale(${scale})">`,
+    `<g class="relay-unit" data-unit-index="${unit.index + 1}" data-unit-tag="${tag}" data-mode="${unit.mode}" transform="translate(${RELAY_STRIP_CONTROL_GUTTER} ${oy}) scale(${scale})">`,
     `<rect x="4" y="3" width="124" height="90" rx="6" fill="#ffffff" stroke="#94a3b8" stroke-width="1.2"/>`,
     `<rect x="4" y="3" width="124" height="22" rx="6" fill="#eef2f7"/>`,
     `<rect x="4" y="17" width="124" height="8" fill="#eef2f7"/>`,
@@ -664,15 +755,41 @@ export function renderRelayStripSvg(device: Device): string {
   const width = layout.width
   const height = layout.height
   const scale = spec.unitPitch / RELAY_STRIP_BASE_UNIT_WIDTH
+  const crossSpan = Math.round(RELAY_STRIP_BASE_UNIT_HEIGHT * scale)
   const units: string[] = []
+  const leadExtensions: string[] = []
+  const coilLeads: string[] = []
   for (const unit of layout.units) {
     units.push(
       horizontal
-        ? renderHorizontalUnit(unit, unit.index * spec.unitPitch, scale)
+        ? renderHorizontalUnit(
+            unit,
+            RELAY_STRIP_CONTROL_GUTTER + unit.index * spec.unitPitch,
+            scale,
+            height,
+          )
         : renderVerticalUnit(unit, unit.index * spec.unitPitch, scale),
     )
+    if (horizontal && height > crossSpan) {
+      // 路数较多时左侧控制列把器件加高；单元仍贴顶绘制，触点引线向下延伸到器件底边。
+      for (const kind of RELAY_STRIP_CHANNEL_KINDS) {
+        const baseOffset = kind === 'NO' ? 20 : kind === 'COM' ? 48 : 76
+        const x = RELAY_STRIP_CONTROL_GUTTER + unit.index * spec.unitPitch + baseOffset * scale
+        const disabled = unit.ports.some((port) => port.kind === kind && port.disabled)
+        leadExtensions.push(
+          `<line class="relay-lead-extension" data-unit-index="${unit.index + 1}" data-kind="${kind}" x1="${x}" y1="${crossSpan}" x2="${x}" y2="${height}" stroke="${disabled ? '#cbd5e1' : '#475569'}" stroke-width="${disabled ? '1.2' : '1.6'}"${disabled ? ' stroke-dasharray="2 2"' : ''}/>`,
+        )
+      }
+    }
+    if (!horizontal) {
+      // 竖向排列时左侧 IN 与单元线圈中心同高，直接画一段引线接入线圈左端。
+      const y = unit.index * spec.unitPitch + 48 * scale
+      coilLeads.push(
+        `<line class="relay-coil-lead" data-port-id="${relayStripCoilPortId(unit.index)}" x1="0" y1="${y}" x2="${RELAY_STRIP_CONTROL_GUTTER + 12 * scale}" y2="${y}" stroke="#475569" stroke-width="1.4"/>`,
+      )
+    }
   }
-  const groundY = height / 2
+  const groundY = layout.groundPort.offset * height
   const ground = horizontal
     ? `<g class="relay-ground" data-port-id="${RELAY_STRIP_GROUND_PORT_ID}"><line x1="0" y1="${groundY}" x2="10" y2="${groundY}" stroke="#475569" stroke-width="1.4"/><line x1="10" y1="${groundY}" x2="10" y2="${groundY + 5}" stroke="#475569" stroke-width="1.4"/><line x1="6" y1="${groundY + 5}" x2="14" y2="${groundY + 5}" stroke="#334155" stroke-width="1.4"/><line x1="8" y1="${groundY + 8}" x2="12" y2="${groundY + 8}" stroke="#334155" stroke-width="1.4"/></g>`
     : `<g class="relay-ground" data-port-id="${RELAY_STRIP_GROUND_PORT_ID}"><line x1="0" y1="${groundY}" x2="6" y2="${groundY}" stroke="#475569" stroke-width="1.4"/><line x1="6" y1="${groundY}" x2="6" y2="${groundY + 4}" stroke="#475569" stroke-width="1.4"/><line x1="3" y1="${groundY + 4}" x2="9" y2="${groundY + 4}" stroke="#334155" stroke-width="1.4"/><line x1="4.5" y1="${groundY + 6}" x2="7.5" y2="${groundY + 6}" stroke="#334155" stroke-width="1.4"/></g>`
@@ -681,6 +798,8 @@ export function renderRelayStripSvg(device: Device): string {
     `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-label="${label}">`,
     `<g class="relay-strip" data-units="${spec.unitCount}" data-orientation="${spec.orientation}" data-pitch="${spec.unitPitch}">`,
     ...units,
+    ...leadExtensions,
+    ...coilLeads,
     ground,
     `</g>`,
     `</svg>`,

@@ -35,19 +35,63 @@ export function useFitViewRequest(
     return () => observer.disconnect()
   }, [containerRef])
   const fitRequestSeqRef = useRef(0)
+  const fitTimersRef = useRef<number[]>([])
+  const fitDoneTimerRef = useRef<number | null>(null)
+  const cancelFitTimers = useCallback(() => {
+    for (const timer of fitTimersRef.current) window.clearTimeout(timer)
+    fitTimersRef.current = []
+    if (fitDoneTimerRef.current !== null) {
+      window.clearTimeout(fitDoneTimerRef.current)
+      fitDoneTimerRef.current = null
+    }
+  }, [])
+  useEffect(() => {
+    const host = containerRef.current
+    if (!host) return cancelFitTimers
+    const onUserInteract = () => {
+      cancelFitTimers()
+      setFitPending(false)
+    }
+    host.addEventListener('pointerdown', onUserInteract, true)
+    host.addEventListener('wheel', onUserInteract, { capture: true, passive: true })
+    return () => {
+      host.removeEventListener('pointerdown', onUserInteract, true)
+      host.removeEventListener('wheel', onUserInteract, true)
+      cancelFitTimers()
+    }
+  }, [containerRef, cancelFitTimers])
   const requestFitView = useCallback(
     (delayMs = 0) => {
       setFitPending(true)
       const seq = ++fitRequestSeqRef.current
-      const fit = () => graphRef.current?.zoomToFit({ padding: 48, maxScale: 1 })
-      if (delayMs > 0) window.setTimeout(fit, delayMs)
-      else fit()
+      cancelFitTimers()
+      const fit = (isFirst: boolean) => {
+        const graph = graphRef.current
+        if (!graph) return
+        // Empty documents (e.g. a newly created blank canvas) have nothing to fit;
+        // cancel retries so symbols added right afterwards never jump under the cursor.
+        if (graph.getCells().length === 0) {
+          if (isFirst) {
+            cancelFitTimers()
+            if (fitRequestSeqRef.current === seq) setFitPending(false)
+          }
+          return
+        }
+        graph.zoomToFit({ padding: 48, maxScale: 1 })
+      }
+      // Document swaps can commit before React/X6 finishes rendering a large
+      // sheet. Fit immediately and twice more so the final viewport always
+      // matches the newly rendered cells instead of the previous document.
+      fitTimersRef.current = [0, 120, 280].map((offset, idx) =>
+        window.setTimeout(() => fit(idx === 0), delayMs + offset),
+      )
       // 安全兜底：比例未变化时 zoomToFit 可能不触发 scale 事件，过期后清除标记。
-      window.setTimeout(() => {
+      fitDoneTimerRef.current = window.setTimeout(() => {
+        fitDoneTimerRef.current = null
         if (fitRequestSeqRef.current === seq) setFitPending(false)
       }, delayMs + 400)
     },
-    [graphRef],
+    [graphRef, cancelFitTimers],
   )
   return { fitPending, setFitPending, canvasSize, requestFitView }
 }

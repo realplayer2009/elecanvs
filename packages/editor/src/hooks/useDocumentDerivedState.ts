@@ -78,6 +78,7 @@ export function useDocumentDerivedState({
   }, [zoomScale, sheetDoc, fitPending, canvasSize, lastRenderLod])
   useEffect(() => {
     // 仅在 LOD 实际变化时更新（返回 prev 时不触发渲染）；滞后带靠它记住上一级别。
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- Hysteresis intentionally caches the previous resolved LOD level.
     setLastRenderLod((prev) => (prev === renderLod ? prev : renderLod))
   }, [renderLod])
   const incomingRefs = useMemo(
@@ -138,7 +139,6 @@ export function useDocumentDerivedState({
   // settings, selecting anything else clears it so no stale strip lingers on the right.
   useEffect(() => {
     if (!selectedId) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- Clears stale strip selection when canvas deselects; returns prev when already empty.
       setSelectedStripTag((prev) => (prev ? '' : prev))
       return
     }

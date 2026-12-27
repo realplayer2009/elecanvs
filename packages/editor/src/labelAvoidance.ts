@@ -209,6 +209,18 @@ export function resolveLabelAvoidance(
   return { devices, moved, remainingHits, manualSkipped }
 }
 
+/** Merge nudged label devices back into `doc`, returning a new document only when needed. */
+export function applyLabelAvoidanceToDoc(
+  doc: ElecanvsDocument,
+  nudgedDevices: readonly Device[],
+): ElecanvsDocument {
+  const updated = new Map(nudgedDevices.map((device) => [device.id, device]))
+  return {
+    ...doc,
+    devices: doc.devices.map((device) => updated.get(device.id) ?? device),
+  }
+}
+
 /** Remove automatic label offsets (used before re-running ELK layout). */
 export function stripAutoLabelOffsets(device: Device): Device {
   const meta = device.meta

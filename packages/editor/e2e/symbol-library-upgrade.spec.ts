@@ -19,33 +19,20 @@ test('groups the library into six clear groups and folds legacy categories', asy
   await expect(palette.locator('[data-palette-group="control"]')).toContainText('传感与测量')
 })
 
-test('installs extension packs in one click and keeps them after reload', async ({ page }) => {
+test('keeps default extension symbols after reload without install controls', async ({ page }) => {
   await page.goto('/')
-  const packs = page.getByTestId('symbol-packs')
-  await expect(packs).toBeVisible()
-  await expect(packs.locator('.palette-pack')).toHaveCount(2)
+  await expect(page.getByTestId('symbol-packs')).toHaveCount(0)
+  await expect(page.locator('.palette-pack-btn')).toHaveCount(0)
 
-  const general = packs.locator('[data-pack-id="general-electrical"]')
-  await expect(general).toContainText('28')
-  await general.locator('.palette-pack-btn').click()
-  await expect(page.locator('.statusbar')).toContainText('已导入 28 个自定义符号')
-  await expect(general.locator('.palette-pack-btn')).toBeDisabled()
-  await expect(general.locator('.palette-pack-btn')).toHaveText('已安装')
-
-  const industrial = packs.locator('[data-pack-id="industrial-control"]')
-  await expect(industrial).toContainText('22')
-  await industrial.locator('.palette-pack-btn').click()
-  await expect(page.locator('.statusbar')).toContainText('已导入 22 个自定义符号')
-  await expect(industrial.locator('.palette-pack-btn')).toBeDisabled()
-
-  const custom = page.locator('[data-palette-group="custom"]')
-  await expect(custom).toContainText('自定义与扩展')
-  await expect(custom.locator('[data-symbol-id="rcd_breaker"]')).toBeVisible()
-  await expect(custom.locator('[data-symbol-id="plc_cpu"]')).toBeVisible()
-  await expect(custom.locator('[data-symbol-id="safety_light_curtain"]')).toBeVisible()
+  await expect(page.locator('[data-symbol-id="rcd_breaker"]')).toBeVisible()
+  await expect(page.locator('[data-symbol-id="plc_cpu"]')).toBeVisible()
+  await expect(page.locator('[data-symbol-id="safety_light_curtain"]')).toBeVisible()
+  await expect(
+    page.locator('[data-palette-group="custom"] [data-symbol-id="plc_cpu"]'),
+  ).toHaveCount(0)
 
   // New symbols are usable: click one to place it on the canvas.
-  await custom.locator('[data-symbol-id="plc_cpu"] .symbol-card').click()
+  await page.locator('[data-symbol-id="plc_cpu"] .symbol-card').click()
   const graph = page.locator('.x6-graph').first()
   await expect(
     graph.locator('.x6-node[data-cell-id^="dev_plc_cpu_"]:not([data-cell-id*="__label_"])').first(),
@@ -71,9 +58,8 @@ test('installs extension packs in one click and keeps them after reload', async 
     .toBe(50)
 
   await page.reload()
-  const customAfterReload = page.locator('[data-palette-group="custom"]')
-  await expect(customAfterReload.locator('[data-symbol-id="rcd_breaker"]')).toBeVisible()
-  await expect(customAfterReload.locator('[data-symbol-id="plc_cpu"]')).toBeVisible()
+  await expect(page.locator('[data-symbol-id="rcd_breaker"]')).toBeVisible()
+  await expect(page.locator('[data-symbol-id="plc_cpu"]')).toBeVisible()
 })
 
 test('indicator lamp is compact and has no decorative outer frame', async ({ page }) => {

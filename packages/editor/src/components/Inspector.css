@@ -325,6 +325,13 @@
   line-height: 1.5;
 }
 
+.inspector .field textarea.device-name-input {
+  font-family: inherit;
+  font-size: var(--text-sm, 12px);
+  line-height: 1.4;
+  resize: vertical;
+}
+
 .inspector .hint-spaced {
   margin-top: 6px;
 }

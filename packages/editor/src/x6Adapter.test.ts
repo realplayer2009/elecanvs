@@ -22,10 +22,16 @@ import {
   renderDocumentToGraph,
   shouldRenderDeviceLabels,
   shouldUseOverviewLod,
+  textAnnotationToX6Node,
   wireToX6Edge,
 } from './x6Adapter'
 import { getDeviceLabelId } from './x6Adapter'
-import { createRelayStrip } from './relayStrip'
+import { RELAY_STRIP_CONTROL_GUTTER, createRelayStrip } from './relayStrip'
+import {
+  DEVICE_LABEL_LINE_HEIGHT,
+  getDeviceLabelRect,
+  getDeviceLabelSize,
+} from './deviceLabelGeometry'
 
 vi.mock('@elecanvs/symbols', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@elecanvs/symbols')>()
@@ -1374,8 +1380,8 @@ describe('relay strip X6 node', () => {
     const created = createRelayStrip(makeDoc(), { tag: 'KA1', unitCount: 2 })
     const node = json(deviceToX6Node(created.relayDevice))
     expect(node.shape).toBe('image')
-    // 默认节距 72px，高度按 132×(72/96)=99 等比缩放
-    expect(node.width).toBe(144)
+    // 默认节距 72px，高度按 132×(72/96)=99 等比缩放；宽度另含 14px 左侧控制端口留白。
+    expect(node.width).toBe(144 + RELAY_STRIP_CONTROL_GUTTER)
     expect(node.height).toBe(99)
     expect(String(node.imageUrl)).toMatch(/^data:image\/svg\+xml/)
     const svg = decodeURIComponent(String(node.imageUrl))
@@ -1386,12 +1392,17 @@ describe('relay strip X6 node', () => {
     const groups = json(ports.groups)
     expect(groups).toHaveProperty('bottom')
     const items = ports.items as JsonRecord[]
-    expect(items).toHaveLength(7)
+    expect(items).toHaveLength(9)
     expect(items.map((item) => json(json(json(item.attrs).text).text ?? json(item).label))).toEqual(
-      ['NO', 'COM', 'NC', 'NO', 'COM', 'NC', 'GND'],
+      ['NO', 'COM', 'NC', 'NO', 'COM', 'NC', 'IN1', 'IN2', 'GND'],
     )
     expect(items.slice(0, 6).every((item) => item.group === 'bottom')).toBe(true)
-    expect(items[6].group).toBe('left')
+    expect(items.slice(6).every((item) => item.group === 'left')).toBe(true)
+    // One coil drive node per channel plus the shared GND share the left edge.
+    // X6 port coordinates are rounded to whole pixels (49.5 → 50).
+    expect(items[6].args).toEqual({ x: 0, y: 50 })
+    expect(items[7].args).toEqual({ x: 0, y: 89 })
+    expect(items[8].args).toEqual({ x: 0, y: 10 })
   })
 
   it('puts ports on the right edge for the vertical layout', () => {
@@ -1401,14 +1412,18 @@ describe('relay strip X6 node', () => {
       orientation: 'vertical',
     })
     const node = json(deviceToX6Node(created.relayDevice))
-    expect(node.width).toBe(99)
+    expect(node.width).toBe(99 + RELAY_STRIP_CONTROL_GUTTER)
     expect(node.height).toBe(144)
     const ports = json(node.ports)
     expect(json(ports.groups)).toHaveProperty('right')
     const items = ports.items as JsonRecord[]
-    expect(items).toHaveLength(7)
+    expect(items).toHaveLength(9)
     expect(items.slice(0, 6).every((item) => item.group === 'right')).toBe(true)
-    expect(items[6].group).toBe('left')
+    expect(items.slice(6).every((item) => item.group === 'left')).toBe(true)
+    // Vertical: IN nodes sit on the left edge at each unit's coil centre (36px, 108px).
+    expect(items[6].args).toEqual({ x: 0, y: 36 })
+    expect(items[7].args).toEqual({ x: 0, y: 108 })
+    expect(items[8].args).toEqual({ x: 0, y: 9 })
     // The image is the relay SVG, not a generic fallback.
     expect(decodeURIComponent(String(node.imageUrl))).toContain('data-orientation="vertical"')
   })
@@ -1498,6 +1513,71 @@ describe('device label offsets clear outside port labels', () => {
     // A manually dragged label keeps its offset even while pin names are hidden.
     const moved = { ...hidden, meta: { ...hidden.meta, nameLabelDy: 120 } }
     expect(getDeviceLabelOffset(moved, 'name').dy).toBe(120)
+  })
+})
+
+describe('multi-line device labels', () => {
+  it('grows explicit line breaks outward from the device and keeps X6 centering attrs', () => {
+    const single = coilDevice('d1', { name: '主电机', x: 100, y: 80 })
+    const multi = coilDevice('d1', { name: '主电机\n启动按钮', x: 100, y: 80 })
+    const singleOffset = getDeviceLabelOffset(single, 'name')
+    const multiOffset = getDeviceLabelOffset(multi, 'name')
+    expect(getDeviceLabelSize(single, 'name')).toEqual({ width: 96, height: 20 })
+    expect(getDeviceLabelSize(multi, 'name')).toEqual({ width: 96, height: 34 })
+    expect(multiOffset.dy).toBe(singleOffset.dy + 7)
+    const multiTag = coilDevice('d1', { tag: 'K1\nK2', x: 100, y: 80 })
+    expect(getDeviceLabelOffset(multiTag, 'tag').dy).toBe(
+      getDeviceLabelOffset(single, 'tag').dy - 7,
+    )
+    const rect = getDeviceLabelRect(multi, 'name')
+    expect(rect.y).toBe(Math.round(single.y + single.height / 2 + multiOffset.dy - 17))
+    // CRLF from Windows / pasted text is normalized before measuring and rendering.
+    expect(getDeviceLabelSize({ ...multi, name: '主电机\r\n启动按钮' }, 'name')).toEqual({
+      width: 96,
+      height: 34,
+    })
+
+    const node = json(
+      getDeviceLabelNodes(multi).find((n) => n.id === getDeviceLabelId('d1', 'name')),
+    )
+    const attrs = json(node.attrs)
+    const label = json(attrs.label)
+    const body = json(attrs.body)
+    expect(node.height).toBe(34)
+    expect(label.text).toBe('主电机\n启动按钮')
+    expect(label.lineHeight).toBe(DEVICE_LABEL_LINE_HEIGHT)
+    expect(json(label.textWrap).height).toBe(32)
+    // These attrs are what make X6 actually move the rect and center the text
+    // after an in-place render update replaces the node attrs.
+    expect(label.refX).toBe('50%')
+    expect(label.refY).toBe('50%')
+    expect(body.refWidth).toBe('100%')
+    expect(body.refHeight).toBe('100%')
+  })
+
+  it('resizes the existing label node in place when a name gains a line break', () => {
+    const { graph, fake } = fakeGraph()
+    const base = coilDevice('d1', { name: '主电机', x: 100, y: 80 })
+    renderDocumentToGraph(graph, makeDoc({ devices: [base] }))
+    const label = fake.cells.get(getDeviceLabelId('d1', 'name'))!
+    expect(label.props.height).toBe(20)
+    const sizeUpdatesBefore = label.sizeUpdates
+
+    renderDocumentToGraph(graph, makeDoc({ devices: [{ ...base, name: '主电机\n启动按钮' }] }))
+
+    expect(fake.log.removed).toEqual([])
+    expect(label.sizeUpdates).toBe(sizeUpdatesBefore + 1)
+    expect(label.props.width).toBe(96)
+    expect(label.props.height).toBe(34)
+    const attrs = json(label.props.attrs)
+    expect(json(json(attrs.label).textWrap).height).toBe(32)
+    expect(json(attrs.body).refWidth).toBe('100%')
+    expect(json(attrs.label).refX).toBe('50%')
+    // A group label / text annotation also rely on the same centering contract.
+    const annotation = { ...base, id: 't1', symbolId: 'text_annotation', name: '第一行\n第二行' }
+    const annotationNode = json(textAnnotationToX6Node(annotation))
+    expect(json(json(annotationNode.attrs).label).refX).toBe('50%')
+    expect(json(json(annotationNode.attrs).body).refHeight).toBe('100%')
   })
 })
 

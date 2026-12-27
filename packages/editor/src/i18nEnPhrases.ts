@@ -128,6 +128,7 @@ export const EN_PHRASES: Record<string, string> = {
   '已吸附对齐端口，连线保持平直': 'Ports snapped into alignment — the wire stays straight',
   位号: 'Tag',
   名称: 'Name',
+  'Ctrl+Enter 换行': 'Ctrl+Enter for a new line',
   '位号 / 名称标签': 'Tag / name labels',
   显示位号: 'Show tag',
   显示名称: 'Show name',
@@ -269,6 +270,12 @@ export const EN_PHRASES: Record<string, string> = {
   新建继电器组: 'New relay bank',
   '当前图纸暂无多路继电器组。点击上方「新建继电器组」一次生成 4 路，每路 NO / COM / NC 三个接线端，COM 居中。':
     'No multi-channel relay bank on this sheet yet. Click “New relay bank” to create 4 channels at once, each with NO / COM / NC terminals and COM in the middle; one shared GND node is provided on the left.',
+  '当前图纸暂无多路继电器组。点击上方「新建继电器组」一次生成 4 路，每路 NO / COM / NC 三个接线端，COM 居中；左侧提供 4 个线圈驱动节点（IN1–IN4）与 1 个共享 GND 共地节点。':
+    'No multi-channel relay bank on this sheet yet. Click “New relay bank” to create 4 channels at once, each with NO / COM / NC terminals and COM in the middle; the left side provides 4 coil drive nodes (IN1–IN4) plus one shared GND node.',
+  '左侧线圈驱动端（{count} 路 + GND）': 'Left coil drive terminals ({count} channels + GND)',
+  '每路一个驱动节点：IN1 与 GND 之间加驱动电压时 K1 动作，IN2 驱动 K2，依此类推；GND 为整组共享公共地。路数变化时 IN 节点数量同步增减。':
+    'One drive node per channel: applying a drive voltage between IN1 and GND actuates K1, IN2 drives K2, and so on; GND is shared by the whole bank. The number of IN nodes follows the channel count.',
+  '{tag} 线圈驱动端（对应左侧 {label}）': '{tag} coil drive terminal (left-side {label})',
   '共地 / 光耦隔离': 'Common ground / optocoupler isolation',
   '左侧单个共享 GND 节点，供多路光耦隔离继电器模块公共地使用。':
     'One shared GND node on the left for the common ground of multi-channel optocoupler-isolated relay modules.',
@@ -287,6 +294,8 @@ export const EN_PHRASES: Record<string, string> = {
     'NO = normally open, COM = common (centre), NC = normally closed. In a horizontal row the order is NO / COM / NC from left to right.',
   'NO = 常开，COM = 公共端（居中），NC = 常闭；横向排列时从左到右依次为 NO / COM / NC。可逐路选择两路开关或一路开关，也可点击端口将其停用（未用端口在画布上显示为 X，不能接线）。':
     'NO = normally open, COM = common (centre), NC = normally closed. In a horizontal row the order is NO / COM / NC from left to right. The left GND node is shared by the whole bank. Each channel can be set to SPDT or SPST, and any contact port can be clicked to disable it (unused ports show as X on the canvas and cannot be wired).',
+  'NO = 常开，COM = 公共端（居中），NC = 常闭；横向排列时从左到右依次为 NO / COM / NC。左侧 IN1–INn 为各路线圈驱动端（INi 对应第 i 路），GND 为整组共享共地节点。可逐路选择两路开关或一路开关，也可点击触点端口将其停用（未用端口在画布上显示为 X，不能接线）。':
+    'NO = normally open, COM = common (centre), NC = normally closed. In a horizontal row the order is NO / COM / NC from left to right. Left-side IN1–INn are the coil drive terminals (INi drives channel i), and GND is shared by the whole bank. Each channel can be set to SPDT or SPST, and any contact port can be clicked to disable it (unused ports show as X on the canvas and cannot be wired).',
   全部通道触点形式: 'Contact form for all channels',
   逐路自定义: 'Custom per channel',
   '两路开关（NO / COM / NC）': 'SPDT (NO / COM / NC)',

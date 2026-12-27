@@ -1018,6 +1018,38 @@ button.badge.erc-filter:focus-visible {
   background: #f0fdf4;
 }
 
+.relay-control-row {
+  padding: 8px 10px;
+  margin-bottom: 8px;
+  border: 1px solid #bbf7d0;
+  border-radius: 8px;
+  background: #f0fdf4;
+}
+
+.relay-control-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 6px;
+}
+
+.relay-port-chip.is-coil {
+  flex: 0 0 auto;
+  min-width: 36px;
+  padding: 0 6px;
+  cursor: default;
+  border-color: #93c5fd;
+  background: #eff6ff;
+  color: #1d4ed8;
+  font-weight: 700;
+}
+
+.relay-port-chip.is-coil.is-wired {
+  border-color: #86efac;
+  background: #f0fdf4;
+  color: #166534;
+}
+
 .relay-ground-title {
   font-size: 12px;
   font-weight: 700;

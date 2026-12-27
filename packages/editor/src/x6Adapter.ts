@@ -205,9 +205,11 @@ export { getWireColor }
 export type { DeviceLabelKind } from './deviceLabelVisibility.js'
 
 import {
+  DEVICE_LABEL_LINE_HEIGHT,
   getDeviceLabelId,
   getDeviceLabelRect,
   getDeviceLabelSize,
+  normalizeDeviceLabelText,
   shouldRenderDeviceLabels,
 } from './deviceLabelGeometry.js'
 
@@ -224,7 +226,7 @@ export function deviceLabelToX6Node(
   device: Device,
   kind: DeviceLabelKind,
 ): Record<string, unknown> {
-  const text = kind === 'tag' ? device.tag : device.name
+  const text = normalizeDeviceLabelText(kind === 'tag' ? device.tag : device.name)
   const fontSize = kind === 'tag' ? 11.5 : 10.5
   const { width, height } = getDeviceLabelSize(device, kind)
   const rect = getDeviceLabelRect(device, kind)
@@ -240,19 +242,32 @@ export function deviceLabelToX6Node(
     movable: true,
     data: { kind: 'device_label', deviceId: device.id, labelKind: kind },
     attrs: {
-      body: { fill: 'transparent', stroke: 'none' },
+      // X6's rect shape stretches its body with refWidth/refHeight defaults.
+      // Render updates replace the whole attrs object, so restate them here;
+      // otherwise a resized label keeps its old rect width/height on screen.
+      body: { fill: 'transparent', stroke: 'none', refWidth: '100%', refHeight: '100%' },
       label: {
         text,
+        // Center via ref attrs rather than fixed x/y: render updates replace
+        // attrs wholesale, so dropping refX/refY would leave X6's cached
+        // transform at the old box center after a multi-line resize.
+        refX: '50%',
+        refY: '50%',
         fill: kind === 'tag' ? '#0f172a' : '#475569',
         fontSize,
         fontWeight: kind === 'tag' ? 700 : 500,
+        lineHeight: DEVICE_LABEL_LINE_HEIGHT,
         textAnchor: 'middle',
         textVerticalAnchor: 'middle',
         fontFamily:
           kind === 'tag'
             ? 'ui-monospace, SFMono-Regular, Menlo, monospace'
             : 'Inter, system-ui, sans-serif',
-        textWrap: { width: width - 10, height: height - 2, ellipsis: true },
+        textWrap: {
+          width: Math.max(10, width - 10),
+          height: Math.max(10, height - 2),
+          ellipsis: true,
+        },
       },
     },
     label: { position: { name: 'center' } },
@@ -524,13 +539,19 @@ export function textAnnotationToX6Node(device: Device): Record<string, unknown> 
             strokeWidth: 1,
             rx: 6,
             ry: 6,
+            refWidth: '100%',
+            refHeight: '100%',
           }
         : {
             fill: 'transparent',
             stroke: 'none',
+            refWidth: '100%',
+            refHeight: '100%',
           },
       label: {
         text: device.name,
+        refX: '50%',
+        refY: '50%',
         fill: color,
         fontSize: Number.isFinite(fontSize) ? fontSize : 14,
         fontWeight: 500,
@@ -836,11 +857,6 @@ export function renderDocumentToGraph(
         const existing = graph.getCellById(desired.id)
         if (existing && existing.shape === desired.shape) {
           if (existing.isNode()) {
-            // Node geometry lives in `position` / `size`; setting top-level x/y/width/height
-            // through Cell.setProp does not update X6's geometry store or connected views.
-            if (typeof desired.width === 'number' && typeof desired.height === 'number') {
-              existing.setSize(desired.width, desired.height)
-            }
             if (typeof desired.x === 'number' && typeof desired.y === 'number') {
               existing.setPosition(desired.x, desired.y)
             }
@@ -855,6 +871,18 @@ export function renderDocumentToGraph(
               continue
             }
             existing.setProp(key, value)
+          }
+          if (
+            existing.isNode() &&
+            typeof desired.width === 'number' &&
+            typeof desired.height === 'number'
+          ) {
+            // Node geometry lives in `position` / `size`; setting top-level x/y/width/height
+            // through Cell.setProp does not update X6's geometry store or connected views.
+            // Apply the size AFTER the attrs: X6 renders `resize` synchronously (PRIOR job)
+            // and consumes the pending `update` flag, so resizing first would paint the
+            // old single-line textWrap with the new size and drop the queued attr update.
+            existing.setSize(desired.width, desired.height)
           }
         } else {
           if (existing) graph.removeCell(existing)
@@ -954,9 +982,11 @@ export function groupLabelToX6Node(group: GroupBox): Record<string, unknown> {
     movable: true,
     data: { kind: 'group_label', groupId: group.id },
     attrs: {
-      body: { fill: 'transparent', stroke: 'none' },
+      body: { fill: 'transparent', stroke: 'none', refWidth: '100%', refHeight: '100%' },
       label: {
         text: group.label,
+        refX: '50%',
+        refY: '50%',
         fill: group.color ?? '#1d4ed8',
         fontSize: 12,
         fontWeight: 700,
@@ -1078,6 +1108,8 @@ export function powerBusToX6Node(bus: PowerBus): Record<string, unknown> {
         strokeWidth: 2,
         rx: 6,
         ry: 6,
+        refWidth: '100%',
+        refHeight: '100%',
       },
       label: {
         text: `${bus.tag}  ${bus.name}\n${bus.conductors.join(' / ')}`,

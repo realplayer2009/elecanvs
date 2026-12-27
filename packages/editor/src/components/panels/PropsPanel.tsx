@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
+import type { KeyboardEvent } from 'react'
 import {
   explainDevice,
   getDocumentSheets,
@@ -44,6 +45,7 @@ import {
 } from 'lucide-react'
 import type { RouteMode } from '../../constants.js'
 import { isDeviceLocked } from '../../deviceLock.js'
+import { normalizeDeviceLabelText } from '../../deviceLabelGeometry.js'
 import {
   DEVICE_LABEL_HIDDEN_META_KEYS,
   PORT_LABELS_HIDDEN_META_KEY,
@@ -136,6 +138,47 @@ export function PropsPanel({
   const [busPortDraft, setBusPortDraft] = useState('')
   const [busPortMsg, setBusPortMsg] = useState('')
   const [showDocumentSettings, setShowDocumentSettings] = useState(false)
+  const deviceNameInputRef = useRef<HTMLTextAreaElement | null>(null)
+
+  // Grow the multi-line name editor with its content so explicit Ctrl+Enter
+  // line breaks are visible while editing; very long names scroll internally.
+  useLayoutEffect(() => {
+    const input = deviceNameInputRef.current
+    if (!input) return
+    input.style.height = 'auto'
+    const nextHeight = Math.min(Math.max(input.scrollHeight, 32), 180)
+    input.style.height = `${nextHeight}px`
+    input.style.overflowY = input.scrollHeight > 180 ? 'auto' : 'hidden'
+  }, [selectedDevice?.id, selectedDevice?.name])
+
+  const applyDeviceName = (value: string) => {
+    if (!selectedDevice) return
+    onCommand({
+      type: 'patch-device',
+      id: selectedDevice.id,
+      patch: { name: normalizeDeviceLabelText(value) },
+    })
+  }
+
+  const handleDeviceNameKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (event.key !== 'Enter' || event.nativeEvent.isComposing) return
+    if (event.ctrlKey || event.metaKey) {
+      event.preventDefault()
+      const input = event.currentTarget
+      const start = input.selectionStart ?? input.value.length
+      const end = input.selectionEnd ?? start
+      applyDeviceName(`${input.value.slice(0, start)}\n${input.value.slice(end)}`)
+      requestAnimationFrame(() => {
+        if (!input.isConnected) return
+        input.focus()
+        const caret = start + 1
+        input.setSelectionRange(caret, caret)
+      })
+      return
+    }
+    // Plain Enter must not add a line break; only Ctrl/Cmd+Enter does.
+    event.preventDefault()
+  }
 
   // Sync draft state when selected device or its ports change externally
   const [prevDevId, setPrevDevId] = useState<string | undefined>(selectedDevice?.id)
@@ -411,17 +454,17 @@ export function PropsPanel({
           </div>
           <div className="field">
             <label>{lt('名称')}</label>
-            <input
+            <textarea
+              ref={deviceNameInputRef}
+              className="device-name-input"
+              data-testid="device-name-input"
               aria-label={lt('名称')}
               value={selectedDevice.name}
-              onChange={(e) =>
-                onCommand({
-                  type: 'patch-device',
-                  id: selectedDevice.id,
-                  patch: { name: e.target.value },
-                })
-              }
+              rows={1}
+              onChange={(e) => applyDeviceName(e.target.value)}
+              onKeyDown={handleDeviceNameKeyDown}
             />
+            <div className="hint-box hint-spaced">{lt('Ctrl+Enter 换行')}</div>
           </div>
           {deviceSupportsLabelVisibility(selectedDevice) && (
             <div className="field">

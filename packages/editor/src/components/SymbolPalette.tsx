@@ -3,7 +3,6 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import type { ChangeEvent } from 'react'
 import {
   CUSTOM_SYMBOL_CATEGORY,
-  EXTENSION_SYMBOL_PACKS,
   PALETTE_GROUP_ORDER,
   SINGLE_ENDPOINT_SYMBOL_ID,
   SYMBOL_LIBRARY,
@@ -23,7 +22,6 @@ import {
   ChevronDown,
   History,
   Info,
-  PackagePlus,
   SlidersHorizontal,
   Star,
   Trash2,
@@ -34,6 +32,11 @@ import {
 import { useI18n } from '../i18n.js'
 import type { MessageKey } from '../i18n.js'
 import { useModalFocusTrap } from '../hooks/useModalFocusTrap.js'
+import {
+  isPermanentCustomSymbol,
+  readHiddenSymbolIds,
+  writeHiddenSymbolIds,
+} from '../symbolLibraryState.js'
 
 const FAVORITES_KEY = 'elecanvs.favorites'
 const RECENT_KEY = 'elecanvs.recent'
@@ -47,6 +50,7 @@ const GROUP_LABEL_KEYS: Record<PaletteGroupId, MessageKey> = {
   electronics: 'palette.groups.electronics',
   cabinet: 'palette.groups.cabinet',
   custom: 'palette.groups.custom',
+  deleted: 'palette.groups.deleted',
   recent: 'palette.groups.recent',
 }
 
@@ -148,11 +152,22 @@ export function SymbolPalette({
   const [advancedOpen, setAdvancedOpen] = useState(false)
   const [collapsedGroups, setCollapsedGroups] =
     useState<Record<string, boolean>>(readCollapsedGroups)
+  const [hiddenSymbolIds, setHiddenSymbolIds] = useState<string[]>(() => readHiddenSymbolIds())
   const fileInputRef = useRef<HTMLInputElement | null>(null)
   const detailDialogRef = useRef<HTMLDivElement>(null)
 
   const library = useMemo(() => [...customSymbols, ...SYMBOL_LIBRARY], [customSymbols])
-  const customIds = useMemo(() => new Set(customSymbols.map((s) => s.id)), [customSymbols])
+  const registeredIds = useMemo(() => new Set(customSymbols.map((s) => s.id)), [customSymbols])
+  const customIds = useMemo(
+    () =>
+      new Set(
+        customSymbols
+          .filter((symbol) => isPermanentCustomSymbol(symbol.id, registeredIds))
+          .map((symbol) => symbol.id),
+      ),
+    [customSymbols, registeredIds],
+  )
+  const hiddenSet = useMemo(() => new Set(hiddenSymbolIds), [hiddenSymbolIds])
   const favoriteSet = useMemo(() => new Set(favorites), [favorites])
   const knownIds = useMemo(() => new Set(library.map((symbol) => symbol.id)), [library])
   const activeFavorites = useMemo(
@@ -184,6 +199,10 @@ export function SymbolPalette({
       // ignore storage failures
     }
   }, [collapsedGroups])
+
+  useEffect(() => {
+    writeHiddenSymbolIds(hiddenSymbolIds)
+  }, [hiddenSymbolIds])
 
   const markRecent = (id: string) => {
     setRecent((prev) => [id, ...prev.filter((item) => item !== id)].slice(0, RECENT_LIMIT))
@@ -225,13 +244,17 @@ export function SymbolPalette({
       limit: 500,
     })
     // For an empty query the panel shows the recency order instead of A–Z.
+    let ordered = list
     if (recentOnly && !favoritesOnly && !query.trim()) {
       const order = new Map(activeRecent.map((id, index) => [id, index]))
-      return [...list].sort(
+      ordered = [...list].sort(
         (a, b) => (order.get(a.symbol.id) ?? 999) - (order.get(b.symbol.id) ?? 999),
       )
     }
-    return list
+    // Favorites always lead their category while preserving search/recency order.
+    return [...ordered].sort(
+      (a, b) => Number(favoriteSet.has(b.symbol.id)) - Number(favoriteSet.has(a.symbol.id)),
+    )
   }, [
     library,
     query,
@@ -242,6 +265,7 @@ export function SymbolPalette({
     activeFavorites,
     recentOnly,
     activeRecent,
+    favoriteSet,
   ])
 
   const groupedSymbols = useMemo<PaletteGroup[]>(() => {
@@ -258,11 +282,12 @@ export function SymbolPalette({
     const groups = new Map<PaletteGroupId, Map<string, PaletteGroupSection>>()
     for (const hit of hits) {
       const symbol = hit.symbol
-      const groupId =
-        customIds.has(symbol.id) || symbol.category === CUSTOM_SYMBOL_CATEGORY
+      const groupId = hiddenSet.has(symbol.id)
+        ? 'deleted'
+        : customIds.has(symbol.id) || symbol.category === CUSTOM_SYMBOL_CATEGORY
           ? 'custom'
           : getSymbolCategoryGroup(symbol.category)
-      const sectionId = getPaletteSectionId(symbol.category)
+      const sectionId = groupId === 'deleted' ? '' : getPaletteSectionId(symbol.category)
       const sections = groups.get(groupId) ?? new Map<string, PaletteGroupSection>()
       const section = sections.get(sectionId) ?? { category: sectionId, symbols: [] }
       section.symbols.push(symbol)
@@ -281,7 +306,7 @@ export function SymbolPalette({
       result.push({ id, sections: ordered })
     }
     return result
-  }, [hits, customIds, favoritesOnly, recentOnly])
+  }, [hits, customIds, hiddenSet, favoritesOnly, recentOnly])
 
   const hasActiveFilter = Boolean(
     query.trim() || category || standard || domain || favoritesOnly || recentOnly,
@@ -302,6 +327,14 @@ export function SymbolPalette({
 
   const toggleGroup = (id: PaletteGroupId) => {
     setCollapsedGroups((prev) => ({ ...prev, [id]: !prev[id] }))
+  }
+
+  const hideSymbol = (id: string) => {
+    setHiddenSymbolIds((prev) => (prev.includes(id) ? prev : [...prev, id]))
+  }
+
+  const restoreSymbol = (id: string) => {
+    setHiddenSymbolIds((prev) => prev.filter((item) => item !== id))
   }
 
   const displayName = (sym: SymbolDefinition) =>
@@ -350,20 +383,13 @@ export function SymbolPalette({
     else setImportMsg('')
   }
 
-  /** Install every symbol of an extension pack that is not registered yet. */
-  const installPack = (pack: (typeof EXTENSION_SYMBOL_PACKS)[number]) => {
-    const missing = pack.symbols.filter((symbol) => !customIds.has(symbol.id))
-    if (missing.length === 0) return
-    setImportMsg('')
-    onImportCustomSymbols(missing)
-  }
-
   const renderCards = (list: SymbolDefinition[]) => (
     <div className="palette-grid">
       {list.map((sym) => {
         const name = displayName(sym)
         const isFav = favoriteSet.has(sym.id)
         const isCustom = customIds.has(sym.id)
+        const isHidden = hiddenSet.has(sym.id)
         return (
           <div
             key={sym.id}
@@ -416,15 +442,38 @@ export function SymbolPalette({
                 <Info size={11} />
               </button>
             </div>
-            {isCustom && (
+            {isHidden ? (
+              <button
+                type="button"
+                className="symbol-restore-btn"
+                aria-label={t('palette.restoreSymbol', { name })}
+                title={t('palette.restoreSymbol', { name })}
+                onClick={(e) => {
+                  e.stopPropagation()
+                  restoreSymbol(sym.id)
+                  if (detailId === sym.id) setDetailId(null)
+                }}
+              >
+                <History size={11} />
+              </button>
+            ) : (
               <button
                 type="button"
                 className="symbol-remove-btn"
-                aria-label={t('palette.removeCustom', { name })}
-                title={t('palette.removeCustom', { name })}
+                aria-label={
+                  isCustom
+                    ? t('palette.removeCustom', { name })
+                    : t('palette.removeSymbol', { name })
+                }
+                title={
+                  isCustom
+                    ? t('palette.removeCustom', { name })
+                    : t('palette.removeSymbol', { name })
+                }
                 onClick={(e) => {
                   e.stopPropagation()
-                  onRemoveCustomSymbol(sym.id)
+                  if (isCustom) onRemoveCustomSymbol(sym.id)
+                  else hideSymbol(sym.id)
                   if (detailId === sym.id) setDetailId(null)
                 }}
               >
@@ -616,55 +665,6 @@ export function SymbolPalette({
                 <Type size={14} aria-hidden="true" />
                 <span>{t('palette.textTool')}</span>
               </button>
-            </div>
-          </section>
-        )}
-        {!hasActiveFilter && EXTENSION_SYMBOL_PACKS.length > 0 && (
-          <section className="palette-packs" data-testid="symbol-packs">
-            <div className="palette-packs-head">
-              <span className="palette-packs-title">
-                <PackagePlus size={13} aria-hidden="true" />
-                {t('palette.packs')}
-              </span>
-              <span className="palette-packs-hint">{t('palette.packsHint')}</span>
-            </div>
-            <div className="palette-pack-list">
-              {EXTENSION_SYMBOL_PACKS.map((pack) => {
-                const total = pack.symbols.length
-                const installed = pack.symbols.filter((symbol) => customIds.has(symbol.id)).length
-                const done = installed === total
-                const missing = total - installed
-                return (
-                  <div
-                    key={pack.id}
-                    className={`palette-pack ${done ? 'is-installed' : ''}`}
-                    data-pack-id={pack.id}
-                  >
-                    <div className="palette-pack-info">
-                      <div className="palette-pack-name">
-                        {lang === 'en' ? pack.nameEn : pack.nameZh}
-                        <span className="palette-pack-count">{total}</span>
-                      </div>
-                      <div className="palette-pack-desc">
-                        {lang === 'en' ? pack.descriptionEn : pack.descriptionZh}
-                      </div>
-                      {installed > 0 && !done && (
-                        <div className="palette-pack-progress">
-                          {t('palette.packPartial', { done: installed, total })}
-                        </div>
-                      )}
-                    </div>
-                    <button
-                      type="button"
-                      className="palette-toggle palette-pack-btn"
-                      disabled={done}
-                      onClick={() => installPack(pack)}
-                    >
-                      {done ? t('palette.packInstalled') : t('palette.packInstall', { n: missing })}
-                    </button>
-                  </div>
-                )
-              })}
             </div>
           </section>
         )}

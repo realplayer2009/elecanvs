@@ -88,7 +88,7 @@ test.describe('embedded internal diagram (subsheet view)', () => {
       .first()
     await expect(childNode).toBeVisible()
     await childNode.click()
-    const nameInput = page.locator('.inspector-body input').nth(1)
+    const nameInput = page.getByTestId('device-name-input')
     await nameInput.fill('内部电源模块')
     await nameInput.blur()
 

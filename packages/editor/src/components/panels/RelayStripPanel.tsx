@@ -90,7 +90,9 @@ export function RelayStripPanel(props: RelayStripPanelProps) {
     setErrorMsg('')
     if (draftKey) setDraftOverride({ key: draftKey, value: next })
   }
-  const units = activeSpec ? computeRelayStripLayout(activeSpec).units : []
+  const activeLayout = activeSpec ? computeRelayStripLayout(activeSpec) : undefined
+  const units = activeLayout?.units ?? []
+  const coilPorts = activeLayout?.coilPorts ?? []
   const wiredPortIds = activeRelayDevice
     ? getRelayStripWiredPortIds(doc, activeRelayDevice.id)
     : new Set<string>()
@@ -246,7 +248,7 @@ export function RelayStripPanel(props: RelayStripPanelProps) {
       {relayStrips.length === 0 ? (
         <div className="hint-box">
           {lt(
-            '当前图纸暂无多路继电器组。点击上方「新建继电器组」一次生成 4 路，每路 NO / COM / NC 三个接线端，COM 居中；左侧提供一个共享 GND 共地节点。',
+            '当前图纸暂无多路继电器组。点击上方「新建继电器组」一次生成 4 路，每路 NO / COM / NC 三个接线端，COM 居中；左侧提供 4 个线圈驱动节点（IN1–IN4）与 1 个共享 GND 共地节点。',
           )}
         </div>
       ) : (
@@ -428,21 +430,44 @@ export function RelayStripPanel(props: RelayStripPanelProps) {
                 )}
               </details>
 
-              <div className="relay-ground-row" data-testid="relay-ground-port">
+              <div className="relay-control-row" data-testid="relay-control-ports">
                 <div>
-                  <div className="relay-ground-title">{lt('共地 / 光耦隔离')}</div>
+                  <div className="relay-ground-title">
+                    {lt('左侧线圈驱动端（{count} 路 + GND）', {
+                      count: activeSpec.unitCount,
+                    })}
+                  </div>
                   <div className="relay-ground-hint">
-                    {lt('左侧单个共享 GND 节点，供多路光耦隔离继电器模块公共地使用。')}
+                    {lt(
+                      '每路一个驱动节点：IN1 与 GND 之间加驱动电压时 K1 动作，IN2 驱动 K2，依此类推；GND 为整组共享公共地。路数变化时 IN 节点数量同步增减。',
+                    )}
                   </div>
                 </div>
-                <span
-                  className={`relay-port-chip is-ground ${
-                    wiredPortIds.has(RELAY_STRIP_GROUND_PORT_ID) ? 'is-wired' : ''
-                  }`}
-                  data-testid="relay-ground-chip"
-                >
-                  {RELAY_STRIP_GROUND_PORT_ID}
-                </span>
+                <div className="relay-control-chips">
+                  {units.map((unit, index) => (
+                    <span
+                      key={unit.tag}
+                      className={`relay-port-chip is-coil ${
+                        wiredPortIds.has(coilPorts[index]?.id ?? '') ? 'is-wired' : ''
+                      }`}
+                      data-testid={`relay-coil-chip-${unit.tag}`}
+                      title={lt('{tag} 线圈驱动端（对应左侧 {label}）', {
+                        tag: unit.tag,
+                        label: coilPorts[index]?.label ?? `IN${index + 1}`,
+                      })}
+                    >
+                      {coilPorts[index]?.label ?? `IN${index + 1}`}
+                    </span>
+                  ))}
+                  <span
+                    className={`relay-port-chip is-ground ${
+                      wiredPortIds.has(RELAY_STRIP_GROUND_PORT_ID) ? 'is-wired' : ''
+                    }`}
+                    data-testid="relay-ground-chip"
+                  >
+                    {RELAY_STRIP_GROUND_PORT_ID}
+                  </span>
+                </div>
               </div>
 
               <div className="relay-unit-box">
@@ -509,7 +534,7 @@ export function RelayStripPanel(props: RelayStripPanelProps) {
                 </div>
                 <div className="relay-unit-note">
                   {lt(
-                    'NO = 常开，COM = 公共端（居中），NC = 常闭；横向排列时从左到右依次为 NO / COM / NC。左侧 GND 为整组共享共地节点。可逐路选择两路开关或一路开关，也可点击触点端口将其停用（未用端口在画布上显示为 X，不能接线）。',
+                    'NO = 常开，COM = 公共端（居中），NC = 常闭；横向排列时从左到右依次为 NO / COM / NC。左侧 IN1–INn 为各路线圈驱动端（INi 对应第 i 路），GND 为整组共享共地节点。可逐路选择两路开关或一路开关，也可点击触点端口将其停用（未用端口在画布上显示为 X，不能接线）。',
                   )}
                 </div>
               </div>

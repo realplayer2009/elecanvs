@@ -13,8 +13,8 @@ test('adds a bare single-endpoint symbol with one visible port and no labels by 
   await page.locator('.symbol-card').first().waitFor()
   await page.locator('.tb-btn[title="新建空白画布"]').click()
   await page.getByRole('button', { name: '创建图纸' }).click()
-  await expect(page.locator('.sidebar-header .badge')).toHaveText('105')
-  await expect(page.locator('.symbol-card')).toHaveCount(105)
+  await expect(page.locator('.sidebar-header .badge')).toHaveText('156')
+  await expect(page.locator('.symbol-card')).toHaveCount(156)
 
   // Discoverable by its Chinese name, with a terminal-dot preview instead of a blank image.
   await page.locator('.sidebar-search').fill('单端点')

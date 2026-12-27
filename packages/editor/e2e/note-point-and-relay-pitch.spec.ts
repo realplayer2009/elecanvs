@@ -97,76 +97,86 @@ test.describe('relay bank pitch', () => {
     expect(resetBox).not.toBeNull()
     expect(pitchBox!.width).toBeGreaterThanOrEqual(80)
     expect(pitchBox!.x + pitchBox!.width).toBeLessThanOrEqual(resetBox!.x + 1)
-    await expect.poll(() => imageWidth(image)).toBe(288)
+    // 4 × 72px pitch + 14px left control-port gutter.
+    await expect.poll(() => imageWidth(image)).toBe(302)
     const defaultSvg = await imageHref(image)
     expect(defaultSvg).toContain('data-pitch="72"')
     expect(defaultSvg).toContain('scale(0.75)')
 
-    // Wider pitch: 4 × 120 = 480px; unit-local geometry scales by 1.25 and ports follow.
+    // Wider pitch: 4 × 120 + 14 = 494px; unit-local geometry scales by 1.25 and ports follow.
     await pitch.fill('120')
     await page.getByTestId('relay-config-apply').click()
     await expect(page.getByTestId('relay-config-ok')).toContainText('节距 120 px')
-    await expect.poll(() => imageWidth(image)).toBe(480)
+    await expect.poll(() => imageWidth(image)).toBe(494)
     const wideSvg = await imageHref(image)
     expect(wideSvg).toContain('data-pitch="120"')
     expect(wideSvg).toContain('scale(1.25)')
-    expect(wideSvg).toContain('translate(360 0) scale(1.25)')
+    expect(wideSvg).toContain('translate(254 0) scale(1.25)')
 
     const box = (await image.boundingBox())!
-    const scaleX = box.width / 480
+    const scaleX = box.width / 494
+    const scaleY = box.height / 165
     const portCenters = await node.locator('[port]').evaluateAll((els) => {
       return els.map((el) => {
         const r = el.getBoundingClientRect()
         return { id: el.getAttribute('port'), x: r.x + r.width / 2, y: r.y + r.height / 2 }
       })
     })
-    expect(portCenters).toHaveLength(13)
+    expect(portCenters).toHaveLength(17)
     const expectedX: Record<string, number> = {
-      U1_NO: 25,
-      U1_COM: 60,
-      U1_NC: 95,
-      U2_NO: 145,
-      U2_COM: 180,
-      U2_NC: 215,
-      U4_NO: 385,
-      U4_COM: 420,
-      U4_NC: 455,
+      U1_NO: 39,
+      U1_COM: 74,
+      U1_NC: 109,
+      U2_NO: 159,
+      U2_COM: 194,
+      U2_NC: 229,
+      U4_NO: 399,
+      U4_COM: 434,
+      U4_NC: 469,
     }
     for (const port of portCenters) {
-      if (port.id === 'GND') continue
+      if (port.id === 'GND' || port.id?.endsWith('_IN')) continue
       if (expectedX[port.id] === undefined) continue
       expect(Math.abs(port.x - box.x - expectedX[port.id] * scaleX)).toBeLessThan(2)
     }
     for (const port of portCenters) {
-      if (port.id === 'GND') continue
+      if (port.id === 'GND' || port.id?.endsWith('_IN')) continue
       expect(Math.abs(port.y - box.y - box.height)).toBeLessThan(3)
     }
     const ground = portCenters.find((port) => port.id === 'GND')!
     expect(Math.abs(ground.x - box.x)).toBeLessThan(2)
-    expect(Math.abs(ground.y - (box.y + box.height / 2))).toBeLessThan(2)
+    // GND sits at the top of the left control column, with one IN drive node per channel below it.
+    expect(Math.abs(ground.y - (box.y + 10 * scaleY))).toBeLessThan(2)
+    const coils = portCenters.filter((port) => port.id?.endsWith('_IN'))
+    expect(coils.map((port) => port.id)).toEqual(['U1_IN', 'U2_IN', 'U3_IN', 'U4_IN'])
+    for (let i = 0; i < coils.length; i++) {
+      expect(Math.abs(coils[i].x - box.x)).toBeLessThan(2)
+      expect(coils[i].y).toBeGreaterThan(ground.y + 8 * scaleY)
+      if (i > 0) expect(coils[i].y - coils[i - 1].y).toBeGreaterThanOrEqual(15 * scaleY)
+    }
 
-    // Compact pitch: 4 × 60 = 240px.
+    // Compact pitch: 4 × 60 + 14 = 254px.
     await pitch.fill('60')
     await page.getByTestId('relay-config-apply').click()
-    await expect.poll(() => imageWidth(image)).toBe(240)
+    await expect.poll(() => imageWidth(image)).toBe(254)
     const tightSvg = await imageHref(image)
     expect(tightSvg).toContain('data-pitch="60"')
     expect(tightSvg).toContain('scale(0.625)')
-    await expect(node.locator('.x6-port')).toHaveCount(13)
+    await expect(node.locator('.x6-port')).toHaveCount(17)
 
     // Out-of-range pitch is rejected and leaves the device unchanged.
     await pitch.fill('30')
     await page.getByTestId('relay-config-apply').click()
     await expect(page.getByTestId('relay-config-error')).toContainText('节距必须是 60-240 的整数')
-    expect(await imageWidth(image)).toBe(240)
+    expect(await imageWidth(image)).toBe(254)
     expect(await imageHref(image)).toContain('data-pitch="60"')
 
-    // Reset button fills the default value; applying restores 288px.
+    // Reset button fills the default value; applying restores 302px.
     await page.getByTestId('relay-pitch-reset').click()
     await expect(pitch).toHaveValue('72')
     await expect(page.getByTestId('relay-config-ok')).toContainText('已恢复默认节距 72 px')
     await page.getByTestId('relay-config-apply').click()
-    await expect.poll(() => imageWidth(image)).toBe(288)
+    await expect.poll(() => imageWidth(image)).toBe(302)
     await expect(page.getByTestId('relay-config-ok')).toContainText('节距 72 px')
     expect(await imageHref(image)).toContain('data-pitch="72"')
     expect(errors).toEqual([])

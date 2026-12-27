@@ -6,6 +6,16 @@ import {
 } from './deviceLabelVisibility.js'
 import { PORT_LABEL_GAP } from './portLabelLayout.js'
 
+/** Line height (px) used for explicit multi-line device labels on the X6 canvas. */
+export const DEVICE_LABEL_LINE_HEIGHT = 14
+const DEVICE_LABEL_BASE_HEIGHT = 20
+const DEVICE_LABEL_MULTILINE_PADDING = 6
+
+/** Normalize line endings so labels edited on any platform use the same line breaks. */
+export function normalizeDeviceLabelText(text: string): string {
+  return text.replace(/\r\n?/g, '\n')
+}
+
 export function getDeviceLabelId(deviceId: string, kind: DeviceLabelKind): string {
   return `${deviceId}__label_${kind}`
 }
@@ -27,10 +37,14 @@ export function getDeviceLabelOffset(
   const portLabelsVisible = !isDevicePortLabelsHidden(device)
   const hasTopPorts = portLabelsVisible && device.ports.some((port) => port.side === 'top')
   const hasBottomPorts = portLabelsVisible && device.ports.some((port) => port.side === 'bottom')
+  // A multi-line label grows away from the device so its inner edge stays at
+  // the same gap as a single-line label (the label's anchor is its center).
+  const multilineShift =
+    Math.max(0, getDeviceLabelSize(device, kind).height - DEVICE_LABEL_BASE_HEIGHT) / 2
   const fallbackDy =
     kind === 'tag'
-      ? -device.height / 2 - (hasTopPorts ? PORT_LABEL_GAP + 21 : 14)
-      : device.height / 2 + (hasBottomPorts ? PORT_LABEL_GAP + 21 : 16)
+      ? -device.height / 2 - (hasTopPorts ? PORT_LABEL_GAP + 21 : 14) - multilineShift
+      : device.height / 2 + (hasBottomPorts ? PORT_LABEL_GAP + 21 : 16) + multilineShift
   // Manual drags write *LabelDx/Dy. Automatic avoidance (labelAvoidance.ts)
   // writes the separate *LabelAutoDx/Dy keys so a re-layout can discard its
   // own offsets without touching positions the user placed by hand.
@@ -55,12 +69,18 @@ export function getDeviceLabelSize(
   device: Device,
   kind: DeviceLabelKind,
 ): { width: number; height: number } {
-  const text = kind === 'tag' ? device.tag : device.name
+  const text = normalizeDeviceLabelText(kind === 'tag' ? device.tag : device.name)
+  const lines = text.split('\n')
+  const longestLine = lines.reduce((longest, line) => Math.max(longest, line.length), 0)
   const width = Math.max(
     kind === 'tag' ? 56 : 96,
-    Math.min(260, Math.ceil(text.length * (kind === 'tag' ? 8 : 11)) + 18),
+    Math.min(260, Math.ceil(longestLine * (kind === 'tag' ? 8 : 11)) + 18),
   )
-  return { width, height: 20 }
+  const height =
+    lines.length <= 1
+      ? DEVICE_LABEL_BASE_HEIGHT
+      : lines.length * DEVICE_LABEL_LINE_HEIGHT + DEVICE_LABEL_MULTILINE_PADDING
+  return { width, height }
 }
 
 /** Label box in document coordinates, matching the X6 label node geometry. */

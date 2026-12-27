@@ -60,8 +60,11 @@ test('enforces minimum spacing, capacity, and saved-symbol persistence', async (
   const saved = await page.evaluate(() =>
     JSON.parse(window.localStorage.getItem('elecanvs.customSymbols') || '[]'),
   )
-  expect(saved).toHaveLength(1)
-  expect(saved[0].minPortSpacing).toBe(40)
+  const userSymbols = saved.filter((symbol: { id?: string }) =>
+    String(symbol.id ?? '').startsWith('custom_'),
+  )
+  expect(userSymbols).toHaveLength(1)
+  expect(userSymbols[0].minPortSpacing).toBe(40)
 
   await page.reload()
   await page.locator('[data-symbol-id^="custom_"] .symbol-card').first().click()

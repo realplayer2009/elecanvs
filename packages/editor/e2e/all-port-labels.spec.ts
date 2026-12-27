@@ -8,20 +8,16 @@ test('keeps every port label readable and places block labels inside the compone
   const pageErrors: string[] = []
   page.on('pageerror', (error) => pageErrors.push(error.message))
   await page.goto('/')
+  await page.locator('.tb-btn[title="新建空白画布"]').click()
+  await page.getByRole('button', { name: '创建图纸' }).click()
+  await expect(page.locator('.canvas-host .x6-node')).toHaveCount(0)
   await page.locator('[data-symbol-id]:has(.symbol-card)').first().waitFor()
-  for (const packId of ['general-electrical', 'industrial-control']) {
-    const install = page.locator(`[data-pack-id="${packId}"] .palette-pack-btn`)
-    if (await install.isEnabled()) {
-      await install.click()
-      await expect(install).toBeDisabled()
-    }
-  }
   const symbolIds = await page
     .locator('[data-symbol-id]:has(.symbol-card)')
     .evaluateAll((cards) =>
       cards.map((card) => card.getAttribute('data-symbol-id')).filter(Boolean),
     )
-  expect(symbolIds.length).toBeGreaterThanOrEqual(155)
+  expect(symbolIds.length).toBeGreaterThanOrEqual(156)
   const blockSymbolIds = new Set(
     [...SYMBOL_LIBRARY, ...EXTENSION_SYMBOL_PACKS.flatMap((pack) => pack.symbols)]
       .filter(isBlockSymbol)
@@ -31,7 +27,6 @@ test('keeps every port label readable and places block labels inside the compone
 
   for (const symbolId of symbolIds) {
     if (symbolId === 'group_box' || symbolId === 'cross_sheet_reference') continue
-    await page.goto('/')
     await page.locator(`[data-symbol-id="${symbolId}"] .symbol-card`).click()
     const graph = page.locator('.x6-graph').first()
     const prefix = symbolId === 'power_bus' ? 'bus_' : `dev_${symbolId}_`
@@ -129,6 +124,10 @@ test('keeps every port label readable and places block labels inside the compone
         }
       }
     }
+
+    await device.click()
+    await page.keyboard.press('Delete')
+    await expect(device).toHaveCount(0)
   }
 
   expect(failures).toEqual([])
