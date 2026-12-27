@@ -201,7 +201,27 @@ async function auditOne(browser, baseUrl, file, options) {
           if (t <= 0.001 || t >= 0.999 || u <= 0.001 || u >= 0.999) return null
           return { x: a.x + t * (b.x - a.x), y: a.y + t * (b.y - a.y) }
         }
+        // 同网导线共线并行时，3px 采样点相位不同会让两条折线在同一段路径上反复「相交」。
+        // 交点附近（±5 个采样点 ≈ ±15px）若两条导线始终贴在一起（最近距离 < 2.5px 的采样点 ≥ 7 个），
+        // 记为重叠而非交叉。
+        const coTravel = (a, p, b, q) => {
+          let close = 0
+          for (let off = -5; off <= 5; off += 1) {
+            const pa = a[p + off]
+            if (!pa) continue
+            let best = Infinity
+            for (let k = -6; k <= 6; k += 1) {
+              const pb = b[q + k]
+              if (!pb) continue
+              const d = Math.hypot(pa.x - pb.x, pa.y - pb.y)
+              if (d < best) best = d
+            }
+            if (best < 2.5) close += 1
+          }
+          return close >= 7
+        }
         let crossings = 0
+        let overlapCrossings = 0
         for (let i = 0; i < edges.length; i += 1) {
           for (let j = i + 1; j < edges.length; j += 1) {
             const seen = new Set()
@@ -215,6 +235,7 @@ async function auditOne(browser, baseUrl, file, options) {
                 if (seen.has(key)) continue
                 seen.add(key)
                 crossings += 1
+                if (coTravel(a, p, b, q)) overlapCrossings += 1
               }
             }
           }
@@ -234,6 +255,7 @@ async function auditOne(browser, baseUrl, file, options) {
           labelOverlaps,
           labelCount: labels.length,
           crossings,
+          overlapCrossings,
           spanX: Math.round(maxX - minX),
           spanY: Math.round(maxY - minY),
           compactness: Math.round(compactness * 10) / 10,
@@ -292,6 +314,7 @@ async function main() {
       labelOverlaps: results.reduce((sum, r) => sum + r.labelOverlaps, 0),
       corporaWithLabelHits: results.filter((r) => r.labelHits > 0).length,
       crossings: results.reduce((sum, r) => sum + r.crossings, 0),
+      overlapCrossings: results.reduce((sum, r) => sum + r.overlapCrossings, 0),
       corporaWithHits: results.filter((r) => r.hits > 0).length,
       manhattanFallbacks: results.reduce((sum, r) => sum + r.manhattanFallbacks, 0),
     },
