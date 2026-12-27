@@ -46,6 +46,8 @@ export interface LabelAvoidanceOutcome {
 export const LABEL_AVOIDANCE_DEFAULTS = {
   maxShiftX: 120,
   maxShiftY: 70,
+  fallbackMaxShiftX: 180,
+  fallbackMaxShiftY: 160,
   step: 10,
   margin: 2,
   sampleStep: 2,
@@ -155,7 +157,18 @@ export function resolveLabelAvoidance(
     }
   }
 
+  const hasExplicitBounds = options?.maxShiftX !== undefined || options?.maxShiftY !== undefined
   const shifts = candidateShifts(maxShiftX, maxShiftY, step)
+  const fallbackShifts =
+    hasExplicitBounds ||
+    (maxShiftX >= LABEL_AVOIDANCE_DEFAULTS.fallbackMaxShiftX &&
+      maxShiftY >= LABEL_AVOIDANCE_DEFAULTS.fallbackMaxShiftY)
+      ? null
+      : candidateShifts(
+          Math.max(maxShiftX, LABEL_AVOIDANCE_DEFAULTS.fallbackMaxShiftX),
+          Math.max(maxShiftY, LABEL_AVOIDANCE_DEFAULTS.fallbackMaxShiftY),
+          step,
+        ).filter((s) => Math.abs(s.x) > maxShiftX || Math.abs(s.y) > maxShiftY)
   const order = labels
     .map((_, index) => index)
     .sort((a, b) => labels[b].hits - labels[a].hits || a - b)
@@ -163,15 +176,10 @@ export function resolveLabelAvoidance(
   let moved = 0
   let manualSkipped = 0
 
-  for (const index of order) {
+  const tryPlace = (index: number, candidates: AvoidancePoint[]): boolean => {
     const label = labels[index]
-    if (label.hits === 0) continue
-    if (hasManualDeviceLabelOffset(label.device, label.kind)) {
-      manualSkipped += 1
-      continue
-    }
     const base = getDeviceLabelOffset(label.device, label.kind)
-    for (const shift of shifts) {
+    for (const shift of candidates) {
       const candidate: Rect = {
         x: label.rect.x + shift.x,
         y: label.rect.y + shift.y,
@@ -197,7 +205,20 @@ export function resolveLabelAvoidance(
         },
       })
       moved += 1
-      break
+      return true
+    }
+    return false
+  }
+
+  for (const index of order) {
+    const label = labels[index]
+    if (label.hits === 0) continue
+    if (hasManualDeviceLabelOffset(label.device, label.kind)) {
+      manualSkipped += 1
+      continue
+    }
+    if (!tryPlace(index, shifts) && fallbackShifts) {
+      tryPlace(index, fallbackShifts)
     }
   }
 

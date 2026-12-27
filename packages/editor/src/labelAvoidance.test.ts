@@ -169,16 +169,37 @@ describe('resolveLabelAvoidance', () => {
     expect(overlapsName).toBe(false)
   })
 
-  it('leaves a label in place when no candidate position within range is free', () => {
-    // A dense grid of horizontal wires covers every position in the search range.
+  it('falls back to the wider window only when the primary window is completely blocked', () => {
     const original = device()
+    // Block the entire primary ±120×±70 window around the tag label (default y=66..86)
+    // with dense horizontal wires while leaving space just outside (y < -40).
     const routes = []
-    for (let y = -100; y <= 300; y += 4) {
+    for (let y = -30; y <= 200; y += 4) {
       routes.push({
         id: `h${y}`,
         points: [
-          { x: 0, y },
+          { x: -100, y },
           { x: 400, y },
+        ],
+      })
+    }
+    const outcome = resolveLabelAvoidance(doc([original]), routes)
+    expect(outcome.moved).toBeGreaterThanOrEqual(1)
+    expect(outcome.remainingHits).toBe(0)
+    const moved = outcome.devices[0]
+    expect(Math.abs(Number(moved.meta?.tagLabelAutoDy ?? 0))).toBeGreaterThan(70)
+  })
+
+  it('leaves a label in place when no candidate position within range is free', () => {
+    // A dense grid of horizontal wires covers both the primary and fallback search ranges.
+    const original = device()
+    const routes = []
+    for (let y = -220; y <= 420; y += 4) {
+      routes.push({
+        id: `h${y}`,
+        points: [
+          { x: -120, y },
+          { x: 520, y },
         ],
       })
     }

@@ -8,6 +8,14 @@
 
 ---
 
+## v1.2.0 之后（2026-12-27）：布局门禁收紧至全 0（labelHits 4 → 0）与 ELK sections 实测
+
+- **实现**（`packages/editor/src/labelAvoidance.ts` + `audit-layout-corpus.mjs`）：增加二阶段回退搜索窗口 `±180 × ±160`（仅默认窗口无解且未显式传入边界时触发），清零 `temperature-control` 的 `ps1` 穿线（`labelHits` 4 → **0**）；`pnpm run layout:gate` 默认阈值同步收紧至 `labelHits <= 0`（已接入 `.github/workflows/e2e.yml`）。
+- **ELK `sections → vertices` 实测结论**（未合入，已记录于 `docs/LAYOUT_CORPUS.md`）：`elk.portConstraints: 'FIXED_POS'` 仅在子节点生效；与 `MULTI_EDGE` 组合触发 `elkjs@0.12.2` 上游 Bug（抛 `reading 'Qg'`）；无折行 + `orth(16/0)` 产生 `hits: 55/63`；无折行 + `normal` 在 13/17 份语料显著降交叉（-69），但 `estop`/`dist` 同网共线干线升高重叠计数且拖动器件会出斜线，暂不合入。
+- **门禁基线**（`docs/layout-corpus-report.json`）：`overlaps=0, hits=0, endpointHits=0, labelHits=0, labelOverlaps=0, manhattanFinalFallbacks=0, crossings=256, overlapCrossings=96, manhattanFallbacks=20`（ELK 阶段 0）。
+
+---
+
 ## v1.2.0 之后（2026-12-27）：消除 ELK 布局期 manhattan 过渡态回退（104 → 0）
 
 - **问题**：`renderDocumentToGraph` 逐节点 `setPosition` / `setSize` 会触发 X6 的 `JOB_PRIORITY.PRIOR` 同步任务，绕过 `withDeferredRender` 并在障碍图「半新半旧」时重路由相连边，产生 104 条过渡态 `manhattan → orth` 警告。

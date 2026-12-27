@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-27T12:22:40.860Z",
+  "generatedAt": "2026-12-27T14:00:13.258Z",
   "baseUrl": "http://127.0.0.1:4173",
   "results": [
     {
@@ -273,7 +273,7 @@
       "overlaps": 0,
       "hits": 0,
       "endpointHits": 0,
-      "labelHits": 4,
+      "labelHits": 0,
       "labelOverlaps": 0,
       "labelCount": 10,
       "crossings": 31,
@@ -283,11 +283,7 @@
       "compactness": 21.9,
       "hitsByEdge": {},
       "endpointHitsByEdge": {},
-      "labelHitsByEdge": {
-        "temperature-control-w3": {
-          "ps1__label_name": 4
-        }
-      },
+      "labelHitsByEdge": {},
       "manhattanFallbacks": 10,
       "manhattanFinalFallbacks": 0,
       "warnings": 10
@@ -386,9 +382,9 @@
     "overlaps": 0,
     "hits": 0,
     "endpointHits": 0,
-    "labelHits": 4,
+    "labelHits": 0,
     "labelOverlaps": 0,
-    "corporaWithLabelHits": 1,
+    "corporaWithLabelHits": 0,
     "crossings": 256,
     "overlapCrossings": 96,
     "corporaWithHits": 0,

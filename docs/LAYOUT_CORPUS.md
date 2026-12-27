@@ -117,6 +117,26 @@
   - `overlaps: 0, hits: 0, endpointHits: 0, labelOverlaps: 0, labelHits: 4`（仅 `temperature-control` 的 `ps1` 名称标签）、`crossings: 256, overlapCrossings: 96`。
 - **复测**：`node packages/editor/scripts/audit-layout-corpus.mjs --json docs/layout-corpus-report.json`（totals：`crossings:256, overlapCrossings:96, labelHits:4, labelOverlaps:0, hits:0, endpointHits:0, manhattanFallbacks:20, manhattanFinalFallbacks:0`）。
 
+## 已修复 7：二阶段标签避让清零剩余穿线（labelHits 4 → 0）
+
+- **问题**：`±120 × ±70` 默认窗口下，17 份语料仅剩 1 处穿线（`temperature-control` 的 `ps1` 名称标签，`labelHits: 4`）。
+- **修复**（`packages/editor/src/labelAvoidance.ts`）：仅在默认窗口无可行候选、且调用方未显式传入 `maxShiftX` / `maxShiftY` 时启用二阶段回退窗口 `±180 × ±160`（步长 10）；其他 16 份语料与手工偏移标签不受影响。
+- **结果**：17 份语料 `labelHits` 4 → **0**、`labelOverlaps` **0**、`overlaps` / `hits` / `endpointHits` / `manhattanFinalFallbacks` 全为 **0**；`crossings: 256`（`overlapCrossings: 96`）；`pnpm run layout:gate` 默认阈值同步收紧至 `labelHits <= 0`。
+
+## 已尝试未采用：ELK `sections → X6 vertices`（2026-12-27）
+
+实测将 ELK `edge.sections[0].bendPoints` 写入 X6 `vertices`（保留 `0.1px` 精度对齐小数端口偏移）的 4 组结果：
+
+| 方案                                             | `overlaps` | `hits` | `endpointHits` | `labelHits` | `labelOverlaps` | `crossings`（共线重叠） | 非重叠交叉 | 备注                                                                                                                   |
+| ------------------------------------------------ | ---------: | -----: | -------------: | ----------: | --------------: | ----------------------: | ---------: | ---------------------------------------------------------------------------------------------------------------------- |
+| 当前基线（`manhattan`）                          |          0 |      0 |              0 |       **0** |               0 |            **256** (96) |    **160** | 拖动器件自动重算                                                                                                       |
+| `FIXED_POS`（根节点）+ `MULTI_EDGE` + `orth(16)` |          0 |     19 |           2148 |          20 |               1 |               455 (246) |        209 | `FIXED_POS` 仅在子节点生效                                                                                             |
+| `FIXED_POS`（子节点）+ `MULTI_EDGE`              |          — |      — |              — |           — |               — |                       — |          — | `elkjs@0.12.2` 在 `delayed-sequence-start` / `plc-io-wiring` 抛 `reading 'Qg'`                                         |
+| `FIXED_POS`（子节点）+ 无折行 + `orth(16/0)`     |          0 |  55/63 |          31/35 |           0 |               0 |       500/529 (281/315) |    219/214 | `orth` 仍对 10px 端口引线插入绕行                                                                                      |
+| `FIXED_POS`（子节点）+ 无折行 + `normal`         |          0 |      0 |              0 |           0 |               0 |               573 (402) |        171 | 13/17 份交叉显著下降（-69），但 `estop`/`dist` 同网共线干线使重叠计数升高，且拖动器件需先清 `manualRoute` 否则出现斜线 |
+
+- **结论**：暂不合入；后续若要启用 ELK 干线路由，需先配套「拖动器件时自动清除 ELK 自动生成的 `manualRoute`」并调整同网共线干线的 `jumpover` 与审计口径。
+
 ## 发现的问题（修复后）
 
 1. **交叉仍集中在少数语料**：`estop-safety-relay` 52、`distribution-board-bus` 36、`plc-io-wiring` 31、`temperature-control` 31、`delayed-sequence-start` 30、`traffic-light` 19、`forward-reverse-starter` 13、`bridge-rectifier` 12、`transformer-feeder` 10、`robot-control-cabinet` 5、`vfd-wiring` 5；其余 ≤4（`dol-starter` 0）。其中 97 次是共线重叠误计（`distribution-board-bus` 22、`estop-safety-relay` 17、`delayed-sequence-start` 11、`temperature-control` 11、`plc-io-wiring` 9、`forward-reverse-starter` 9、`bridge-rectifier` 7、`traffic-light` 5、`lighting-branch` 3、`relay-self-hold` 2、`vfd-wiring` 1），扣掉后约 160 次为真交叉。
@@ -134,8 +154,8 @@
 
 1. 交叉优化：把 ELK 的边路由（`sections`）转成 X6 `vertices` 使用（`manualRoute`），不再二次寻路；或至少把端口顺序 / 固定端口位置约束喂给 ELK。
 2. ~~定位并消除剩余 104 条 manhattan 回退警告~~（已查明为过渡态，终态 0 回退，见「已修复 6」）；可选：在 `renderDocumentToGraph` 里把节点位置一次性落地后再触发视图更新，从源头消掉过渡态警告。
-3. ~~标签避让策略统一~~（已做：布局后 `resolveLabelAvoidance` 自动避让，标签穿线 985→16，见「已修复 4」）；剩余 1 处（`temperature-control` 的 `ps1`，4 次）可考虑放宽位移上限或允许更远的候选位。
-4. ~~把 `audit-layout-corpus.mjs` 的 totals（overlaps / hits / endpointHits 为 0，labelHits ≤16）接入 CI 作为回归门禁~~（已接入 `.github/workflows/e2e.yml`：`pnpm run layout:gate`，断言 `overlaps / hits / endpointHits / labelOverlaps / manhattanFinalFallbacks === 0` 且 `labelHits <= 4`）。
+3. ~~标签避让策略统一~~（已做：布局后 `resolveLabelAvoidance` 自动避让 + 二阶段 `±180 × ±160` 回退，17 份语料 `labelHits` 985 → 16 → 4 → **0**，见「已修复 4 / 已修复 7」）。
+4. ~~把 `audit-layout-corpus.mjs` 的 totals（overlaps / hits / endpointHits 为 0，labelHits ≤16）接入 CI 作为回归门禁~~（已接入 `.github/workflows/e2e.yml`：`pnpm run layout:gate`，断言 `overlaps / hits / endpointHits / labelOverlaps / manhattanFinalFallbacks / labelHits === 0`）。
 
 ## 已尝试未采用（2026-12-26）
 
