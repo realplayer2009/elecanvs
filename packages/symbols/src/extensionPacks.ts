@@ -144,9 +144,9 @@ const GENERAL_ELECTRICAL_SYMBOLS: SymbolDefinition[] = [
   }),
   {
     id: 'fuse_switch',
-    name: '熔断器式隔离开关 (QF)',
+    name: '熔断器式隔离开关 (QS)',
     nameEn: 'Fuse Switch Disconnector',
-    defaultTagPrefix: 'QF',
+    defaultTagPrefix: 'QS',
     category: '开关与保护',
     domain: 'power-secondary',
     standard: 'GB/T 4728',
@@ -157,8 +157,8 @@ const GENERAL_ELECTRICAL_SYMBOLS: SymbolDefinition[] = [
     descriptionZh: '将隔离触头与熔断器组合在同一装置中，用于检修隔离和过载、短路保护。',
     descriptionEn:
       'Combines isolating contacts and fuse links in one device for maintenance isolation and overload or short-circuit protection.',
-    aliases: ['QF', '熔断器隔离', '刀熔开关', 'fuse isolator', 'switch fuse'],
-    keywords: ['熔断器', '隔离开关', '刀熔', 'QF', 'fuse switch', 'isolator'],
+    aliases: ['QS', 'QF', '熔断器隔离', '刀熔开关', 'fuse isolator', 'switch fuse'],
+    keywords: ['熔断器', '隔离开关', '刀熔', 'QS', 'QF', 'fuse switch', 'isolator'],
     svgBody: `
       <line x1="28" y1="0" x2="28" y2="16" stroke="#0f172a" stroke-width="1.8"/>
       <circle cx="28" cy="18" r="2.2" fill="#0f172a"/>
@@ -412,20 +412,21 @@ const GENERAL_ELECTRICAL_SYMBOLS: SymbolDefinition[] = [
     aliases: ['U', '桥式整流器', '整流桥堆', 'bridge rectifier', 'rectifier bridge'],
     keywords: ['整流桥', '二极管', 'AC-DC', 'bridge rectifier', 'rectifier'],
     svgBody: `
-      <line x1="0" y1="32" x2="12" y2="32" stroke="#0f172a" stroke-width="1.8"/>
-      <line x1="52" y1="32" x2="64" y2="32" stroke="#0f172a" stroke-width="1.8"/>
-      <line x1="32" y1="0" x2="32" y2="12" stroke="#0f172a" stroke-width="1.8"/>
-      <line x1="32" y1="52" x2="32" y2="64" stroke="#0f172a" stroke-width="1.8"/>
-      <polyline points="32,12 52,32 32,52 12,32 32,12" fill="none" stroke="#0f172a" stroke-width="1.8"/>
-      <polyline points="26,24 38,24 32,16" fill="none" stroke="#0369a1" stroke-width="1.6"/>
-      <line x1="26" y1="24" x2="38" y2="24" stroke="#0369a1" stroke-width="1.6"/>
-      <polyline points="40,26 40,38 48,32" fill="none" stroke="#0369a1" stroke-width="1.6"/>
-      <line x1="40" y1="26" x2="40" y2="38" stroke="#0369a1" stroke-width="1.6"/>
-      <polyline points="38,40 26,40 32,48" fill="none" stroke="#0369a1" stroke-width="1.6"/>
-      <line x1="26" y1="40" x2="38" y2="40" stroke="#0369a1" stroke-width="1.6"/>
-      <polyline points="24,38 24,26 16,32" fill="none" stroke="#0369a1" stroke-width="1.6"/>
-      <line x1="24" y1="26" x2="24" y2="38" stroke="#0369a1" stroke-width="1.6"/>
-      <text x="32" y="35" text-anchor="middle" font-size="8" fill="#075985">~</text>
+      <line x1="0" y1="32" x2="10" y2="32" stroke="#0f172a" stroke-width="1.8"/>
+      <line x1="54" y1="32" x2="64" y2="32" stroke="#0f172a" stroke-width="1.8"/>
+      <line x1="32" y1="0" x2="32" y2="10" stroke="#0f172a" stroke-width="1.8"/>
+      <line x1="32" y1="54" x2="32" y2="64" stroke="#0f172a" stroke-width="1.8"/>
+      <polygon points="32,10 54,32 32,54 10,32" fill="#f0f9ff" stroke="#0f172a" stroke-width="1.8"/>
+      <g fill="#0369a1" stroke="#0369a1" stroke-width="1" stroke-linejoin="round">
+        <polygon points="21,27 15,21 24,18"/>
+        <line x1="21" y1="15" x2="27" y2="21" stroke-width="1.6"/>
+        <polygon points="49,21 43,27 40,18"/>
+        <line x1="43" y1="15" x2="37" y2="21" stroke-width="1.6"/>
+        <polygon points="27,43 21,49 18,40"/>
+        <line x1="21" y1="37" x2="15" y2="43" stroke-width="1.6"/>
+        <polygon points="43,49 37,43 46,40"/>
+        <line x1="49" y1="43" x2="43" y2="37" stroke-width="1.6"/>
+      </g>
     `,
     ports: [
       port('AC1', 'AC1', 'left', 0.5, 'ac_phase'),
@@ -454,8 +455,8 @@ const GENERAL_ELECTRICAL_SYMBOLS: SymbolDefinition[] = [
     svgBody: `
       <line x1="0" y1="20" x2="18" y2="20" stroke="#0f172a" stroke-width="1.8"/>
       <line x1="34" y1="20" x2="56" y2="20" stroke="#0f172a" stroke-width="1.8"/>
-      <polyline points="18,12 34,20 18,28" fill="none" stroke="#0f172a" stroke-width="1.8"/>
-      <polyline points="34,12 40,12 40,16 34,16 34,24 40,24 40,28 34,28" fill="none" stroke="#7c3aed" stroke-width="1.8"/>
+      <polygon points="18,11 34,20 18,29" fill="#ffffff" stroke="#0f172a" stroke-width="1.8"/>
+      <path d="M29,7 L34,11 L34,29 L39,33" fill="none" stroke="#7c3aed" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
     `,
     ports: [port('A', 'A', 'left', 0.5, 'generic'), port('K', 'K', 'right', 0.5, 'generic')],
   },
@@ -477,14 +478,13 @@ const GENERAL_ELECTRICAL_SYMBOLS: SymbolDefinition[] = [
     aliases: ['V', 'PNP', '三极管', 'pnp transistor', 'bjt'],
     keywords: ['PNP', '三极管', '放大', '开关', 'transistor', 'bjt'],
     svgBody: `
-      <line x1="0" y1="32" x2="24" y2="32" stroke="#0f172a" stroke-width="1.8"/>
-      <line x1="24" y1="16" x2="24" y2="48" stroke="#0f172a" stroke-width="2"/>
-      <line x1="24" y1="24" x2="40" y2="16" stroke="#0f172a" stroke-width="1.8"/>
+      <line x1="0" y1="32" x2="22" y2="32" stroke="#0f172a" stroke-width="1.8"/>
+      <line x1="22" y1="16" x2="22" y2="48" stroke="#0f172a" stroke-width="2.2"/>
+      <line x1="22" y1="25" x2="40" y2="16" stroke="#0f172a" stroke-width="1.8"/>
       <line x1="40" y1="16" x2="56" y2="16" stroke="#0f172a" stroke-width="1.8"/>
-      <line x1="24" y1="40" x2="40" y2="48" stroke="#0f172a" stroke-width="1.8"/>
+      <line x1="22" y1="39" x2="40" y2="48" stroke="#0f172a" stroke-width="1.8"/>
       <line x1="40" y1="48" x2="56" y2="48" stroke="#0f172a" stroke-width="1.8"/>
-      <polyline points="30,43 38,47 33,39" fill="none" stroke="#7c3aed" stroke-width="1.6"/>
-      <text x="44" y="30" text-anchor="middle" font-size="7" fill="#6d28d9">PNP</text>
+      <polygon points="24,40 34,40 31,47" fill="#7c3aed"/>
     `,
     ports: [
       port('B', 'B', 'left', 0.5, 'generic'),
@@ -510,15 +510,16 @@ const GENERAL_ELECTRICAL_SYMBOLS: SymbolDefinition[] = [
     aliases: ['V', 'PMOS', 'P-MOS', 'p channel mosfet', 'p-channel mosfet'],
     keywords: ['P沟道', 'MOSFET', '场效应管', 'PMOS', 'high side', 'transistor'],
     svgBody: `
-      <line x1="0" y1="32" x2="20" y2="32" stroke="#0f172a" stroke-width="1.8"/>
-      <line x1="20" y1="18" x2="20" y2="46" stroke="#0f172a" stroke-width="2"/>
-      <line x1="32" y1="18" x2="32" y2="46" stroke="#0f172a" stroke-width="2"/>
-      <line x1="32" y1="24" x2="40" y2="16" stroke="#0f172a" stroke-width="1.8"/>
-      <line x1="40" y1="16" x2="56" y2="16" stroke="#0f172a" stroke-width="1.8"/>
-      <line x1="32" y1="40" x2="40" y2="48" stroke="#0f172a" stroke-width="1.8"/>
-      <line x1="40" y1="48" x2="56" y2="48" stroke="#0f172a" stroke-width="1.8"/>
-      <polyline points="38,43 30,47 35,39" fill="none" stroke="#7c3aed" stroke-width="1.6"/>
-      <text x="44" y="30" text-anchor="middle" font-size="7" fill="#6d28d9">P</text>
+      <line x1="0" y1="32" x2="18" y2="32" stroke="#0f172a" stroke-width="1.8"/>
+      <line x1="18" y1="16" x2="18" y2="48" stroke="#0f172a" stroke-width="2"/>
+      <line x1="26" y1="14" x2="26" y2="24" stroke="#7c3aed" stroke-width="2.2"/>
+      <line x1="26" y1="27" x2="26" y2="37" stroke="#7c3aed" stroke-width="2.2"/>
+      <line x1="26" y1="40" x2="26" y2="50" stroke="#7c3aed" stroke-width="2.2"/>
+      <line x1="26" y1="16" x2="56" y2="16" stroke="#0f172a" stroke-width="1.8"/>
+      <line x1="26" y1="32" x2="40" y2="32" stroke="#0f172a" stroke-width="1.8"/>
+      <line x1="40" y1="32" x2="40" y2="48" stroke="#0f172a" stroke-width="1.8"/>
+      <line x1="26" y1="48" x2="56" y2="48" stroke="#0f172a" stroke-width="1.8"/>
+      <polygon points="39,32 30,27 30,37" fill="#7c3aed"/>
     `,
     ports: [
       port('G', 'G', 'left', 0.5, 'generic'),
@@ -1336,16 +1337,12 @@ const INDUSTRIAL_CONTROL_SYMBOLS: SymbolDefinition[] = [
     aliases: ['LC', '称重传感器', '荷重传感器', 'load cell', 'weighing sensor'],
     keywords: ['称重', '传感器', '电桥', 'load cell', 'weighing', 'strain gauge'],
     svgBody: `
-      <line x1="0" y1="14" x2="20" y2="14" stroke="#0f172a" stroke-width="1.8"/>
-      <line x1="0" y1="42" x2="20" y2="42" stroke="#0f172a" stroke-width="1.8"/>
-      <line x1="44" y1="14" x2="64" y2="14" stroke="#0f172a" stroke-width="1.8"/>
-      <line x1="44" y1="42" x2="64" y2="42" stroke="#0f172a" stroke-width="1.8"/>
-      <polyline points="20,14 44,14 44,42 20,42 20,14" fill="none" stroke="#0f172a" stroke-width="1.6"/>
-      <polyline points="24,14 27,10 30,18 33,10 36,18 39,14" fill="none" stroke="#059669" stroke-width="1.4"/>
-      <polyline points="44,18 48,21 40,24 48,27 40,30 48,33 44,38" fill="none" stroke="#059669" stroke-width="1.4"/>
-      <polyline points="40,42 37,46 34,38 31,46 28,38 25,42" fill="none" stroke="#059669" stroke-width="1.4"/>
-      <polyline points="20,38 16,35 24,32 16,29 24,26 16,23 20,18" fill="none" stroke="#059669" stroke-width="1.4"/>
-      <text x="32" y="31" text-anchor="middle" font-size="8" font-weight="600" fill="#047857">LC</text>
+      <line x1="0" y1="14" x2="14" y2="14" stroke="#0f172a" stroke-width="1.8"/>
+      <line x1="0" y1="42" x2="14" y2="42" stroke="#0f172a" stroke-width="1.8"/>
+      <line x1="50" y1="14" x2="64" y2="14" stroke="#0f172a" stroke-width="1.8"/>
+      <line x1="50" y1="42" x2="64" y2="42" stroke="#0f172a" stroke-width="1.8"/>
+      <rect x="14" y="10" width="36" height="36" rx="3" fill="#ecfdf5" stroke="#059669" stroke-width="1.8"/>
+      <text x="32" y="32" text-anchor="middle" font-size="10" font-weight="700" fill="#047857">LC</text>
     `,
     ports: [
       port('SIG+', 'SIG+', 'left', 0.25, 'signal_io'),

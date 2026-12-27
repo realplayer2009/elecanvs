@@ -124,7 +124,7 @@ export const EXPANSION_SYMBOLS: SymbolDefinition[] = [
       <line x1="24" y1="105" x2="56" y2="105" stroke="#0f172a" stroke-width="2"/>
       <line x1="28" y1="112" x2="52" y2="112" stroke="#0f172a" stroke-width="2"/>
       <line x1="33" y1="119" x2="47" y2="119" stroke="#0f172a" stroke-width="2"/>
-      <text x="40" y="25" text-anchor="middle" font-size="9" fill="#92400e">MOA</text>
+      <text x="64" y="60" text-anchor="middle" font-size="8" font-weight="600" fill="#92400e">MOA</text>
     `,
     ports: [
       {
@@ -174,7 +174,7 @@ export const EXPANSION_SYMBOLS: SymbolDefinition[] = [
       <line x1="52" y1="50" x2="76" y2="50" stroke="#0f172a" stroke-width="1.6"/>
       <line x1="52" y1="75" x2="76" y2="75" stroke="#0f172a" stroke-width="1.6"/>
       <line x1="76" y1="25" x2="76" y2="75" stroke="#0f172a" stroke-width="1.6"/>
-      <text x="91" y="82" text-anchor="middle" font-size="10" fill="#075985">Q</text>
+      <text x="91" y="82" text-anchor="middle" font-size="10" font-weight="600" fill="#075985">C</text>
     `,
     ports: [
       {
@@ -415,18 +415,18 @@ export const EXPANSION_SYMBOLS: SymbolDefinition[] = [
     keywords: ['软起动', '软启动', '电机', 'soft starter'],
     svgBody: `
       <rect x="3.5" y="3.5" width="133" height="113" rx="6" fill="#f0fdfa" stroke="#99f6e4" stroke-width="1.25"/>
-      <text x="70" y="24" text-anchor="middle" font-size="11" font-weight="600" fill="#115e59">SOFT START</text>
+      <text x="70" y="19" text-anchor="middle" font-size="10" font-weight="600" fill="#115e59">SOFT START</text>
       <g stroke="#0f172a" stroke-width="1.8" fill="none">
-        <line x1="3.5" y1="42" x2="36" y2="42"/><line x1="104" y1="42" x2="136.5" y2="42"/>
-        <line x1="3.5" y1="70" x2="36" y2="70"/><line x1="104" y1="70" x2="136.5" y2="70"/>
-        <line x1="3.5" y1="98" x2="36" y2="98"/><line x1="104" y1="98" x2="136.5" y2="98"/>
-        <path d="M44 32h12v20H44zM84 32h12v20H84z"/>
-        <path d="M44 60h12v20H44zM84 60h12v20H84z"/>
-        <path d="M44 88h12v20H44zM84 88h12v20H84z"/>
+        <line x1="0" y1="36" x2="40" y2="36"/><line x1="100" y1="36" x2="140" y2="36"/>
+        <line x1="0" y1="66" x2="40" y2="66"/><line x1="100" y1="66" x2="140" y2="66"/>
+        <line x1="0" y1="96" x2="40" y2="96"/><line x1="100" y1="96" x2="140" y2="96"/>
+        <path d="M40 28h12v16H40zM88 28h12v16H88z"/>
+        <path d="M40 58h12v16H40zM88 58h12v16H88z"/>
+        <path d="M40 88h12v16H40zM88 88h12v16H88z"/>
       </g>
-      <path d="M70 38l-8 16h8l-8 16" fill="none" stroke="#0f766e" stroke-width="2"/>
-      <line x1="70" y1="3.5" x2="70" y2="29" stroke="#0f172a" stroke-width="2"/>
-      <text x="70" y="44" text-anchor="middle" font-size="8" fill="#0f766e">CTRL</text>
+      <path d="M72 44l-8 14h8l-8 14" fill="none" stroke="#0f766e" stroke-width="2"/>
+      <line x1="70" y1="0" x2="70" y2="8" stroke="#0f172a" stroke-width="1.8"/>
+      <text x="70" y="96" text-anchor="middle" font-size="7" font-weight="600" fill="#0f766e">CTRL</text>
     `,
     ports: [
       {
@@ -703,9 +703,6 @@ export const EXPANSION_SYMBOLS: SymbolDefinition[] = [
       <line x1="45" y1="3.5" x2="45" y2="28" stroke="#854d0e" stroke-width="2"/>
       <line x1="45" y1="70" x2="45" y2="96.5" stroke="#1d4ed8" stroke-width="2"/>
       <line x1="70" y1="50" x2="86.5" y2="50" stroke="#0f172a" stroke-width="2"/>
-      <text x="45" y="18" text-anchor="middle" font-size="8" fill="#854d0e">BN +</text>
-      <text x="45" y="86" text-anchor="middle" font-size="8" fill="#1d4ed8">BU 0V</text>
-      <text x="78" y="42" text-anchor="middle" font-size="8" fill="#0f172a">BK</text>
     `,
     ports: [
       {
@@ -760,9 +757,6 @@ export const EXPANSION_SYMBOLS: SymbolDefinition[] = [
       <line x1="55" y1="3.5" x2="55" y2="33" stroke="#854d0e" stroke-width="2"/>
       <line x1="55" y1="77" x2="55" y2="106.5" stroke="#1d4ed8" stroke-width="2"/>
       <line x1="81" y1="55" x2="106.5" y2="55" stroke="#0f172a" stroke-width="2"/>
-      <text x="55" y="19" text-anchor="middle" font-size="8" fill="#854d0e">BN +</text>
-      <text x="55" y="92" text-anchor="middle" font-size="8" fill="#1d4ed8">BU 0V</text>
-      <text x="92" y="47" text-anchor="middle" font-size="8" fill="#0f172a">BK</text>
     `,
     ports: [
       {
@@ -815,8 +809,6 @@ export const EXPANSION_SYMBOLS: SymbolDefinition[] = [
       <path d="M24 55h32M40 37v36" stroke="#0284c7" stroke-width="1.4"/>
       <circle cx="40" cy="55" r="3" fill="#0369a1"/>
       <path d="M17 91q9-6 18 0t18 0t18 0" fill="none" stroke="#38bdf8" stroke-width="1.6"/>
-      <text x="58" y="30" text-anchor="middle" font-size="9" fill="#075985">1</text>
-      <text x="58" y="96" text-anchor="middle" font-size="9" fill="#075985">2</text>
     `,
     ports: [
       {
@@ -981,17 +973,14 @@ export const EXPANSION_SYMBOLS: SymbolDefinition[] = [
     keywords: ['三极管', 'NPN', 'S8050', 'transistor'],
     svgBody: `
       <rect x="3.5" y="3.5" width="73" height="93" rx="5" fill="#f5f3ff" stroke="#ede9fe" stroke-width="1.25"/>
-      <line x1="3.5" y1="32" x2="32" y2="32" stroke="#0f172a" stroke-width="2"/>
-      <line x1="3.5" y1="68" x2="32" y2="68" stroke="#0f172a" stroke-width="2"/>
-      <line x1="32" y1="23" x2="32" y2="77" stroke="#0f172a" stroke-width="2.2"/>
-      <line x1="32" y1="50" x2="52" y2="50" stroke="#0f172a" stroke-width="2"/>
-      <line x1="52" y1="50" x2="68" y2="27" stroke="#0f172a" stroke-width="2"/>
-      <line x1="68" y1="27" x2="76.5" y2="27" stroke="#0f172a" stroke-width="2"/>
-      <path d="M48 62l12-12-2 12z" fill="#7c3aed" stroke="#5b21b6" stroke-width="1.2"/>
-      <circle cx="52" cy="50" r="2.4" fill="#fff" stroke="#0f172a" stroke-width="1.5"/>
-      <text x="21" y="25" text-anchor="middle" font-size="9" fill="#475569">B</text>
-      <text x="21" y="85" text-anchor="middle" font-size="9" fill="#475569">E</text>
-      <text x="65" y="18" text-anchor="middle" font-size="9" fill="#475569">C</text>
+      <circle cx="46" cy="48" r="24" fill="none" stroke="#7c3aed" stroke-width="1.2" opacity="0.6"/>
+      <line x1="0" y1="30" x2="34" y2="30" stroke="#0f172a" stroke-width="1.8"/>
+      <line x1="34" y1="24" x2="34" y2="66" stroke="#0f172a" stroke-width="2.4"/>
+      <line x1="34" y1="38" x2="58" y2="25" stroke="#0f172a" stroke-width="1.8"/>
+      <line x1="58" y1="25" x2="80" y2="25" stroke="#0f172a" stroke-width="1.8"/>
+      <line x1="34" y1="54" x2="52" y2="70" stroke="#0f172a" stroke-width="1.8"/>
+      <line x1="52" y1="70" x2="0" y2="70" stroke="#0f172a" stroke-width="1.8"/>
+      <polygon points="50,68 41,65 46,59" fill="#0f172a"/>
     `,
     ports: [
       {
@@ -1038,18 +1027,18 @@ export const EXPANSION_SYMBOLS: SymbolDefinition[] = [
     keywords: ['MOSFET', '场效应管', 'IRF540', 'mosfet'],
     svgBody: `
       <rect x="3.5" y="3.5" width="93" height="93" rx="5" fill="#f5f3ff" stroke="#ede9fe" stroke-width="1.25"/>
-      <line x1="3.5" y1="32" x2="37" y2="32" stroke="#0f172a" stroke-width="2"/>
-      <line x1="37" y1="22" x2="37" y2="82" stroke="#0f172a" stroke-width="2"/>
-      <line x1="37" y1="32" x2="48" y2="32" stroke="#0f172a" stroke-width="2"/>
-      <line x1="48" y1="32" x2="65" y2="18" stroke="#0f172a" stroke-width="2"/>
-      <line x1="65" y1="18" x2="96.5" y2="18" stroke="#0f172a" stroke-width="2"/>
-      <line x1="48" y1="32" x2="65" y2="48" stroke="#0f172a" stroke-width="2"/>
-      <line x1="65" y1="48" x2="65" y2="96.5" stroke="#0f172a" stroke-width="2"/>
-      <path d="M51 73l9-9-2 10z" fill="#7c3aed" stroke="#5b21b6" stroke-width="1.2"/>
-      <path d="M56 32h6v24h-6z" fill="#ede9fe" stroke="#7c3aed" stroke-width="1.4"/>
-      <text x="22" y="25" text-anchor="middle" font-size="9" fill="#475569">G</text>
-      <text x="78" y="11" text-anchor="middle" font-size="9" fill="#475569">D</text>
-      <text x="76" y="90" text-anchor="middle" font-size="9" fill="#475569">S</text>
+      <line x1="0" y1="30" x2="32" y2="30" stroke="#0f172a" stroke-width="1.8"/>
+      <line x1="32" y1="20" x2="32" y2="76" stroke="#0f172a" stroke-width="2.2"/>
+      <line x1="42" y1="18" x2="42" y2="34" stroke="#7c3aed" stroke-width="2.2"/>
+      <line x1="42" y1="42" x2="42" y2="58" stroke="#7c3aed" stroke-width="2.2"/>
+      <line x1="42" y1="64" x2="42" y2="78" stroke="#7c3aed" stroke-width="2.2"/>
+      <line x1="42" y1="26" x2="65" y2="26" stroke="#0f172a" stroke-width="1.8"/>
+      <line x1="65" y1="26" x2="65" y2="15" stroke="#0f172a" stroke-width="1.8"/>
+      <line x1="65" y1="15" x2="100" y2="15" stroke="#0f172a" stroke-width="1.8"/>
+      <line x1="42" y1="50" x2="65" y2="50" stroke="#0f172a" stroke-width="1.8"/>
+      <line x1="42" y1="71" x2="65" y2="71" stroke="#0f172a" stroke-width="1.8"/>
+      <line x1="65" y1="50" x2="65" y2="100" stroke="#0f172a" stroke-width="1.8"/>
+      <polygon points="43,50 53,45 53,55" fill="#0f172a"/>
     `,
     ports: [
       {
@@ -1102,10 +1091,8 @@ export const EXPANSION_SYMBOLS: SymbolDefinition[] = [
       <line x1="76" y1="50" x2="106.5" y2="50" stroke="#0f172a" stroke-width="2"/>
       <line x1="55" y1="3.5" x2="55" y2="26" stroke="#0f172a" stroke-width="2"/>
       <line x1="55" y1="74" x2="55" y2="96.5" stroke="#0f172a" stroke-width="2"/>
-      <text x="24" y="34" text-anchor="middle" font-size="11" font-weight="700" fill="#0369a1">+</text>
-      <text x="24" y="72" text-anchor="middle" font-size="11" font-weight="700" fill="#0369a1">−</text>
-      <text x="55" y="18" text-anchor="middle" font-size="8" fill="#475569">V+</text>
-      <text x="55" y="89" text-anchor="middle" font-size="8" fill="#475569">V−</text>
+      <text x="42" y="44" text-anchor="middle" font-size="10" font-weight="700" fill="#0369a1">+</text>
+      <text x="42" y="64" text-anchor="middle" font-size="10" font-weight="700" fill="#0369a1">−</text>
     `,
     ports: [
       {
@@ -1173,11 +1160,7 @@ export const EXPANSION_SYMBOLS: SymbolDefinition[] = [
       <line x1="70" y1="45" x2="96.5" y2="45" stroke="#0f172a" stroke-width="2"/>
       <line x1="50" y1="67" x2="50" y2="86.5" stroke="#0f172a" stroke-width="2"/>
       <line x1="50" y1="3.5" x2="50" y2="23" stroke="#0f172a" stroke-width="1.8"/>
-      <path d="M42 53h16M50 43v18" stroke="#15803d" stroke-width="1.5"/>
-      <text x="20" y="38" text-anchor="middle" font-size="8" fill="#475569">VIN</text>
-      <text x="83" y="38" text-anchor="middle" font-size="8" fill="#475569">VOUT</text>
-      <text x="50" y="80" text-anchor="middle" font-size="8" fill="#475569">GND</text>
-      <text x="50" y="17" text-anchor="middle" font-size="8" fill="#475569">EN</text>
+      <text x="50" y="49" text-anchor="middle" font-size="10" font-weight="700" fill="#15803d">LDO</text>
     `,
     ports: [
       {
@@ -1271,21 +1254,14 @@ export const EXPANSION_SYMBOLS: SymbolDefinition[] = [
     keywords: ['CAN', '收发器', 'MCP2551', 'CAN transceiver'],
     svgBody: `
       <rect x="3.5" y="3.5" width="113" height="113" rx="6" fill="#f0f9ff" stroke="#bae6fd" stroke-width="1.25"/>
-      <text x="60" y="22" text-anchor="middle" font-size="10" font-weight="600" fill="#075985">CAN TRX</text>
-      <rect x="37" y="34" width="46" height="52" rx="3" fill="#fff" stroke="#0284c7" stroke-width="1.8"/>
-      <text x="60" y="55" text-anchor="middle" font-size="10" font-weight="700" fill="#0369a1">TX</text>
-      <text x="60" y="70" text-anchor="middle" font-size="10" font-weight="700" fill="#0369a1">RX</text>
+      <rect x="34" y="30" width="52" height="60" rx="4" fill="#fff" stroke="#0284c7" stroke-width="1.8"/>
+      <text x="60" y="55" text-anchor="middle" font-size="9" font-weight="700" fill="#075985">CAN</text>
+      <text x="60" y="70" text-anchor="middle" font-size="8" font-weight="600" fill="#0369a1">TRX</text>
       <g stroke="#0f172a" stroke-width="1.8" fill="none">
-        <line x1="3.5" y1="42" x2="37" y2="42"/><line x1="3.5" y1="76" x2="37" y2="76"/>
-        <line x1="33" y1="3.5" x2="33" y2="34"/><line x1="87" y1="3.5" x2="87" y2="34"/>
-        <line x1="83" y1="46" x2="116.5" y2="46"/><line x1="83" y1="76" x2="116.5" y2="76"/>
+        <line x1="0" y1="42" x2="34" y2="42"/><line x1="0" y1="78" x2="34" y2="78"/>
+        <line x1="33" y1="0" x2="33" y2="30"/><line x1="87" y1="0" x2="87" y2="30"/>
+        <line x1="86" y1="42" x2="120" y2="42"/><line x1="86" y1="78" x2="120" y2="78"/>
       </g>
-      <text x="18" y="35" text-anchor="middle" font-size="8" fill="#475569">TXD</text>
-      <text x="18" y="91" text-anchor="middle" font-size="8" fill="#475569">RXD</text>
-      <text x="33" y="30" text-anchor="middle" font-size="8" fill="#475569">VCC</text>
-      <text x="87" y="30" text-anchor="middle" font-size="8" fill="#475569">GND</text>
-      <text x="102" y="38" text-anchor="middle" font-size="8" fill="#475569">H</text>
-      <text x="102" y="91" text-anchor="middle" font-size="8" fill="#475569">L</text>
     `,
     ports: [
       {
@@ -1358,24 +1334,16 @@ export const EXPANSION_SYMBOLS: SymbolDefinition[] = [
     keywords: ['RS485', 'MAX485', '收发器', 'RS-485 transceiver'],
     svgBody: `
       <rect x="3.5" y="3.5" width="113" height="113" rx="6" fill="#f5f3ff" stroke="#ddd6fe" stroke-width="1.25"/>
-      <text x="60" y="22" text-anchor="middle" font-size="10" font-weight="600" fill="#6d28d9">RS-485 TRX</text>
-      <rect x="37" y="34" width="46" height="52" rx="3" fill="#fff" stroke="#7c3aed" stroke-width="1.8"/>
-      <text x="60" y="55" text-anchor="middle" font-size="10" font-weight="700" fill="#6d28d9">DI</text>
-      <text x="60" y="70" text-anchor="middle" font-size="10" font-weight="700" fill="#6d28d9">RO</text>
+      <rect x="34" y="30" width="52" height="60" rx="4" fill="#fff" stroke="#7c3aed" stroke-width="1.8"/>
+      <text x="60" y="55" text-anchor="middle" font-size="9" font-weight="700" fill="#6d28d9">RS485</text>
+      <text x="60" y="70" text-anchor="middle" font-size="8" font-weight="600" fill="#6d28d9">TRX</text>
       <g stroke="#0f172a" stroke-width="1.8" fill="none">
-        <line x1="3.5" y1="35" x2="37" y2="35"/><line x1="3.5" y1="62" x2="37" y2="62"/>
-        <line x1="3.5" y1="89" x2="37" y2="89"/>
-        <line x1="40" y1="3.5" x2="40" y2="34"/><line x1="80" y1="3.5" x2="80" y2="34"/>
-        <line x1="83" y1="46" x2="116.5" y2="46"/><line x1="83" y1="76" x2="116.5" y2="76"/>
-        <line x1="60" y1="86" x2="60" y2="116.5"/>
+        <line x1="0" y1="30" x2="34" y2="30"/><line x1="0" y1="60" x2="34" y2="60"/>
+        <line x1="0" y1="90" x2="34" y2="90"/>
+        <line x1="40" y1="0" x2="40" y2="30"/><line x1="80" y1="0" x2="80" y2="30"/>
+        <line x1="86" y1="42" x2="120" y2="42"/><line x1="86" y1="78" x2="120" y2="78"/>
+        <line x1="60" y1="90" x2="60" y2="120"/>
       </g>
-      <text x="19" y="28" text-anchor="middle" font-size="8" fill="#475569">RO</text>
-      <text x="19" y="55" text-anchor="middle" font-size="8" fill="#475569">DI</text>
-      <text x="19" y="99" text-anchor="middle" font-size="8" fill="#475569">VCC</text>
-      <text x="40" y="29" text-anchor="middle" font-size="8" fill="#475569">RE</text>
-      <text x="80" y="29" text-anchor="middle" font-size="8" fill="#475569">DE</text>
-      <text x="103" y="38" text-anchor="middle" font-size="8" fill="#475569">A</text>
-      <text x="103" y="91" text-anchor="middle" font-size="8" fill="#475569">B</text>
     `,
     ports: [
       {
@@ -1454,19 +1422,11 @@ export const EXPANSION_SYMBOLS: SymbolDefinition[] = [
       <text x="70" y="52" text-anchor="middle" font-size="12" font-weight="700" fill="#0e7490">MCU</text>
       <text x="70" y="69" text-anchor="middle" font-size="8" fill="#155e75">32-bit</text>
       <g stroke="#0f172a" stroke-width="1.8" fill="none">
-        <line x1="3.5" y1="38" x2="42" y2="38"/><line x1="3.5" y1="82" x2="42" y2="82"/>
-        <line x1="98" y1="44" x2="136.5" y2="44"/><line x1="98" y1="76" x2="136.5" y2="76"/>
-        <line x1="54" y1="3.5" x2="54" y2="29"/><line x1="86" y1="3.5" x2="86" y2="29"/>
-        <line x1="54" y1="91" x2="54" y2="116.5"/><line x1="86" y1="91" x2="86" y2="116.5"/>
+        <line x1="0" y1="36" x2="42" y2="36"/><line x1="0" y1="84" x2="42" y2="84"/>
+        <line x1="98" y1="42" x2="140" y2="42"/><line x1="98" y1="78" x2="140" y2="78"/>
+        <line x1="53" y1="0" x2="53" y2="29"/><line x1="87" y1="0" x2="87" y2="29"/>
+        <line x1="53" y1="91" x2="53" y2="120"/><line x1="87" y1="91" x2="87" y2="120"/>
       </g>
-      <text x="22" y="30" text-anchor="middle" font-size="8" fill="#475569">VCC</text>
-      <text x="22" y="97" text-anchor="middle" font-size="8" fill="#475569">GND</text>
-      <text x="117" y="36" text-anchor="middle" font-size="8" fill="#475569">IO1</text>
-      <text x="117" y="90" text-anchor="middle" font-size="8" fill="#475569">IO2</text>
-      <text x="54" y="22" text-anchor="middle" font-size="8" fill="#475569">RX</text>
-      <text x="86" y="22" text-anchor="middle" font-size="8" fill="#475569">TX</text>
-      <text x="54" y="105" text-anchor="middle" font-size="8" fill="#475569">PWM</text>
-      <text x="86" y="105" text-anchor="middle" font-size="8" fill="#475569">GND</text>
     `,
     ports: [
       {
@@ -1558,22 +1518,19 @@ export const EXPANSION_SYMBOLS: SymbolDefinition[] = [
     keywords: ['示教器', '手持盒', '急停', 'teach pendant'],
     svgBody: `
       <rect x="3.5" y="3.5" width="133" height="113" rx="9" fill="#fff7ed" stroke="#fed7aa" stroke-width="1.25"/>
-      <rect x="26" y="31" width="88" height="55" rx="5" fill="#fff" stroke="#ea580c" stroke-width="1.8"/>
-      <rect x="36" y="41" width="50" height="24" rx="2" fill="#ffedd5" stroke="#fb923c" stroke-width="1.2"/>
-      <text x="61" y="57" text-anchor="middle" font-size="8" fill="#9a3412">JOG / PROGRAM</text>
-      <circle cx="98" cy="53" r="7" fill="#fee2e2" stroke="#dc2626" stroke-width="1.8"/>
-      <circle cx="38" cy="74" r="3" fill="#16a34a"/>
-      <circle cx="48" cy="74" r="3" fill="#94a3b8"/>
-      <line x1="35" y1="3.5" x2="35" y2="31" stroke="#0f172a" stroke-width="1.8"/>
-      <line x1="70" y1="3.5" x2="70" y2="31" stroke="#0f172a" stroke-width="1.8"/>
-      <line x1="105" y1="3.5" x2="105" y2="31" stroke="#0f172a" stroke-width="1.8"/>
-      <line x1="114" y1="45" x2="136.5" y2="45" stroke="#dc2626" stroke-width="1.8"/>
-      <line x1="114" y1="73" x2="136.5" y2="73" stroke="#1d4ed8" stroke-width="1.8"/>
-      <line x1="44" y1="86" x2="44" y2="116.5" stroke="#0f172a" stroke-width="1.8"/>
-      <line x1="96" y1="86" x2="96" y2="116.5" stroke="#0f172a" stroke-width="1.8"/>
-      <text x="35" y="24" text-anchor="middle" font-size="7" fill="#9a3412">E-STOP</text>
-      <text x="70" y="24" text-anchor="middle" font-size="7" fill="#9a3412">ENABLE</text>
-      <text x="105" y="24" text-anchor="middle" font-size="7" fill="#9a3412">COMM</text>
+      <rect x="24" y="30" width="92" height="58" rx="5" fill="#fff" stroke="#ea580c" stroke-width="1.8"/>
+      <rect x="32" y="39" width="54" height="26" rx="2" fill="#ffedd5" stroke="#fb923c" stroke-width="1.2"/>
+      <text x="59" y="55" text-anchor="middle" font-size="7" font-weight="600" fill="#9a3412">JOG / PROG</text>
+      <circle cx="101" cy="52" r="7" fill="#fee2e2" stroke="#dc2626" stroke-width="1.8"/>
+      <circle cx="36" cy="76" r="3" fill="#16a34a"/>
+      <circle cx="46" cy="76" r="3" fill="#94a3b8"/>
+      <line x1="35" y1="0" x2="35" y2="30" stroke="#0f172a" stroke-width="1.8"/>
+      <line x1="70" y1="0" x2="70" y2="30" stroke="#0f172a" stroke-width="1.8"/>
+      <line x1="105" y1="0" x2="105" y2="30" stroke="#0f172a" stroke-width="1.8"/>
+      <line x1="116" y1="42" x2="140" y2="42" stroke="#dc2626" stroke-width="1.8"/>
+      <line x1="116" y1="78" x2="140" y2="78" stroke="#1d4ed8" stroke-width="1.8"/>
+      <line x1="42" y1="88" x2="42" y2="120" stroke="#0f172a" stroke-width="1.8"/>
+      <line x1="98" y1="88" x2="98" y2="120" stroke="#0f172a" stroke-width="1.8"/>
     `,
     ports: [
       {
