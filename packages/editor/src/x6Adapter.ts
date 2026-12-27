@@ -18,7 +18,11 @@ import {
   type SymbolDefinition,
 } from '@elecanvs/symbols'
 import { buildTerminalStripSvgDataUrl, getTerminalStripSpec } from '@elecanvs/terminal-plugin'
-import { buildGenericComponentSvgDataUrl, isGenericComponent } from './genericComponent.js'
+import {
+  buildGenericComponentSvgDataUrl,
+  getGenericPortLabelFontSize,
+  isGenericComponent,
+} from './genericComponent.js'
 import { isDeviceLocked } from './deviceLock.js'
 import { buildRelayStripSvgDataUrl, isRelayStripDevice } from './relayStrip.js'
 import { buildSubsheetViewSvgDataUrl, isSubsheetViewDevice } from './subsheetView.js'
@@ -30,7 +34,15 @@ import {
   type DeviceLabelKind,
 } from './deviceLabelVisibility.js'
 import { localize } from './i18n.js'
-import { getWireColor, getWireLineAttrs } from './wireStyle.js'
+import {
+  DEFAULT_WIRE_CLEARANCE,
+  DEFAULT_WIRE_SPACING,
+  getDefaultWireStrokeWidth,
+  getWireClearance,
+  getWireColor,
+  getWireLineAttrs,
+  getWireSpacing,
+} from './wireStyle.js'
 import { applyGraphCellUpdatePlan } from './x6CellSync.js'
 import { Graph } from '@antv/x6'
 import { planGraphCellUpdate, type GraphCellJson } from './graphCellDiff.js'
@@ -352,11 +364,13 @@ export function deviceToX6Node(
             : ''
 
   const overview = options?.lod === 'overview'
+  const genericFontSize = getGenericPortLabelFontSize(device)
   const portGroups = buildDevicePortGroups(
     isTerminalStrip || isRelayStrip,
     isGeneric,
     isHorizontalStrip || isRelayStrip,
     overview,
+    genericFontSize,
   )
   const hidePortLabels = isPowerFlag || isDevicePortLabelsHidden(device)
   if (hidePortLabels) {
@@ -375,6 +389,7 @@ export function deviceToX6Node(
     hidePortLabels,
     portLabelsInside,
     device.rotation ?? 0,
+    genericFontSize,
   )
 
   const hasSubdiagram = Boolean(device.childSheetId && !isTerminalStrip && !isRelayStrip)
@@ -636,9 +651,17 @@ export function wireToX6Edge(
     forceOrth?: boolean
     simpleConnector?: boolean
     overview?: boolean
+    /** Minimum clearance from unrelated devices (px). */
+    padding?: number
+    /** Grid step between wire runs (px). */
+    step?: number
+    /** Document-wide default stroke width (px). */
+    defaultStrokeWidth?: number
   },
 ): Record<string, unknown> {
   const color = getWireColor(wire)
+  const padding = options?.padding ?? DEFAULT_WIRE_CLEARANCE
+  const step = options?.step ?? DEFAULT_WIRE_SPACING
   const hasManualVertices = Boolean(wire.vertices && wire.vertices.length > 0)
   const useAutoElkRoute = Boolean(wire.autoRouted && hasManualVertices && !wire.manualRoute)
   const useManualOrth = Boolean(wire.manualRoute && hasManualVertices)
@@ -654,15 +677,15 @@ export function wireToX6Edge(
       ? {
           name: 'orth',
           args: {
-            padding: 16,
+            padding,
           },
         }
       : routerName === 'manhattan'
         ? {
             name: 'manhattan',
             args: {
-              padding: 4,
-              step: 10,
+              padding,
+              step,
               maxDirectionChange: 90,
               maxLoopCount: 4000,
               ...(options?.excludeNodes?.length ? { excludeNodes: options.excludeNodes } : {}),
@@ -701,7 +724,7 @@ export function wireToX6Edge(
       // the path, leaving the drawn wire stale after e.g. ELK layout.
       lines: { connection: true, strokeLinejoin: 'round' },
       wrap: { strokeWidth: 10 },
-      line: getWireLineAttrs(wire),
+      line: getWireLineAttrs(wire, options?.defaultStrokeWidth),
     },
     labels: wire.label
       ? [
@@ -792,8 +815,18 @@ export function renderDocumentToGraph(
   // skip building the per-device exclude list entirely there.
   const excludeNodes = edgeOptions.forceOrth ? [] : getManhattanExcludeNodes(doc)
   const excludeNodesHash = hashStringList(excludeNodes)
+  const padding = getWireClearance(doc.metadata)
+  const step = getWireSpacing(doc.metadata)
+  const defaultStrokeWidth = getDefaultWireStrokeWidth(doc.metadata)
   const edges = doc.wires.map((wire) =>
-    wireToX6Edge(wire, { excludeNodes, ...edgeOptions, overview }),
+    wireToX6Edge(wire, {
+      excludeNodes,
+      ...edgeOptions,
+      overview,
+      padding,
+      step,
+      ...(defaultStrokeWidth !== undefined ? { defaultStrokeWidth } : {}),
+    }),
   )
   const desiredCells: GraphCellJson[] = [
     ...groups,

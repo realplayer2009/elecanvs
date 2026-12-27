@@ -173,8 +173,9 @@ export function buildDevicePortItems(
   hidePortLabels = false,
   portLabelsInside = false,
   rotation = 0,
+  genericFontSize = 8.5,
 ): Record<string, unknown>[] {
-  const fontSize = isHorizontalStrip ? 7.5 : 8.5
+  const fontSize = isHorizontalStrip ? 7.5 : isGeneric ? genericFontSize : 8.5
   const disabledMarkup = [{ tagName: 'path', selector: 'circle' }]
   const disabledCircleAttrs = {
     d: 'M -4 -4 L 4 4 M 4 -4 L -4 4',
@@ -335,6 +336,7 @@ export function buildDevicePortGroups(
   isGeneric: boolean,
   isHorizontalStrip: boolean,
   overview = false,
+  genericFontSize = 8.5,
 ): Record<string, unknown> {
   if (overview) {
     const minimalGroup = () => ({
@@ -356,7 +358,7 @@ export function buildDevicePortGroups(
     position: { name: 'outside', args: { offset: PORT_LABEL_GAP } },
   }
   if (isTerminalStrip || isGeneric) {
-    const hFont = isHorizontalStrip ? 7.5 : 8.5
+    const hFont = isHorizontalStrip ? 7.5 : isGeneric ? genericFontSize : 8.5
     return {
       top: {
         position: { name: 'absolute' },
@@ -378,7 +380,7 @@ export function buildDevicePortGroups(
         position: { name: 'absolute' },
         attrs: {
           circle: { r: 4, magnet: true, stroke: '#2563eb', strokeWidth: 1.5, fill: '#fff' },
-          text: { fontSize: 8.5, fill: '#334155', textAnchor: 'end' },
+          text: { fontSize: isGeneric ? genericFontSize : 8.5, fill: '#334155', textAnchor: 'end' },
         },
         label: portLabel,
       },
@@ -386,7 +388,11 @@ export function buildDevicePortGroups(
         position: { name: 'absolute' },
         attrs: {
           circle: { r: 4, magnet: true, stroke: '#2563eb', strokeWidth: 1.5, fill: '#fff' },
-          text: { fontSize: 8.5, fill: '#334155', textAnchor: 'start' },
+          text: {
+            fontSize: isGeneric ? genericFontSize : 8.5,
+            fill: '#334155',
+            textAnchor: 'start',
+          },
         },
         label: portLabel,
       },

@@ -7,6 +7,9 @@ export const GENERIC_COMPONENT_MAX_SIZE = 2000
 export const GENERIC_COMPONENT_DEFAULT_PORT_SPACING = 32
 export const GENERIC_COMPONENT_MIN_PORT_SPACING = 12
 export const GENERIC_COMPONENT_MAX_PORT_SPACING = 120
+export const GENERIC_COMPONENT_DEFAULT_PORT_FONT_SIZE = 8.5
+export const GENERIC_COMPONENT_MIN_PORT_FONT_SIZE = 6
+export const GENERIC_COMPONENT_MAX_PORT_FONT_SIZE = 20
 
 export function isGenericComponent(device: Pick<Device, 'symbolId' | 'meta'>): boolean {
   return (
@@ -34,6 +37,24 @@ function clampGenericPortSpacing(value: unknown): number {
 
 export function getGenericMinPortSpacing(device: Pick<Device, 'meta'>): number {
   return clampGenericPortSpacing(device.meta?.genericMinPortSpacing)
+}
+
+function clampGenericPortLabelFontSize(value: unknown): number {
+  const parsed = typeof value === 'number' && Number.isFinite(value) ? value : 0
+  const fallback = parsed > 0 ? parsed : GENERIC_COMPONENT_DEFAULT_PORT_FONT_SIZE
+  return (
+    Math.round(
+      Math.min(
+        GENERIC_COMPONENT_MAX_PORT_FONT_SIZE,
+        Math.max(GENERIC_COMPONENT_MIN_PORT_FONT_SIZE, fallback),
+      ) * 2,
+    ) / 2
+  )
+}
+
+/** Font size shared by every port label of a generic / saved custom component. */
+export function getGenericPortLabelFontSize(device: Pick<Device, 'meta'>): number {
+  return clampGenericPortLabelFontSize(device.meta?.genericPortLabelFontSize)
 }
 
 function getGenericSideDimension(device: Pick<Device, 'width' | 'height'>, side: PortSide): number {
@@ -195,6 +216,37 @@ export function createGenericPort(
   }
 }
 
+/**
+ * Append a new port on `side` and re-queue that side in creation order. The new
+ * port always ends up last (bottom-most / right-most) and every port on the
+ * side is evenly spaced, so later additions never jump ahead of earlier ones.
+ */
+export function appendGenericPort(device: Device, side: PortSide): Device {
+  const port = createGenericPort(side, device.ports, device)
+  const range = getGenericOffsetRange(device, side, getGenericMinPortSpacing(device))
+  const sideIds = [
+    ...device.ports.filter((item) => item.side === side).map((item) => item.id),
+    port.id,
+  ]
+  const offsets = new Map<string, number>()
+  sideIds.forEach((id, order) => {
+    const offset =
+      sideIds.length === 1
+        ? (range.min + range.max) / 2
+        : range.min + (order * (range.max - range.min)) / (sideIds.length - 1)
+    offsets.set(id, Math.round(offset * 10000) / 10000)
+  })
+  return {
+    ...device,
+    ports: [
+      ...device.ports.map((item) =>
+        item.side === side ? { ...item, offset: offsets.get(item.id) ?? item.offset } : item,
+      ),
+      { ...port, offset: offsets.get(port.id) ?? port.offset },
+    ],
+  }
+}
+
 export function distributeGenericPorts(
   ports: DevicePort[],
   device?: Pick<Device, 'width' | 'height' | 'meta'>,
@@ -326,6 +378,7 @@ export function createSymbolFromGenericComponent(device: Device): SymbolDefiniti
   const name = (device.name?.trim() || device.tag?.trim() || 'Custom Component').slice(0, 80)
   const spec = device.spec?.trim() || 'CUSTOM COMPONENT'
   const minPortSpacing = getGenericMinPortSpacing(device)
+  const portLabelFontSize = getGenericPortLabelFontSize(device)
   const tagPrefix =
     device.tag
       .replace(/[^A-Za-z0-9]/g, '')
@@ -345,6 +398,7 @@ export function createSymbolFromGenericComponent(device: Device): SymbolDefiniti
     height: device.height,
     tag: device.tag,
     minPortSpacing,
+    portLabelFontSize,
     ports: device.ports,
   })
   const ports = device.ports.map((port) => ({ ...port }))
@@ -360,6 +414,7 @@ export function createSymbolFromGenericComponent(device: Device): SymbolDefiniti
     width: device.width,
     height: device.height,
     minPortSpacing,
+    portLabelFontSize,
     accent: '#0f766e',
     svgBody: buildGenericComponentSvgBody(device),
     ports,

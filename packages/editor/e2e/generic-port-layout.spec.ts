@@ -39,10 +39,10 @@ test('enforces minimum spacing, capacity, and saved-symbol persistence', async (
   await spacingInput.press('Enter')
   await expect(spacingInput).toHaveValue('40')
 
-  await panel.getByLabel('新端口侧别').selectOption('left')
-  const addPort = panel.getByRole('button', { name: '添加端口' })
+  await panel.getByRole('tab', { name: /左边/ }).click()
+  const addPort = panel.getByRole('button', { name: /添加端口/ })
   await addPort.click()
-  await expect(panel.locator('.generic-port-card')).toHaveCount(7)
+  await expect(panel.locator('.generic-port-card')).toHaveCount(3)
   await expect(addPort).toBeDisabled()
 
   const leftOffsets: number[] = []
@@ -69,7 +69,7 @@ test('enforces minimum spacing, capacity, and saved-symbol persistence', async (
   await page.reload()
   await page.locator('[data-symbol-id^="custom_"] .symbol-card').first().click()
   await expect(panel.getByLabel('最小端口间距')).toHaveValue('40')
-  await expect(panel.locator('.generic-port-card')).toHaveCount(7)
+  await expect(panel.locator('.generic-port-card')).toHaveCount(3)
 })
 
 test('snaps an Alt-dragged port to the configured minimum spacing', async ({ page }) => {
@@ -110,4 +110,44 @@ test('snaps an Alt-dragged port to the configured minimum spacing', async ({ pag
     await panel.locator('.generic-port-card').nth(1).locator('input[type="range"]').inputValue(),
   )
   expect(((secondOffset - firstOffset) / 100) * 200).toBeGreaterThanOrEqual(39.9)
+})
+
+test('lets port label font size be customized and auto-arranges a side when adding ports', async ({
+  page,
+}) => {
+  await page.goto('/')
+  await page.locator('[data-symbol-id="generic_component"] .symbol-card').click()
+  const panel = page.locator('.generic-component-panel')
+  const device = page
+    .locator('.canvas-host .x6-node[data-cell-id^="dev_generic_component_"]:not([data-cell-id*="__label_"])')
+    .first()
+  await expect(panel).toBeVisible()
+
+  const fontInput = panel.getByLabel('端口名称字号')
+  await fontInput.fill('14')
+  await fontInput.press('Enter')
+  await expect(fontInput).toHaveValue('14')
+  await expect(device.locator('.x6-port .x6-port-label text').first()).toHaveAttribute(
+    'font-size',
+    '14',
+  )
+
+  await panel.getByRole('tab', { name: /左边/ }).click()
+  await expect(panel.locator('.generic-port-card')).toHaveCount(2)
+  await panel.getByRole('button', { name: /添加端口/ }).click()
+  await expect(panel.locator('.generic-port-card')).toHaveCount(3)
+  const offsets = (
+    await panel.locator('.generic-port-card input[type="range"]').evaluateAll((els) =>
+      els.map((el) => Number((el as HTMLInputElement).value)),
+    )
+  ).sort((a, b) => a - b)
+  expect(offsets[1] - offsets[0]).toBeCloseTo(offsets[2] - offsets[1], 0)
+
+  // The chosen font size is kept in the saved symbol definition as well.
+  await panel.getByRole('button', { name: '保存到元件库' }).click()
+  const saved = await page.evaluate(() =>
+    JSON.parse(window.localStorage.getItem('elecanvs.customSymbols') || '[]'),
+  )
+  const custom = saved.find((symbol: { id?: string }) => String(symbol.id ?? '').startsWith('custom_'))
+  expect(custom?.portLabelFontSize).toBe(14)
 })

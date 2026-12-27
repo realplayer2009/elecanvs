@@ -100,6 +100,7 @@ interface InspectorProps {
   onWrapAsSubdiagram?: (deviceId: string) => void
   onCreateSubsheetView?: (deviceId: string) => void
   onEnsureSubsheetInterfaces?: (deviceId: string) => void
+  onConvertSubsheetViewToComponent?: (deviceId: string) => void
   onExportBookletPdf?: () => void
   onImportProject?: (project: ElecanvsProjectPackage) => void
   onSaveProject?: () => void
@@ -232,6 +233,7 @@ export function Inspector(props: InspectorProps) {
               onWrapAsSubdiagram={props.onWrapAsSubdiagram}
               onCreateSubsheetView={props.onCreateSubsheetView}
               onEnsureSubsheetInterfaces={props.onEnsureSubsheetInterfaces}
+              onConvertSubsheetViewToComponent={props.onConvertSubsheetViewToComponent}
             />
           </fieldset>
         )}

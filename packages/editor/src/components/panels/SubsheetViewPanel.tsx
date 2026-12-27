@@ -1,6 +1,6 @@
 import { resolveSubdiagramPortBindings } from '@elecanvs/ir'
 import type { Device, ElecanvsDocument, Sheet } from '@elecanvs/ir'
-import { ArrowRight, Lock, LockOpen, PanelsTopLeft, RefreshCw, Trash2 } from 'lucide-react'
+import { ArrowRight, Box, Lock, LockOpen, PanelsTopLeft, RefreshCw, Trash2 } from 'lucide-react'
 import type { EditorDocumentCommand } from '../../editorCommands.js'
 import { getSubsheetViewParentDeviceId } from '../../subsheetView.js'
 
@@ -14,6 +14,7 @@ interface SubsheetViewPanelProps {
   onDeleteSelected: () => void
   onEnterSubdiagram?: (sheetId: string) => void
   onEnsureSubsheetInterfaces?: (deviceId: string) => void
+  onConvertSubsheetViewToComponent?: (deviceId: string) => void
   onJumpToSheet?: (
     targetSheetId: string,
     opts?: { focusCellId?: string; status?: string },
@@ -36,6 +37,7 @@ export function SubsheetViewPanel({
   onDeleteSelected,
   onEnterSubdiagram,
   onEnsureSubsheetInterfaces,
+  onConvertSubsheetViewToComponent,
   onJumpToSheet,
   onStatusMsg,
 }: SubsheetViewPanelProps) {
@@ -157,6 +159,16 @@ export function SubsheetViewPanel({
               <RefreshCw size={13} /> 补齐接口节点
             </button>
           )}
+          <button
+            type="button"
+            className="btn primary full-width"
+            data-testid="subsheet-view-to-component"
+            disabled={!targetSheet || locked || !onConvertSubsheetViewToComponent}
+            title={locked ? '已锁定，解锁后才能转换为元件' : '生成可接线、可复制、可下钻的子图元件'}
+            onClick={() => onConvertSubsheetViewToComponent?.(device.id)}
+          >
+            <Box size={13} /> 转为子图元件
+          </button>
           <button
             type="button"
             className="btn secondary full-width"

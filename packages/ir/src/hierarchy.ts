@@ -793,7 +793,11 @@ export function resolveSubdiagramPortBindings(doc: ElecanvsDocument): Subdiagram
 
     let matchedParent: Device | undefined
     if (explicitParentId !== undefined) {
-      const explicit = candidates.find((candidate) => candidate.id === explicitParentId)
+      const explicit = candidates.find(
+        (candidate) =>
+          candidate.id === explicitParentId ||
+          candidate.meta?.subsheetSourceDeviceId === explicitParentId,
+      )
       if (explicit && explicit.ports.some((p) => p.id === interfacePortId)) {
         matchedParent = explicit
       }
@@ -824,6 +828,26 @@ export function resolveSubdiagramPortBindings(doc: ElecanvsDocument): Subdiagram
       interfacePortId: childPortId,
     })
     boundParentPortKeys.add(`${matchedParent.id}:${interfacePortId}`)
+
+    // A subsheet component created from an embedded view keeps its own ports while
+    // sharing the child sheet interface devices of its source block.
+    const sourceModuleId =
+      typeof matchedParent.meta?.subsheetSourceDeviceId === 'string'
+        ? matchedParent.meta.subsheetSourceDeviceId
+        : matchedParent.id
+    for (const candidate of candidates) {
+      if (candidate.id === matchedParent.id) continue
+      if (candidate.meta?.subsheetSourceDeviceId !== sourceModuleId) continue
+      if (!candidate.ports.some((p) => p.id === interfacePortId)) continue
+      bindings.push({
+        parentDeviceId: candidate.id,
+        parentPortId: interfacePortId,
+        childSheetId: sheetId,
+        interfaceDeviceId: device.id,
+        interfacePortId: childPortId,
+      })
+      boundParentPortKeys.add(`${candidate.id}:${interfacePortId}`)
+    }
   }
 
   for (const [childSheetId, parents] of parentBlocksByChildSheet.entries()) {
@@ -899,6 +923,7 @@ function cloneWireBase(
   if (wire.voltage !== undefined) next.voltage = wire.voltage
   if (wire.gauge !== undefined) next.gauge = wire.gauge
   if (wire.color !== undefined) next.color = wire.color
+  if (wire.strokeWidth !== undefined) next.strokeWidth = wire.strokeWidth
   if (wire.arrowStart !== undefined) next.arrowStart = wire.arrowStart
   if (wire.arrowEnd !== undefined) next.arrowEnd = wire.arrowEnd
   if (wire.shielded !== undefined) next.shielded = wire.shielded

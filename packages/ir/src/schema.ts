@@ -198,6 +198,9 @@ export const ELECANVS_DOCUMENT_SCHEMA = {
         standardProfile: { type: 'string' },
         updatedAt: { type: 'string' },
         description: { type: 'string' },
+        wireClearance: { type: 'number', minimum: 0, maximum: 32 },
+        wireSpacing: { type: 'number', minimum: 4, maximum: 48 },
+        wireStrokeWidth: { type: 'number', minimum: 0.5, maximum: 12 },
       },
     },
     sheetKind: {
@@ -406,6 +409,7 @@ export const ELECANVS_DOCUMENT_SCHEMA = {
         voltage: { type: 'string' },
         gauge: { type: 'string' },
         color: { type: 'string' },
+        strokeWidth: { type: 'number', minimum: 0.5, maximum: 12 },
         arrowStart: { type: 'boolean' },
         arrowEnd: { type: 'boolean' },
         shielded: { type: 'boolean' },

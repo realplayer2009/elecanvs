@@ -19,7 +19,7 @@ import {
 import type { ElecanvsDocument, Sheet } from '@elecanvs/ir'
 import type { HighlightedTerminalUnit } from '../constants.js'
 import type { Lang, LocalizeFn, TranslateFn } from '../i18n.js'
-import { createSubsheetView } from '../subsheetView.js'
+import { convertSubsheetViewToComponent, createSubsheetView } from '../subsheetView.js'
 
 export type JumpToSheet = (
   targetSheetId: string,
@@ -325,6 +325,21 @@ export function useSheetNavigation({
     setStatusMsg(res.message)
   }
 
+  const handleConvertSubsheetViewToComponent = (deviceId?: string) => {
+    if (blockPreviewMutation()) return
+    const targetId = deviceId ?? selectedIdRef.current ?? selectedNodeIdsRef.current[0] ?? null
+    if (!targetId) return
+    const res = convertSubsheetViewToComponent(baseDocRef.current, targetId)
+    if (!res.ok || !res.device) {
+      setStatusMsg(res.message)
+      return
+    }
+    commitDoc(res.document)
+    setSelectedId(res.device.id)
+    setSelectedNodeIds([res.device.id])
+    setStatusMsg(res.message)
+  }
+
   const handleEnsureSubsheetInterfaces = (deviceId?: string) => {
     if (blockPreviewMutation()) return
     const targetId = deviceId ?? selectedIdRef.current ?? selectedNodeIdsRef.current[0] ?? null
@@ -371,5 +386,6 @@ export function useSheetNavigation({
     handleWrapAsSubdiagram,
     handleCreateSubsheetView,
     handleEnsureSubsheetInterfaces,
+    handleConvertSubsheetViewToComponent,
   }
 }

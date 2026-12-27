@@ -138,6 +138,22 @@ export function normalizeCustomSymbol(input: unknown): CustomSymbolResult {
     )
   }
 
+  const portLabelFontSize =
+    typeof input.portLabelFontSize === 'number' ? input.portLabelFontSize : undefined
+  if (
+    input.portLabelFontSize !== undefined &&
+    (portLabelFontSize === undefined ||
+      !Number.isFinite(portLabelFontSize) ||
+      portLabelFontSize < 6 ||
+      portLabelFontSize > 20)
+  ) {
+    push(
+      'INVALID_PORT_LABEL_FONT_SIZE',
+      'portLabelFontSize',
+      'portLabelFontSize must be a number between 6 and 20',
+    )
+  }
+
   const accent = optionalString(input.accent) ?? '#0f172a'
   if (!COLOR_PATTERN.test(accent)) {
     push('INVALID_ACCENT', 'accent', 'accent must be a hex colour such as #0f172a')
@@ -177,6 +193,7 @@ export function normalizeCustomSymbol(input: unknown): CustomSymbolResult {
     width,
     height,
     ...(minPortSpacing !== undefined ? { minPortSpacing } : {}),
+    ...(portLabelFontSize !== undefined ? { portLabelFontSize } : {}),
     accent,
     svgBody,
     ports,

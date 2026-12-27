@@ -20,6 +20,7 @@ import {
   Redo2,
   Save,
   Search,
+  SlidersHorizontal,
   Sun,
   Type,
   Undo2,
@@ -37,6 +38,14 @@ interface TopBarProps {
   onSampleChange: (value: DocumentSourceKey) => void
   routeMode: RouteMode
   onRouteModeChange: (value: RouteMode) => void
+  wireClearance: number
+  wireSpacing: number
+  wireStrokeWidth?: number
+  onWireSettingsChange: (patch: {
+    wireClearance?: number
+    wireSpacing?: number
+    wireStrokeWidth?: number | null
+  }) => void
   canUndo: boolean
   canRedo: boolean
   onUndo: () => void
@@ -72,6 +81,10 @@ export function TopBar({
   onSampleChange,
   routeMode,
   onRouteModeChange,
+  wireClearance,
+  wireSpacing,
+  wireStrokeWidth,
+  onWireSettingsChange,
   canUndo,
   canRedo,
   onUndo,
@@ -115,16 +128,19 @@ export function TopBar({
   const draftTitle = draftTitleOverride ?? title
   const [exportOpen, setExportOpen] = useState(false)
   const [moreOpen, setMoreOpen] = useState(false)
+  const [wireOpen, setWireOpen] = useState(false)
+  const wireTriggerRef = useRef<HTMLButtonElement>(null)
   const headerRef = useRef<HTMLElement>(null)
   const exportTriggerRef = useRef<HTMLButtonElement>(null)
   const moreTriggerRef = useRef<HTMLButtonElement>(null)
 
   useEffect(() => {
-    if (!exportOpen && !moreOpen) return
+    if (!exportOpen && !moreOpen && !wireOpen) return
     const handlePointerDown = (event: PointerEvent) => {
       if (!headerRef.current?.contains(event.target as Node)) {
         setExportOpen(false)
         setMoreOpen(false)
+        setWireOpen(false)
       }
     }
     const handleKeyDown = (event: globalThis.KeyboardEvent) => {
@@ -137,6 +153,10 @@ export function TopBar({
         setMoreOpen(false)
         moreTriggerRef.current?.focus()
       }
+      if (wireOpen) {
+        setWireOpen(false)
+        wireTriggerRef.current?.focus()
+      }
       event.preventDefault()
       event.stopPropagation()
     }
@@ -146,7 +166,7 @@ export function TopBar({
       document.removeEventListener('pointerdown', handlePointerDown)
       document.removeEventListener('keydown', handleKeyDown, true)
     }
-  }, [exportOpen, moreOpen])
+  }, [exportOpen, moreOpen, wireOpen])
 
   const commitTitle = () => {
     const next = draftTitle.trim() || t('sheet.defaultName')
@@ -157,6 +177,7 @@ export function TopBar({
   const closeMenus = () => {
     setExportOpen(false)
     setMoreOpen(false)
+    setWireOpen(false)
   }
 
   const runMenuAction = (action: () => void) => {
@@ -250,6 +271,107 @@ export function TopBar({
           <option value="orth">{t('topbar.routeOrth')}</option>
           <option value="er">{t('topbar.routeEr')}</option>
         </select>
+        <span className="wire-settings-anchor">
+          <button
+            ref={wireTriggerRef}
+            type="button"
+            className={`tb-btn icon-only${wireOpen ? ' is-active' : ''}`}
+            data-testid="wire-settings-trigger"
+            aria-label={lang === 'en' ? 'Wire routing settings' : '走线设置'}
+            aria-haspopup="dialog"
+            aria-expanded={wireOpen}
+            title={lang === 'en' ? 'Wire routing settings' : '走线设置'}
+            onClick={() => {
+              setWireOpen((open) => !open)
+              setExportOpen(false)
+              setMoreOpen(false)
+            }}
+          >
+            <SlidersHorizontal size={15} aria-hidden="true" />
+          </button>
+          {wireOpen && (
+            <div
+              className="topbar-menu wire-settings-popover"
+              role="dialog"
+              aria-label={lang === 'en' ? 'Wire routing settings' : '走线设置'}
+            >
+              <strong>{lang === 'en' ? 'Wire routing settings' : '走线设置'}</strong>
+              <label>
+                <span>{lang === 'en' ? 'Safety clearance (px)' : '安全距离 (px)'}</span>
+                <input
+                  type="number"
+                  data-testid="wire-clearance-input"
+                  aria-label={lang === 'en' ? 'Safety clearance' : '安全距离'}
+                  min={0}
+                  max={32}
+                  step={1}
+                  value={wireClearance}
+                  onChange={(event) => {
+                    const value = Number(event.target.value)
+                    if (Number.isFinite(value)) onWireSettingsChange({ wireClearance: value })
+                  }}
+                />
+              </label>
+              <label>
+                <span>{lang === 'en' ? 'Wire spacing (px)' : '导线间距 (px)'}</span>
+                <input
+                  type="number"
+                  data-testid="wire-spacing-input"
+                  aria-label={lang === 'en' ? 'Wire spacing' : '导线间距'}
+                  min={4}
+                  max={48}
+                  step={1}
+                  value={wireSpacing}
+                  onChange={(event) => {
+                    const value = Number(event.target.value)
+                    if (Number.isFinite(value)) onWireSettingsChange({ wireSpacing: value })
+                  }}
+                />
+              </label>
+              <label>
+                <span>{lang === 'en' ? 'Default wire width (px)' : '默认线宽 (px)'}</span>
+                <input
+                  type="number"
+                  data-testid="wire-stroke-input"
+                  aria-label={lang === 'en' ? 'Default wire width' : '默认线宽'}
+                  min={0.5}
+                  max={12}
+                  step={0.1}
+                  placeholder="1.8 / 2.4"
+                  value={wireStrokeWidth ?? ''}
+                  onChange={(event) => {
+                    const raw = event.target.value
+                    if (raw === '') {
+                      onWireSettingsChange({ wireStrokeWidth: null })
+                      return
+                    }
+                    const value = Number(raw)
+                    if (Number.isFinite(value)) onWireSettingsChange({ wireStrokeWidth: value })
+                  }}
+                />
+              </label>
+              <button
+                type="button"
+                className="tb-btn wire-settings-reset"
+                data-testid="wire-settings-reset"
+                onClick={() =>
+                  onWireSettingsChange({
+                    wireClearance: 2,
+                    wireSpacing: 16,
+                    wireStrokeWidth: null,
+                  })
+                }
+              >
+                {lang === 'en' ? 'Restore defaults' : '恢复默认'}
+              </button>
+              <small>
+                {lang === 'en'
+                  ? 'Clearance: distance kept from other components. Spacing: preferred gap between parallel wire runs. Width blank: 1.8 px (power 2.4 px).'
+                  : '安全距离：导线与其它元件保持的最小间距；导线间距：平行导线走线的网格步距；线宽留空按信号类型 1.8 / 2.4 px。'}
+              </small>
+            </div>
+          )}
+        </span>
       </div>
 
       <div className="toolbar-group toolbar-actions">

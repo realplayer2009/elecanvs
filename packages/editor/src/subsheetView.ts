@@ -20,17 +20,24 @@ import {
   POWER_FLAG_WIDTH,
   buildPowerFlagSvgBody,
   getPowerFlagPreset,
+  isBlockSymbol,
   isPowerFlagSymbolId,
   resolvePowerFlagText,
   resolveSymbol as defaultResolveSymbol,
   type SymbolDefinition,
 } from '@elecanvs/symbols'
 import { buildTerminalStripSvg } from '@elecanvs/terminal-plugin'
-import { buildGenericComponentSvgBody, isGenericComponent } from './genericComponent.js'
+import {
+  GENERIC_COMPONENT_SYMBOL_ID,
+  buildGenericComponentSvgBody,
+  getGenericMinPortSpacing,
+  getGenericPortLabelFontSize,
+  isGenericComponent,
+} from './genericComponent.js'
 import { renderRelayStripSvg, isRelayStripDevice } from './relayStrip.js'
-import { getWireColor } from './wireStyle.js'
+import { getDefaultWireStrokeWidth, getWireColor, getWireStrokeWidth } from './wireStyle.js'
 import { wrapNoteText } from './notePoint.js'
-import { getVisibleDeviceLabelKinds } from './deviceLabelVisibility.js'
+import { getVisibleDeviceLabelKinds, isDevicePortLabelsHidden } from './deviceLabelVisibility.js'
 
 /** Built-in annotation device that embeds a live, read-only view of another sheet. */
 export const SUBSHEET_VIEW_SYMBOL_ID = 'subsheet_view'
@@ -442,6 +449,135 @@ export function createSubsheetView(
   }
 }
 
+export interface ConvertSubsheetViewResult {
+  ok: boolean
+  document: ElecanvsDocument
+  device?: Device
+  message: string
+}
+
+function oppositeSubsheetSide(side: DevicePort['side']): DevicePort['side'] {
+  if (side === 'left') return 'right'
+  if (side === 'right') return 'left'
+  if (side === 'top') return 'bottom'
+  return 'top'
+}
+
+function nextSubsheetComponentTag(doc: ElecanvsDocument, preferred?: string): string {
+  const used = new Set(doc.devices.map((device) => device.tag))
+  const match = preferred ? /^(.*?)(\d+)$/.exec(preferred) : null
+  const base = match && match[1] ? match[1] : 'K'
+  let index = 1
+  while (used.has(`${base}${index}`)) index += 1
+  return `${base}${index}`
+}
+
+/**
+ * Turn an embedded sub-sheet view into a real hierarchical component. The new
+ * generic_component keeps the view's position/size and child sheet link, carries
+ * the same ports as its source module (or derives ports from the child interface
+ * nodes when the source module is gone), and can be wired, copied and drilled into.
+ */
+export function convertSubsheetViewToComponent(
+  doc: ElecanvsDocument,
+  viewDeviceId: string,
+): ConvertSubsheetViewResult {
+  const view = doc.devices.find((device) => device.id === viewDeviceId)
+  if (!view || !isSubsheetViewDevice(view)) {
+    return { ok: false, document: doc, message: '未找到要转换的内嵌内部图。' }
+  }
+  const targetSheetId = view.childSheetId?.trim()
+  const sheets = getDocumentSheets(doc)
+  if (!targetSheetId || !sheets.some((sheet) => sheet.id === targetSheetId)) {
+    return {
+      ok: false,
+      document: doc,
+      message: '内嵌内部图尚未关联有效的目标子图，无法转换为元件。',
+    }
+  }
+  const parentId = getSubsheetViewParentDeviceId(view)
+  let working = doc
+  let parent = parentId ? working.devices.find((device) => device.id === parentId) : undefined
+  if (parent) {
+    const ensured = ensureSubdiagramInterfaceDevices(working, parent.id)
+    if (ensured.ok) {
+      working = ensured.document
+      parent = working.devices.find((device) => device.id === parentId)
+    }
+  }
+
+  let ports: DevicePort[]
+  if (parent && parent.ports.length > 0) {
+    ports = parent.ports.map((port) => ({ ...port }))
+  } else {
+    const childInterfaces = working.devices.filter(
+      (device) =>
+        device.meta?.sheetInterface === true &&
+        device.childSheetId === undefined &&
+        (device.sheetId ?? getDefaultSheetId(working)) === targetSheetId &&
+        typeof device.meta?.interfacePortId === 'string' &&
+        (!parentId || device.meta?.parentDeviceId === parentId),
+    )
+    const derived: DevicePort[] = []
+    for (const device of childInterfaces) {
+      const portId = String(device.meta?.interfacePortId ?? '').trim()
+      const interfacePort = device.ports[0]
+      if (!portId || !interfacePort || derived.some((item) => item.id === portId)) continue
+      derived.push({
+        id: portId,
+        label: interfacePort.label || device.name,
+        side: oppositeSubsheetSide(interfacePort.side),
+        offset: 0.5,
+        electricalType: 'generic',
+        optional: true,
+      })
+    }
+    ports = derived
+  }
+
+  const meta: Record<string, string | number | boolean> = {
+    genericMinPortSpacing: getGenericMinPortSpacing(parent ?? { meta: undefined }),
+    genericPortLabelFontSize: getGenericPortLabelFontSize(parent ?? { meta: undefined }),
+  }
+  if (parentId) meta.subsheetSourceDeviceId = parentId
+
+  const hostSheetId = view.sheetId ?? getDefaultSheetId(working)
+  const component: Device = {
+    id: createId('dev_subsheet_component'),
+    tag: nextSubsheetComponentTag(
+      { ...working, devices: working.devices.filter((device) => device.id !== view.id) },
+      parent?.tag,
+    ),
+    symbolId: GENERIC_COMPONENT_SYMBOL_ID,
+    name: parent?.name || view.name || '子图元件',
+    category: parent?.category || 'subsystem',
+    location: parent?.location ?? '图纸',
+    spec: parent?.spec ?? '',
+    x: view.x,
+    y: view.y,
+    width: view.width,
+    height: view.height,
+    sheetId: hostSheetId,
+    childSheetId: targetSheetId,
+    itemKind: 'electrical',
+    ports,
+    meta,
+  }
+  const devices = working.devices.filter((device) => device.id !== view.id).concat(component)
+  const groups = (working.groups ?? [])
+    .map((group) => ({
+      ...group,
+      memberIds: (group.memberIds ?? []).filter((memberId) => memberId !== view.id),
+    }))
+    .filter((group) => (group.memberIds ?? []).length > 0)
+  return {
+    ok: true,
+    document: { ...working, devices, groups },
+    device: component,
+    message: `已将内嵌内部图 ${view.tag} 转换为子图元件 ${component.tag}（${ports.length} 个端口）`,
+  }
+}
+
 interface ResolvedWirePath {
   points: Point[]
   sourcePort: DevicePort
@@ -600,8 +736,14 @@ function renderReference(reference: {
   return out.join('')
 }
 
-function renderPortMarkers(device: Device, node: ReturnType<typeof deviceNode>): string {
+function renderPortMarkers(
+  device: Device,
+  node: ReturnType<typeof deviceNode>,
+  options: { inside: boolean; fontSize: number },
+): string {
   const out: string[] = []
+  const labelsHidden = isPowerFlagSymbolId(device.symbolId) || isDevicePortLabelsHidden(device)
+  const fontSize = options.fontSize
   for (const port of device.ports) {
     const point = portPoint(node, port)
     if (port.disabled) {
@@ -612,6 +754,27 @@ function renderPortMarkers(device: Device, node: ReturnType<typeof deviceNode>):
     }
     out.push(
       `<circle cx="${point.x.toFixed(2)}" cy="${point.y.toFixed(2)}" r="3" fill="#ffffff" stroke="#2563eb" stroke-width="1.2"/>`,
+    )
+    const label = port.label || port.id
+    if (labelsHidden || !label) continue
+    let x = point.x
+    let y: number
+    let anchor: 'start' | 'middle' | 'end' = 'middle'
+    if (port.side === 'left') {
+      x = options.inside ? point.x + 8 : point.x - 8
+      y = point.y + fontSize * 0.36
+      anchor = options.inside ? 'start' : 'end'
+    } else if (port.side === 'right') {
+      x = options.inside ? point.x - 8 : point.x + 8
+      y = point.y + fontSize * 0.36
+      anchor = options.inside ? 'end' : 'start'
+    } else if (port.side === 'top') {
+      y = options.inside ? point.y + fontSize + 3 : point.y - 6
+    } else {
+      y = options.inside ? point.y - 6 : point.y + fontSize + 3
+    }
+    out.push(
+      `<text x="${x.toFixed(2)}" y="${y.toFixed(2)}" text-anchor="${anchor}" font-size="${fontSize}" font-weight="600" fill="#1e3a8a" font-family="${FONT_FAMILY}" pointer-events="none">${esc(label)}</text>`,
     )
   }
   return out.join('')
@@ -675,7 +838,27 @@ function renderDevice(
   const rotateClose = rotation !== 0 ? '</g>' : ''
   out.push(rotateOpen)
 
-  if (isTerminalStrip && device.ports.length >= 2 && device.meta?.sheetInterface !== true) {
+  if (device.meta?.sheetInterface === true) {
+    // Interface nodes are compact terminals, not scaled-down terminal blocks:
+    // show their parent port label clearly so the embedded diagram is readable.
+    const port = device.ports.find((item) => !item.disabled) ?? device.ports[0]
+    const label = port?.label || port?.id || device.name
+    const cx = device.x + device.width / 2
+    const cy = device.y + device.height / 2
+    out.push(
+      `<rect x="${device.x}" y="${device.y}" width="${device.width}" height="${device.height}" rx="7" fill="#ecfeff" stroke="#0d9488" stroke-width="1.6"/>`,
+      `<text x="${cx.toFixed(2)}" y="${(cy + Math.min(4.2, device.height * 0.1)).toFixed(2)}" text-anchor="middle" font-size="${Math.min(10, Math.max(7, device.width * 0.28))}" font-weight="700" fill="#0f766e" font-family="${FONT_FAMILY}">${esc(truncateText(label, device.width - 8, 9))}</text>`,
+    )
+    out.push(renderPortMarkers(device, node, { inside: true, fontSize: 8.5 }))
+    // A small tag below the node keeps identity without colliding with the label.
+    out.push(
+      `<text x="${cx.toFixed(2)}" y="${(device.y + device.height + 10).toFixed(2)}" text-anchor="middle" font-size="7.5" fill="#64748b" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">${esc(device.tag)}</text>`,
+    )
+    out.push(rotateClose)
+    return out.join('')
+  }
+
+  if (isTerminalStrip && device.ports.length >= 2) {
     const svg = buildTerminalStripSvg(device)
     const inner = svg.replace(/^<svg[^>]*>/, '').replace(/<\/svg>\s*$/, '')
     out.push(
@@ -711,8 +894,17 @@ function renderDevice(
     }
   }
 
-  // Port anchors (skip single-port interface nodes? no — they are real connection points).
-  out.push(renderPortMarkers(device, node))
+  // Port anchors and their labels (mirrors the canvas pin-name rendering).
+  const resolvedSymbol = resolve(device.symbolId)
+  const portLabelsInside =
+    isTerminalStrip || isGeneric || Boolean(resolvedSymbol && isBlockSymbol(resolvedSymbol))
+  const portFontSize =
+    isTerminalStrip && device.ports.length >= 2
+      ? 7.5
+      : isGeneric
+        ? getGenericPortLabelFontSize(device)
+        : 8.5
+  out.push(renderPortMarkers(device, node, { inside: portLabelsInside, fontSize: portFontSize }))
 
   // External tag / name labels mirror the canvas. Annotations and power flags
   // return no label kinds, so they are skipped automatically.
@@ -888,8 +1080,10 @@ export function buildSubsheetViewSvg(
     const path = resolveWirePath(nodes, wire)
     if (!path) continue
     const stroke = getWireColor(wire)
-    const strokeWidth =
-      wire.signalType === 'power_24v' || wire.signalType === 'power_gnd' ? 2.1 : 1.6
+    const strokeWidth = Math.max(
+      0.5,
+      getWireStrokeWidth(wire, getDefaultWireStrokeWidth(childDoc.metadata)) * 0.88,
+    )
     const dash = wire.shielded ? ' stroke-dasharray="5 3"' : ''
     const pointsAttr = path.points.map((p) => `${p.x.toFixed(2)},${p.y.toFixed(2)}`).join(' ')
     contentParts.push(
@@ -938,11 +1132,6 @@ export function buildSubsheetViewSvg(
     const pad = 4
     contentParts.push(
       `<rect x="${(d.x - pad).toFixed(2)}" y="${(d.y - pad).toFixed(2)}" width="${(d.width + pad * 2).toFixed(2)}" height="${(d.height + pad * 2).toFixed(2)}" rx="6" fill="#0d9488" fill-opacity="0.07" stroke="#0d9488" stroke-width="1.4" stroke-dasharray="4 2"/>`,
-    )
-    const chipW = Math.max(24, textUnits(highlight.parentPortLabel) * 8 + 12)
-    contentParts.push(
-      `<rect x="${(d.x - pad).toFixed(2)}" y="${(d.y - pad - 14).toFixed(2)}" width="${chipW.toFixed(2)}" height="13" rx="3" fill="#0d9488"/>`,
-      `<text x="${(d.x - pad + chipW / 2).toFixed(2)}" y="${(d.y - pad - 4).toFixed(2)}" text-anchor="middle" font-size="8.5" font-weight="700" fill="#ffffff" font-family="${FONT_FAMILY}">${esc(highlight.parentPortLabel)}</text>`,
     )
   }
 

@@ -1,4 +1,4 @@
-import type { Wire } from '@elecanvs/ir'
+import type { DocumentMetadata, Wire } from '@elecanvs/ir'
 
 /**
  * Wire presentation helpers shared by the X6 adapter and the properties panel.
@@ -8,6 +8,61 @@ import type { Wire } from '@elecanvs/ir'
  * the wire renders in the default black ink.
  */
 export const DEFAULT_WIRE_COLOR = '#0f172a'
+
+/** Routing defaults: wider spacing between wire runs, tighter obstacle clearance. */
+export const DEFAULT_WIRE_CLEARANCE = 2
+export const MIN_WIRE_CLEARANCE = 0
+export const MAX_WIRE_CLEARANCE = 32
+export const DEFAULT_WIRE_SPACING = 16
+export const MIN_WIRE_SPACING = 4
+export const MAX_WIRE_SPACING = 48
+export const MIN_WIRE_STROKE_WIDTH = 0.5
+export const MAX_WIRE_STROKE_WIDTH = 12
+
+function clampNumber(value: unknown, fallback: number, min: number, max: number): number {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return fallback
+  return Math.min(max, Math.max(min, value))
+}
+
+/** Minimum clearance (px) between routed segments and unrelated devices. */
+export function getWireClearance(metadata?: DocumentMetadata): number {
+  return clampNumber(
+    metadata?.wireClearance,
+    DEFAULT_WIRE_CLEARANCE,
+    MIN_WIRE_CLEARANCE,
+    MAX_WIRE_CLEARANCE,
+  )
+}
+
+/** Preferred grid spacing (px) between parallel wire runs. */
+export function getWireSpacing(metadata?: DocumentMetadata): number {
+  return clampNumber(
+    metadata?.wireSpacing,
+    DEFAULT_WIRE_SPACING,
+    MIN_WIRE_SPACING,
+    MAX_WIRE_SPACING,
+  )
+}
+
+/** Document-wide default stroke width; undefined keeps legacy per-signal widths. */
+export function getDefaultWireStrokeWidth(metadata?: DocumentMetadata): number | undefined {
+  if (metadata?.wireStrokeWidth === undefined) return undefined
+  return clampNumber(metadata.wireStrokeWidth, 1.8, MIN_WIRE_STROKE_WIDTH, MAX_WIRE_STROKE_WIDTH)
+}
+
+/** Resolve the effective stroke width of one wire. */
+export function getWireStrokeWidth(
+  wire: Pick<Wire, 'strokeWidth'> & { signalType?: Wire['signalType'] },
+  defaultStrokeWidth?: number,
+): number {
+  if (wire.strokeWidth !== undefined) {
+    return clampNumber(wire.strokeWidth, 1.8, MIN_WIRE_STROKE_WIDTH, MAX_WIRE_STROKE_WIDTH)
+  }
+  if (defaultStrokeWidth !== undefined) {
+    return clampNumber(defaultStrokeWidth, 1.8, MIN_WIRE_STROKE_WIDTH, MAX_WIRE_STROKE_WIDTH)
+  }
+  return wire.signalType === 'power_24v' || wire.signalType === 'power_gnd' ? 2.4 : 1.8
+}
 
 export interface WireColorPreset {
   /** Stable key used for data-testid attributes. */
@@ -149,7 +204,9 @@ export interface WireLineAttrs {
 export function getWireLineAttrs(
   wire: Pick<Wire, 'color' | 'arrowStart' | 'arrowEnd' | 'shielded'> & {
     signalType?: Wire['signalType']
+    strokeWidth?: number
   },
+  defaultStrokeWidth?: number,
 ): WireLineAttrs {
   const markers = getWireArrowMarkers(wire)
   // X6 v3 cannot clear a marker once rendered by passing `sourceMarker: null`:
@@ -158,7 +215,7 @@ export function getWireLineAttrs(
   // Explicitly null the SVG attribute when an arrow is switched off.
   return {
     stroke: getWireColor(wire),
-    strokeWidth: wire.signalType === 'power_24v' || wire.signalType === 'power_gnd' ? 2.4 : 1.8,
+    strokeWidth: getWireStrokeWidth(wire, defaultStrokeWidth),
     strokeDasharray: wire.shielded ? '6 3' : undefined,
     sourceMarker: markers.sourceMarker,
     targetMarker: markers.targetMarker,

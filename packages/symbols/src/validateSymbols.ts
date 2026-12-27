@@ -151,6 +151,19 @@ export function validateSymbolDefinition(symbol: SymbolDefinition): SymbolValida
       'minPortSpacing must be a finite number between 12 and 120',
     )
   }
+  if (
+    symbol.portLabelFontSize !== undefined &&
+    (typeof symbol.portLabelFontSize !== 'number' ||
+      !Number.isFinite(symbol.portLabelFontSize) ||
+      symbol.portLabelFontSize < 6 ||
+      symbol.portLabelFontSize > 20)
+  ) {
+    push(
+      'INVALID_PORT_LABEL_FONT_SIZE',
+      'portLabelFontSize',
+      'portLabelFontSize must be a finite number between 6 and 20',
+    )
+  }
   if (!isNonEmptyString(symbol.accent)) {
     push('INVALID_ACCENT', 'accent', 'Symbol accent must be a non-empty string')
   }

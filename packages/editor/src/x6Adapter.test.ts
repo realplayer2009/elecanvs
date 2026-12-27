@@ -658,7 +658,7 @@ describe('wireToX6Edge', () => {
     const edge = json(wireToX6Edge(simpleWire(), { excludeNodes: ['lock:d1'], forceOrth: true }))
     const router = json(edge.router)
     expect(router.name).toBe('orth')
-    expect(router.args).toEqual({ padding: 16 })
+    expect(router.args).toEqual({ padding: 2 })
     expect(json(router.args)).not.toHaveProperty('excludeNodes')
     expect(edge.connector).toMatchObject({ name: 'jumpover' })
   })

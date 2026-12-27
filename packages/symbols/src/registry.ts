@@ -42,6 +42,7 @@ function buildDevice(
   const tag = `${sym.defaultTagPrefix}${index}`
   const meta: Record<string, string | number | boolean> = {}
   if (sym.minPortSpacing !== undefined) meta.genericMinPortSpacing = sym.minPortSpacing
+  if (sym.portLabelFontSize !== undefined) meta.genericPortLabelFontSize = sym.portLabelFontSize
   if (sym.hideLabelsByDefault) {
     meta.tagLabelHidden = true
     meta.nameLabelHidden = true

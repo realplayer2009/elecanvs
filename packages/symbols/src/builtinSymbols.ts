@@ -19,6 +19,8 @@ export interface SymbolDefinition {
   width: number
   height: number
   minPortSpacing?: number
+  /** Default font size (px) of port labels for generic / saved custom components. */
+  portLabelFontSize?: number
   accent: string
   /** Inline SVG inner elements rendered inside viewBox="0 0 width height". */
   svgBody: string

@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import type { Device, ElecanvsDocument } from '@elecanvs/ir'
+import { resolveSubdiagramPortBindings, type Device, type ElecanvsDocument } from '@elecanvs/ir'
 import {
   SUBSHEET_VIEW_SYMBOL_ID,
   buildSubsheetViewSvg,
+  convertSubsheetViewToComponent,
   createSubsheetView,
   getEmbeddedContentBounds,
   getSubsheetViewParentDeviceId,
@@ -264,5 +265,66 @@ describe('subsheetView', () => {
       view.y < 120 + 40 &&
       view.y + view.height > 120
     expect(overlapsParent).toBe(false)
+  })
+
+  it('converts an embedded view into a real hierarchical component that keeps ports and bindings', () => {
+    const viewRes = createSubsheetView(makeDoc(), 'P', { x: 500, y: 300 })
+    expect(viewRes.ok).toBe(true)
+    const view = viewRes.viewDevice!
+    const res = convertSubsheetViewToComponent(viewRes.document, view.id)
+    expect(res.ok).toBe(true)
+    const component = res.device!
+    expect(component.symbolId).toBe('generic_component')
+    expect(component.id).not.toBe('P')
+    expect(component.childSheetId).toBe('S2')
+    expect(component.x).toBe(view.x)
+    expect(component.y).toBe(view.y)
+    expect(component.width).toBe(view.width)
+    expect(component.height).toBe(view.height)
+    expect(component.meta?.subsheetSourceDeviceId).toBe('P')
+    expect(component.ports.map((port) => port.id)).toEqual(['P1', 'P2'])
+    expect(res.document.devices.some((device) => device.id === view.id)).toBe(false)
+    expect(res.document.devices.some((device) => device.id === component.id)).toBe(true)
+    const report = resolveSubdiagramPortBindings(res.document)
+    const aliasBindings = report.bindings.filter(
+      (binding) => binding.parentDeviceId === component.id,
+    )
+    expect(aliasBindings.map((binding) => binding.parentPortId).sort()).toEqual(['P1', 'P2'])
+    expect(report.unboundParentPorts.some((item) => item.parentDeviceId === component.id)).toBe(
+      false,
+    )
+  })
+
+  it('derives component ports from child interface nodes when the source module was deleted', () => {
+    const viewRes = createSubsheetView(makeDoc(), 'P', { x: 500, y: 300 })
+    const withoutParent = {
+      ...viewRes.document,
+      devices: viewRes.document.devices.filter((device) => device.id !== 'P'),
+    }
+    const res = convertSubsheetViewToComponent(withoutParent, viewRes.viewDevice!.id)
+    expect(res.ok).toBe(true)
+    expect(res.device?.ports.map((port) => port.id).sort()).toEqual(['P1', 'P2'])
+    expect(res.device?.ports.find((port) => port.id === 'P1')?.side).toBe('left')
+    expect(res.device?.meta?.subsheetSourceDeviceId).toBe('P')
+    const report = resolveSubdiagramPortBindings(res.document)
+    expect(
+      report.bindings
+        .filter((binding) => binding.parentDeviceId === res.device!.id)
+        .map((binding) => binding.parentPortId)
+        .sort(),
+    ).toEqual(['P1', 'P2'])
+  })
+
+  it('refuses to convert an unlinked embedded view', () => {
+    const viewRes = createSubsheetView(makeDoc(), 'P', { x: 500, y: 300 })
+    const broken = {
+      ...viewRes.document,
+      devices: viewRes.document.devices.map((device) =>
+        device.id === viewRes.viewDevice!.id ? { ...device, childSheetId: 'missing' } : device,
+      ),
+    }
+    const res = convertSubsheetViewToComponent(broken, viewRes.viewDevice!.id)
+    expect(res.ok).toBe(false)
+    expect(res.document).toBe(broken)
   })
 })

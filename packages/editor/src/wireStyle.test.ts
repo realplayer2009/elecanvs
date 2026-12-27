@@ -1,10 +1,16 @@
 import { describe, expect, it } from 'vitest'
 import {
+  DEFAULT_WIRE_CLEARANCE,
   DEFAULT_WIRE_COLOR,
+  DEFAULT_WIRE_SPACING,
   WIRE_COLOR_PRESETS,
+  getDefaultWireStrokeWidth,
   getWireArrowMarkers,
+  getWireClearance,
   getWireColor,
   getWireLineAttrs,
+  getWireSpacing,
+  getWireStrokeWidth,
   isWireColorActive,
   resolveWireColor,
   swatchForeground,
@@ -89,5 +95,22 @@ describe('wireStyle', () => {
     const start = getWireLineAttrs({ arrowStart: true })
     expect(start['marker-end']).toBeNull()
     expect(start).not.toHaveProperty('marker-start')
+  })
+
+  it('reads global wire clearance, spacing and default stroke width from document metadata', () => {
+    expect(DEFAULT_WIRE_CLEARANCE).toBe(2)
+    expect(DEFAULT_WIRE_SPACING).toBe(16)
+    expect(getWireClearance(undefined)).toBe(2)
+    expect(getWireSpacing(undefined)).toBe(16)
+    expect(getDefaultWireStrokeWidth(undefined)).toBeUndefined()
+    const metadata = { wireClearance: 7, wireSpacing: 23, wireStrokeWidth: 3.5 }
+    expect(getWireClearance(metadata)).toBe(7)
+    expect(getWireSpacing(metadata)).toBe(23)
+    expect(getDefaultWireStrokeWidth(metadata)).toBe(3.5)
+    expect(getWireStrokeWidth({}, 3.5)).toBe(3.5)
+    expect(getWireStrokeWidth({ strokeWidth: 5 }, 3.5)).toBe(5)
+    expect(getWireStrokeWidth({}, undefined)).toBe(1.8)
+    expect(getWireLineAttrs({}, 3.5).strokeWidth).toBe(3.5)
+    expect(getWireLineAttrs({ strokeWidth: 5 }, 3.5).strokeWidth).toBe(5)
   })
 })

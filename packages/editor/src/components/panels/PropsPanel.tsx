@@ -104,6 +104,7 @@ interface PropsPanelProps {
   onWrapAsSubdiagram?: (deviceId: string) => void
   onCreateSubsheetView?: (deviceId: string) => void
   onEnsureSubsheetInterfaces?: (deviceId: string) => void
+  onConvertSubsheetViewToComponent?: (deviceId: string) => void
 }
 
 export function PropsPanel({
@@ -130,6 +131,7 @@ export function PropsPanel({
   onWrapAsSubdiagram,
   onCreateSubsheetView,
   onEnsureSubsheetInterfaces,
+  onConvertSubsheetViewToComponent,
 }: PropsPanelProps) {
   const { t, lt, lang } = useI18n()
   const [portDraft, setPortDraft] = useState('')
@@ -374,6 +376,7 @@ export function PropsPanel({
         onDeleteSelected={onDeleteSelected}
         onEnterSubdiagram={onEnterSubdiagram}
         onEnsureSubsheetInterfaces={onEnsureSubsheetInterfaces}
+        onConvertSubsheetViewToComponent={onConvertSubsheetViewToComponent}
         onJumpToSheet={onJumpToSheet}
         onStatusMsg={onStatusMsg}
       />
@@ -1411,6 +1414,37 @@ export function PropsPanel({
                   patch: { gauge: e.target.value },
                 })
               }
+            />
+          </div>
+          <div className="field">
+            <label>{lt('显示粗细 (px)')}</label>
+            <input
+              type="number"
+              data-testid="wire-stroke-width-input"
+              aria-label={lt('显示粗细 (px)')}
+              min={0.5}
+              max={12}
+              step={0.1}
+              value={selectedWire.strokeWidth ?? ''}
+              placeholder={lt('默认 1.8 / 2.4')}
+              onChange={(e) => {
+                const raw = e.target.value
+                if (raw === '') {
+                  onCommand({
+                    type: 'patch-wire',
+                    id: selectedWire.id,
+                    patch: { strokeWidth: undefined },
+                  })
+                  return
+                }
+                const value = Number(raw)
+                if (!Number.isFinite(value)) return
+                onCommand({
+                  type: 'patch-wire',
+                  id: selectedWire.id,
+                  patch: { strokeWidth: Math.min(12, Math.max(0.5, value)) },
+                })
+              }}
             />
           </div>
           <div className="field">

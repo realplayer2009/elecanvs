@@ -104,6 +104,17 @@ import { CanvasContextMenu } from './components/CanvasContextMenu.js'
 import type { ContextMenuState } from './components/CanvasContextMenu.js'
 import type { ClipboardPayload } from './clipboardOps.js'
 import { TopBar } from './components/TopBar.js'
+import {
+  MAX_WIRE_CLEARANCE,
+  MAX_WIRE_SPACING,
+  MAX_WIRE_STROKE_WIDTH,
+  MIN_WIRE_CLEARANCE,
+  MIN_WIRE_SPACING,
+  MIN_WIRE_STROKE_WIDTH,
+  getWireClearance,
+  getWireSpacing,
+  getDefaultWireStrokeWidth,
+} from './wireStyle.js'
 import { Inspector } from './components/Inspector.js'
 import { useElecanvsGraph } from './hooks/useElecanvsGraph.js'
 import { useDocumentDerivedState } from './hooks/useDocumentDerivedState.js'
@@ -1058,6 +1069,7 @@ function EditorApp() {
     handleWrapAsSubdiagram,
     handleCreateSubsheetView,
     handleEnsureSubsheetInterfaces,
+    handleConvertSubsheetViewToComponent,
   } = useSheetNavigation({
     doc,
     docRef,
@@ -1103,6 +1115,41 @@ function EditorApp() {
       },
     })
     setStatusMsg(localize('已将图纸重命名为：{title}', { title: trimmed }))
+  }
+
+  const handleWireSettingsChange = (patch: {
+    wireClearance?: number
+    wireSpacing?: number
+    wireStrokeWidth?: number | null
+  }) => {
+    if (blockPreviewMutation()) return
+    const current = baseDocRef.current
+    const metadata = { ...current.metadata }
+    const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value))
+    if ('wireClearance' in patch) {
+      if (patch.wireClearance === undefined) delete metadata.wireClearance
+      else
+        metadata.wireClearance = clamp(patch.wireClearance, MIN_WIRE_CLEARANCE, MAX_WIRE_CLEARANCE)
+    }
+    if ('wireSpacing' in patch) {
+      if (patch.wireSpacing === undefined) delete metadata.wireSpacing
+      else metadata.wireSpacing = clamp(patch.wireSpacing, MIN_WIRE_SPACING, MAX_WIRE_SPACING)
+    }
+    if ('wireStrokeWidth' in patch) {
+      if (patch.wireStrokeWidth === undefined || patch.wireStrokeWidth === null) {
+        delete metadata.wireStrokeWidth
+      } else {
+        metadata.wireStrokeWidth = clamp(
+          patch.wireStrokeWidth,
+          MIN_WIRE_STROKE_WIDTH,
+          MAX_WIRE_STROKE_WIDTH,
+        )
+      }
+    }
+    metadata.updatedAt = new Date().toISOString()
+    preserveSelectionOnSyncRef.current = true
+    commitDoc({ ...current, metadata })
+    setStatusMsg(localize('走线设置已更新。'))
   }
 
   const applySample = (key: SampleKey) => {
@@ -1837,6 +1884,10 @@ function EditorApp() {
         onSampleChange={switchSample}
         routeMode={routeMode}
         onRouteModeChange={setRouteMode}
+        wireClearance={getWireClearance(doc.metadata)}
+        wireSpacing={getWireSpacing(doc.metadata)}
+        wireStrokeWidth={getDefaultWireStrokeWidth(doc.metadata)}
+        onWireSettingsChange={handleWireSettingsChange}
         canUndo={past.length > 0}
         canRedo={future.length > 0}
         onUndo={handleUndo}
@@ -2276,6 +2327,9 @@ function EditorApp() {
             onWrapAsSubdiagram={(deviceId) => handleWrapAsSubdiagram(deviceId)}
             onCreateSubsheetView={(deviceId) => handleCreateSubsheetView(deviceId)}
             onEnsureSubsheetInterfaces={(deviceId) => handleEnsureSubsheetInterfaces(deviceId)}
+            onConvertSubsheetViewToComponent={(deviceId) =>
+              handleConvertSubsheetViewToComponent(deviceId)
+            }
             onExportBookletPdf={handleExportBookletPdf}
             onImportProject={handleImportProject}
             onSaveProject={handleSaveProject}

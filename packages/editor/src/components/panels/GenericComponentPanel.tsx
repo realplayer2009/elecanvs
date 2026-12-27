@@ -1,19 +1,22 @@
-import { useState } from 'react'
-import { Plus, Save, Trash2 } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { ChevronDown, Plus, Save, Trash2 } from 'lucide-react'
 import type { Device, DevicePort, ElectricalType, PortSide } from '@elecanvs/ir'
 import { isDeviceLocked } from '../../deviceLock.js'
 import {
+  appendGenericPort,
   canAddGenericPort,
   canSetGenericMinPortSpacing,
-  createGenericPort,
   distributeGenericPorts,
   enforceGenericPortSpacing,
+  GENERIC_COMPONENT_MAX_PORT_FONT_SIZE,
   GENERIC_COMPONENT_MAX_PORT_SPACING,
   GENERIC_COMPONENT_MAX_SIZE,
+  GENERIC_COMPONENT_MIN_PORT_FONT_SIZE,
   GENERIC_COMPONENT_MIN_PORT_SPACING,
   GENERIC_COMPONENT_MIN_SIZE,
   getGenericMinPortSpacing,
   getGenericPortCapacity,
+  getGenericPortLabelFontSize,
   getGenericPortOffsetForMove,
   resizeGenericComponent,
 } from '../../genericComponent.js'
@@ -25,6 +28,8 @@ interface GenericComponentPanelProps {
   onStatusMsg: (message: string) => void
   onSaveToLibrary: (device: Device) => void
 }
+
+const SIDE_ORDER: PortSide[] = ['top', 'right', 'bottom', 'left']
 
 const SIDE_LABELS: Record<PortSide, string> = {
   top: '上边',
@@ -53,6 +58,43 @@ const ELECTRICAL_TYPE_LABELS: Record<ElectricalType, { zh: string; en: string }>
   ground: { zh: '接地', en: 'Ground' },
   terminal: { zh: '端子', en: 'Terminal' },
   generic: { zh: '通用', en: 'Generic' },
+}
+
+/** Compact pictograms: each electrical type gets a distinct tiny badge. */
+const TYPE_GLYPHS: Record<ElectricalType, { glyph: string; color: string }> = {
+  power_pos: { glyph: '+', color: '#dc2626' },
+  power_neg: { glyph: '−', color: '#2563eb' },
+  ac_phase: { glyph: '~', color: '#b45309' },
+  ac_neutral: { glyph: 'N', color: '#1d4ed8' },
+  ct_s1: { glyph: 'S1', color: '#7c3aed' },
+  ct_s2: { glyph: 'S2', color: '#7c3aed' },
+  vt_sec: { glyph: 'PT', color: '#7c3aed' },
+  coil: { glyph: '⌁', color: '#0f766e' },
+  contact_no: { glyph: 'NO', color: '#16a34a' },
+  contact_nc: { glyph: 'NC', color: '#16a34a' },
+  signal_io: { glyph: 'IO', color: '#0891b2' },
+  can_h: { glyph: 'H', color: '#ea580c' },
+  can_l: { glyph: 'L', color: '#ea580c' },
+  ethercat: { glyph: 'EC', color: '#9333ea' },
+  rs485: { glyph: '485', color: '#0d9488' },
+  shield: { glyph: '屏', color: '#64748b' },
+  ground: { glyph: '地', color: '#15803d' },
+  terminal: { glyph: 'T', color: '#475569' },
+  generic: { glyph: '·', color: '#64748b' },
+}
+
+function TypeGlyph({ type }: { type: ElectricalType }) {
+  const meta = TYPE_GLYPHS[type]
+  return (
+    <span
+      className="generic-type-glyph"
+      data-type={type}
+      style={{ color: meta.color, borderColor: meta.color }}
+      aria-hidden="true"
+    >
+      {meta.glyph}
+    </span>
+  )
 }
 
 function getPortPercent(offset: number): number {
@@ -86,6 +128,7 @@ function PortPositionInput({
   return (
     <input
       type="number"
+      aria-label={localize('位置')}
       disabled={disabled}
       min={0}
       max={100}
@@ -108,15 +151,28 @@ export function GenericComponentPanel({
   onSaveToLibrary,
 }: GenericComponentPanelProps) {
   const { lt, lang, t } = useI18n()
-  const [newPortSide, setNewPortSide] = useState<PortSide>('left')
+  const [activeSide, setActiveSide] = useState<PortSide>('left')
+  const [openTypePortId, setOpenTypePortId] = useState<string | null>(null)
   const [widthDraft, setWidthDraft] = useState<string | null>(null)
   const [heightDraft, setHeightDraft] = useState<string | null>(null)
+  const [spacingDraft, setSpacingDraft] = useState<string | null>(null)
+  const [fontDraft, setFontDraft] = useState<string | null>(null)
   const deviceLocked = isDeviceLocked(device)
   const minPortSpacing = getGenericMinPortSpacing(device)
-  const [spacingDraft, setSpacingDraft] = useState<string | null>(null)
+  const portFontSize = getGenericPortLabelFontSize(device)
   const widthValue = widthDraft ?? String(device.width)
   const heightValue = heightDraft ?? String(device.height)
   const spacingValue = spacingDraft ?? String(minPortSpacing)
+  const fontValue = fontDraft ?? String(portFontSize)
+  const visiblePorts = device.ports.filter((port) => port.side === activeSide)
+  const sideCounts = Object.fromEntries(
+    SIDE_ORDER.map((side) => [side, device.ports.filter((port) => port.side === side).length]),
+  ) as Record<PortSide, number>
+
+  useEffect(() => {
+    setActiveSide('left')
+    setOpenTypePortId(null)
+  }, [device.id])
 
   const commitSize = (axis: 'width' | 'height', raw: string) => {
     if (deviceLocked) {
@@ -171,6 +227,25 @@ export function GenericComponentPanel({
     onStatusMsg(t('generic.spacingUpdated', { n: next }))
   }
 
+  const commitPortFontSize = (raw: string) => {
+    const parsed = Number(raw)
+    if (raw.trim() === '' || !Number.isFinite(parsed)) {
+      setFontDraft(null)
+      return
+    }
+    const next =
+      Math.round(
+        Math.min(
+          GENERIC_COMPONENT_MAX_PORT_FONT_SIZE,
+          Math.max(GENERIC_COMPONENT_MIN_PORT_FONT_SIZE, parsed),
+        ) * 2,
+      ) / 2
+    setFontDraft(null)
+    if (next === portFontSize) return
+    onChange({ ...device, meta: { ...device.meta, genericPortLabelFontSize: next } })
+    onStatusMsg(localize('端口名称字号已统一设为 {n} px', { n: next }))
+  }
+
   const updatePort = (portId: string, changes: Partial<DevicePort>) => {
     const current = device.ports.find((port) => port.id === portId)
     if (!current) return
@@ -213,26 +288,14 @@ export function GenericComponentPanel({
       onStatusMsg(localize('元件已锁定，请先解锁后再调整端口。'))
       return
     }
-    if (!canAddGenericPort(device, newPortSide, device.ports)) {
+    if (!canAddGenericPort(device, activeSide, device.ports)) {
       onStatusMsg(t('generic.portCapacityError'))
       return
     }
-    const port = createGenericPort(newPortSide, device.ports, device)
-    const nextPorts = [...device.ports, port]
-    const enforcedPorts = enforceGenericPortSpacing({ ...device, ports: nextPorts }).ports
-    const sideOffsets = new Map(
-      enforcedPorts
-        .filter((item) => item.side === newPortSide)
-        .map((item) => [item.id, item.offset]),
-    )
-    onChange({
-      ...device,
-      ports: nextPorts.map((item) =>
-        item.side === newPortSide
-          ? { ...item, offset: sideOffsets.get(item.id) ?? item.offset }
-          : item,
-      ),
-    })
+    const next = appendGenericPort(device, activeSide)
+    const port = next.ports[next.ports.length - 1]
+    setOpenTypePortId(null)
+    onChange(next)
     onStatusMsg(
       localize('已为 {tag} 添加{side}端口 {port}', {
         tag: device.tag,
@@ -248,6 +311,7 @@ export function GenericComponentPanel({
       return
     }
     const port = device.ports.find((item) => item.id === portId)
+    if (openTypePortId === portId) setOpenTypePortId(null)
     onChange({ ...device, ports: device.ports.filter((item) => item.id !== portId) })
     onStatusMsg(
       localize('已移除 {tag} 端口 {port}', {
@@ -267,7 +331,7 @@ export function GenericComponentPanel({
         title={device.ports.length === 0 ? t('generic.saveNeedsPort') : t('generic.saveToLibrary')}
         onClick={() => onSaveToLibrary(device)}
       >
-        <Save size={13} /> {t('generic.saveToLibrary')}
+        <Save size={13} aria-hidden="true" /> {t('generic.saveToLibrary')}
       </button>
       {device.ports.length === 0 && (
         <div className="generic-component-hint">{t('generic.saveNeedsPort')}</div>
@@ -307,26 +371,44 @@ export function GenericComponentPanel({
         </label>
       </div>
 
-      <label className="generic-spacing-field">
-        {t('generic.minPortSpacing')}
-        <input
-          type="number"
-          disabled={deviceLocked}
-          min={GENERIC_COMPONENT_MIN_PORT_SPACING}
-          max={GENERIC_COMPONENT_MAX_PORT_SPACING}
-          step={1}
-          value={spacingValue}
-          onChange={(event) => setSpacingDraft(event.target.value)}
-          onBlur={(event) => commitSpacing(event.currentTarget.value)}
-          onKeyDown={(event) => {
-            if (event.key === 'Enter') commitSpacing(event.currentTarget.value)
-          }}
-        />
-      </label>
+      <div className="generic-size-grid generic-style-grid">
+        <label className="generic-spacing-field">
+          {t('generic.minPortSpacing')}
+          <input
+            type="number"
+            disabled={deviceLocked}
+            min={GENERIC_COMPONENT_MIN_PORT_SPACING}
+            max={GENERIC_COMPONENT_MAX_PORT_SPACING}
+            step={1}
+            value={spacingValue}
+            onChange={(event) => setSpacingDraft(event.target.value)}
+            onBlur={(event) => commitSpacing(event.currentTarget.value)}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter') commitSpacing(event.currentTarget.value)
+            }}
+          />
+        </label>
+        <label className="generic-port-font-field">
+          {lt('端口名称字号')}
+          <input
+            type="number"
+            aria-label={lt('端口名称字号')}
+            min={GENERIC_COMPONENT_MIN_PORT_FONT_SIZE}
+            max={GENERIC_COMPONENT_MAX_PORT_FONT_SIZE}
+            step={0.5}
+            value={fontValue}
+            onChange={(event) => setFontDraft(event.target.value)}
+            onBlur={(event) => commitPortFontSize(event.currentTarget.value)}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter') commitPortFontSize(event.currentTarget.value)
+            }}
+          />
+        </label>
+      </div>
       <div className="generic-component-hint">
         {t('generic.minPortSpacingHint', {
           n: minPortSpacing,
-          capacity: getGenericPortCapacity(device, newPortSide),
+          capacity: getGenericPortCapacity(device, activeSide),
         })}
       </div>
 
@@ -339,31 +421,39 @@ export function GenericComponentPanel({
         </div>
       )}
 
+      <div className="generic-side-tabs" role="tablist" aria-label={lt('端口侧别')}>
+        {SIDE_ORDER.map((side) => (
+          <button
+            key={side}
+            type="button"
+            role="tab"
+            aria-label={lt(SIDE_LABELS[side])}
+            aria-selected={activeSide === side}
+            className={`generic-side-tab${activeSide === side ? ' is-active' : ''}`}
+            onClick={() => {
+              setActiveSide(side)
+              setOpenTypePortId(null)
+            }}
+          >
+            {lt(SIDE_LABELS[side])}
+            <span className="generic-side-count">{sideCounts[side]}</span>
+          </button>
+        ))}
+      </div>
+
       <div className="generic-port-toolbar">
-        <select
-          aria-label={lt('新端口侧别')}
-          disabled={deviceLocked}
-          value={newPortSide}
-          onChange={(event) => setNewPortSide(event.target.value as PortSide)}
-        >
-          {(Object.keys(SIDE_LABELS) as PortSide[]).map((side) => (
-            <option key={side} value={side}>
-              {lt(SIDE_LABELS[side])}
-            </option>
-          ))}
-        </select>
         <button
           type="button"
           className="btn primary"
           onClick={addPort}
-          disabled={deviceLocked || !canAddGenericPort(device, newPortSide, device.ports)}
+          disabled={deviceLocked || !canAddGenericPort(device, activeSide, device.ports)}
           title={
-            canAddGenericPort(device, newPortSide, device.ports)
+            canAddGenericPort(device, activeSide, device.ports)
               ? t('generic.addPort')
               : t('generic.portCapacityError')
           }
         >
-          <Plus size={13} /> {lt('添加端口')}
+          <Plus size={13} aria-hidden="true" /> {lt('添加端口')} · {lt(SIDE_LABELS[activeSide])}
         </button>
       </div>
 
@@ -371,70 +461,73 @@ export function GenericComponentPanel({
         {device.ports.length === 0 && (
           <div className="generic-port-empty">{lt('暂无端口，请选择侧别后添加。')}</div>
         )}
-        {device.ports.map((port) => (
-          <div className="generic-port-card" key={port.id}>
+        {device.ports.length > 0 && visiblePorts.length === 0 && (
+          <div className="generic-port-empty">{lt('当前侧暂无端口，切换上方侧别或点击添加。')}</div>
+        )}
+        {visiblePorts.map((port) => (
+          <div
+            className="generic-port-card"
+            key={port.id}
+            data-port-id={port.id}
+            data-side={port.side}
+          >
             <div className="generic-port-card-head">
-              <span>
-                {port.id} · {lt(SIDE_LABELS[port.side])}
-              </span>
+              <span className="generic-port-id">{port.id}</span>
+              <input
+                className="generic-port-name"
+                aria-label={lt('端口名称')}
+                value={port.label}
+                maxLength={24}
+                onChange={(event) => updatePort(port.id, { label: event.target.value })}
+              />
               <button
                 type="button"
                 className="btn icon-only danger"
                 title={lt('删除端口')}
+                aria-label={lt('删除端口')}
                 disabled={deviceLocked}
                 onClick={() => removePort(port.id)}
               >
-                <Trash2 size={12} />
+                <Trash2 size={12} aria-hidden="true" />
               </button>
             </div>
-            <div className="generic-port-field-grid">
-              <label>
-                {lt('侧别')}
-                <select
-                  disabled={deviceLocked}
-                  value={port.side}
-                  onChange={(event) =>
-                    updatePort(port.id, { side: event.target.value as PortSide })
-                  }
-                >
-                  {(Object.keys(SIDE_LABELS) as PortSide[]).map((side) => (
-                    <option key={side} value={side}>
-                      {lt(SIDE_LABELS[side])}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                {lt('端口名称')}
-                <input
-                  value={port.label}
-                  maxLength={24}
-                  onChange={(event) => updatePort(port.id, { label: event.target.value })}
-                />
-              </label>
-            </div>
-            <label className="generic-port-electrical-type">
-              {lt('电气类型')}
+            <div className="generic-port-controls">
               <select
-                value={port.electricalType}
-                onChange={(event) =>
-                  updatePort(port.id, { electricalType: event.target.value as ElectricalType })
-                }
+                className="generic-port-side"
+                aria-label={lt('侧别')}
+                disabled={deviceLocked}
+                value={port.side}
+                onChange={(event) => updatePort(port.id, { side: event.target.value as PortSide })}
               >
-                {(Object.keys(ELECTRICAL_TYPE_LABELS) as ElectricalType[]).map((type) => (
-                  <option key={type} value={type}>
-                    {ELECTRICAL_TYPE_LABELS[type][lang]}
+                {SIDE_ORDER.map((side) => (
+                  <option key={side} value={side}>
+                    {lt(SIDE_LABELS[side])}
                   </option>
                 ))}
               </select>
-            </label>
-            <label className="generic-port-position">
-              <span>
-                {lt('位置')} {getPortPercent(port.offset)}%
-              </span>
-              <div className="generic-port-range-row">
+              <button
+                type="button"
+                className="generic-type-trigger"
+                aria-label={lt('电气类型')}
+                aria-expanded={openTypePortId === port.id}
+                aria-haspopup="listbox"
+                data-electrical-type={port.electricalType}
+                title={`${lt('电气类型')}：${ELECTRICAL_TYPE_LABELS[port.electricalType][lang]}`}
+                onClick={() =>
+                  setOpenTypePortId((current) => (current === port.id ? null : port.id))
+                }
+              >
+                <TypeGlyph type={port.electricalType} />
+                <span className="generic-type-label">
+                  {ELECTRICAL_TYPE_LABELS[port.electricalType][lang]}
+                </span>
+                <ChevronDown size={10} aria-hidden="true" />
+              </button>
+              <label className="generic-port-position">
+                <span className="sr-only">{lt('位置')}</span>
                 <input
                   type="range"
+                  aria-label={lt('位置')}
                   disabled={deviceLocked}
                   min={0}
                   max={100}
@@ -444,13 +537,40 @@ export function GenericComponentPanel({
                     updatePort(port.id, { offset: Number(event.target.value) / 100 })
                   }
                 />
-                <PortPositionInput
-                  port={port}
-                  disabled={deviceLocked}
-                  onCommit={(offset) => updatePort(port.id, { offset })}
-                />
+                <span className="generic-port-range-row">
+                  <PortPositionInput
+                    port={port}
+                    disabled={deviceLocked}
+                    onCommit={(offset) => updatePort(port.id, { offset })}
+                  />
+                  <span className="generic-port-percent">%</span>
+                </span>
+              </label>
+            </div>
+            {openTypePortId === port.id && (
+              <div className="generic-type-palette" role="listbox" aria-label={lt('电气类型')}>
+                {(Object.keys(ELECTRICAL_TYPE_LABELS) as ElectricalType[]).map((type) => (
+                  <button
+                    key={type}
+                    type="button"
+                    role="option"
+                    aria-selected={port.electricalType === type}
+                    aria-label={ELECTRICAL_TYPE_LABELS[type][lang]}
+                    title={ELECTRICAL_TYPE_LABELS[type][lang]}
+                    className={`generic-type-option${
+                      port.electricalType === type ? ' is-active' : ''
+                    }`}
+                    onClick={() => {
+                      updatePort(port.id, { electricalType: type })
+                      setOpenTypePortId(null)
+                    }}
+                  >
+                    <TypeGlyph type={type} />
+                    <span>{ELECTRICAL_TYPE_LABELS[type][lang]}</span>
+                  </button>
+                ))}
               </div>
-            </label>
+            )}
           </div>
         ))}
       </div>

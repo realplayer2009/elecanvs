@@ -145,4 +145,38 @@ test.describe('embedded internal diagram (subsheet view)', () => {
     await expect(page.locator('.subsheet-view-panel')).toHaveCount(0)
     await expect(page.getByTestId('create-subsheet-view-btn')).toBeVisible()
   })
+
+  test('turns an embedded view into a wireable hierarchical component that can still drill down', async ({
+    page,
+  }) => {
+    const errors: string[] = []
+    page.on('pageerror', (error) => errors.push(error.message))
+    await createBlankWithGenericComponent(page)
+    await page.locator('.subdiagram-summary').click()
+    await page.getByRole('button', { name: '生成内部子图' }).click()
+    await page.getByTestId('create-subsheet-view-btn').click()
+    const viewNode = page.locator('.canvas-host .x6-node[data-cell-id^="view_"]').first()
+    await expect(viewNode).toBeVisible()
+    await viewNode.click({ position: { x: 60, y: 60 } })
+    await page.getByTestId('subsheet-view-to-component').click()
+
+    const component = page
+      .locator('.canvas-host .x6-node[data-cell-id^="dev_subsheet_component_"]:not([data-cell-id*="__label_"])')
+      .first()
+    await expect(component).toBeVisible()
+    await expect(page.locator('.canvas-host .x6-node[data-cell-id^="view_"]')).toHaveCount(0)
+    const genericPanel = page.locator('.generic-component-panel')
+    await expect(genericPanel).toBeVisible()
+    // It is a real editable component, not a read-only picture: ports can be added.
+    await genericPanel.getByRole('tab', { name: /左边/ }).click()
+    await genericPanel.getByRole('button', { name: /添加端口/ }).click()
+    await expect(component.locator('.x6-port')).toHaveCount(1)
+    await expect(page.getByRole('button', { name: '进入子图' })).toBeVisible()
+    await expect(page.getByTestId('subsheet-view-panel')).toHaveCount(0)
+
+    // The new component still drills down into the same child sheet.
+    await page.getByRole('button', { name: '进入子图' }).first().click()
+    await expect(page.locator('.sheet-bar .sheet-tab').nth(1)).toHaveClass(/active/)
+    expect(errors).toEqual([])
+  })
 })

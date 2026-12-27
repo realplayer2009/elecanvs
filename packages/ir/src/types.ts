@@ -236,6 +236,8 @@ export interface Wire {
   gauge?: string
   /** Wire insulation color (IEC abbr or CSS/hex name). */
   color?: string
+  /** Per-wire rendered stroke width in px (0.5–12). Overrides the document default. */
+  strokeWidth?: number
   /** Show a directional arrowhead at the source (start) end of the wire. Defaults to false. */
   arrowStart?: boolean
   /** Show a directional arrowhead at the target (end) end of the wire. Defaults to false. */
@@ -337,6 +339,12 @@ export interface DocumentMetadata {
   standardProfile?: string
   updatedAt?: string
   description?: string
+  /** Minimum clearance (px) kept between a routed wire segment and other devices. */
+  wireClearance?: number
+  /** Preferred spacing / grid step (px) used when routing wires. */
+  wireSpacing?: number
+  /** Default rendered wire stroke width in px; when absent legacy signal-type widths apply. */
+  wireStrokeWidth?: number
 }
 
 export type SheetPaperSize = 'A4' | 'A3' | 'A2' | 'A1' | 'A0'

@@ -78,17 +78,30 @@ function validateDocumentMetadata(metadata: unknown): {
   if (!isRecord(metadata)) {
     return { path: 'changes.metadata', message: 'metadata 必须是对象' }
   }
-  const allowedKeys = new Set<string>([...METADATA_STRING_KEYS, 'revisionNumber'])
+  const NUMBER_KEYS: Record<string, { min: number; max: number }> = {
+    revisionNumber: { min: 0, max: Number.MAX_SAFE_INTEGER },
+    wireClearance: { min: 0, max: 32 },
+    wireSpacing: { min: 4, max: 48 },
+    wireStrokeWidth: { min: 0.5, max: 12 },
+  }
+  const allowedKeys = new Set<string>([...METADATA_STRING_KEYS, ...Object.keys(NUMBER_KEYS)])
   for (const [key, value] of Object.entries(metadata)) {
     if (!allowedKeys.has(key)) {
       return { path: `changes.metadata.${key}`, message: `不支持的 metadata 字段 (${key})` }
     }
-    if (key === 'revisionNumber') {
+    const numeric = NUMBER_KEYS[key]
+    if (numeric) {
       if (
         value !== undefined &&
-        (typeof value !== 'number' || !Number.isFinite(value) || value < 0)
+        (typeof value !== 'number' ||
+          !Number.isFinite(value) ||
+          value < numeric.min ||
+          value > numeric.max)
       ) {
-        return { path: `changes.metadata.${key}`, message: 'revisionNumber 必须是非负有限数字' }
+        return {
+          path: `changes.metadata.${key}`,
+          message: `${key} 必须是 ${numeric.min}–${numeric.max} 的有限数字`,
+        }
       }
     } else if (value !== undefined && typeof value !== 'string') {
       return { path: `changes.metadata.${key}`, message: `${key} 必须是字符串` }

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Device, DevicePort } from '@elecanvs/ir'
 import {
+  appendGenericPort,
   buildGenericComponentSvgBody,
   canAddGenericPort,
   canSetGenericMinPortSpacing,
@@ -10,6 +11,7 @@ import {
   enforceGenericPortSpacing,
   getGenericMinPortSpacing,
   getGenericPortCapacity,
+  getGenericPortLabelFontSize,
   getGenericPortOffsetForMove,
   resizeGenericComponent,
 } from './genericComponent'
@@ -167,5 +169,23 @@ describe('generic component port spacing', () => {
 
     expect(body).toContain('自定义端子箱')
     expect(body).not.toContain('CUSTOM PORTS')
+  })
+
+  it('auto-arranges a side evenly when adding a port and reports the configured label font size', () => {
+    const base = device({
+      ports: [port('L1', 'left', 0.2), port('L2', 'left', 0.9)],
+      meta: { genericPortLabelFontSize: 13.7 },
+    })
+    const next = appendGenericPort(base, 'left')
+    expect(next.ports).toHaveLength(3)
+    const offsets = next.ports.map((item) => item.offset).sort((a, b) => a - b)
+    expect(offsets[0]).toBeCloseTo(offsets[1] - (offsets[2] - offsets[1]), 5)
+    expect(offsets[0]).toBeGreaterThanOrEqual(0)
+    expect(offsets[2]).toBeLessThanOrEqual(1)
+    expect(base.ports).toHaveLength(2)
+    expect(getGenericPortLabelFontSize(base)).toBe(13.5)
+    expect(getGenericPortLabelFontSize(device())).toBe(8.5)
+    expect(getGenericPortLabelFontSize(device({ meta: { genericPortLabelFontSize: 99 } }))).toBe(20)
+    expect(getGenericPortLabelFontSize(device({ meta: { genericPortLabelFontSize: 1 } }))).toBe(6)
   })
 })

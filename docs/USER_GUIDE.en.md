@@ -321,7 +321,9 @@ Search for **Configurable Custom Component** or `generic_component`, add it to t
 
 - Set the tag, name and model/spec; the body and labels update immediately.
 - Enter width and height directly; the component keeps its centre while ports and wires follow.
-- Add ports on the top, bottom, left or right, edit their labels and sides, or delete them.
+- Filter ports with the **Top / Right / Bottom / Left** tabs (each shows its port count). **Add port · current side** appends a port on that side and automatically re-flows all same-side ports so they stay evenly spaced; edit labels, sides or delete ports as needed.
+- Set a component-wide port-label font size (6–20 px, default 8.5 px); it is stored on the device and in the saved custom symbol.
+- Click a port's electrical-type button to pick its type from the icon picker (power positive/negative, ground, signal, communication, coil and more).
 - Set each port position with a slider or a 0–100% value; hold **Alt** and drag a canvas port to reposition it.
 - Use **Distribute ports evenly by side** to tidy same-side ports.
 - Click **Save to library** to store the current name, model/spec, size and ports as a **Custom Symbol** in the left library. Add it repeatedly from the palette; saving the same configuration again updates the existing entry instead of creating a duplicate, while the original generic component remains editable.
@@ -332,6 +334,8 @@ For the full catalogue, see [docs/symbol-catalog.md](symbol-catalog.md).
 ---
 
 ## 7. Wires
+
+Use the **Routing settings** (slider icon) button in the top bar to adjust global **Safety clearance** (0–32 px, default 2), **Wire spacing** (4–48 px, default 16) and **Default wire width** (0.5–12 px; leave blank for the adaptive 1.8 / 2.4 default). They are stored in document `metadata.wireClearance / wireSpacing / wireStrokeWidth` and persist with drafts, IR JSON and project packages; a wire's `strokeWidth` property overrides the global default.
 
 ### 7.1 Creating wires
 
@@ -411,6 +415,7 @@ Drawings are usually printed, so a device's internals should be readable without
 
 - Select a device that has a drill-down sub-sheet and press **Embed internal diagram** in the **Nested subdiagram** section of Properties; or right-click the device and choose **Embed internal diagram**. An embedded view (`subsheet_view`) is created on the current sheet and bound to the device's sub-sheet; its **Target sub-sheet** can then be changed in the view's Properties;
 - The view shows the target sub-sheet's devices, wires, power buses and nested embedded views read-only and live, scaled to fit its frame. **Double-click** the view or press **Open sub-sheet** in Properties to edit the target sheet; the view refreshes when you return;
+- Press **Convert to sub-sheet component** in the view's Properties to turn the read-only view into a real hierarchical component (`generic_component` with `childSheetId`). It keeps the view's position, size and child sheet, inherits the source module's ports (or derives them from the child interface nodes when the source module is gone), and becomes wireable, editable, copyable and part of the BOM — while still drilling down into the detailed internal schematic;
 - In Properties you can edit the **Title** (default `<tag> · 内部图`), switch the **Target sub-sheet**, **Locate source module** (select and centre the parent device), **Create missing interface nodes** (add interface/port nodes defined on the parent device but missing from the sub-sheet), and **Delete embedded view** (removes only the view, never the target sub-sheet);
 - The view can be moved, resized, copied and deleted, supports undo/redo, locking and tag/name label visibility. It is a read-only reference: it does not participate in connectivity, ERC, BOM or netlist exports;
 - If the target sheet is missing, a placeholder is shown. After edits to the sub-sheet or the parent's interfaces, reopen the drawing or re-enter/return from the sub-sheet to see the latest content.

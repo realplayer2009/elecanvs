@@ -536,15 +536,13 @@
   margin-bottom: 8px;
 }
 
-.generic-size-grid,
-.generic-port-field-grid {
+.generic-size-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 6px;
 }
 
 .generic-size-grid label,
-.generic-port-field-grid label,
 .generic-port-position {
   display: block;
   font-size: 11px;
@@ -552,100 +550,261 @@
   color: var(--muted);
 }
 
-.generic-spacing-field {
+.generic-style-grid {
+  align-items: end;
+  margin-top: 6px;
+}
+
+.generic-spacing-field,
+.generic-port-font-field {
   display: block;
-  margin: 8px 0 4px;
+  margin: 0;
   font-size: 11px;
   font-weight: 600;
   color: var(--muted);
 }
 
+.generic-spacing-field input,
+.generic-port-font-field input {
+  margin-top: 2px;
+}
+
 .generic-component-hint {
-  margin: 8px 0;
+  margin: 6px 0;
   font-size: 11px;
-  line-height: 1.5;
+  line-height: 1.45;
+}
+
+.generic-side-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+  margin: 8px 0 6px;
+}
+
+.generic-side-tab {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 4px 2px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  background: #fff;
+  color: #475569;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.generic-side-tab.is-active {
+  border-color: #0f766e;
+  background: #0f766e;
+  color: #fff;
+}
+
+.generic-side-count {
+  min-width: 14px;
+  padding: 0 3px;
+  border-radius: 999px;
+  background: rgba(15, 118, 110, 0.12);
+  font-size: 9.5px;
+  line-height: 14px;
+  text-align: center;
+}
+
+.generic-side-tab.is-active .generic-side-count {
+  background: rgba(255, 255, 255, 0.25);
 }
 
 .generic-port-toolbar {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 6px;
-  margin-bottom: 8px;
+  display: block;
+  margin-bottom: 6px;
 }
 
-.generic-port-toolbar select {
-  min-width: 0;
-  padding: 6px 8px;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  background: #fff;
-  font-size: 12px;
+.generic-port-toolbar .btn {
+  width: 100%;
 }
 
 .generic-port-list {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  max-height: 360px;
+  gap: 4px;
+  max-height: 430px;
   overflow-y: auto;
 }
 
 .generic-port-card {
   border: 1px solid var(--border);
-  border-radius: 7px;
-  padding: 7px;
+  border-radius: 6px;
+  padding: 4px 5px;
   background: #fff;
 }
 
 .generic-port-card-head {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  margin-bottom: 6px;
+  gap: 4px;
+  margin-bottom: 3px;
   font-size: 11px;
   font-weight: 700;
   color: #0f766e;
 }
 
+.generic-port-id {
+  flex: none;
+  min-width: 24px;
+  font-size: 10px;
+  color: #0f766e;
+}
+
+.generic-port-name {
+  flex: 1;
+  min-width: 0;
+  padding: 2px 5px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: #fff;
+  color: var(--text);
+  font-size: 12px;
+}
+
 .generic-port-card-head .btn {
-  padding: 3px 6px;
+  flex: none;
+  padding: 2px 4px;
 }
 
-.generic-port-field-grid {
-  margin-bottom: 6px;
-}
-
-.generic-port-electrical-type {
-  display: block;
-  margin-bottom: 6px;
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--muted);
-}
-
-.generic-port-position > span {
-  display: block;
-  margin-bottom: 3px;
-}
-
-.generic-port-range-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 52px;
-  gap: 6px;
+.generic-port-controls {
+  display: flex;
   align-items: center;
+  gap: 4px;
+  min-width: 0;
 }
 
-.generic-port-range-row input[type='range'] {
-  width: 100%;
+.generic-port-side {
+  flex: none;
+  width: 44px;
+  padding: 2px 1px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: #fff;
+  color: #334155;
+  font-size: 10.5px;
+}
+
+.generic-type-trigger {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 118px;
+  padding: 2px 4px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: #f8fafc;
+  color: #334155;
+  font-size: 10.5px;
+  cursor: pointer;
+}
+
+.generic-type-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.generic-type-glyph {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 2px;
+  border: 1px solid;
+  border-radius: 3px;
+  background: #fff;
+  font-size: 8px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+
+.generic-port-position {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+
+.generic-port-position input[type='range'] {
+  flex: 1;
+  min-width: 18px;
+  width: auto;
   padding: 0;
   accent-color: #0f766e;
 }
 
+.generic-port-range-row {
+  display: flex;
+  align-items: center;
+  gap: 1px;
+  flex: none;
+}
+
 .generic-port-range-row input[type='number'] {
-  padding: 4px 5px;
+  width: 42px;
+  padding: 2px 3px;
   border: 1px solid var(--border);
-  border-radius: 5px;
-  font-size: 11px;
+  border-radius: 4px;
+  font-size: 10.5px;
+  text-align: right;
+}
+
+.generic-port-percent {
+  font-size: 9.5px;
+  color: var(--muted);
+}
+
+.generic-type-palette {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 3px;
+  max-height: 188px;
+  margin-top: 4px;
+  padding-top: 4px;
+  border-top: 1px dashed #cbd5e1;
+  overflow-y: auto;
+}
+
+.generic-type-option {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  min-width: 0;
+  padding: 3px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: #f8fafc;
+  color: #334155;
+  font-size: 10px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.generic-type-option span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.generic-type-option.is-active {
+  border-color: #0f766e;
+  background: #ccfbf1;
+  font-weight: 700;
 }
 
 .generic-port-empty {
@@ -658,6 +817,18 @@
 .generic-port-distribute {
   width: 100%;
   margin-top: 8px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }
 
 /* The transparent 10 px stroke is X6's click/hover target for a wire.

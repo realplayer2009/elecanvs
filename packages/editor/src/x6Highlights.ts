@@ -1,6 +1,6 @@
 import type { DocumentDiff, ElecanvsDocument, ErcIssue } from '@elecanvs/ir'
 import type { Graph } from '@antv/x6'
-import { getWireColor } from './wireStyle.js'
+import { getDefaultWireStrokeWidth, getWireColor, getWireStrokeWidth } from './wireStyle.js'
 import { withDeferredRender } from './deferredRender.js'
 export interface OverlayHighlights {
   selectedId?: string | null
@@ -189,7 +189,7 @@ function applyHighlightsNow(graph: Graph, doc: ElecanvsDocument, hl: OverlayHigh
     const isWarn = warnWire.has(w.id)
 
     let stroke = baseColor
-    let width = w.signalType === 'power_24v' || w.signalType === 'power_gnd' ? 2.4 : 1.8
+    let width = getWireStrokeWidth(w, getDefaultWireStrokeWidth(doc.metadata))
     let opacity = 1
     let filter = 'none'
 

@@ -189,6 +189,21 @@
           "type": "number",
           "minimum": 0
         },
+        "wireClearance": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 32
+        },
+        "wireSpacing": {
+          "type": "number",
+          "minimum": 4,
+          "maximum": 48
+        },
+        "wireStrokeWidth": {
+          "type": "number",
+          "minimum": 0.5,
+          "maximum": 12
+        },
         "changeSummary": {
           "type": "string"
         },
@@ -725,6 +740,11 @@
         },
         "manualRoute": {
           "type": "boolean"
+        },
+        "strokeWidth": {
+          "type": "number",
+          "minimum": 0.5,
+          "maximum": 12
         },
         "autoRouted": {
           "type": "boolean"
