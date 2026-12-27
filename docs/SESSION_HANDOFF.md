@@ -8,6 +8,16 @@
 
 ---
 
+## v1.2.0 之后（2026-12-27）：消除 ELK 布局期 manhattan 过渡态回退（104 → 0）
+
+- **问题**：`renderDocumentToGraph` 逐节点 `setPosition` / `setSize` 会触发 X6 的 `JOB_PRIORITY.PRIOR` 同步任务，绕过 `withDeferredRender` 并在障碍图「半新半旧」时重路由相连边，产生 104 条过渡态 `manhattan → orth` 警告。
+- **实现**（`packages/editor/src/x6CellSync.ts` + `x6Adapter.ts`）：抽出 `applyGraphCellUpdatePlan`，先静默写入全部节点 `position` / `size` 并批量 `view.translate()`，再调用一次 `model.trigger('updated', { added: [], removed: [] })` 标记 X6 共享 `ObstacleMap`（`WeakMap` 缓存）失效，最后在单次 `withDeferredRender` 批次内刷完非几何属性、对纯改尺寸节点补调 `view.resize()`、刷新边端 `updateTerminalProperties` 并执行一次 `refreshEdgesAfterNodeMove`。
+- **结果**：17 份语料审计 `manhattanFallbacks` 104 → **20**（分阶段抓栈证实剩余 20 条全部发生在 ELK 之前导入原始坐标阶段：`distribution-board-bus` 10、`temperature-control` 10；**ELK 布局阶段 17/17 全部为 0**），`manhattanFinalFallbacks` = **0**、`crossings` 260 → **256**、`overlapCrossings` 100 → **96**、`overlaps/hits/endpointHits/labelOverlaps` = **0**、`labelHits` = **4**。
+- **另修**：`useFitViewRequest.ts` 在空画布首次检测及用户 `pointerdown` / `wheel` 时取消延迟 `zoomToFit` 重试，修复新建空白画布后立即拖线时节点偏移 `(-12, -12)` 的问题（`e2e/single-endpoint.spec.ts`）。`note-point-and-relay-pitch.spec.ts` 纵向断言补齐 `scaleY`。
+- **工作树收口（O1）**：此前累积的 45 个修改 + 8 个新增文件已按主题拆分为 `d836d43`（PT100/温湿度）、`2d38bc1`（继电器 IN 端/多行标签/扩展包管理/fitView 取消）、`460f2b4`（文档/指南/交接）并推送 `origin/main`。
+
+---
+
 ## v1.2.0 之后（2026-12-27）：元件名称多行显示与 Ctrl+Enter 换行
 
 - **需求**：元件名称支持多行（用户截图中名称分两行），画布标签随行数增高并保持居中，不压住元件本体。
@@ -22,7 +32,7 @@
 ## v1.2.0 之后（2026-12-27）：ELK 层间距降低导线交叉（lq-crossings）
 
 - **需求**：用户恢复 `lq-crossings`——降低 17 份线路图语料在 ELK 自动布局后的导线交叉数（基线 crossings 272、labelHits 16、manhattanFallbacks 174、hits/endpointHits 0）。
-- **实验**：对 `packages/editor/src/elkLayout.ts` 的 ELK `layoutOptions` 做 20+ 组单变量全量扫描（greedySwitch、favorStraightEdges、bk.*、layering.*、wrapping、aspectRatio、crossingMinimization、edgeNodeBetweenLayers、edgeEdgeBetweenLayers），结果见 `docs/LAYOUT_CORPUS.md`「已尝试未采用（2026-12-27，交叉优化扫描）」。
+- **实验**：对 `packages/editor/src/elkLayout.ts` 的 ELK `layoutOptions` 做 20+ 组单变量全量扫描（greedySwitch、favorStraightEdges、bk._、layering._、wrapping、aspectRatio、crossingMinimization、edgeNodeBetweenLayers、edgeEdgeBetweenLayers），结果见 `docs/LAYOUT_CORPUS.md`「已尝试未采用（2026-12-27，交叉优化扫描）」。
 - **采用**（`7b593bd`）：`elk.layered.spacing.edgeEdgeBetweenLayers: '44'`（ELK 默认 10）并 `edgeNodeBetweenLayers` 44 → 60。
 - **结果**：crossings 272 → **257**、labelHits 16 → **4**（只剩 temperature-control 的 ps1）、manhattanFallbacks 174 → **104**、hits/endpointHits/overlaps/labelOverlaps 保持 0；宽高比 0.62–2.61。审计新增 `overlapCrossings`（共线并行 / jumpover 弧采样相位差被误计的交叉：257 中 97）。
 - **验证**：editor vitest 42 文件 435 项通过；typecheck、lint（0 error / 3 warning 既有）、prettier、docs:verify 通过；`docs/layout-corpus-report.json` 重生成。

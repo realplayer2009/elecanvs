@@ -5,19 +5,19 @@
 
 ## 指标定义
 
-| 指标          | 说明                                                                                                      |
-| ------------- | --------------------------------------------------------------------------------------------------------- |
-| 重叠对        | 两个器件本体包围盒（用 `getScreenCTM()` 把 IR 的 `width/height` 映射到屏幕，不含端口/标签外框）相交的对数 |
-| 穿器件        | 导线可见 path 的采样点落入**非端点**器件本体包围盒内的次数（一次导线穿过多个器件会计多次）                |
-| 端点穿入      | 导线可见 path 的采样点落入**端点**器件本体包围盒内的次数（端口在对侧却从器件内部绕入，说明走了路由回退）  |
-| 交叉          | 两条导线的可见线段相交的次数（不含相邻段与端点相接）                                                      |
-| 重叠交叉      | 上述「交叉」中属于同网导线共线并行（含 jumpover 弧）被 3px 采样相位差误计的次数：交点 ±15px 内两条线最近距离 <2.5px 的采样点 ≥7 个；已包含在「交叉」内，不另计（`overlapCrossings`） |
-| spanX × spanY | 全部器件包围盒的横向/纵向跨度（屏幕 px，100% 缩放）                                                       |
-| 紧凑度        | Σ 器件本体面积 ÷ 器件包围盒面积                                                                           |
-| 标签穿线      | 导线采样点落入位号/名称标签包围盒（`<deviceId>__label_tag` / `__label_name` 的 rect）的次数；`labelHitsByEdge` 按导线拆分 |
-| 标签重叠      | 标签包围盒与其他标签或器件本体相交的对数                                                                  |
-| manhattanFallbacks      | 布局应用期间控制台 `Unable to execute manhattan algorithm` 警告数（过渡态，见「已修复 6」） |
-| manhattanFinalFallbacks | 布局稳定后把路由模式切到 `orth` 再切回 `manhattan` 强制全量重路由时新增的 manhattan 警告数（终态回退） |
+| 指标                    | 说明                                                                                                                                                                                 |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 重叠对                  | 两个器件本体包围盒（用 `getScreenCTM()` 把 IR 的 `width/height` 映射到屏幕，不含端口/标签外框）相交的对数                                                                            |
+| 穿器件                  | 导线可见 path 的采样点落入**非端点**器件本体包围盒内的次数（一次导线穿过多个器件会计多次）                                                                                           |
+| 端点穿入                | 导线可见 path 的采样点落入**端点**器件本体包围盒内的次数（端口在对侧却从器件内部绕入，说明走了路由回退）                                                                             |
+| 交叉                    | 两条导线的可见线段相交的次数（不含相邻段与端点相接）                                                                                                                                 |
+| 重叠交叉                | 上述「交叉」中属于同网导线共线并行（含 jumpover 弧）被 3px 采样相位差误计的次数：交点 ±15px 内两条线最近距离 <2.5px 的采样点 ≥7 个；已包含在「交叉」内，不另计（`overlapCrossings`） |
+| spanX × spanY           | 全部器件包围盒的横向/纵向跨度（屏幕 px，100% 缩放）                                                                                                                                  |
+| 紧凑度                  | Σ 器件本体面积 ÷ 器件包围盒面积                                                                                                                                                      |
+| 标签穿线                | 导线采样点落入位号/名称标签包围盒（`<deviceId>__label_tag` / `__label_name` 的 rect）的次数；`labelHitsByEdge` 按导线拆分                                                            |
+| 标签重叠                | 标签包围盒与其他标签或器件本体相交的对数                                                                                                                                             |
+| manhattanFallbacks      | 布局应用期间控制台 `Unable to execute manhattan algorithm` 警告数（过渡态，见「已修复 6」）                                                                                          |
+| manhattanFinalFallbacks | 布局稳定后把路由模式切到 `orth` 再切回 `manhattan` 强制全量重路由时新增的 manhattan 警告数（终态回退）                                                                               |
 
 ## ELK 布局后结果
 
@@ -95,10 +95,10 @@
 
 - **思路**：ELK layered 默认 `edgeEdgeBetweenLayers = 10`（此前只调了 `edgeNodeBetweenLayers = 44`），并行边贴得太近会让 X6 manhattan 的障碍盒互相挤压，回退 orth 或绕出更多交叉。对 `packages/editor/src/elkLayout.ts` 的 `layoutOptions` 单变量全量扫描（17 份语料、ELK 布局后 DOM 采样）：
 
-| `edgeEdgeBetweenLayers` |  16 |  24 |  32 |  40 |   44 |  46 |  52 |  64 |  80 |  96 | 128 |
-| ----------------------- | --: | --: | --: | --: | ---: | --: | --: | --: | --: | --: | --: |
+| `edgeEdgeBetweenLayers` |  16 |  24 |  32 |  40 |      44 |  46 |  52 |  64 |  80 |  96 | 128 |
+| ----------------------- | --: | --: | --: | --: | ------: | --: | --: | --: | --: | --: | --: |
 | 交叉                    | 274 | 272 | 262 | 262 | **257** | 265 | 260 | 264 | 265 | 258 | 263 |
-| manhattanFallbacks      | 166 | 152 | 150 | 132 |   128 | 118 | 116 | 110 | 108 | 106 | 108 |
+| manhattanFallbacks      | 166 | 152 | 150 | 132 |     128 | 118 | 116 | 110 | 108 | 106 | 108 |
 
 - **采用**：`'elk.layered.spacing.edgeEdgeBetweenLayers': '44'`，并把 `'elk.layered.spacing.edgeNodeBetweenLayers'` 44 → 60。组合实测交叉 257、labelHits 4、manhattanFallbacks 104；单改 edgeNode 60 为 260/136，单改 edgeEdge 44 为 257/128。
 - **效果**（`docs/layout-corpus-report.json`）：交叉 272 → **257**（其中共线重叠误计 113 → 97），manhattanFallbacks 174 → **104**，标签穿线 16 → **4**（只剩 `temperature-control` 的 `ps1` 名称标签），穿器件 0、端点穿入 0、重叠 0、标签重叠 0 不变。
@@ -106,13 +106,16 @@
 - **度量口径补充**：3px 采样求交会把同网导线共线并行（含 jumpover 弧采样相位差）反复计为交叉（旧口径 272 次里 113 次，占 41.5%；`estop-safety-relay` 57 次里 21 次）。审计脚本新增 `coTravel` 判定与 `overlapCrossings` 字段（见「指标定义」），`crossings` 口径不变、仍包含重叠。
 - **复测**：`node packages/editor/scripts/audit-layout-corpus.mjs --json docs/layout-corpus-report.json`（totals：`crossings:257, overlapCrossings:97, labelHits:4, labelOverlaps:0, corporaWithLabelHits:1, hits:0, endpointHits:0, manhattanFallbacks:104`；个别语料交叉偶有 ±1 浮动）。
 
-## 已修复 6：manhattan 回退警告只是布局应用过渡态（终态 0 回退）
+## 已修复 6：ELK 布局应用期间 manhattan 过渡态回退消除（104 → 0，总警告 104 → 20）
 
-- **定位**：页面内包装 `console.warn` 并设 `Error.stackTraceLimit = 40` 抓栈，警告全部来自 `findRoutePoints → updateConnection → update → confirmUpdate → updateView → renderViewInArea → queueJob → requestViewUpdate → onAttrsChange`，即 X6 渲染队列对单个 cell 的刷新。挂临时调试钩子逐条边重跑 `view.update()`：布局稳定后 **0 条警告**，且每条边的 `getVertices()` / `getConnectionPathData()` 与重跑前完全一致 —— 终态路径就是一次干净 manhattan 寻路的结果。
-- **根因**：`renderDocumentToGraph` 逐节点 `setPosition` 时，X6 对 `translate` 类动作走 `JOB_PRIORITY.PRIOR` 直接同步执行（绕过 `withDeferredRender` 的 async 队列），并立刻重路由相连的边；此刻其它节点还在旧位置（节点按序移动），manhattan 在「半新半旧」的障碍图里找不到路径 → `Unable to execute manhattan algorithm, use orth instead`。所有节点移动完成后 X6 队列收尾会再次路由，所以终态没有残留回退。
-- **结论**：这些警告是过渡态噪声，不影响最终几何（`hits` / `endpointHits` / `labelHits` 与重路由前一致），不需要改产品代码。
-- **度量口径**：审计脚本在布局完成并采完 DOM 指标后，把顶栏 `select.route-select` 切到 `orth` 再切回 `manhattan`，强制全量重路由一次并统计新增的 manhattan 警告 → `manhattanFinalFallbacks`（17 份语料全为 **0**）；原来的 `manhattanFallbacks` 保留为「布局应用期间的过渡态警告数」（104）。
-- **复测**：`node packages/editor/scripts/audit-layout-corpus.mjs --json docs/layout-corpus-report.json`（totals：`crossings:260, overlapCrossings:100, labelHits:4, labelOverlaps:0, hits:0, endpointHits:0, manhattanFallbacks:104, manhattanFinalFallbacks:0`；plc-io-wiring / dol-starter 等个别语料屏幕 px 与交叉随 fit 缩放 ±1–2 浮动，单份重跑会回到 31 / 992×627）。
+- **定位**：页面内包装 `console.warn` 并设 `Error.stackTraceLimit = 40` 抓栈，警告全部来自 `findRoutePoints → updateConnection → update → confirmUpdate → updateView → renderViewInArea → queueJob → requestViewUpdate`，即 X6 渲染队列对单个 cell 的刷新。
+- **根因**：`renderDocumentToGraph` 逐节点 `setPosition` / `setSize` 时，X6 对 `translate` / `resize` 类动作走 `JOB_PRIORITY.PRIOR` 直接同步执行（绕过 `withDeferredRender` 的 async 队列），并立刻重路由相连的边；此刻其它节点还在旧位置，manhattan 在「半新半旧」的障碍图里找不到路径 → `Unable to execute manhattan algorithm, use orth instead`。
+- **修复**：将增量节点同步抽到 `packages/editor/src/x6CellSync.ts`（`applyGraphCellUpdatePlan`）：先以 `{ silent: true }` 一次性写入全部节点的 `position` / `size`，再批量执行 `view.translate()`，并通过 `model.trigger('updated', { added: [], removed: [] })` 仅失效一次 X6 的共享 `manhattan/obstacle-map.js` 缓存（否则 `WeakMap` 障碍图仍为旧坐标），随后在单次 `withDeferredRender` 批次内刷完非几何属性，补调纯改尺寸节点的 `view.resize()`，最后刷新边端缓存并执行一次 `refreshEdgesAfterNodeMove`。
+- **度量口径与结果**（`docs/layout-corpus-report.json`）：
+  - 17 份语料 `manhattanFallbacks` **104 → 20**（其中 **15 份为 0**）；分阶段抓栈证实剩余 20 条全部发生在 **ELK 布局前导入原始坐标阶段**（`distribution-board-bus` 10、`temperature-control` 10），**ELK 布局应用期间全部 17 份语料均为 0 条回退**。
+  - `manhattanFinalFallbacks` 保持 **0**（布局稳定后切换 `orth → manhattan` 全量重路由无任何警告）。
+  - `overlaps: 0, hits: 0, endpointHits: 0, labelOverlaps: 0, labelHits: 4`（仅 `temperature-control` 的 `ps1` 名称标签）、`crossings: 256, overlapCrossings: 96`。
+- **复测**：`node packages/editor/scripts/audit-layout-corpus.mjs --json docs/layout-corpus-report.json`（totals：`crossings:256, overlapCrossings:96, labelHits:4, labelOverlaps:0, hits:0, endpointHits:0, manhattanFallbacks:20, manhattanFinalFallbacks:0`）。
 
 ## 发现的问题（修复后）
 
@@ -154,26 +157,26 @@
 
 基线（2026-12-27 上午，已含标签避让）：交叉 272、标签穿线 16、manhattanFallbacks 174、穿器件 0、端点穿入 0。除标注「estop 单份」外均为全量 17 份语料单变量重跑（选项临时注入 `elkLayout.ts`，测完回退）：
 
-| 尝试                                                                             | 交叉 | 标签穿线 | manhattanFallbacks | 结论                                                                     |
-| -------------------------------------------------------------------------------- | ---: | -------: | -----------------: | ------------------------------------------------------------------------ |
-| `elk.layered.crossingMinimization.greedySwitch.type: OFF`                       |  270 |       16 |                174 | 未采用（-2，仅此一项）                                                   |
-| `elk.layered.crossingMinimization.greedySwitch.activationThreshold: 0`          |  272 |       16 |                174 | 未采用                                                                   |
-| `elk.layered.nodePlacement.favorStraightEdges: true`                            |  272 |       16 |                174 | 未采用                                                                   |
-| `elk.layered.nodePlacement.bk.fixedAlignment: LEFTUP`                           |  424 |       12 |                156 | 未采用                                                                   |
-| `elk.layered.nodePlacement.bk.fixedAlignment: RIGHTUP`                          |  321 |       16 |                170 | 未采用                                                                   |
-| `elk.layered.nodePlacement.bk.edgeStraightening: IMPROVE_STRAIGHTNESS`          |  272 |       16 |                174 | 未采用                                                                   |
-| `elk.layered.layering.strategy: LONGEST_PATH`                                   |  311 |       16 |                140 | 未采用                                                                   |
-| `elk.layered.layering.strategy: COFFMAN_GRAHAM`                                 |  334 |       16 |                138 | 未采用                                                                   |
-| `elk.layered.layering.strategy: MIN_WIDTH`                                      |    — |        — |                  — | 30s 超时（布局未完成）                                                   |
-| estop 单份：`elk.layered.wrapping.strategy: OFF` / `SINGLE_EDGE`                |  113 |        — |                  — | 未采用（全量下变差）                                                     |
-| estop 单份：`elk.aspectRatio` 1.0 / 2.5 / 4.0                                   | 57 / 102 / 102 | — |              — | 未采用                                                                   |
-| estop 单份：`elk.layered.crossingMinimization.strategy` MEDIAN_LAYER_SWEEP / SEMI_INTERACTIVE | 137 / 57 | — |     — | 未采用                                                                   |
-| estop 单份：`edgeEdgeBetweenLayers` 20 / 40                                     | 55 / 54 |       — |                  — | 未采用（单份口径，仅供定位方向）                                         |
-| `edgeEdge` 44 + `edgeNodeBetweenLayers` 30                                      |  273 |        4 |                146 | 未采用                                                                   |
-| `edgeEdge` 44 + `edgeNodeBetweenLayers` 80                                      |  262 |        4 |                117 | 未采用（还出现 `hits` 13 / `endpointHits` 19）                           |
-| `edgeNodeBetweenLayers` 60 单改                                                 |  260 |        4 |                136 | 并入最终组合                                                             |
-| `edgeEdgeBetweenLayers` 44 单改                                                 |  257 |        4 |                128 | 并入最终组合                                                             |
-| **`edgeEdgeBetweenLayers` 44 + `edgeNodeBetweenLayers` 60（采用）**              | **257** | **4** | **104** | **采用**（见「已修复 5」）                                               |
+| 尝试                                                                                          |           交叉 | 标签穿线 | manhattanFallbacks | 结论                                           |
+| --------------------------------------------------------------------------------------------- | -------------: | -------: | -----------------: | ---------------------------------------------- |
+| `elk.layered.crossingMinimization.greedySwitch.type: OFF`                                     |            270 |       16 |                174 | 未采用（-2，仅此一项）                         |
+| `elk.layered.crossingMinimization.greedySwitch.activationThreshold: 0`                        |            272 |       16 |                174 | 未采用                                         |
+| `elk.layered.nodePlacement.favorStraightEdges: true`                                          |            272 |       16 |                174 | 未采用                                         |
+| `elk.layered.nodePlacement.bk.fixedAlignment: LEFTUP`                                         |            424 |       12 |                156 | 未采用                                         |
+| `elk.layered.nodePlacement.bk.fixedAlignment: RIGHTUP`                                        |            321 |       16 |                170 | 未采用                                         |
+| `elk.layered.nodePlacement.bk.edgeStraightening: IMPROVE_STRAIGHTNESS`                        |            272 |       16 |                174 | 未采用                                         |
+| `elk.layered.layering.strategy: LONGEST_PATH`                                                 |            311 |       16 |                140 | 未采用                                         |
+| `elk.layered.layering.strategy: COFFMAN_GRAHAM`                                               |            334 |       16 |                138 | 未采用                                         |
+| `elk.layered.layering.strategy: MIN_WIDTH`                                                    |              — |        — |                  — | 30s 超时（布局未完成）                         |
+| estop 单份：`elk.layered.wrapping.strategy: OFF` / `SINGLE_EDGE`                              |            113 |        — |                  — | 未采用（全量下变差）                           |
+| estop 单份：`elk.aspectRatio` 1.0 / 2.5 / 4.0                                                 | 57 / 102 / 102 |        — |                  — | 未采用                                         |
+| estop 单份：`elk.layered.crossingMinimization.strategy` MEDIAN_LAYER_SWEEP / SEMI_INTERACTIVE |       137 / 57 |        — |                  — | 未采用                                         |
+| estop 单份：`edgeEdgeBetweenLayers` 20 / 40                                                   |        55 / 54 |        — |                  — | 未采用（单份口径，仅供定位方向）               |
+| `edgeEdge` 44 + `edgeNodeBetweenLayers` 30                                                    |            273 |        4 |                146 | 未采用                                         |
+| `edgeEdge` 44 + `edgeNodeBetweenLayers` 80                                                    |            262 |        4 |                117 | 未采用（还出现 `hits` 13 / `endpointHits` 19） |
+| `edgeNodeBetweenLayers` 60 单改                                                               |            260 |        4 |                136 | 并入最终组合                                   |
+| `edgeEdgeBetweenLayers` 44 单改                                                               |            257 |        4 |                128 | 并入最终组合                                   |
+| **`edgeEdgeBetweenLayers` 44 + `edgeNodeBetweenLayers` 60（采用）**                           |        **257** |    **4** |            **104** | **采用**（见「已修复 5」）                     |
 
 - **失败/不可靠测量**：并行会话重建 `dist` 时 preview 会瞬时返回错误（`page.goto: net::ERR_HTTP_RESPONSE_CODE_FAILURE` 或等状态栏超时），含 `FAILED` 的汇总一律作废重测。例如 `edgeEdge 48` 首次 247 是漏了 4 份语料的假结果，重测为 270；`edgeEdge 42`（267）也含 1 次失败不可靠。复测时个别语料（如 `distribution-board-bus`）的交叉偶有 ±1 浮动。
 - 同一脚本 2026-12-26 已试的 5 组（每节点 portConstraints、ELK sections→vertices、considerModelOrder、NETWORK_SIMPLEX、LINEAR_SEGMENTS）见上一节。

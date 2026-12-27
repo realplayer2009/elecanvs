@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-27T07:33:38.522Z",
+  "generatedAt": "2026-12-27T12:22:40.860Z",
   "baseUrl": "http://127.0.0.1:4173",
   "results": [
     {
@@ -20,9 +20,9 @@
       "hitsByEdge": {},
       "endpointHitsByEdge": {},
       "labelHitsByEdge": {},
-      "manhattanFallbacks": 10,
+      "manhattanFallbacks": 0,
       "manhattanFinalFallbacks": 0,
-      "warnings": 10
+      "warnings": 0
     },
     {
       "id": "bridge-rectifier",
@@ -42,9 +42,9 @@
       "hitsByEdge": {},
       "endpointHitsByEdge": {},
       "labelHitsByEdge": {},
-      "manhattanFallbacks": 8,
+      "manhattanFallbacks": 0,
       "manhattanFinalFallbacks": 0,
-      "warnings": 8
+      "warnings": 0
     },
     {
       "id": "delayed-sequence-start",
@@ -56,7 +56,7 @@
       "labelHits": 0,
       "labelOverlaps": 0,
       "labelCount": 32,
-      "crossings": 30,
+      "crossings": 31,
       "overlapCrossings": 11,
       "spanX": 984,
       "spanY": 718,
@@ -64,9 +64,9 @@
       "hitsByEdge": {},
       "endpointHitsByEdge": {},
       "labelHitsByEdge": {},
-      "manhattanFallbacks": 10,
+      "manhattanFallbacks": 0,
       "manhattanFinalFallbacks": 0,
-      "warnings": 10
+      "warnings": 0
     },
     {
       "id": "distribution-board-bus",
@@ -78,17 +78,17 @@
       "labelHits": 0,
       "labelOverlaps": 0,
       "labelCount": 20,
-      "crossings": 37,
-      "overlapCrossings": 23,
-      "spanX": 926,
-      "spanY": 690,
+      "crossings": 36,
+      "overlapCrossings": 22,
+      "spanX": 925,
+      "spanY": 689,
       "compactness": 10,
       "hitsByEdge": {},
       "endpointHitsByEdge": {},
       "labelHitsByEdge": {},
-      "manhattanFallbacks": 16,
+      "manhattanFallbacks": 10,
       "manhattanFinalFallbacks": 0,
-      "warnings": 16
+      "warnings": 10
     },
     {
       "id": "dol-starter",
@@ -102,15 +102,15 @@
       "labelCount": 24,
       "crossings": 0,
       "overlapCrossings": 0,
-      "spanX": 1001,
-      "spanY": 632,
+      "spanX": 992,
+      "spanY": 627,
       "compactness": 14,
       "hitsByEdge": {},
       "endpointHitsByEdge": {},
       "labelHitsByEdge": {},
-      "manhattanFallbacks": 6,
+      "manhattanFallbacks": 0,
       "manhattanFinalFallbacks": 0,
-      "warnings": 6
+      "warnings": 0
     },
     {
       "id": "estop-safety-relay",
@@ -144,17 +144,17 @@
       "labelHits": 0,
       "labelOverlaps": 0,
       "labelCount": 36,
-      "crossings": 13,
-      "overlapCrossings": 9,
-      "spanX": 1002,
-      "spanY": 687,
+      "crossings": 11,
+      "overlapCrossings": 8,
+      "spanX": 996,
+      "spanY": 682,
       "compactness": 9.6,
       "hitsByEdge": {},
       "endpointHitsByEdge": {},
       "labelHitsByEdge": {},
-      "manhattanFallbacks": 8,
+      "manhattanFallbacks": 0,
       "manhattanFinalFallbacks": 0,
-      "warnings": 8
+      "warnings": 0
     },
     {
       "id": "lighting-branch",
@@ -210,17 +210,17 @@
       "labelHits": 0,
       "labelOverlaps": 0,
       "labelCount": 12,
-      "crossings": 33,
-      "overlapCrossings": 11,
-      "spanX": 1006,
-      "spanY": 496,
+      "crossings": 31,
+      "overlapCrossings": 9,
+      "spanX": 962,
+      "spanY": 474,
       "compactness": 14.3,
       "hitsByEdge": {},
       "endpointHitsByEdge": {},
       "labelHitsByEdge": {},
-      "manhattanFallbacks": 6,
+      "manhattanFallbacks": 0,
       "manhattanFinalFallbacks": 0,
-      "warnings": 6
+      "warnings": 0
     },
     {
       "id": "relay-self-hold",
@@ -240,9 +240,9 @@
       "hitsByEdge": {},
       "endpointHitsByEdge": {},
       "labelHitsByEdge": {},
-      "manhattanFallbacks": 2,
+      "manhattanFallbacks": 0,
       "manhattanFinalFallbacks": 0,
-      "warnings": 2
+      "warnings": 0
     },
     {
       "id": "robot-control-cabinet",
@@ -262,9 +262,9 @@
       "hitsByEdge": {},
       "endpointHitsByEdge": {},
       "labelHitsByEdge": {},
-      "manhattanFallbacks": 14,
+      "manhattanFallbacks": 0,
       "manhattanFinalFallbacks": 0,
-      "warnings": 14
+      "warnings": 0
     },
     {
       "id": "temperature-control",
@@ -288,9 +288,9 @@
           "ps1__label_name": 4
         }
       },
-      "manhattanFallbacks": 14,
+      "manhattanFallbacks": 10,
       "manhattanFinalFallbacks": 0,
-      "warnings": 14
+      "warnings": 10
     },
     {
       "id": "traffic-light",
@@ -332,9 +332,9 @@
       "hitsByEdge": {},
       "endpointHitsByEdge": {},
       "labelHitsByEdge": {},
-      "manhattanFallbacks": 6,
+      "manhattanFallbacks": 0,
       "manhattanFinalFallbacks": 0,
-      "warnings": 6
+      "warnings": 0
     },
     {
       "id": "two-way-stair-light",
@@ -376,9 +376,9 @@
       "hitsByEdge": {},
       "endpointHitsByEdge": {},
       "labelHitsByEdge": {},
-      "manhattanFallbacks": 4,
+      "manhattanFallbacks": 0,
       "manhattanFinalFallbacks": 0,
-      "warnings": 4
+      "warnings": 0
     }
   ],
   "totals": {
@@ -389,10 +389,10 @@
     "labelHits": 4,
     "labelOverlaps": 0,
     "corporaWithLabelHits": 1,
-    "crossings": 260,
-    "overlapCrossings": 100,
+    "crossings": 256,
+    "overlapCrossings": 96,
     "corporaWithHits": 0,
-    "manhattanFallbacks": 104,
+    "manhattanFallbacks": 20,
     "manhattanFinalFallbacks": 0
   }
 }
