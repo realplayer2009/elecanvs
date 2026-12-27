@@ -13,6 +13,7 @@ import type {
 import type { SymbolRegistry } from '@elecanvs/symbols'
 import type { TabKey } from '../constants.js'
 import { isDeviceLocked } from '../deviceLock.js'
+import { clearAutoRoutedWiresForDevices } from '../elkAutoRoute.js'
 import { alignRects, distributeRects } from '../canvasOps.js'
 import { applyEditorDocumentCommand } from '../editorCommands.js'
 import type { AlignMode, DistributeAxis, RectLike } from '../canvasOps.js'
@@ -365,18 +366,25 @@ export function useCanvasCommands({
       currentDoc.devices.filter(isDeviceLocked).map((device) => device.id),
     )
     let changed = false
+    const movedIds = new Set<string>()
     function move<T extends { id: string; x: number; y: number }>(item: T): T {
       const p = byId.get(item.id)
       if (!p || lockedDeviceIds.has(item.id) || (item.x === p.x && item.y === p.y)) return item
       changed = true
+      movedIds.add(item.id)
       return { ...item, x: p.x, y: p.y }
     }
+    const nextDevices = currentDoc.devices.map(move)
+    const nextGroups = currentDoc.groups?.map(move)
+    const nextReferences = currentDoc.references?.map(move)
+    const nextBuses = currentDoc.powerBuses?.map(move)
     const next: ElecanvsDocument = {
       ...currentDoc,
-      devices: currentDoc.devices.map(move),
-      groups: currentDoc.groups?.map(move),
-      references: currentDoc.references?.map(move),
-      powerBuses: currentDoc.powerBuses?.map(move),
+      devices: nextDevices,
+      groups: nextGroups,
+      references: nextReferences,
+      powerBuses: nextBuses,
+      wires: clearAutoRoutedWiresForDevices(currentDoc.wires, movedIds),
     }
     if (!changed) return false
     const committed = commitDoc(next)
@@ -430,26 +438,35 @@ export function useCanvasCommands({
     }
     const byId = new Map(positions.map((position) => [position.id, position]))
     let changed = false
+    const movedIds = new Set<string>()
     function move<T extends { id: string; x: number; y: number }>(item: T): T {
       const p = byId.get(item.id)
       if (!p || lockedDeviceIds.has(item.id) || (item.x === p.x && item.y === p.y)) return item
       changed = true
+      movedIds.add(item.id)
       return { ...item, x: p.x, y: p.y }
     }
+    const nextDevices = currentDoc.devices.map(move)
+    const nextGroups = currentDoc.groups?.map(move)
+    const nextReferences = currentDoc.references?.map(move)
+    const nextBuses = currentDoc.powerBuses?.map(move)
+    const translatedWires = currentDoc.wires.map((wire) => {
+      if (!wireIds.has(wire.id) || !wire.vertices?.length) return wire
+      changed = true
+      return {
+        ...wire,
+        vertices: wire.vertices.map((point) => ({ x: point.x + dx, y: point.y + dy })),
+        ...(wire.autoRouted ? { autoRouted: true } : { manualRoute: true }),
+      }
+    })
     const next: ElecanvsDocument = {
       ...currentDoc,
-      devices: currentDoc.devices.map(move),
-      groups: currentDoc.groups?.map(move),
-      references: currentDoc.references?.map(move),
-      powerBuses: currentDoc.powerBuses?.map(move),
-      wires: currentDoc.wires.map((wire) => {
-        if (!wireIds.has(wire.id) || !wire.vertices?.length) return wire
-        changed = true
-        return {
-          ...wire,
-          vertices: wire.vertices.map((point) => ({ x: point.x + dx, y: point.y + dy })),
-          manualRoute: true,
-        }
+      devices: nextDevices,
+      groups: nextGroups,
+      references: nextReferences,
+      powerBuses: nextBuses,
+      wires: clearAutoRoutedWiresForDevices(translatedWires, movedIds, {
+        preservePairsWhereBothMoved: true,
       }),
     }
     if (!changed) return false

@@ -34,10 +34,32 @@ interface ElkChild {
   y?: number
 }
 
+interface ElkPoint {
+  x: number
+  y: number
+}
+
+interface ElkEdgeSection {
+  startPoint?: ElkPoint
+  endPoint?: ElkPoint
+  bendPoints?: ElkPoint[]
+}
+
+interface ElkEdge {
+  id: string
+  sections?: ElkEdgeSection[]
+}
+
+interface ElkLayoutResult {
+  children: ElkChild[]
+  edges: ElkEdge[]
+}
+
 interface ElkWorkerResponse {
   id: number
   ok: boolean
   children?: ElkChild[]
+  edges?: ElkEdge[]
   error?: string
 }
 
@@ -46,7 +68,7 @@ let workerUnavailable = false
 let requestSeq = 0
 const pending = new Map<
   number,
-  { resolve: (children: ElkChild[]) => void; reject: (error: Error) => void }
+  { resolve: (result: ElkLayoutResult) => void; reject: (error: Error) => void }
 >()
 
 function getLayoutWorker(): Worker | null {
@@ -59,7 +81,7 @@ function getLayoutWorker(): Worker | null {
       const entry = pending.get(data.id)
       if (!entry) return
       pending.delete(data.id)
-      if (data.ok) entry.resolve(data.children ?? [])
+      if (data.ok) entry.resolve({ children: data.children ?? [], edges: data.edges ?? [] })
       else entry.reject(new Error(data.error ?? 'ELK worker failed'))
     }
     worker.onerror = () => {
@@ -81,11 +103,11 @@ function getLayoutWorker(): Worker | null {
  * Run ELK in a Web Worker; fall back to the main thread when workers are not
  * available (SSR, unit tests) or the worker failed to start.
  */
-async function layoutChildren(graph: Record<string, unknown>): Promise<ElkChild[]> {
+async function layoutGraph(graph: Record<string, unknown>): Promise<ElkLayoutResult> {
   const worker = getLayoutWorker()
   if (worker) {
     try {
-      return await new Promise<ElkChild[]>((resolve, reject) => {
+      return await new Promise<ElkLayoutResult>((resolve, reject) => {
         const id = ++requestSeq
         pending.set(id, { resolve, reject })
         worker.postMessage({ id, graph })
@@ -96,7 +118,81 @@ async function layoutChildren(graph: Record<string, unknown>): Promise<ElkChild[
   }
   const elk = await getFallbackElk()
   const laidOut = await elk.layout(graph as never)
-  return (laidOut.children ?? []) as ElkChild[]
+  return {
+    children: (laidOut.children ?? []) as ElkChild[],
+    edges: (laidOut.edges ?? []) as ElkEdge[],
+  }
+}
+
+const LAYOUT_OFFSET_X = 60
+const LAYOUT_OFFSET_Y = 40
+
+function snapCoord(value: number, offset: number): number {
+  return Math.round((value + offset) / CANVAS_SNAP_GRID_SIZE) * CANVAS_SNAP_GRID_SIZE
+}
+
+/** Preserve 0.1px alignment with fractional port offsets (e.g. 160 * 0.14 = 22.4). */
+function roundRouteCoord(value: number, offset: number): number {
+  return Math.round((value + offset) * 10) / 10
+}
+
+function getPortLocalPosition(port: DevicePort, width: number, height: number): ElkPoint {
+  switch (port.side) {
+    case 'top':
+      return { x: width * port.offset, y: 0 }
+    case 'bottom':
+      return { x: width * port.offset, y: height }
+    case 'left':
+      return { x: 0, y: height * port.offset }
+    case 'right':
+      return { x: width, y: height * port.offset }
+  }
+}
+
+/** Drop consecutive duplicates and collinear interior points from an orthogonal bend list. */
+function simplifyOrthVertices(
+  start: ElkPoint | undefined,
+  bends: ElkPoint[],
+  end: ElkPoint | undefined,
+): ElkPoint[] {
+  const raw = bends.map((p) => ({
+    x: roundRouteCoord(p.x, LAYOUT_OFFSET_X),
+    y: roundRouteCoord(p.y, LAYOUT_OFFSET_Y),
+  }))
+  const deduped: ElkPoint[] = []
+  for (const pt of raw) {
+    const prev = deduped[deduped.length - 1]
+    if (!prev || Math.abs(pt.x - prev.x) >= 0.5 || Math.abs(pt.y - prev.y) >= 0.5) {
+      deduped.push(pt)
+    }
+  }
+  if (deduped.length === 0) return []
+  const startSnapped = start
+    ? { x: roundRouteCoord(start.x, LAYOUT_OFFSET_X), y: roundRouteCoord(start.y, LAYOUT_OFFSET_Y) }
+    : null
+  const endSnapped = end
+    ? { x: roundRouteCoord(end.x, LAYOUT_OFFSET_X), y: roundRouteCoord(end.y, LAYOUT_OFFSET_Y) }
+    : null
+  const full: ElkPoint[] = [
+    ...(startSnapped ? [startSnapped] : []),
+    ...deduped,
+    ...(endSnapped ? [endSnapped] : []),
+  ]
+  const keep: ElkPoint[] = []
+  const startIdx = startSnapped ? 1 : 0
+  const endIdx = endSnapped ? full.length - 1 : full.length
+  for (let i = startIdx; i < endIdx; i += 1) {
+    const prev = keep.length > 0 ? keep[keep.length - 1] : i > 0 ? full[i - 1] : null
+    const curr = full[i]
+    const next = i + 1 < full.length ? full[i + 1] : null
+    if (prev && next) {
+      const sameX = Math.abs(prev.x - curr.x) < 0.5 && Math.abs(curr.x - next.x) < 0.5
+      const sameY = Math.abs(prev.y - curr.y) < 0.5 && Math.abs(curr.y - next.y) < 0.5
+      if (sameX || sameY) continue
+    }
+    keep.push(curr)
+  }
+  return keep
 }
 
 export async function runElkAutoLayout(doc: ElecanvsDocument): Promise<ElecanvsDocument> {
@@ -121,6 +217,17 @@ export async function runElkAutoLayout(doc: ElecanvsDocument): Promise<ElecanvsD
     groupMemberIds.set(g.id, members)
   }
 
+  const entities = listDiagramEntities(doc)
+  const fixedEndpointSkipIds = new Set<string>()
+  for (const device of doc.devices) {
+    const rotated = Boolean(device.rotation && ((device.rotation % 360) + 360) % 360 !== 0)
+    if (isDeviceLocked(device) || rotated) fixedEndpointSkipIds.add(device.id)
+  }
+
+  // Child-level FIXED_POS keeps ELK's port coordinates aligned with our exact
+  // device port offsets so orthogonal edge sections attach with zero skew.
+  // Omit MULTI_EDGE wrapping here because elkjs@0.12.2 crashes (`reading 'Qg'`)
+  // when combining child-level portConstraints with MULTI_EDGE wrapping.
   const graph = {
     id: doc.id,
     layoutOptions: {
@@ -131,25 +238,33 @@ export async function runElkAutoLayout(doc: ElecanvsDocument): Promise<ElecanvsD
       'elk.layered.spacing.nodeNodeBetweenLayers': '100',
       'elk.layered.spacing.edgeNodeBetweenLayers': '60',
       'elk.layered.spacing.edgeEdgeBetweenLayers': '44',
-      'elk.portConstraints': 'FIXED_SIDE',
       'elk.aspectRatio': '1.6',
-      'elk.layered.wrapping.strategy': 'MULTI_EDGE',
     },
-    children: listDiagramEntities(doc).map((entity) => ({
-      id: entity.id,
-      width: entity.source.width,
-      height: entity.source.height,
-      ports: (entity.kind === 'powerBus' ? (powerBusPorts.get(entity.id) ?? []) : entity.ports).map(
-        (p) => ({
-          id: `${entity.id}::${p.id}`,
-          width: 8,
-          height: 8,
-          layoutOptions: {
-            'elk.port.side': sideToElk(p.side),
-          },
+    children: entities.map((entity) => {
+      const entityPorts =
+        entity.kind === 'powerBus' ? (powerBusPorts.get(entity.id) ?? []) : entity.ports
+      const useFixedPos = !fixedEndpointSkipIds.has(entity.id)
+      return {
+        id: entity.id,
+        width: entity.source.width,
+        height: entity.source.height,
+        layoutOptions: {
+          'elk.portConstraints': useFixedPos ? 'FIXED_POS' : 'FIXED_SIDE',
+        },
+        ports: entityPorts.map((p) => {
+          const pt = getPortLocalPosition(p, entity.source.width, entity.source.height)
+          return {
+            id: `${entity.id}::${p.id}`,
+            width: 0,
+            height: 0,
+            ...(useFixedPos ? { x: pt.x, y: pt.y } : {}),
+            layoutOptions: {
+              'elk.port.side': sideToElk(p.side),
+            },
+          }
         }),
-      ),
-    })),
+      }
+    }),
     edges: doc.wires.map((w) => ({
       id: w.id,
       sources: [`${w.source.deviceId}::${w.source.portId}`],
@@ -157,13 +272,24 @@ export async function runElkAutoLayout(doc: ElecanvsDocument): Promise<ElecanvsD
     })),
   }
 
-  const children = await layoutChildren(graph)
+  const { children, edges } = await layoutGraph(graph)
   const posMap = new Map<string, { x: number; y: number }>()
   for (const child of children) {
     posMap.set(child.id, {
-      x: Math.round(((child.x ?? 0) + 60) / CANVAS_SNAP_GRID_SIZE) * CANVAS_SNAP_GRID_SIZE,
-      y: Math.round(((child.y ?? 0) + 40) / CANVAS_SNAP_GRID_SIZE) * CANVAS_SNAP_GRID_SIZE,
+      x: snapCoord(child.x ?? 0, LAYOUT_OFFSET_X),
+      y: snapCoord(child.y ?? 0, LAYOUT_OFFSET_Y),
     })
+  }
+  const edgeVerticesMap = new Map<string, ElkPoint[]>()
+  for (const edge of edges) {
+    const section = edge.sections?.[0]
+    if (!section?.bendPoints || section.bendPoints.length === 0) continue
+    const simplified = simplifyOrthVertices(
+      section.startPoint,
+      section.bendPoints,
+      section.endPoint,
+    )
+    if (simplified.length > 0) edgeVerticesMap.set(edge.id, simplified)
   }
 
   const nextDevices = doc.devices.map((d) => {
@@ -214,12 +340,19 @@ export async function runElkAutoLayout(doc: ElecanvsDocument): Promise<ElecanvsD
         ...(ports ? { ports } : {}),
       }
     }),
-    wires: doc.wires.map((w) => ({
-      ...w,
-      manualRoute: undefined,
-      vertices: undefined,
-      labelPosition: undefined,
-    })),
+    wires: doc.wires.map((w) => {
+      const skip =
+        fixedEndpointSkipIds.has(w.source.deviceId) || fixedEndpointSkipIds.has(w.target.deviceId)
+      const vertices = skip ? undefined : edgeVerticesMap.get(w.id)
+      const hasAutoRoute = Boolean(vertices && vertices.length > 0)
+      return {
+        ...w,
+        manualRoute: undefined,
+        autoRouted: hasAutoRoute ? true : undefined,
+        vertices: hasAutoRoute ? vertices : undefined,
+        labelPosition: undefined,
+      }
+    }),
   }
 }
 

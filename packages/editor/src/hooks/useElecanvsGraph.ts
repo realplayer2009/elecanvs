@@ -28,6 +28,7 @@ import {
 } from '../genericComponent.js'
 import { localize } from '../i18n.js'
 import { attachMiddleButtonPan } from '../middleButtonPan.js'
+import { clearAutoRoutedWiresForDevices } from '../elkAutoRoute.js'
 import { isRelayStripDevice } from '../relayStrip.js'
 import {
   expandComboSelectionIds,
@@ -556,13 +557,13 @@ export function useElecanvsGraph({
             if (verts.length > 0) {
               commitWirePatchFromCanvas(
                 edgeCell.id,
-                { vertices: verts, manualRoute: true },
+                { vertices: verts, manualRoute: true, autoRouted: undefined },
                 localize('已手动调整线段（{n} 个折点，已锁定正交路径）', { n: verts.length }),
               )
             } else {
               commitWirePatchFromCanvas(
                 edgeCell.id,
-                { vertices: undefined, manualRoute: undefined },
+                { vertices: undefined, manualRoute: undefined, autoRouted: undefined },
                 localize('已恢复导线自动走线'),
               )
             }
@@ -594,13 +595,13 @@ export function useElecanvsGraph({
             if (verts.length > 0) {
               commitWirePatchFromCanvas(
                 edgeCell.id,
-                { vertices: verts, manualRoute: true },
+                { vertices: verts, manualRoute: true, autoRouted: undefined },
                 localize('已更新导线折点（{n} 个）', { n: verts.length }),
               )
             } else {
               commitWirePatchFromCanvas(
                 edgeCell.id,
-                { vertices: undefined, manualRoute: undefined },
+                { vertices: undefined, manualRoute: undefined, autoRouted: undefined },
                 localize('已清除折点，恢复自动走线'),
               )
             }
@@ -948,13 +949,13 @@ export function useElecanvsGraph({
           const action = verts.length > prevCount ? localize('已新增折点') : localize('已删除折点')
           commitWirePatchFromCanvas(
             edge.id,
-            { vertices: verts, manualRoute: true },
+            { vertices: verts, manualRoute: true, autoRouted: undefined },
             localize('{action}（共 {n} 个）', { action, n: verts.length }),
           )
         } else {
           commitWirePatchFromCanvas(
             edge.id,
-            { vertices: undefined, manualRoute: undefined },
+            { vertices: undefined, manualRoute: undefined, autoRouted: undefined },
             localize('已删除最后一个折点，恢复自动走线'),
           )
         }
@@ -1111,18 +1112,22 @@ export function useElecanvsGraph({
       }
       const doc = baseDocRef.current
       const memberDeviceIds = new Set(state.movedDeviceIds)
-      const nextWires = doc.wires.map((wire) => {
-        const vertices = state.originVertices.get(wire.id)
-        if (!vertices || vertices.length === 0) return wire
-        return {
-          ...wire,
-          vertices: vertices.map((point) => ({
-            x: Math.round(point.x + dx),
-            y: Math.round(point.y + dy),
-          })),
-          manualRoute: true,
-        }
-      })
+      const nextWires = clearAutoRoutedWiresForDevices(
+        doc.wires.map((wire) => {
+          const vertices = state.originVertices.get(wire.id)
+          if (!vertices || vertices.length === 0) return wire
+          return {
+            ...wire,
+            vertices: vertices.map((point) => ({
+              x: Math.round(point.x + dx),
+              y: Math.round(point.y + dy),
+            })),
+            ...(wire.autoRouted ? { autoRouted: true } : { manualRoute: true }),
+          }
+        }),
+        memberDeviceIds,
+        { preservePairsWhereBothMoved: true },
+      )
       if (preserveSelectionOnSyncRef) preserveSelectionOnSyncRef.current = true
       commitDoc({
         ...doc,
@@ -1352,6 +1357,7 @@ export function useElecanvsGraph({
         powerBuses: currentDoc.powerBuses?.map((b) =>
           b.id === node.id ? { ...b, x: rx, y: ry } : b,
         ),
+        wires: clearAutoRoutedWiresForDevices(currentDoc.wires, new Set([node.id])),
       })
       if (alignedPorts) setStatusMsg(localize('已吸附对齐端口，连线保持平直'))
     })
@@ -1481,19 +1487,32 @@ export function useElecanvsGraph({
       const nextBuses = currentDoc.powerBuses?.map((bus) =>
         busDeltas.has(bus.id) ? { ...bus, x: bus.x + snapDx, y: bus.y + snapDy } : bus,
       )
-      const nextWires = currentDoc.wires.map((wire) => {
-        const graphVerts = changedEdges.get(wire.id)
-        if (!graphVerts) return wire
-        const baseVerts = wire.vertices ?? []
-        const vertices =
-          baseVerts.length > 0 && anchorDelta
-            ? baseVerts.map((point) => ({
-                x: Math.round(point.x + snapDx),
-                y: Math.round(point.y + snapDy),
-              }))
-            : graphVerts
-        return { ...wire, vertices, manualRoute: true }
-      })
+      const movedSelectionIds = new Set<string>([
+        ...deviceDeltas.keys(),
+        ...referenceDeltas.keys(),
+        ...busDeltas.keys(),
+      ])
+      const nextWires = clearAutoRoutedWiresForDevices(
+        currentDoc.wires.map((wire) => {
+          const graphVerts = changedEdges.get(wire.id)
+          if (!graphVerts) return wire
+          const baseVerts = wire.vertices ?? []
+          const vertices =
+            baseVerts.length > 0 && anchorDelta
+              ? baseVerts.map((point) => ({
+                  x: Math.round(point.x + snapDx),
+                  y: Math.round(point.y + snapDy),
+                }))
+              : graphVerts
+          return {
+            ...wire,
+            vertices,
+            ...(wire.autoRouted ? { autoRouted: true } : { manualRoute: true }),
+          }
+        }),
+        movedSelectionIds,
+        { preservePairsWhereBothMoved: true },
+      )
       const movedNodeCount =
         deviceDeltas.size + groupDeltas.size + referenceDeltas.size + busDeltas.size
       if (preserveSelectionOnSyncRef) preserveSelectionOnSyncRef.current = true
@@ -1525,6 +1544,7 @@ export function useElecanvsGraph({
         devices: currentDoc.devices.map((item) =>
           item.id === device.id ? { ...item, rotation } : item,
         ),
+        wires: clearAutoRoutedWiresForDevices(currentDoc.wires, new Set([device.id])),
       })
       setStatusMsg(localize('{tag} 已旋转至 {angle}°', { tag: device.tag, angle: rotation }))
     })
@@ -1568,6 +1588,7 @@ export function useElecanvsGraph({
                 }
               : item,
           ),
+          wires: clearAutoRoutedWiresForDevices(currentDoc.wires, new Set([device.id])),
         })
         setStatusMsg(
           localize('{tag} 已缩放至 {scale}%', {

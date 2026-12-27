@@ -17,6 +17,7 @@ self.onmessage = async (event: MessageEvent<ElkWorkerRequest>) => {
       id,
       ok: true,
       children: laidOut.children ?? [],
+      edges: laidOut.edges ?? [],
     })
   } catch (error) {
     ;(self as unknown as { postMessage: (message: unknown) => void }).postMessage({

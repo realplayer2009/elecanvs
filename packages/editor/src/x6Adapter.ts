@@ -640,13 +640,17 @@ export function wireToX6Edge(
 ): Record<string, unknown> {
   const color = getWireColor(wire)
   const hasManualVertices = Boolean(wire.vertices && wire.vertices.length > 0)
+  const useAutoElkRoute = Boolean(wire.autoRouted && hasManualVertices && !wire.manualRoute)
   const useManualOrth = Boolean(wire.manualRoute && hasManualVertices)
   // X6's ER router routes between bounding-box centers instead of port anchors,
   // which can create diagonal first/last segments. Keep legacy `er` documents
   // and the compatibility option on a strictly orthogonal router.
+  // ELK-generated `autoRouted` paths already match exact port coordinates and
+  // are drawn verbatim with `normal` so `orth` never injects detours on short stubs.
   const routerName = wire.routeMode === 'er' ? 'orth' : (wire.routeMode ?? 'manhattan')
-  const router =
-    useManualOrth || options?.forceOrth
+  const router = useAutoElkRoute
+    ? { name: 'normal' }
+    : useManualOrth || options?.forceOrth
       ? {
           name: 'orth',
           args: {
@@ -734,6 +738,7 @@ export function wireToX6Edge(
       label: wire.label,
       signalType: wire.signalType,
       manualRoute: Boolean(wire.manualRoute),
+      autoRouted: Boolean(wire.autoRouted),
     },
   }
 }

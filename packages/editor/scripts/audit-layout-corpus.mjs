@@ -91,6 +91,7 @@ async function auditOne(browser, baseUrl, file, options) {
   const wireEnds = Object.fromEntries(
     doc.wires.map((wire) => [wire.id, [wire.source.deviceId, wire.target.deviceId]]),
   )
+  const wireNets = Object.fromEntries(doc.wires.map((wire) => [wire.id, wire.netId ?? null]))
 
   const context = await browser.newContext({
     viewport: { width: 1600, height: 1000 },
@@ -124,7 +125,7 @@ async function auditOne(browser, baseUrl, file, options) {
     await page.waitForTimeout(700)
 
     const metrics = await page.evaluate(
-      ({ deviceIds: ids, wireIds: wids, deviceDims: dims, wireEnds: ends }) => {
+      ({ deviceIds: ids, wireIds: wids, deviceDims: dims, wireEnds: ends, wireNets: nets }) => {
         const nodes = []
         for (const id of ids) {
           const el = document.querySelector(`.canvas-host .x6-node[data-cell-id="${id}"]`)
@@ -247,11 +248,13 @@ async function auditOne(browser, baseUrl, file, options) {
         }
         let crossings = 0
         let overlapCrossings = 0
+        const visualPoints = new Set()
         for (let i = 0; i < edges.length; i += 1) {
           for (let j = i + 1; j < edges.length; j += 1) {
             const seen = new Set()
             const a = edges[i].pts
             const b = edges[j].pts
+            const sameNet = Boolean(nets[edges[i].id] && nets[edges[i].id] === nets[edges[j].id])
             for (let p = 0; p < a.length - 1; p += 1) {
               for (let q = 0; q < b.length - 1; q += 1) {
                 const pt = cross(a[p], a[p + 1], b[q], b[q + 1])
@@ -260,11 +263,16 @@ async function auditOne(browser, baseUrl, file, options) {
                 if (seen.has(key)) continue
                 seen.add(key)
                 crossings += 1
-                if (coTravel(a, p, b, q)) overlapCrossings += 1
+                const isOverlap = coTravel(a, p, b, q)
+                if (isOverlap) overlapCrossings += 1
+                else if (!sameNet) {
+                  visualPoints.add(`${Math.round(pt.x / 6)}:${Math.round(pt.y / 6)}`)
+                }
               }
             }
           }
         }
+        const visualCrossings = visualPoints.size
 
         const minX = Math.min(...nodes.map((n) => n.x))
         const minY = Math.min(...nodes.map((n) => n.y))
@@ -281,6 +289,7 @@ async function auditOne(browser, baseUrl, file, options) {
           labelCount: labels.length,
           crossings,
           overlapCrossings,
+          visualCrossings,
           spanX: Math.round(maxX - minX),
           spanY: Math.round(maxY - minY),
           compactness: Math.round(compactness * 10) / 10,
@@ -289,7 +298,7 @@ async function auditOne(browser, baseUrl, file, options) {
           labelHitsByEdge,
         }
       },
-      { deviceIds, wireIds, deviceDims, wireEnds },
+      { deviceIds, wireIds, deviceDims, wireEnds, wireNets },
     )
     const layoutFallbackWarnings = warnings.filter((w) => w.includes('manhattan')).length
     // X6 updates views synchronously for node position changes (PRIOR priority
@@ -337,7 +346,7 @@ async function main() {
       const result = await auditOne(browser, options.baseUrl, path.join(CORPUS_DIR, name), options)
       results.push(result)
       console.log(
-        `${result.id.padEnd(24)} overlap ${String(result.overlaps).padStart(2)}  hit ${String(result.hits).padStart(4)}  labelHit ${String(result.labelHits).padStart(4)}  labelOverlap ${String(result.labelOverlaps).padStart(2)}  cross ${String(result.crossings).padStart(3)}  span ${result.spanX}x${result.spanY}  compact ${result.compactness}%  manhattanFallback ${result.manhattanFallbacks}  finalFallback ${result.manhattanFinalFallbacks}`,
+        `${result.id.padEnd(24)} overlap ${String(result.overlaps).padStart(2)}  hit ${String(result.hits).padStart(4)}  labelHit ${String(result.labelHits).padStart(4)}  labelOverlap ${String(result.labelOverlaps).padStart(2)}  cross ${String(result.crossings).padStart(3)}  visCross ${String(result.visualCrossings).padStart(2)}  span ${result.spanX}x${result.spanY}  compact ${result.compactness}%  manhattanFallback ${result.manhattanFallbacks}  finalFallback ${result.manhattanFinalFallbacks}`,
       )
     }
   } finally {
@@ -357,6 +366,7 @@ async function main() {
       corporaWithLabelHits: results.filter((r) => r.labelHits > 0).length,
       crossings: results.reduce((sum, r) => sum + r.crossings, 0),
       overlapCrossings: results.reduce((sum, r) => sum + r.overlapCrossings, 0),
+      visualCrossings: results.reduce((sum, r) => sum + r.visualCrossings, 0),
       corporaWithHits: results.filter((r) => r.hits > 0).length,
       manhattanFallbacks: results.reduce((sum, r) => sum + r.manhattanFallbacks, 0),
       manhattanFinalFallbacks: results.reduce((sum, r) => sum + r.manhattanFinalFallbacks, 0),

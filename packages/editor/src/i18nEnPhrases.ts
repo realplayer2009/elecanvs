@@ -78,6 +78,7 @@ export const EN_PHRASES: Record<string, string> = {
   '文档已变化，已丢弃过期的自动布局结果。':
     'The document changed; the stale auto-layout result was discarded.',
   'ELK 自动布局失败：{msg}': 'ELK auto layout failed: {msg}',
+  '自动正交（ELK 干线，{n} 个折点）': 'Auto orthogonal (ELK trunk, {n} bend points)',
   '未找到从 {from} 到 {to} 的电气通路': 'No electrical path found from {from} to {to}',
   '补丁存在错误：\n{errors}': 'Patch errors:\n{errors}',
   '预览成功：{summary}（绿色为新增，琥珀色为修改）。':

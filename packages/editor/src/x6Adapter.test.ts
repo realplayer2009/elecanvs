@@ -602,6 +602,18 @@ describe('wireToX6Edge', () => {
     )
     expect(manual.router).toMatchObject({ name: 'orth' })
     expect(manual.data).toMatchObject({ manualRoute: true })
+
+    const autoElk = json(
+      wireToX6Edge(
+        simpleWire({
+          autoRouted: true,
+          vertices: [{ x: 10, y: 10 }],
+          routeMode: 'manhattan',
+        }),
+      ),
+    )
+    expect(autoElk.router).toEqual({ name: 'normal' })
+    expect(autoElk.data).toMatchObject({ manualRoute: false, autoRouted: true })
   })
 
   it('defaults to manhattan when no route mode is set and has no labels', () => {

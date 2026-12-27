@@ -1478,7 +1478,9 @@ export function PropsPanel({
             <strong>{lt('走线模式：')}</strong>
             {selectedWire.manualRoute && (selectedWire.vertices?.length ?? 0) > 0
               ? lt('手动锁定（{n} 个折点）', { n: selectedWire.vertices?.length ?? 0 })
-              : lt('自动正交（{mode}）', { mode: selectedWire.routeMode ?? routeMode })}
+              : selectedWire.autoRouted && (selectedWire.vertices?.length ?? 0) > 0
+                ? lt('自动正交（ELK 干线，{n} 个折点）', { n: selectedWire.vertices?.length ?? 0 })
+                : lt('自动正交（{mode}）', { mode: selectedWire.routeMode ?? routeMode })}
             {selectedWire.labelPosition && (
               <>
                 <br />
@@ -1496,14 +1498,16 @@ export function PropsPanel({
             </span>
           </div>
           <div className="btn-row">
-            {(selectedWire.manualRoute || (selectedWire.vertices?.length ?? 0) > 0) && (
+            {(selectedWire.manualRoute ||
+              selectedWire.autoRouted ||
+              (selectedWire.vertices?.length ?? 0) > 0) && (
               <button
                 className="btn"
                 onClick={() => {
                   onCommand({
                     type: 'patch-wire',
                     id: selectedWire.id,
-                    patch: { manualRoute: undefined, vertices: undefined },
+                    patch: { manualRoute: undefined, autoRouted: undefined, vertices: undefined },
                   })
                   onStatusMsg(
                     localize('已将导线 {wire} 重置为自动走线', {

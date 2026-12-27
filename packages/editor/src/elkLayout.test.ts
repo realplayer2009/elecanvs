@@ -90,11 +90,16 @@ describe('runElkAutoLayout', () => {
       expect(device.x % CANVAS_SNAP_GRID_SIZE).toBe(0)
       expect(device.y % CANVAS_SNAP_GRID_SIZE).toBe(0)
     }
-    // Manual routing hints are cleared by auto layout.
+    // Hand-locked routing hints are cleared by auto layout; ELK may attach
+    // autoRouted orthogonal trunk vertices (cleared automatically on move).
     for (const wire of result.wires) {
       expect(wire.manualRoute).toBeUndefined()
-      expect(wire.vertices).toBeUndefined()
       expect(wire.labelPosition).toBeUndefined()
+      if (wire.autoRouted) {
+        expect(Array.isArray(wire.vertices) && wire.vertices.length > 0).toBe(true)
+      } else {
+        expect(wire.vertices).toBeUndefined()
+      }
     }
     // Group box is fitted around its member devices.
     expect(result.groups?.[0].width).toBeGreaterThan(0)
