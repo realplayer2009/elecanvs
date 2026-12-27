@@ -5,6 +5,7 @@ import type {
   ElecanvsDocument,
   TerminalBridge,
   TerminalKind,
+  Wire,
 } from '@elecanvs/ir'
 import type {
   BlockedTerminalPort,
@@ -563,13 +564,14 @@ function isTerminalDevice(dev: Device): boolean {
 export function inspectTerminalStrip(
   doc: ElecanvsDocument,
   stripIdOrTag: string,
+  sharedConnMap?: Map<string, Wire[]>,
 ): TerminalStripView | null {
   const dev = doc.devices.find(
     (d) => isTerminalDevice(d) && (d.id === stripIdOrTag || d.tag === stripIdOrTag),
   )
   if (!dev) return null
 
-  const connMap = buildPortConnectionMap(doc)
+  const connMap = sharedConnMap ?? buildPortConnectionMap(doc)
   const bridges = dev.bridges ?? []
   const bridgedPorts = new Set<string>()
   for (const b of bridges) {
@@ -651,9 +653,11 @@ export function inspectTerminalStrip(
 }
 
 export function listTerminalStrips(doc: ElecanvsDocument): TerminalStripSummary[] {
-  return doc.devices
-    .filter(isTerminalDevice)
-    .map((d) => inspectTerminalStrip(doc, d.id))
+  const strips = doc.devices.filter(isTerminalDevice)
+  // Share one connectivity pass across all strip summaries.
+  const connMap = strips.length > 0 ? buildPortConnectionMap(doc) : undefined
+  return strips
+    .map((d) => inspectTerminalStrip(doc, d.id, connMap))
     .filter((s): s is TerminalStripView => s !== null)
     .map((s) => ({
       deviceId: s.deviceId,
@@ -684,9 +688,10 @@ export function checkTerminalStrips(
     (d) =>
       isTerminalDevice(d) && (!stripIdOrTag || d.id === stripIdOrTag || d.tag === stripIdOrTag),
   )
+  const connMap = targetDevs.length > 0 ? buildPortConnectionMap(doc) : undefined
 
   for (const dev of targetDevs) {
-    const view = inspectTerminalStrip(doc, dev.id)
+    const view = inspectTerminalStrip(doc, dev.id, connMap)
     if (!view) continue
     const portIds = new Set(dev.ports.map((p) => p.id))
 

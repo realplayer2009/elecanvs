@@ -2,6 +2,19 @@ import type { DocumentDiff, ElecanvsDocument, ErcIssue } from '@elecanvs/ir'
 import type { Graph } from '@antv/x6'
 import { getDefaultWireStrokeWidth, getWireColor, getWireStrokeWidth } from './wireStyle.js'
 import { withDeferredRender } from './deferredRender.js'
+
+interface AttrCell {
+  attr(path: string): unknown
+  attr(path: string, value: unknown): unknown
+}
+
+// X6's attr() setter deep-clones the value and emits change events even when
+// the value is identical. Highlights run over every device and wire on each
+// document change, so only write attributes that actually differ.
+function setAttrIfChanged(cell: AttrCell, path: string, value: unknown): void {
+  if (cell.attr(path) === value) return
+  cell.attr(path, value)
+}
 export interface OverlayHighlights {
   selectedId?: string | null
   crossRefIds?: Set<string>
@@ -91,9 +104,10 @@ function applyHighlightsNow(graph: Graph, doc: ElecanvsDocument, hl: OverlayHigh
     else if (isWarn) filter = 'drop-shadow(0 0 4px #d97706)'
 
     const visualSelector = node.shape === 'image' ? 'image' : 'body'
-    node.attr(`${visualSelector}/opacity`, opacity)
-    node.attr(`${visualSelector}/filter`, filter)
-    node.attr(
+    setAttrIfChanged(node, `${visualSelector}/opacity`, opacity)
+    setAttrIfChanged(node, `${visualSelector}/filter`, filter)
+    setAttrIfChanged(
+      node,
       'label/fill',
       isDiffAdd
         ? '#15803d'
@@ -216,17 +230,17 @@ function applyHighlightsNow(graph: Graph, doc: ElecanvsDocument, hl: OverlayHigh
       width = 2.4
     }
 
-    edge.attr('line/stroke', stroke)
-    edge.attr('line/strokeWidth', width)
-    edge.attr('line/opacity', opacity)
-    edge.attr('line/filter', filter)
+    setAttrIfChanged(edge, 'line/stroke', stroke)
+    setAttrIfChanged(edge, 'line/strokeWidth', width)
+    setAttrIfChanged(edge, 'line/opacity', opacity)
+    setAttrIfChanged(edge, 'line/filter', filter)
     if (w.arrowStart) {
-      edge.attr('line/sourceMarker/fill', stroke)
-      edge.attr('line/sourceMarker/opacity', opacity)
+      setAttrIfChanged(edge, 'line/sourceMarker/fill', stroke)
+      setAttrIfChanged(edge, 'line/sourceMarker/opacity', opacity)
     }
     if (w.arrowEnd) {
-      edge.attr('line/targetMarker/fill', stroke)
-      edge.attr('line/targetMarker/opacity', opacity)
+      setAttrIfChanged(edge, 'line/targetMarker/fill', stroke)
+      setAttrIfChanged(edge, 'line/targetMarker/opacity', opacity)
     }
   }
 }

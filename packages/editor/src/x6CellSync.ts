@@ -120,6 +120,10 @@ export function applyGraphCellUpdatePlan(
 
       for (const { existing, desired } of cellsToUpdate) {
         if (!existing) continue
+        const readProp =
+          typeof (existing as { prop?: unknown }).prop === 'function'
+            ? (key: string) => (existing as { prop: (key: string) => unknown }).prop(key)
+            : null
         for (const [key, value] of Object.entries(desired)) {
           if (key === 'id' || key === 'shape' || key === 'x' || key === 'y') continue
           if (key === 'width' || key === 'height') continue
@@ -128,6 +132,21 @@ export function applyGraphCellUpdatePlan(
               existing.setLabels(value as Parameters<typeof existing.setLabels>[0])
             }
             continue
+          }
+          // X6's setProp deep-clones and deep-merges the value on every call.
+          // A nudged device drags its connected edges into the changed-cell
+          // list too, so most keys are identical; skip them instead of paying
+          // for a clone + merge + change event each.
+          if (readProp) {
+            const current = readProp(key)
+            if (current === value) continue
+            if (
+              value !== null &&
+              typeof value === 'object' &&
+              JSON.stringify(current) === JSON.stringify(value)
+            ) {
+              continue
+            }
           }
           if (existing.isNode() && (key === 'attrs' || key === 'ports')) {
             attrUpdatedNodeIds.add(existing.id)

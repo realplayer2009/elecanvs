@@ -193,4 +193,70 @@ describe('applyGraphCellUpdatePlan', () => {
     expect(steps).not.toContain('n2:view.resize')
     expect(steps.at(-1)).toBe('e1:view.update')
   })
+
+  it('skips props whose current value already matches the desired value', () => {
+    const events: string[] = []
+    const node = {
+      id: 'n1',
+      shape: 'rect',
+      isNode: () => true,
+      isEdge: () => false,
+      getPosition: () => ({ x: 0, y: 0 }),
+      getSize: () => ({ width: 60, height: 40 }),
+      getBBox: () => ({ x: 0, y: 0, width: 60, height: 40 }),
+      setPosition: () => {},
+      setSize: () => {},
+      prop: (key: string) => {
+        if (key === 'attrs') return { body: { fill: '#fff' } }
+        if (key === 'data') return { tag: 'KM1' }
+        if (key === 'ports') return { items: [] }
+        return undefined
+      },
+      setProp: (key: string) => events.push(`prop:${key}`),
+    }
+    const graph = {
+      options: { async: false },
+      renderer: {
+        schedule: {
+          queue: {
+            clearJobs: () => {},
+            flushJobsSync: () => events.push('flush'),
+            cancelScheduleJob: () => {},
+          },
+        },
+      },
+      getCells: () => [node],
+      getNodes: () => [node],
+      getEdges: () => [],
+      getCellById: (id: string) => (id === 'n1' ? node : null),
+      findViewByCell: () => null,
+      startBatch: () => {},
+      stopBatch: () => {},
+    } as unknown as Graph
+
+    applyGraphCellUpdatePlan(
+      graph,
+      {
+        changedIds: ['n1'],
+        removedIds: [],
+        changedCells: [
+          {
+            id: 'n1',
+            shape: 'rect',
+            x: 0,
+            y: 0,
+            width: 60,
+            height: 40,
+            attrs: { body: { fill: '#fff' } },
+            data: { tag: 'KM1' },
+            ports: { items: [] },
+            markup: [{ tagName: 'rect' }],
+          },
+        ],
+      },
+      [],
+    )
+
+    expect(events).toEqual(['prop:markup', 'flush'])
+  })
 })

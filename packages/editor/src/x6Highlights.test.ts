@@ -20,6 +20,7 @@ class FakeNode {
   shape: string
   attrs = new Map<string, unknown>()
   portProps = new Map<string, unknown>()
+  attrWrites = 0
 
   constructor(
     public id: string,
@@ -36,7 +37,11 @@ class FakeNode {
     return false
   }
 
-  attr(path: string, value: unknown): void {
+  attr(path: string): unknown
+  attr(path: string, value: unknown): void
+  attr(path: string, value?: unknown): unknown {
+    if (arguments.length === 1) return this.attrs.get(path)
+    this.attrWrites += 1
     this.attrs.set(path, value)
   }
 
@@ -51,6 +56,7 @@ class FakeNode {
 
 class FakeEdge {
   attrs = new Map<string, unknown>()
+  attrWrites = 0
 
   constructor(public id: string) {}
 
@@ -62,7 +68,11 @@ class FakeEdge {
     return true
   }
 
-  attr(path: string, value: unknown): void {
+  attr(path: string): unknown
+  attr(path: string, value: unknown): void
+  attr(path: string, value?: unknown): unknown {
+    if (arguments.length === 1) return this.attrs.get(path)
+    this.attrWrites += 1
     this.attrs.set(path, value)
   }
 }
@@ -452,5 +462,22 @@ describe('applyHighlights wires', () => {
     const hl: OverlayHighlights = {}
     applyHighlights(graph, makeDoc({ devices: [device('d1')] }), hl)
     expect(node.attrs.get('image/filter')).toBe('none')
+  })
+})
+
+describe('applyHighlights incremental writes', () => {
+  it('does not rewrite attributes whose values already match', () => {
+    const node = new FakeNode('d1')
+    const edge = new FakeEdge('w1')
+    const graph = makeGraph([node, edge])
+    const doc = makeDoc({ devices: [device('d1')], wires: [wire('w1')] })
+    applyHighlights(graph, doc, {})
+    const nodeWrites = node.attrWrites
+    const edgeWrites = edge.attrWrites
+    expect(nodeWrites).toBeGreaterThan(0)
+    expect(edgeWrites).toBeGreaterThan(0)
+    applyHighlights(graph, doc, {})
+    expect(node.attrWrites).toBe(nodeWrites)
+    expect(edge.attrWrites).toBe(edgeWrites)
   })
 })

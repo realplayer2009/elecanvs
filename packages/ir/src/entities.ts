@@ -20,8 +20,17 @@ export interface ResolvedWireEndpoint {
   source: Device | PowerBus
 }
 
+// Documents are treated as immutable values: every edit produces a new
+// document object. Caching by object identity therefore stays correct while
+// avoiding an O(devices + buses) rebuild on every endpoint lookup (ERC and
+// terminal inspection resolve endpoints once per wire).
+const entitiesCache = new WeakMap<ElecanvsDocument, DiagramEntity[]>()
+const entitiesByIdCache = new WeakMap<ElecanvsDocument, Map<string, DiagramEntity>>()
+
 export function listDiagramEntities(doc: ElecanvsDocument): DiagramEntity[] {
-  return [
+  const cached = entitiesCache.get(doc)
+  if (cached) return cached
+  const entities = [
     ...doc.devices.map((device) => ({
       kind: 'device' as const,
       id: device.id,
@@ -39,6 +48,17 @@ export function listDiagramEntities(doc: ElecanvsDocument): DiagramEntity[] {
       source: bus,
     })),
   ]
+  entitiesCache.set(doc, entities)
+  return entities
+}
+
+function diagramEntitiesById(doc: ElecanvsDocument): Map<string, DiagramEntity> {
+  let map = entitiesByIdCache.get(doc)
+  if (!map) {
+    map = new Map(listDiagramEntities(doc).map((entity) => [entity.id, entity]))
+    entitiesByIdCache.set(doc, map)
+  }
+  return map
 }
 
 export function findDiagramEntity(
@@ -72,7 +92,7 @@ export function resolveWireEndpoint(
   doc: ElecanvsDocument,
   endpoint: WireEndpoint,
 ): ResolvedWireEndpoint | undefined {
-  const entity = listDiagramEntities(doc).find((item) => item.id === endpoint.deviceId)
+  const entity = diagramEntitiesById(doc).get(endpoint.deviceId)
   const port = entity?.ports.find((item) => item.id === endpoint.portId)
   if (!entity || !port) return undefined
   return {
