@@ -95,8 +95,14 @@ const BASE_SYMBOL_LIBRARY: SymbolDefinition[] = [
     accent: '#dc2626',
     defaultSpec: 'DC220V+',
     svgBody: `
-      <rect x="4" y="6" width="112" height="32" rx="6" fill="#fef2f2" stroke="#dc2626" stroke-width="2"/>
-      <line x1="12" y1="30" x2="108" y2="30" stroke="#dc2626" stroke-width="2.5"/>
+      <line x1="8" y1="20" x2="114" y2="20" stroke="#dc2626" stroke-width="4" stroke-linecap="round"/>
+      <line x1="30" y1="20" x2="30" y2="44" stroke="#dc2626" stroke-width="1.8"/>
+      <line x1="66" y1="20" x2="66" y2="44" stroke="#dc2626" stroke-width="1.8"/>
+      <line x1="102" y1="20" x2="102" y2="44" stroke="#dc2626" stroke-width="1.8"/>
+      <circle cx="30" cy="20" r="2.6" fill="#dc2626"/>
+      <circle cx="66" cy="20" r="2.6" fill="#dc2626"/>
+      <circle cx="102" cy="20" r="2.6" fill="#dc2626"/>
+      <text x="14" y="13" text-anchor="middle" font-size="11" font-weight="700" fill="#dc2626">+</text>
     `,
     ports: [
       {
@@ -137,8 +143,14 @@ const BASE_SYMBOL_LIBRARY: SymbolDefinition[] = [
     accent: '#2563eb',
     defaultSpec: 'DC220V-',
     svgBody: `
-      <rect x="4" y="6" width="112" height="32" rx="6" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
-      <line x1="12" y1="14" x2="108" y2="14" stroke="#2563eb" stroke-width="2.5"/>
+      <line x1="8" y1="24" x2="114" y2="24" stroke="#2563eb" stroke-width="4" stroke-linecap="round"/>
+      <line x1="30" y1="0" x2="30" y2="24" stroke="#2563eb" stroke-width="1.8"/>
+      <line x1="66" y1="0" x2="66" y2="24" stroke="#2563eb" stroke-width="1.8"/>
+      <line x1="102" y1="0" x2="102" y2="24" stroke="#2563eb" stroke-width="1.8"/>
+      <circle cx="30" cy="24" r="2.6" fill="#2563eb"/>
+      <circle cx="66" cy="24" r="2.6" fill="#2563eb"/>
+      <circle cx="102" cy="24" r="2.6" fill="#2563eb"/>
+      <text x="14" y="38" text-anchor="middle" font-size="12" font-weight="700" fill="#2563eb">−</text>
     `,
     ports: [
       {
@@ -476,9 +488,12 @@ const BASE_SYMBOL_LIBRARY: SymbolDefinition[] = [
     accent: '#ca8a04',
     defaultSpec: '24V→12V 10A',
     svgBody: `
-      <rect x="4" y="4" width="112" height="68" rx="8" fill="#fefce8" stroke="#ca8a04" stroke-width="2"/>
-      <line x1="16" y1="62" x2="104" y2="14" stroke="#ca8a04" stroke-width="1.5" stroke-dasharray="4 3"/>
-      <text x="60" y="44" text-anchor="middle" font-size="13" font-weight="700" fill="#854d0e">DC/DC</text>
+      <rect x="4" y="4" width="112" height="68" rx="6" fill="#fefce8" stroke="#ca8a04" stroke-width="2"/>
+      <line x1="10" y1="66" x2="110" y2="10" stroke="#ca8a04" stroke-width="1.6"/>
+      <line x1="22" y1="22" x2="46" y2="22" stroke="#854d0e" stroke-width="2"/>
+      <line x1="22" y1="29" x2="46" y2="29" stroke="#854d0e" stroke-width="1.8" stroke-dasharray="5 3"/>
+      <line x1="74" y1="47" x2="98" y2="47" stroke="#854d0e" stroke-width="2"/>
+      <line x1="74" y1="54" x2="98" y2="54" stroke="#854d0e" stroke-width="1.8" stroke-dasharray="5 3"/>
     `,
     ports: [
       { id: 'VIN+', label: 'VIN+', side: 'left', offset: 0.3, electricalType: 'power_pos' },
@@ -600,11 +615,17 @@ const BASE_SYMBOL_LIBRARY: SymbolDefinition[] = [
     accent: '#b91c1c',
     defaultSpec: 'VS1-12/1250-31.5',
     svgBody: `
-      <line x1="46" y1="6" x2="46" y2="22" stroke="#0f172a" stroke-width="2.4"/>
-      <line x1="46" y1="56" x2="46" y2="74" stroke="#0f172a" stroke-width="2.4"/>
-      <line x1="46" y1="56" x2="30" y2="24" stroke="#b91c1c" stroke-width="2.6"/>
+      <line x1="46" y1="0" x2="46" y2="22" stroke="#0f172a" stroke-width="2.2"/>
+      <line x1="46" y1="56" x2="46" y2="80" stroke="#0f172a" stroke-width="2.2"/>
+      <line x1="46" y1="56" x2="30" y2="24" stroke="#b91c1c" stroke-width="2.4"/>
       <line x1="40" y1="18" x2="52" y2="26" stroke="#b91c1c" stroke-width="2"/>
       <line x1="52" y1="18" x2="40" y2="26" stroke="#b91c1c" stroke-width="2"/>
+      <line x1="39" y1="40" x2="71" y2="40" stroke="#64748b" stroke-width="1.3" stroke-dasharray="3 3"/>
+      <line x1="76" y1="28" x2="92" y2="28" stroke="#0f172a" stroke-width="1.8"/>
+      <line x1="76" y1="52" x2="92" y2="52" stroke="#0f172a" stroke-width="1.8"/>
+      <line x1="76" y1="52" x2="67" y2="31" stroke="#b91c1c" stroke-width="1.9"/>
+      <circle cx="76" cy="28" r="1.8" fill="#fff" stroke="#0f172a" stroke-width="1.4"/>
+      <circle cx="76" cy="52" r="1.8" fill="#fff" stroke="#0f172a" stroke-width="1.4"/>
     `,
     ports: [
       {
@@ -1344,10 +1365,10 @@ const BASE_SYMBOL_LIBRARY: SymbolDefinition[] = [
     accent: '#0f172a',
     defaultSpec: 'AC220V',
     svgBody: `
-      <rect x="24" y="17" width="36" height="34" fill="#f8fafc" stroke="#0f172a" stroke-width="2"/>
-      <line x1="42" y1="4" x2="42" y2="17" stroke="#0f172a" stroke-width="2"/>
-      <line x1="42" y1="51" x2="42" y2="64" stroke="#0f172a" stroke-width="2"/>
-      <text x="42" y="39" text-anchor="middle" font-size="12" font-weight="700" fill="#0f172a">KM</text>
+      <rect x="16" y="21" width="52" height="26" fill="#f8fafc" stroke="#0f172a" stroke-width="2"/>
+      <line x1="42" y1="0" x2="42" y2="21" stroke="#0f172a" stroke-width="2"/>
+      <line x1="42" y1="47" x2="42" y2="68" stroke="#0f172a" stroke-width="2"/>
+      <text x="42" y="38.5" text-anchor="middle" font-size="12" font-weight="700" fill="#0f172a">KM</text>
     `,
     ports: [
       {
@@ -1384,9 +1405,17 @@ const BASE_SYMBOL_LIBRARY: SymbolDefinition[] = [
     accent: '#dc2626',
     defaultSpec: 'LR2D 过载保护',
     svgBody: `
-      <path d="M16 16v60M84 16v60" stroke="#0f172a" stroke-width="2"/>
-      <path d="M16 38h20l8-10 8 20 8-10h24" fill="none" stroke="#b91c1c" stroke-width="2"/>
-      <text x="50" y="80" text-anchor="middle" font-size="10" fill="#991b1b">FR</text>
+      <line x1="0" y1="27.6" x2="32" y2="27.6" stroke="#0f172a" stroke-width="2"/>
+      <polyline points="32,27.6 32,21 44,21 44,34.2 56,34.2 56,21 68,21 68,27.6" fill="none" stroke="#b91c1c" stroke-width="2" stroke-linejoin="miter"/>
+      <line x1="68" y1="27.6" x2="100" y2="27.6" stroke="#0f172a" stroke-width="2"/>
+      <line x1="0" y1="64.4" x2="32" y2="64.4" stroke="#0f172a" stroke-width="2"/>
+      <polyline points="32,64.4 32,57.8 44,57.8 44,71 56,71 56,57.8 68,57.8 68,64.4" fill="none" stroke="#b91c1c" stroke-width="2" stroke-linejoin="miter"/>
+      <line x1="68" y1="64.4" x2="100" y2="64.4" stroke="#0f172a" stroke-width="2"/>
+      <polyline points="30,0 30,10 42,10" fill="none" stroke="#0f172a" stroke-width="1.6"/>
+      <polyline points="70,0 70,10 58,10 58,15" fill="none" stroke="#0f172a" stroke-width="1.6"/>
+      <line x1="42" y1="10" x2="60" y2="13" stroke="#b91c1c" stroke-width="1.8"/>
+      <line x1="50" y1="12" x2="50" y2="57.8" stroke="#991b1b" stroke-width="1.2" stroke-dasharray="3 2"/>
+      <text x="50" y="86" text-anchor="middle" font-size="9" font-weight="700" fill="#991b1b">FR</text>
     `,
     ports: [
       { id: 'L1', label: '1/L1', side: 'left', offset: 0.3, electricalType: 'ac_phase' },
@@ -1413,10 +1442,15 @@ const BASE_SYMBOL_LIBRARY: SymbolDefinition[] = [
     accent: '#7c3aed',
     defaultSpec: 'ST3P 0-60s',
     svgBody: `
-      <rect x="24" y="17" width="48" height="42" fill="#fff" stroke="#5b21b6" stroke-width="1.8"/>
-      <path d="M34 44a14 14 0 1 1 28 0" fill="none" stroke="#7c3aed" stroke-width="1.8"/>
-      <line x1="48" y1="44" x2="48" y2="30" stroke="#5b21b6" stroke-width="2"/>
-      <text x="48" y="67" text-anchor="middle" font-size="10" fill="#5b21b6">KT</text>
+      <line x1="28.8" y1="0" x2="28.8" y2="22" stroke="#0f172a" stroke-width="1.8"/>
+      <line x1="67.2" y1="0" x2="67.2" y2="22" stroke="#0f172a" stroke-width="1.8"/>
+      <line x1="0" y1="38" x2="16" y2="38" stroke="#0f172a" stroke-width="1.8"/>
+      <line x1="80" y1="38" x2="96" y2="38" stroke="#0f172a" stroke-width="1.8"/>
+      <rect x="16" y="22" width="64" height="32" fill="#ffffff" stroke="#5b21b6" stroke-width="2"/>
+      <line x1="34" y1="22" x2="34" y2="54" stroke="#5b21b6" stroke-width="1.8"/>
+      <line x1="16" y1="22" x2="34" y2="54" stroke="#7c3aed" stroke-width="1.6"/>
+      <line x1="34" y1="22" x2="16" y2="54" stroke="#7c3aed" stroke-width="1.6"/>
+      <text x="57" y="42" text-anchor="middle" font-size="12" font-weight="700" fill="#5b21b6">KT</text>
     `,
     ports: [
       { id: 'A1', label: 'A1', side: 'top', offset: 0.3, electricalType: 'coil' },
@@ -1455,10 +1489,10 @@ const BASE_SYMBOL_LIBRARY: SymbolDefinition[] = [
     accent: '#334155',
     defaultSpec: 'DC24V',
     svgBody: `
-      <rect x="22" y="18" width="40" height="32" fill="#f1f5f9" stroke="#0f172a" stroke-width="2"/>
-      <line x1="42" y1="4" x2="42" y2="18" stroke="#0f172a" stroke-width="2"/>
-      <line x1="42" y1="50" x2="42" y2="64" stroke="#0f172a" stroke-width="2"/>
-      <text x="42" y="39" text-anchor="middle" font-size="14" font-weight="700" fill="#0f172a">K</text>
+      <rect x="16" y="21" width="52" height="26" fill="#f1f5f9" stroke="#0f172a" stroke-width="2"/>
+      <line x1="42" y1="0" x2="42" y2="21" stroke="#0f172a" stroke-width="2"/>
+      <line x1="42" y1="47" x2="42" y2="68" stroke="#0f172a" stroke-width="2"/>
+      <text x="42" y="39" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">K</text>
     `,
     ports: [
       { id: 'A1', label: 'A1', side: 'top', offset: 0.5, electricalType: 'coil', voltage: 'DC24V' },
@@ -1772,12 +1806,11 @@ const BASE_SYMBOL_LIBRARY: SymbolDefinition[] = [
     accent: '#ca8a04',
     defaultSpec: 'AC220V/DC24V 10A',
     svgBody: `
-      <rect x="4" y="4" width="124" height="84" rx="6" fill="#fefce8" stroke="#facc15" stroke-width="1.6"/>
-      <line x1="16" y1="70" x2="116" y2="22" stroke="#ca8a04" stroke-width="1.5" stroke-dasharray="4 3"/>
-      <path d="M29 31q8-10 16 0t16 0" fill="none" stroke="#854d0e" stroke-width="1.8"/>
-      <line x1="73" y1="26" x2="73" y2="45" stroke="#854d0e" stroke-width="2"/>
-      <line x1="65" y1="37" x2="81" y2="37" stroke="#854d0e" stroke-width="2"/>
-      <text x="66" y="67" text-anchor="middle" font-size="12" font-weight="700" fill="#854d0e">AC / DC</text>
+      <rect x="4" y="4" width="124" height="84" rx="6" fill="#fefce8" stroke="#ca8a04" stroke-width="1.8"/>
+      <line x1="10" y1="82" x2="122" y2="10" stroke="#ca8a04" stroke-width="1.6"/>
+      <path d="M24 30q7-9 14 0t14 0" fill="none" stroke="#854d0e" stroke-width="2" stroke-linecap="round"/>
+      <line x1="80" y1="58" x2="108" y2="58" stroke="#854d0e" stroke-width="2"/>
+      <line x1="80" y1="65" x2="108" y2="65" stroke="#854d0e" stroke-width="1.8" stroke-dasharray="5 3"/>
     `,
     ports: [
       {
@@ -2122,12 +2155,12 @@ const BASE_SYMBOL_LIBRARY: SymbolDefinition[] = [
     accent: '#ea580c',
     defaultSpec: 'AC380V 3P+N',
     svgBody: `
-      <rect x="4" y="4" width="92" height="88" rx="5" fill="#fff7ed" stroke="#fb923c" stroke-width="1.6"/>
-      <rect x="30" y="24" width="40" height="34" fill="#fff" stroke="#c2410c" stroke-width="2"/>
-      <path d="M50 28l-9 16h8l-3 12 13-19h-9Z" fill="#ea580c"/>
-      <line x1="50" y1="4" x2="50" y2="24" stroke="#0f172a" stroke-width="2"/>
-      <line x1="50" y1="58" x2="50" y2="92" stroke="#0f172a" stroke-width="2"/>
-      <text x="50" y="82" text-anchor="middle" font-size="10" font-weight="700" fill="#9a3412">SPD</text>
+      <rect x="4" y="4" width="92" height="88" rx="5" fill="#fff7ed" stroke="#ea580c" stroke-width="1.6"/>
+      <rect x="24" y="20" width="52" height="48" rx="2" fill="#fff" stroke="#c2410c" stroke-width="2"/>
+      <path d="M50 24l-8 14h7l-2 10 11-16h-8Z" fill="#ea580c"/>
+      <line x1="50" y1="4" x2="50" y2="20" stroke="#0f172a" stroke-width="2"/>
+      <line x1="50" y1="68" x2="50" y2="92" stroke="#0f172a" stroke-width="2"/>
+      <text x="50" y="62" text-anchor="middle" font-size="10" font-weight="700" fill="#9a3412">SPD</text>
     `,
     ports: [
       { id: 'L1', label: 'L1', side: 'top', offset: 0.2, electricalType: 'ac_phase' },
@@ -2316,10 +2349,11 @@ const BASE_SYMBOL_LIBRARY: SymbolDefinition[] = [
     defaultSpec: 'DC24V 开锁型',
     svgBody: `
       <rect x="22" y="10" width="44" height="56" fill="#fff" stroke="#5b21b6" stroke-width="2"/>
-      <line x1="44" y1="4" x2="44" y2="10" stroke="#0f172a" stroke-width="2"/>
-      <line x1="44" y1="66" x2="44" y2="72" stroke="#0f172a" stroke-width="2"/>
+      <line x1="44" y1="0" x2="44" y2="10" stroke="#0f172a" stroke-width="2"/>
+      <line x1="44" y1="66" x2="44" y2="76" stroke="#0f172a" stroke-width="2"/>
       <path d="M22 66 L66 10" fill="none" stroke="#5b21b6" stroke-width="2"/>
-      <text x="78" y="70" text-anchor="end" font-size="9" fill="#5b21b6">EL</text>
+      <rect x="33" y="30" width="22" height="16" rx="2" fill="#fff"/>
+      <text x="44" y="42" text-anchor="middle" font-size="10" font-weight="700" fill="#5b21b6">EL</text>
     `,
     ports: [
       {
