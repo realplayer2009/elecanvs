@@ -4,6 +4,7 @@
 //   node packages/editor/scripts/audit-layout-corpus.mjs
 //   node packages/editor/scripts/audit-layout-corpus.mjs --base-url http://127.0.0.1:4173 --json docs/layout-corpus-report.json
 //   node packages/editor/scripts/audit-layout-corpus.mjs --only traffic-light
+//   node packages/editor/scripts/audit-layout-corpus.mjs --assert
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { writeFile } from 'node:fs/promises'
 import path from 'node:path'
@@ -14,6 +15,15 @@ const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url))
 const ROOT_DIR = path.resolve(SCRIPT_DIR, '..', '..', '..')
 const CORPUS_DIR = path.join(ROOT_DIR, 'examples', 'circuit-corpus')
 
+const DEFAULT_GATE_THRESHOLDS = {
+  overlaps: 0,
+  hits: 0,
+  endpointHits: 0,
+  labelOverlaps: 0,
+  manhattanFinalFallbacks: 0,
+  labelHits: 4,
+}
+
 function parseArgs(argv) {
   const options = {
     baseUrl: 'http://127.0.0.1:4173',
@@ -21,6 +31,8 @@ function parseArgs(argv) {
     only: null,
     timeoutMs: 30_000,
     headed: false,
+    assert: false,
+    maxLabelHits: DEFAULT_GATE_THRESHOLDS.labelHits,
   }
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i]
@@ -30,14 +42,27 @@ function parseArgs(argv) {
     else if (arg === '--only') options.only = value()
     else if (arg === '--timeout-ms') options.timeoutMs = Number(value())
     else if (arg === '--headed') options.headed = true
+    else if (arg === '--assert') options.assert = true
+    else if (arg === '--max-label-hits') options.maxLabelHits = Number(value())
     else if (arg === '--help' || arg === '-h') {
       console.log(
-        'node packages/editor/scripts/audit-layout-corpus.mjs [--base-url URL] [--json PATH] [--only ID]',
+        'node packages/editor/scripts/audit-layout-corpus.mjs [--base-url URL] [--json PATH] [--only ID] [--assert] [--max-label-hits N]',
       )
       process.exit(0)
     }
   }
   return options
+}
+
+function evaluateGate(totals, thresholds) {
+  const failures = []
+  for (const [metric, maxAllowed] of Object.entries(thresholds)) {
+    const actual = totals[metric]
+    if (typeof actual !== 'number' || actual > maxAllowed) {
+      failures.push(`${metric}: expected <= ${maxAllowed}, got ${String(actual)}`)
+    }
+  }
+  return failures
 }
 
 function resolveChromeChannel() {
@@ -342,6 +367,22 @@ async function main() {
     console.log(`\nwrote ${options.output}`)
   }
   console.log(JSON.stringify(summary.totals))
+  if (options.assert) {
+    const thresholds = {
+      ...DEFAULT_GATE_THRESHOLDS,
+      labelHits: options.maxLabelHits,
+    }
+    const failures = evaluateGate(summary.totals, thresholds)
+    if (failures.length > 0) {
+      console.error(`\nLayout corpus gate failed (${failures.length}):`)
+      for (const failure of failures) console.error(`  - ${failure}`)
+      process.exitCode = 1
+    } else {
+      console.log(
+        `\nLayout corpus gate passed (overlaps=0, hits=0, endpointHits=0, labelOverlaps=0, manhattanFinalFallbacks=0, labelHits<=${thresholds.labelHits}).`,
+      )
+    }
+  }
 }
 
 main().catch((error) => {
