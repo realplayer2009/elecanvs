@@ -41,14 +41,22 @@ test('ELK layout marks wires as autoRouted trunks and falls back to orthogonal m
   // Select wire w1 (l -> ps1): Properties must report the ELK trunk mode and offer reset.
   const selectWire = async (wireId: string) => {
     const point = await page.evaluate((id) => {
-      const el = document.querySelector(`.canvas-host .x6-edge[data-cell-id="${id}"] path`)
+      const edge = document.querySelector(`.canvas-host .x6-edge[data-cell-id="${id}"]`)
+      const el = edge?.querySelector('path')
       if (!(el instanceof SVGPathElement)) return null
       const len = el.getTotalLength()
-      const pt = el.getPointAtLength(len * 0.5)
       const ctm = el.getScreenCTM()
       if (!ctm) return null
-      const screenPt = new DOMPoint(pt.x, pt.y).matrixTransform(ctm)
-      return { x: screenPt.x, y: screenPt.y }
+      // Wires can overlap after layout: click a sample where this wire is the topmost hit.
+      for (const ratio of [0.5, 0.4, 0.6, 0.3, 0.7, 0.25, 0.75, 0.2, 0.8, 0.15, 0.85]) {
+        const pt = el.getPointAtLength(len * ratio)
+        const screenPt = new DOMPoint(pt.x, pt.y).matrixTransform(ctm)
+        const hit = document.elementFromPoint(screenPt.x, screenPt.y)
+        if (hit?.closest('.x6-edge')?.getAttribute('data-cell-id') === id) {
+          return { x: screenPt.x, y: screenPt.y }
+        }
+      }
+      return null
     }, wireId)
     expect(point).not.toBeNull()
     await page.mouse.click(point!.x, point!.y)
@@ -97,5 +105,35 @@ test('ELK layout marks wires as autoRouted trunks and falls back to orthogonal m
   await selectWire('temperature-control-w1')
   await expect(wireHint).toContainText('自动正交（manhattan）')
   await expect(wireHint).not.toContainText('ELK 干线')
+
+  // Regression: a plain click on a hover segment pill (no drag) must only select the wire,
+  // never lock an ELK trunk into a manual route.
+  const w11Mid = await page.evaluate(() => {
+    const el = document.querySelector(
+      '.canvas-host .x6-edge[data-cell-id="temperature-control-w11"] path',
+    )
+    if (!(el instanceof SVGPathElement)) return null
+    const pt = el.getPointAtLength(el.getTotalLength() * 0.5)
+    const screenPt = new DOMPoint(pt.x, pt.y).matrixTransform(el.getScreenCTM()!)
+    return { x: screenPt.x, y: screenPt.y }
+  })
+  expect(w11Mid).not.toBeNull()
+  await page.mouse.move(w11Mid!.x, w11Mid!.y)
+  const pill = await page.evaluate(() => {
+    const rect = [...document.querySelectorAll('.x6-edge-tool-segment')]
+      .filter(
+        (el) =>
+          el.closest('[data-cell-id]')?.getAttribute('data-cell-id') === 'temperature-control-w11',
+      )
+      .map((el) => el.getBoundingClientRect())
+      .find((r) => r.width > 0 && r.x > 0)
+    return rect ? { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 } : null
+  })
+  expect(pill).not.toBeNull()
+  await page.mouse.move(pill!.x, pill!.y)
+  await page.mouse.down()
+  await page.mouse.up()
+  await expect(wireHint).toContainText(/自动正交（ELK 干线，\d+ 个折点）/)
+  await expect(wireHint).not.toContainText('手动锁定')
   expect(errors).toEqual([])
 })

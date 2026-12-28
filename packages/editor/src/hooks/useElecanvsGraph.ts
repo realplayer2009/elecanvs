@@ -605,6 +605,13 @@ export function useElecanvsGraph({
               if (origRouter) edgeCell.prop('router', origRouter, { silent: true })
               return
             }
+            if (!wasSeeded && origVerts && pointsEqual(verts, origVerts)) {
+              // A plain click on a hover segment pill (no drag) only selects the
+              // wire — it must not lock an ELK / auto-routed wire into a manual route.
+              setSelectedId(edgeCell.id)
+              setActiveTab('props')
+              return
+            }
             setSelectedId(edgeCell.id)
             setActiveTab('props')
             if (verts.length > 0) {
@@ -624,6 +631,7 @@ export function useElecanvsGraph({
         },
       }
 
+      let vertexDragOrigin: Array<{ x: number; y: number }> | null = null
       const verticesTool = {
         name: 'vertices',
         args: {
@@ -640,11 +648,19 @@ export function useElecanvsGraph({
             'stroke-width': 2,
             cursor: 'move',
           },
+          processHandle: (handle: { on: (evt: string, fn: () => void) => void }) => {
+            handle.on('change', () => {
+              vertexDragOrigin = roundVertices(edgeCell.getVertices())
+            })
+          },
           onChanged: () => {
             isDraggingEdgeToolRef.current = false
             const verts = roundVertices(edgeCell.getVertices())
+            const origin = vertexDragOrigin
+            vertexDragOrigin = null
             setSelectedId(edgeCell.id)
             setActiveTab('props')
+            if (origin && pointsEqual(verts, origin)) return
             if (verts.length > 0) {
               commitWirePatchFromCanvas(
                 edgeCell.id,
