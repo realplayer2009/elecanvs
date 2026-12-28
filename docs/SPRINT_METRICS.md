@@ -3,20 +3,20 @@
 > 每个里程碑/Sprint 收尾时追加一行；数字必须来自当次实际命令输出，不复制历史值。
 > 记录失败/环境异常，不把 swap 或 runner 问题记成业务回归。
 
-## 当前基线（2026-12-26）
+## 当前基线（2026-12-28）
 
 | 指标                                      | 当前值                                                    | 采集方式                                              |
 | ----------------------------------------- | --------------------------------------------------------- | ----------------------------------------------------- |
-| 单元测试                                  | 1411 / 1411（124 vitest 文件 + create-elecanvs 5，11 包） | `pnpm run test`                                       |
-| Playwright E2E                            | 133 / 133（53 文件）                                      | `env -u CI pnpm run test:e2e`                         |
+| 单元测试                                  | 1520 / 1520（138 vitest 文件 + create-elecanvs 5，11 包） | `pnpm run test`                                       |
+| Playwright E2E                            | 146 / 146（61 文件）                                      | `env -u CI pnpm run test:e2e`                         |
 | 发布 E2E 门禁                             | 35 / 35（12 文件）                                        | `pnpm run test:e2e:gate`                              |
-| 核心算法 + X6 首屏                        | PASS（X6 中位 3154 / 5253 / 4797 ms）                     | `pnpm run perf:gate`                                  |
-| 交互墙钟（edit/undo/preview/cancel/切页） | 68 / 65 / 72 / 62 / 305 ms                                | `packages/editor/e2e/interaction-performance.spec.ts` |
+| 核心算法 + X6 首屏                        | PASS（X6 中位 352 / 513 / 770 ms）                        | `pnpm run perf:gate`                                  |
+| 交互墙钟（edit/undo/preview/cancel/切页） | 68 / 65 / 72 / 62 / 305 ms（2026-12-25 采，本次未重采）   | `packages/editor/e2e/interaction-performance.spec.ts` |
 | 架构检查                                  | PASS（9 项自测）                                          | `pnpm run arch:test && pnpm run arch:check`           |
 | 格式 / 文档                               | PASS                                                      | `pnpm run format:check && pnpm run docs:verify`       |
 | 发布预检                                  | 11 pass / 0 fail / 1 warning（脏工作区）                  | `pnpm run release:check`                              |
-| Lint                                      | 0 error / 0 warnings（3 处带说明的豁免）                  | `pnpm run lint`                                       |
-| 覆盖率（9 包门禁）                        | 未重采（上次：编辑器 76.81 / 71.9 / 74.46 / 79.06%）      | `pnpm run test:coverage`（V8）                        |
+| Lint                                      | 0 error / 1 warning                                       | `pnpm run lint`                                       |
+| 覆盖率（9 包门禁）                        | PASS（编辑器 79.4 / 72.91 / 78.04 / 81.86%）              | `pnpm run test:coverage`（V8）                        |
 
 ## 每 Sprint 记录模板
 
@@ -55,6 +55,7 @@
 | 2026-12-26 | 长期路线图 v1.0.0 收口发布 | **1207/1207**（109 文件，10 包） | 未重采（沿用 116/117，47 文件）；门禁 **35/35**（12 文件） | dsh-utils statements 83.93→**87.98%**（新增 4 测试） | 未重采（沿用 perf:gate PASS） | 全绿（PASS / PASS / PASS） | 0 / 0 | 11 个 manifest 1.0.0；CHANGELOG `[1.0.0] - 2026-12-26`；tag `v1.0.0`；M7/M8/M9 ✅；COMPATIBILITY.md SemVer 承诺；CI 51912185454 绿 |
 | 2026-12-26 | 长期路线图 v1.1.0 生态波发布 | **1321/1321**（121 vitest 文件，11 包，含 plugin-sdk 13 + create-elecanvs 5） | 未重采（沿用 116/117，47 文件）；门禁 **35/35**（12 文件） | 未重采 | 未重采 | 未重采（format/lint 受并行会话未提交 editor 文件影响） | 未重采 | 11 个 workspace 包；12 个 manifest 1.1.0；CHANGELOG `[1.1.0] - 2026-12-26`；tag `v1.1.0`；E2–E8 ✅ |
 | 2026-12-26 | v1.2.0 布局质量与画布协作发布 | **1411/1411**（124 vitest 文件，11 包，含 create-elecanvs 5） | **133/133**（53 文件）；门禁 **35/35**（12 文件） | 未重采 | 未重采 | 全绿（PASS / PASS / PASS） | 0 / 0 | 12 个 manifest 1.2.0；CHANGELOG `[1.2.0] - 2026-12-26`；tag `v1.2.0`；内嵌内部图 / 元件组合 / 线路图语料 / 导线刷新修复 |
+| 2026-12-28 | v1.3.0 功能与性能波发布 | **1520/1520**（138 vitest 文件，11 包，含 create-elecanvs 5） | **146/146**（61 文件）；门禁 **35/35**（12 文件） | 门禁通过（编辑器 79.4 / 72.91 / 78.04 / 81.86%） | `perf:gate` PASS：X6 中位 **352 / 513 / 770 ms**（预算 1000 / 1600 / 2500） | 全绿（PASS / PASS / PASS） | 0 / 1 | 12 个 manifest 1.3.0；CHANGELOG `[1.3.0] - 2026-12-28`；tag `v1.3.0`；X6 首屏提速（x6ViewOptions / 隐藏标签不建 DOM / 集合比较器挂起）、ELK 交叉 visualCrossings 70→56、符号审计与拼音搜索、数字输入框草稿化、旋转子器件内嵌图包络 |
 
 ## 复采命令
 

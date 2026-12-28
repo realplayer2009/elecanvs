@@ -1,11 +1,22 @@
 # Session Handoff — elecanvs
 
-> 转移时间：2026-12-23 · 最近更新：2026-12-28（数字输入框草稿化：NumberField）
+> 转移时间：2026-12-23 · 最近更新：2026-12-28（v1.3.0 发布）
 > 原会话 ID：`532c41b8-8397-4376-a1a5-f8bb4f9176d4`
 > 目标工作区：`/Users/han24-m5air/gitw/elecanvs`
 
 本文件用于在切换到 `elecanvs` 作为独立工作区后，快速恢复完整上下文，无需回查旧会话或 `.gemini` 目录。
 
+
+## v1.3.0 发布（2026-12-28）
+
+- **版本规则**（用户 m19997）：加功能升 minor（x.X），纯 bug 修复升 patch（最后一位），框架级重构升 major（第一位）。
+- **发布内容**（v1.2.0..v1.3.0 共 38 个提交，摘要）：
+  - 功能：`Wire.autoRouted` ELK 干线路由（c44a991 / fe68db2 / fe74032）、导线沿端口出口法线走线 + 障碍感知 manhattan 回退（a07011b / f9baaa6）、全局走线设置（安全距离 / 导线间距 / 默认线宽）+ 通用端口布局 + 子图转元件（cf8aac5）、多行黑色分组标签与字号（fd41716）、数字输入框草稿化 `NumberField`（1767465）、旋转子器件内嵌图包络（7a67d0a，来自 B 线 89e6ef3）、符号全拼/拼音首字母搜索（8780a5b）、156 符号绘制审计修复（e6dcaeb / 024f008 / 1ec99ac / 689b43d / dafe9fc / 8b6802f）、中键平移（d005017）、继电器 IN 驱动端 / 多行名称 / 符号包管理 / fit 取消（2d38bc1）、PT100 三线制与温湿度四线制（d836d43）。
+  - 性能：X6 首屏 3154/5253/4797 → **352/513/770 ms**（a47f0cf：`x6ViewOptions` 去 `defaultsDeep`、隐藏标签不建 DOM、集合比较器挂起）、增量编辑重复连通图重建消除（bf7069f）、ELK 选项降交叉 `visualCrossings` 70 → 56（afa7dee）、标签避让导线（a16a650）、manhattan 过渡态回退清零（02f35bd）、minimap 同步路由卡顿修复（b8e6355）、fit 定时器竞态修复（35383b8）。
+- **收口**：CHANGELOG 新增 Pinyin symbol search 与 Rotated child devices 条目；`node scripts/version.mjs 1.3.0`（12 manifests）；README badge / docker tag / 能力清单 → 1.3.0；AGENTS.md E2E 133→146、门禁 33→35；SPRINT_METRICS 基线更新（1520/1520、146/146、X6 352/513/770）。
+- **验证**：build PASS、test 1520/1520、typecheck / lint（0 error 1 warning）/ format:check / arch:check / docs:verify PASS、test:e2e:gate 35/35、test:e2e 146/146、perf:gate PASS。
+
+---
 
 ## 2026-12-28：数字输入框草稿化（`NumberField`）
 
