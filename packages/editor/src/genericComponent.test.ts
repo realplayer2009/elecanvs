@@ -39,14 +39,14 @@ function device(overrides: Partial<Device> = {}): Device {
 describe('generic component port spacing', () => {
   it('defaults to 32px and derives side capacity from the usable span', () => {
     const current = device({
-      height: 120,
+      height: 160,
       meta: { genericMinPortSpacing: 40 },
       ports: [port('L1', 'left', 0.1), port('L2', 'left', 0.9)],
     })
 
     expect(getGenericMinPortSpacing(current)).toBe(40)
     expect(getGenericPortCapacity(current, 'left')).toBe(3)
-    expect(getGenericPortCapacity(current, 'top')).toBe(5)
+    expect(getGenericPortCapacity(current, 'top')).toBe(4)
     expect(canAddGenericPort(current, 'left', current.ports)).toBe(true)
     expect(canAddGenericPort(current, 'left', [...current.ports, port('L3', 'left', 0.5)])).toBe(
       false,
@@ -83,7 +83,18 @@ describe('generic component port spacing', () => {
       current,
     )
 
-    expect(distributed.map((item) => item.offset)).toEqual([0.1, 0.5, 0.9])
+    expect(distributed.map((item) => item.offset)).toEqual([0.2333, 0.5, 0.7667])
+  })
+
+  it('puts two ports at the centers of the two halves instead of the edges', () => {
+    const current = device({ height: 160, meta: { genericMinPortSpacing: 32 } })
+    const distributed = distributeGenericPorts(
+      [port('L1', 'left', 0.1), port('L2', 'left', 0.9)],
+      current,
+    )
+
+    expect(distributed.map((item) => item.offset)).toEqual([0.3, 0.7])
+    expect(distributed.map((item) => item.offset * 160)).toEqual([48, 112])
   })
 
   it('grows a resized component enough to keep every side legally spaced', () => {
@@ -101,13 +112,13 @@ describe('generic component port spacing', () => {
     })
 
     const resized = resizeGenericComponent(current, 100, 100)
-    expect(resized.width).toBe(120)
-    expect(resized.height).toBe(120)
+    expect(resized.width).toBe(160)
+    expect(resized.height).toBe(160)
   })
 
   it('rejects a spacing increase when the current port count no longer fits', () => {
     const current = device({
-      height: 120,
+      height: 200,
       meta: { genericMinPortSpacing: 40 },
       ports: [port('L1', 'left', 0.1), port('L2', 'left', 0.5), port('L3', 'left', 0.9)],
     })
@@ -212,6 +223,7 @@ describe('generic component port spacing', () => {
 
   it('auto-arranges a side evenly when adding a port and reports the configured label font size', () => {
     const base = device({
+      height: 160,
       ports: [port('L1', 'left', 0.2), port('L2', 'left', 0.9)],
       meta: { genericPortLabelFontSize: 13.7 },
     })

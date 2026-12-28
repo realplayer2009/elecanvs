@@ -85,8 +85,22 @@ function getGenericPortCapacityForSpacing(
 ): number {
   const dimension = Math.max(1, getGenericSideDimension(device, side))
   const usable = dimension - getGenericEdgePadding(spacing) * 2
-  if (usable < 0) return 0
-  return Math.max(0, Math.floor((usable + 1e-9) / spacing) + 1)
+  if (usable < 0) return 1
+  return Math.max(1, Math.floor((usable + 1e-9) / spacing))
+}
+
+/**
+ * Evenly split the usable span of a side into `count` equal parts and return
+ * the center of part `order`. Ports therefore never sit flush against the
+ * component edge: two ports land at 1/4 and 3/4 of the usable span.
+ */
+function getGenericEvenOffset(
+  range: { min: number; max: number } | null,
+  order: number,
+  count: number,
+): number {
+  if (!range) return (order + 0.5) / count
+  return range.min + ((order + 0.5) * (range.max - range.min)) / count
 }
 
 export function getGenericPortCapacity(
@@ -231,10 +245,7 @@ export function appendGenericPort(device: Device, side: PortSide): Device {
   ]
   const offsets = new Map<string, number>()
   sideIds.forEach((id, order) => {
-    const offset =
-      sideIds.length === 1
-        ? (range.min + range.max) / 2
-        : range.min + (order * (range.max - range.min)) / (sideIds.length - 1)
+    const offset = getGenericEvenOffset(range, order, sideIds.length)
     offsets.set(id, Math.round(offset * 10000) / 10000)
   })
   return {
@@ -261,11 +272,7 @@ export function distributeGenericPorts(
       ? getGenericOffsetRange(device, side, getGenericMinPortSpacing(device))
       : null
     sidePorts.forEach((port, order) => {
-      const offset = range
-        ? sidePorts.length === 1
-          ? (range.min + range.max) / 2
-          : range.min + (order * (range.max - range.min)) / (sidePorts.length - 1)
-        : (order + 1) / (sidePorts.length + 1)
+      const offset = getGenericEvenOffset(range, order, sidePorts.length)
       port.offset = Math.round(offset * 10000) / 10000
     })
   }
@@ -281,14 +288,14 @@ export function resizeGenericComponent(device: Device, width: number, height: nu
     0,
     ...(['top', 'bottom'] as const).map((side) => {
       const count = device.ports.filter((port) => port.side === side).length
-      return count > 0 ? padding * 2 + (count - 1) * spacing : 0
+      return count > 1 ? padding * 2 + count * spacing : 0
     }),
   )
   const requiredHeight = Math.max(
     0,
     ...(['left', 'right'] as const).map((side) => {
       const count = device.ports.filter((port) => port.side === side).length
-      return count > 0 ? padding * 2 + (count - 1) * spacing : 0
+      return count > 1 ? padding * 2 + count * spacing : 0
     }),
   )
   const nextWidth = Math.round(

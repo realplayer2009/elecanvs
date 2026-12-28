@@ -31,7 +31,7 @@ test('enforces minimum spacing, capacity, and saved-symbol persistence', async (
 
   const panel = page.locator('.generic-component-panel')
   const heightInput = panel.getByLabel('高度', { exact: true })
-  await heightInput.fill('120')
+  await heightInput.fill('160')
   await heightInput.press('Enter')
 
   const spacingInput = panel.getByLabel('最小端口间距')
@@ -53,8 +53,8 @@ test('enforces minimum spacing, capacity, and saved-symbol persistence', async (
   }
   leftOffsets.sort((a, b) => a - b)
   expect(leftOffsets).toHaveLength(3)
-  expect(((leftOffsets[1] - leftOffsets[0]) / 100) * 120).toBeGreaterThanOrEqual(39.9)
-  expect(((leftOffsets[2] - leftOffsets[1]) / 100) * 120).toBeGreaterThanOrEqual(39.9)
+  expect(((leftOffsets[1] - leftOffsets[0]) / 100) * 160).toBeGreaterThanOrEqual(39.9)
+  expect(((leftOffsets[2] - leftOffsets[1]) / 100) * 160).toBeGreaterThanOrEqual(39.9)
 
   await panel.getByRole('button', { name: '保存到元件库' }).click()
   const saved = await page.evaluate(() =>

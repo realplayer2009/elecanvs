@@ -321,11 +321,11 @@ Search for **Configurable Custom Component** or `generic_component`, add it to t
 
 - Set the tag, name and model/spec; the body and labels update immediately.
 - Enter width and height directly; the component keeps its centre while ports and wires follow.
-- Filter ports with the **Top / Right / Bottom / Left** tabs (each shows its port count). **Add port · current side** appends a port on that side and automatically re-flows all same-side ports so they stay evenly spaced; edit labels, sides or delete ports as needed.
+- Filter ports with the **Top / Right / Bottom / Left** tabs (each shows its port count). **Add port · current side** appends a port on that side and automatically re-flows all same-side ports so they stay evenly spaced; edit labels, sides or delete ports as needed. Even distribution splits the usable span into n equal parts and centres each port in its part (two ports land at 1/4 and 3/4, no longer flush against the edges); side capacity is the usable length divided by the minimum spacing, rounded down.
 - Set a component-wide port-label font size (6–20 px, default 8.5 px); it is stored on the device and in the saved custom symbol.
 - Click a port's electrical-type button to pick its type from the icon picker (power positive/negative, ground, signal, communication, coil and more).
 - Set each port position with a slider or a 0–100% value; hold **Alt** and drag a canvas port to reposition it.
-- Use **Distribute ports evenly by side** to tidy same-side ports.
+- Use **Distribute ports evenly by side** to split the usable span into n equal parts and centre each port in its part.
 - Click **Save to library** to store the current name, model/spec, size and ports as a **Custom Symbol** in the left library. Add it repeatedly from the palette; saving the same configuration again updates the existing entry instead of creating a duplicate, while the original generic component remains editable.
 - Connect wires from the ports as usual. All settings persist in IR JSON and support undo/redo.
 
