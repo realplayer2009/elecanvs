@@ -2,6 +2,7 @@ import type { DocumentDiff, ElecanvsDocument, ErcIssue } from '@elecanvs/ir'
 import type { Graph } from '@antv/x6'
 import { getDefaultWireStrokeWidth, getWireColor, getWireStrokeWidth } from './wireStyle.js'
 import { withDeferredRender } from './deferredRender.js'
+import type { RenderLodLevel } from './viewportLod.js'
 
 interface AttrCell {
   attr(path: string): unknown
@@ -30,6 +31,8 @@ export interface OverlayHighlights {
   diff?: DocumentDiff | null
   highlightedTerminalDeviceId?: string | null
   highlightedTerminalPortIds?: Set<string>
+  /** 当前渲染 LOD：overview 下端口不带逐端口样式，不能写默认圆点属性。 */
+  lod?: RenderLodLevel
 }
 
 export function applyHighlights(graph: Graph, doc: ElecanvsDocument, hl: OverlayHighlights): void {
@@ -139,7 +142,13 @@ function applyHighlightsNow(graph: Graph, doc: ElecanvsDocument, hl: OverlayHigh
           : '#0f172a'
     applyNodeHighlight(dev.id, baseLabelColor, { inTrace, dimWhenTraced: true })
 
-    if (dev.symbolId === 'terminal_block' || dev.symbolId === 'terminal_strip') {
+    // Overview LOD renders terminal ports as bare `{ id, group, args }` items that
+    // inherit the group's small dot (r 2). Writing the full-detail default circle
+    // here would override that style and dirty every port of a huge sheet.
+    if (
+      hl.lod !== 'overview' &&
+      (dev.symbolId === 'terminal_block' || dev.symbolId === 'terminal_strip')
+    ) {
       const isStripHl = dev.id === hlTermDevId && Boolean(hlTermPortIds && hlTermPortIds.size > 0)
       for (const p of dev.ports) {
         const isPortHl = isStripHl && (hlTermPortIds?.has(p.id) ?? false)

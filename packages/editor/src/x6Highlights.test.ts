@@ -366,6 +366,18 @@ describe('applyHighlights terminal strips', () => {
     })
   })
 
+  it('skips terminal port circle writes in overview LOD (ports inherit the group dot)', () => {
+    const node = new FakeNode('tb1')
+    const graph = makeGraph([node])
+    const doc = makeDoc({ devices: [terminal()] })
+    applyHighlights(graph, doc, {
+      highlightedTerminalDeviceId: 'tb1',
+      highlightedTerminalPortIds: new Set(['1L']),
+      lod: 'overview',
+    })
+    expect(node.portProps.size).toBe(0)
+  })
+
   it('leaves default ports untouched', () => {
     const node = new FakeNode('tb1')
     node.portProps.set('1L', { r: 4, fill: '#fff', strokeWidth: 1.5, stroke: '#0f172a' })

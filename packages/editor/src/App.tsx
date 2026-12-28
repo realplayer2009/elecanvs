@@ -1064,6 +1064,7 @@ function EditorApp() {
         highlightedTerminalPortIds: highlightedTerminalUnit
           ? new Set(highlightedTerminalUnit.portIds)
           : undefined,
+        lod: renderLod,
       })
     })
   }, [
@@ -1075,6 +1076,7 @@ function EditorApp() {
     ercIssues,
     previewDiff,
     highlightedTerminalUnit,
+    renderLod,
     renderTick,
   ])
 
