@@ -68,6 +68,12 @@ const DIRECTION_INDEX: Record<WireRouterDirection, number> = {
   top: 3,
 }
 const OPPOSITE_DIRECTION_INDEX = [1, 0, 3, 2]
+/**
+ * Extra obstacle inflation for the protruding device ports (r=4 circles with a
+ * 1.5px stroke centred on the device boundary → ~4.75px outside the body),
+ * added on top of the configured wire clearance.
+ */
+export const PORT_ROUTING_CLEARANCE = 5
 const DELTA_X = [1, -1, 0, 0]
 const DELTA_Y = [0, 0, 1, -1]
 const MAX_GRID_POINTS = 60000
@@ -517,7 +523,12 @@ export function routeOrthogonalWire(
   const obstacles = collectWireObstacleBoxes(edgeView, {
     excludeNodes: resolveStringList(options.excludeNodes),
     excludeShapes: resolveStringList(options.excludeShapes),
-    padding,
+    // Device ports are drawn as r=4 circles (1.5px stroke) centred on the
+    // device boundary, protruding ~4.75px outside the body. Inflate the
+    // obstacle footprint so a wire squeezing past a device never runs across
+    // its ports (which reads as a connection and lets the wire's 10px hit
+    // path swallow the port's pointer target).
+    padding: padding + PORT_ROUTING_CLEARANCE,
   })
   const startDirection =
     resolveDirection(options.startDirections) ?? resolveDirection(options.sourceDirection)

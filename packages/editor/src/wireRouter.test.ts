@@ -3,6 +3,7 @@ import { routerRegistry } from '@antv/x6'
 import {
   collectWireObstacleBoxes,
   ensureElecanvsManhattanRouter,
+  PORT_ROUTING_CLEARANCE,
   routeOrthogonalWire,
   type WireRouterEdgeViewLike,
   type WireRouterObstacleBox,
@@ -169,6 +170,50 @@ describe('routeOrthogonalWire', () => {
     assertNoInteriorCrossing(points, { x1: 238, y1: -2, x2: 302, y2: 62 }, 0.01, true)
     // must leave the y=30 corridor to get around C
     expect(points.some((point) => Math.abs(point.y - 30) > 40)).toBe(true)
+  })
+
+  it('keeps wires outside the port protrusion zone when port clearance is included', () => {
+    // Mirrors the drag-blur regression: a wire detouring around a generic
+    // component must not run across the r=4 port circles on its boundary
+    // (routeOrthogonalWire adds PORT_ROUTING_CLEARANCE on top of `padding`).
+    const boxes: FakeBox[] = [
+      { id: 'A', x: 0, y: 20, width: 80, height: 80 },
+      { id: 'C', x: 292, y: 0, width: 220, height: 160 },
+      { id: 'B', x: 640, y: 20, width: 80, height: 80 },
+    ]
+    const source = { x: 80, y: 60 }
+    const target = { x: 640, y: 60 }
+    const clearance = 2
+    const padding = clearance + PORT_ROUTING_CLEARANCE
+    const bends = routeOrthogonalWire(makeEdgeView(boxes, source, target), [], {
+      step: 8,
+      padding: clearance,
+      startDirections: ['right'],
+      endDirections: ['left'],
+    })
+    expect(bends).not.toBeNull()
+    const points = [source, ...(bends ?? []), target]
+    assertOrthogonal(points)
+    assertNoInteriorCrossing(
+      points,
+      {
+        x1: 292 - padding,
+        y1: 0 - padding,
+        x2: 292 + 220 + padding,
+        y2: 160 + padding,
+      },
+      0.01,
+      true,
+    )
+    // The wire must stay clear of the port circles (outer radius 4.75px)
+    // beyond the configured clearance, not just the device body.
+    const portZone = {
+      x1: 292 - clearance - 4.75,
+      y1: 0 - clearance - 4.75,
+      x2: 292 + 220 + clearance + 4.75,
+      y2: 160 + clearance + 4.75,
+    }
+    assertNoInteriorCrossing(points, portZone, 0.01, true)
   })
 
   it('routes through user waypoints while staying orthogonal', () => {
