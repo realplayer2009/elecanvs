@@ -39,6 +39,9 @@ jobs:
       - name: Install Playwright Chromium
         run: pnpm --filter @elecanvs/editor exec playwright install --with-deps chromium
 
+      - name: Install poppler-utils (pdftotext for the PDF export spec)
+        run: sudo apt-get update && sudo apt-get install -y poppler-utils
+
       - name: Run E2E tests
         run: pnpm run test:e2e
 

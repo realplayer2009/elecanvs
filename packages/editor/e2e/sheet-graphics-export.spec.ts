@@ -58,12 +58,21 @@ test.describe('per-sheet SVG / PDF export', () => {
     expect(pdfBuffer.subarray(0, 5).toString('ascii')).toBe('%PDF-')
     expect(pdfBuffer.byteLength).toBeGreaterThan(10 * 1024)
     expect(pdfBuffer.includes(Buffer.from('/FontFile2'))).toBe(true)
-    const { stdout: pdfText } = await execFileAsync('pdftotext', [pdfPath!, '-'], {
-      encoding: 'utf8',
-    })
-    const pages = pdfText.split('\f').filter((pageText) => pageText.trim().length > 0)
-    expect(pages).toHaveLength(1)
-    expect(pdfText).toContain('分层控制柜接线图')
+    // jsPDF keeps object dictionaries uncompressed, so the page tree can be counted without tools.
+    expect(pdfBuffer.toString('latin1').match(/\/Type\s*\/Page\b/g) ?? []).toHaveLength(1)
+    let pdfText: string | null = null
+    try {
+      const { stdout } = await execFileAsync('pdftotext', [pdfPath!, '-'], { encoding: 'utf8' })
+      pdfText = stdout
+    } catch (error) {
+      // pdftotext (poppler-utils) is optional locally; CI installs it.
+      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error
+    }
+    if (pdfText !== null) {
+      const pages = pdfText.split('\f').filter((pageText) => pageText.trim().length > 0)
+      expect(pages).toHaveLength(1)
+      expect(pdfText).toContain('分层控制柜接线图')
+    }
     await expect(page.locator('.statusbar')).toContainText('已导出')
 
     // All sheets as PDF: one single-page file per sheet, packed into a zip.
