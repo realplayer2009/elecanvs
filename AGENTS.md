@@ -47,7 +47,7 @@ pnpm run desktop:package # 打桌面分发包 zip（macOS arm64 + Windows x64，
 pnpm run desktop:test  # 桌面打包脚本测试（CRC32 / zip / bundle 布局 / CLI 端到端）
 pnpm run service:test  # 常驻服务安装器测试（systemd / launchd 模板渲染与 dry-run）
 pnpm run release:check   # 版本一致性、CHANGELOG、依赖范围、必备文档、dist 产物预检
-env -u CI pnpm run test:e2e   # Playwright E2E（155 项，含项目包/版本历史/草稿含自定义符号/KiCad 导入与网表/11 模板/107 内置符号与单端点元件/内嵌内部图/继电器组触点形式、停用端口与节距/说明点标注/元件参数/标签与引脚名称显隐/元件文字大小与缩放整数输入/动态视口 LOD/交互性能预算；本地 shell 设置了 CI=1 需取消以使用系统 Chrome）
+env -u CI pnpm run test:e2e   # Playwright E2E（160 项，含项目包/版本历史/草稿含自定义符号/KiCad 导入与网表/11 模板/107 内置符号与单端点元件/内嵌内部图/继电器组触点形式、停用端口与节距/说明点标注/元件参数/标签与引脚名称显隐/元件文字大小与缩放整数输入/动态视口 LOD/交互性能预算；本地 shell 设置了 CI=1 需取消以使用系统 Chrome）
 pnpm run test:e2e:gate  # 发布前高风险 E2E 门禁（35 项，Release 工作流自动执行）
 node packages/editor/scripts/benchmark.mjs  # Node 侧算法基准（500/1000/2000 图元）
 node packages/editor/scripts/benchmark-x6.mjs  # X6 整图 DOM 渲染基准（无头 Chrome）

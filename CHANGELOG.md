@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-29
+
 ### Added
 
 - **ELK auto-picks the best layout candidate per document (V14-4)**: `elkLayout.ts`'s `layoutBest` now tries four ELK option sets for documents with at most `ELK_AUTO_PICK_MAX_DEVICES` (60) devices — the default, `elk.direction: RIGHT`, `nodePlacement.strategy: INTERACTIVE` and `layering.strategy: COFFMAN_GRAHAM` — scores each candidate's own edge sections with `scoreRoutes` (`elkRouteScore.ts`: `crossings + overlap / 1000`) and keeps the lowest; every candidate is laid out on a `structuredClone`d graph so the main-thread fallback no longer mutates the next candidate's input. Across the 17-document circuit corpus `visualCrossings` drops **56 → 42**, `crossings` **209 → 149** and `overlapCrossings` **120 → 96** while `overlaps / hits / endpointHits / labelHits / labelOverlaps / manhattanFinalFallbacks` stay at 0 (`docs/layout-corpus-report.json`); the `layout:gate` threshold for `visualCrossings` tightens from 56 to 42. Candidate and weight sweeps are recorded in `docs/LAYOUT_CORPUS.md` (已修复 10).
@@ -28,8 +30,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - **Large-diagram editing latency (V14-5)**: the highlight pass no longer rewrites every terminal's port circle — `applyHighlightsNow` (`x6Highlights.ts`) only touches `attrs/circle` when a port carries its own attrs (overview LOD ports inherit the group default), cutting the 2000-item property-edit median from **252 → 153 ms** and the 1000-item one from **140 → 96 ms**. Four effects that called `setState` with an unchanged value on every document change (last LOD level and selected strip tag in `useDocumentDerivedState.ts`, the highlighted terminal unit in `App.tsx`, the pending-fit flag in `useFitViewRequest.ts`) now bail out before calling the setter, and the selection sync skips identical arrays, so undo / redo commit a single React render instead of an extra bail-out render. `docs/benchmark-edit.json` / `docs/PERFORMANCE.md` refreshed (5 runs): 2000-item medians nudge 87.8 · property edit 152.9 · undo 114.6 · redo 129.9 · preview 197.4 · cancel 163.3 · apply 146.5 · switch to empty 110.9 · switch back 547.8 ms. Re-evaluated the 1000-item LOD threshold: lowering `HUGE_DIAGRAM_OVERVIEW_DEVICE_THRESHOLD` to 300 cuts the 1000-item first render 543.5 → 426.8 ms and removes its 72 ms long task, but shows overview dots on 312-device diagrams until 100% zoom — not adopted. **The ≤ 100 ms goal for preview / undo / redo at 2000 items was not reached** (remaining: React render ≈ 35 ms + sync effects ≈ 61 ms); recorded in `docs/V14_PLAN.md`.
-
-### Changed
 
 - **Line-budget governance (V14-6)**: `App.tsx` shell layout helpers (`SHELL_*` storage keys, `clamp`, `readShellNumber`, `readShellBoolean`, `SidebarResizeHandle`) moved to `shellLayout.tsx` and the terminal shorting text parser (`parseTerminalShortingText`, `SIDE_LABEL`) moved to `shortingText.ts` (still re-exported from `engine.ts`). `App.tsx` 2425 → 2325 lines, `engine.ts` 1599 → 1516; the `arch:check` line budgets were lowered accordingly (App 2420→2350, engine 1600→1540, i18n 1150→900, x6Adapter 1230→1210, dsh 1300→1290, hierarchy 1550→1530, domainTemplates 2300→2280).
 

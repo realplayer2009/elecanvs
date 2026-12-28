@@ -1,6 +1,6 @@
 # Session Handoff — elecanvs
 
-> 转移时间：2026-12-23 · 最近更新：2026-12-28（v1.3.0 发布；逐页 SVG / PDF 导出；多选拖拽与方向键微调卡顿修复；粘贴居中；竖直 L/N 母线元件；元件文字字号可调；缩放百分比可输入整数）
+> 转移时间：2026-12-23 · 最近更新：2026-12-29（v1.4.0 发布：大图分批首屏渲染、ELK 每文档候选择优、切页与编辑延迟优化、行预算治理）
 
 ## 2026-12-28：逐页导出 SVG / PDF（导入导出面板）
 
@@ -47,6 +47,19 @@
 - **编辑器**：`packages/editor/src/railBusbar.ts`（`buildVerticalBusbarSvgBody` / `buildVerticalBusbarSvgDataUrl`，按端口位置推导轨道 x，数据 URL 缓存 64）；`x6Adapter.ts` 与 `subsheetView.ts` 渲染该符号为动态 SVG；`SymbolPalette.tsx` 卡片用紧凑裁剪预览（`VERTICAL_BUSBAR_CARD_SVG`，含 N / L1 与 4 根抽头线）。
 - **文档/计数**：内置 107、扩展 61（通用电气 39 + 工业控制 22）、合计 168（`docs/symbol-catalog.md`、`README.md`、`docs/USER_GUIDE*.md`、`docs/SYMBOL_IMPORT*.md`、`AGENTS.md`、`docs/ROADMAP.md`、`docs/LONG_TERM_PLAN.md`）；E2E 计数断言 167→168（`editor.spec.ts`、`power-flag.spec.ts`、`single-endpoint.spec.ts`、`symbol-library-management.spec.ts`、`all-port-labels.spec.ts`）。
 - **测试**：`packages/ir/src/railBusbar.test.ts`（4）、`packages/editor/src/railBusbar.test.ts`（6）、`packages/symbols` 130 项、IR 458 项、editor 494 项全过；新增 `packages/editor/e2e/rail-busbar.spec.ts`（2 项：卡片预览/画布渲染 12 端口与 8 节点；母线 + 2 台 `heater` 拖线到 `L1`/`L3` 后从 `BUS1` 追踪得到 3 设备 / 2 导线）；`pnpm --filter @elecanvs/editor build`、typecheck、arch:check、arch:test、docs:verify 通过；CHANGELOG Unreleased Added 已记。
+
+
+---
+
+## v1.4.0 发布（2026-12-29）
+
+- **版本规则**（用户 m19997）：加功能升 minor（x.X），纯 bug 修复升 patch（最后一位），框架级重构升 major（第一位）。v1.4 为性能优化 + 少量功能 → 1.4.0。
+- **发布内容**（v1.3.0..v1.4.0，摘要）：
+  - 功能：逐页 SVG / PDF 导出（多页 zip）`exportSheetGraphics.ts`（dbc5627）+ 顶栏「导出当页 PDF」（44cf05d）；`Wire.autoRouted` ELK 干线路由（c44a991 等）；通用元件端口均分居中（0c0f949）；RS485 继电器组控制类型（911b5a0）；11 个常用低压符号 → 168 总符号（672d013）；粘贴以鼠标为中心（bf8ec3e）；多选拖拽与方向键微调卡顿修复（13aec33）；电源输出电压 / 位号锁 / 通用元件名称折行（e4b3b63）；元件文字字号与缩放整数输入（d50b4b2）。
+  - 性能：V14-1 切页（35b88d4）：切空 195/576/1979→60/71/94 ms、切回 643/1161/3194→208/277/485 ms；V14-2 分批首屏渲染 `chunkedRender.ts`（381a412）：首屏长任务 148/210/332→≤72 ms，中位 369.7/543.5/733.6 ms（≤600 目标未达，复评后回退 2b730e8）；V14-3 门禁收紧（c9584be）；V14-4 ELK 每文档候选择优（7410f67）：visualCrossings 56→42、crossings 209→149、overlapCrossings 120→96；V14-5 编辑延迟：2000 档属性编辑 252→152.9 ms（1157d16 + f795236），undo 114.6 / redo 129.9 / preview 197.4 未达 ≤100；V14-6 行预算治理（6507b42）：抽 shellLayout.tsx / shortingText.ts，App 2425→2325、engine 1599→1516，预算全部下调。
+  - 修复：ELK 后单击悬停段手柄把 autoRouted 导线锁 manualRoute（8e5981b）；CI E2E timeout 25 分钟（2c9fd01）。
+- **收口**：`node scripts/version.mjs 1.4.0`（12 manifests）；CHANGELOG `[1.4.0] - 2026-12-29`；README badge / docker tag / 能力清单 → 1.4.0；AGENTS E2E 155→160；SPRINT_METRICS 新增 1.4.0 行；V14_PLAN V14-7 标完成。
+- **验证**：build PASS、test 1594/1594（152 文件）、coverage 门禁 PASS（编辑器 80.63 / 74.02 / 79.4 / 83.1%）、typecheck / lint（0 error 2 warning）/ format:check / arch:check / docs:verify PASS、test:e2e:gate 35/35、test:e2e 160/160、perf:gate PASS。
 
 ---
 

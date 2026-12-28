@@ -1,6 +1,6 @@
 {
   "name": "@elecanvs/mcp-server",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "description": "Local-first MCP server and CLI for the Elecanvs electrical IR",
   "license": "MIT",
   "repository": {
