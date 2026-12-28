@@ -1,10 +1,18 @@
 # Session Handoff — elecanvs
 
-> 转移时间：2026-12-23 · 最近更新：2026-12-27（元件名称多行显示与 Ctrl+Enter 换行）
+> 转移时间：2026-12-23 · 最近更新：2026-12-28（ELK 布局选项降交叉：visualCrossings 70 → 56）
 > 原会话 ID：`532c41b8-8397-4376-a1a5-f8bb4f9176d4`
 > 目标工作区：`/Users/han24-m5air/gitw/elecanvs`
 
 本文件用于在切换到 `elecanvs` 作为独立工作区后，快速恢复完整上下文，无需回查旧会话或 `.gemini` 目录。
+
+---
+
+## v1.2.0 之后（2026-12-28）：ELK 布局选项降交叉（`visualCrossings` 70 → 56）
+
+- **实现**（`packages/editor/src/elkLayout.ts`）：`layoutOptions` 新增 `elk.layered.nodePlacement.strategy: 'NETWORK_SIMPLEX'`、`elk.layered.thoroughness: '20'`、`elk.layered.crossingMinimization.greedySwitch.type: 'ONE_SIDED'`。
+- **结果**（`docs/layout-corpus-report.json`，17 份语料）：`visualCrossings` 70 → **56**、`crossings` 573 → **209**、`overlapCrossings` 402 → **120**；`overlaps / hits / endpointHits / labelHits / labelOverlaps / manhattanFinalFallbacks` 全为 0，`manhattanFallbacks` 20（均为导入阶段）。
+- **门禁**：`audit-layout-corpus.mjs` 默认 `visualCrossings` 阈值 70 → **56**；扫描记录见 `docs/LAYOUT_CORPUS.md`「已修复 9」。
 
 ---
 

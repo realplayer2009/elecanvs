@@ -138,6 +138,36 @@
   - 原始采样 `crossings = 573`（其中 `overlapCrossings = 402` 为同网 `+24V`/`0V` 共享干线重叠）；`manhattanFallbacks = 20`（全部发生在 ELK 前导入原始坐标阶段，ELK 阶段为 0）。
 - **视觉与交互核验**：已核验 `plc-io-wiring`、`temperature-control`、`estop-safety-relay` 截图（干净的共享干线、零穿器件、零标签冲突），并在真实浏览器拖动 `ps1` 验证回退后无斜线段（`drag-after-ELK diagonal segments: []`）。
 
+## 已修复 9：ELK 布局选项降低交叉（`visualCrossings` 70 → 56）
+
+- **问题**：`autoRouted` 落地后 17 份语料仍有 `visualCrossings = 70`、原始采样 `crossings = 573`（其中 `overlapCrossings = 402`），交叉集中在 `estop-safety-relay`（16）、`distribution-board-bus`（10）、`forward-reverse-starter`（9）、`delayed-sequence-start`（8）、`plc-io-wiring`（6）、`temperature-control`（6）。
+- **实验**：在 `elkLayout.ts` 的 `layoutOptions` 临时注入 `__ELK_LAYOUT_OPTIONS__`（已移除），用临时扫描脚本对 17 份语料逐项全量重跑（每项约 34s，脚本测完已删除）。关键结果（`visualCrossings` / `crossings` / `overlapCrossings`）：
+
+| 配置                                                                 | visualCrossings | crossings | overlapCrossings | 结论           |
+| -------------------------------------------------------------------- | --------------: | --------: | ---------------: | -------------- |
+| 基线                                                                 |              70 |       573 |              402 | —              |
+| `elk.layered.thoroughness: 20`                                       |              58 |       486 |              379 | 单独最优       |
+| `elk.layered.nodePlacement.strategy: NETWORK_SIMPLEX`                |              68 |       370 |              215 | 大幅降原始交叉 |
+| `elk.layered.crossingMinimization.greedySwitch.type: ONE_SIDED`      |              64 |       592 |              437 | 组合增益       |
+| `NETWORK_SIMPLEX` + `thoroughness: 20`                               |              59 |       231 |              118 | 组合候选       |
+| **`NETWORK_SIMPLEX` + `thoroughness: 20` + `greedySwitch: ONE_SIDED`** |          **56** |   **209** |         **120** | **采用**       |
+| `NETWORK_SIMPLEX` + `considerModelOrder: NODES_AND_EDGES`            |              61 |       252 |              126 | 未采用         |
+| `thoroughness: 40`                                                   |              60 |       486 |              373 | 未采用         |
+| `greedySwitch.type: OFF`                                             |              77 |       594 |              401 | 未采用         |
+| `nodePlacement.strategy: LINEAR_SEGMENTS`                            |              68 |       587 |              424 | 未采用         |
+| `considerModelOrder.strategy: NODES_AND_EDGES`（单改）                |              61 |       379 |              262 | 未采用         |
+| `nodePlacement.favorStraightEdges: true`                             |              70 |       573 |              402 | 无变化         |
+| `thoroughness: 15 / 25 / 30`                                         |     61 / 62 / 60 | 305 / 237 / 491 | 180 / 117 / 378 | 未优于 20 |
+| `aspectRatio` 1.3 / 1.9（叠加 ns+t20）                               |          59 / 59 | 231 / 231 |         118 / 118 | 无变化         |
+| `edgeStraightening` / `favorStraightEdges` / `fixedAlignment: BALANCED`（叠加采用组合） | 56 | 209 | 120 | 无变化 |
+| `ns+t20+greedy-one+t25` / `+t30`                                     |          59 / 60 | 212 / 218 |         122 / 125 | 未采用         |
+| `ns+t20+greedy-one+considerModelOrder`                               |              64 |       336 |              211 | 未采用         |
+| `ns+t15+greedy-one`                                                  |              63 |       290 |              185 | 未采用         |
+
+- **修复**：`packages/editor/src/elkLayout.ts` 的 `layoutOptions` 永久加入 `elk.layered.nodePlacement.strategy: 'NETWORK_SIMPLEX'`、`elk.layered.thoroughness: '20'`、`elk.layered.crossingMinimization.greedySwitch.type: 'ONE_SIDED'`；`audit-layout-corpus.mjs` 默认门禁 `visualCrossings` 70 → **56**。
+- **结果**（`docs/layout-corpus-report.json`，17 份语料）：`visualCrossings` 70 → **56**、`crossings` 573 → **209**、`overlapCrossings` 402 → **120**；`overlaps / hits / endpointHits / labelHits / labelOverlaps / manhattanFinalFallbacks` 全为 **0**，`manhattanFallbacks` 20（均为导入阶段，ELK 阶段 0）。
+- 逐份 `visualCrossings`：`ats / bridge / lighting / relay / transformer` 0，`npn / two-way / vfd` 1，`dol / robot` 2，`plc-io / traffic` 3，`temperature` 5，`estop` 7，`delayed` 9，`forward-reverse` 10，`distribution` 12（`estop` 16 → 7、`plc-io` 6 → 3、`temperature` 6 → 5、`transformer` 2 → 0；`forward-reverse` 9 → 10、`robot` 1 → 2、`distribution` 10 → 12 略升）。
+
 ## 发现的问题（修复后）
 
 1. **交叉仍集中在少数语料**：`estop-safety-relay` 52、`distribution-board-bus` 36、`plc-io-wiring` 31、`temperature-control` 31、`delayed-sequence-start` 30、`traffic-light` 19、`forward-reverse-starter` 13、`bridge-rectifier` 12、`transformer-feeder` 10、`robot-control-cabinet` 5、`vfd-wiring` 5；其余 ≤4（`dol-starter` 0）。其中 97 次是共线重叠误计（`distribution-board-bus` 22、`estop-safety-relay` 17、`delayed-sequence-start` 11、`temperature-control` 11、`plc-io-wiring` 9、`forward-reverse-starter` 9、`bridge-rectifier` 7、`traffic-light` 5、`lighting-branch` 3、`relay-self-hold` 2、`vfd-wiring` 1），扣掉后约 160 次为真交叉。
@@ -156,7 +186,7 @@
 1. ~~交叉优化：把 ELK 的边路由（`sections`）转成 X6 `vertices` 使用~~（已正式落地为 `autoRouted` ELK 干线路由，`visualCrossings = 70`、`0/0/0/0/0/0`，见「已修复 8」）。
 2. ~~定位并消除剩余 104 条 manhattan 回退警告~~（已查明为过渡态，终态 0 回退，见「已修复 6」）；可选：在 `renderDocumentToGraph` 里把节点位置一次性落地后再触发视图更新，从源头消掉过渡态警告。
 3. ~~标签避让策略统一~~（已做：布局后 `resolveLabelAvoidance` 自动避让 + 二阶段 `±180 × ±160` 回退，17 份语料 `labelHits` 985 → 16 → 4 → **0**，见「已修复 4 / 已修复 7」）。
-4. ~~把 `audit-layout-corpus.mjs` 的 totals（overlaps / hits / endpointHits 为 0，labelHits ≤16）接入 CI 作为回归门禁~~（已接入 `.github/workflows/e2e.yml`：`pnpm run layout:gate`，断言 `overlaps / hits / endpointHits / labelOverlaps / manhattanFinalFallbacks / labelHits === 0`）。
+4. ~~把 `audit-layout-corpus.mjs` 的 totals（overlaps / hits / endpointHits 为 0，labelHits ≤16）接入 CI 作为回归门禁~~（已接入 `.github/workflows/e2e.yml`：`pnpm run layout:gate`，断言 `overlaps / hits / endpointHits / labelOverlaps / manhattanFinalFallbacks / labelHits === 0`；2026-12-28 起另断言 `visualCrossings <= 56`）。
 
 ## 已尝试未采用（2026-12-26）
 

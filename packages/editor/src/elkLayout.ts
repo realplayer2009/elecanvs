@@ -239,6 +239,13 @@ export async function runElkAutoLayout(doc: ElecanvsDocument): Promise<ElecanvsD
       'elk.layered.spacing.edgeNodeBetweenLayers': '60',
       'elk.layered.spacing.edgeEdgeBetweenLayers': '44',
       'elk.aspectRatio': '1.6',
+      // Crossing reduction (2026-12-28 sweep over all 17 corpus circuits):
+      // NETWORK_SIMPLEX node placement + 20 thoroughness rounds + ONE_SIDED
+      // greedy switch cuts visualCrossings 70 -> 56, crossings 573 -> 209 and
+      // overlapCrossings 402 -> 120 with no hits/labelHits/manhattan regressions.
+      'elk.layered.nodePlacement.strategy': 'NETWORK_SIMPLEX',
+      'elk.layered.thoroughness': '20',
+      'elk.layered.crossingMinimization.greedySwitch.type': 'ONE_SIDED',
     },
     children: entities.map((entity) => {
       const entityPorts =

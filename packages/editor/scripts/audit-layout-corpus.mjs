@@ -22,7 +22,7 @@ const DEFAULT_GATE_THRESHOLDS = {
   labelOverlaps: 0,
   manhattanFinalFallbacks: 0,
   labelHits: 0,
-  visualCrossings: 70,
+  visualCrossings: 56,
 }
 
 function parseArgs(argv) {
