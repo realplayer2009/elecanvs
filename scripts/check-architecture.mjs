@@ -22,18 +22,23 @@ const IMPORT_SPECIFIER = /(?:from\s*|import\s*\(\s*)['"]([^'"]+)['"]/g
 // Hard line budgets (complexity proxy) for the known God components and
 // domain engines. Raising a budget must be an explicit review decision.
 const FILE_LINE_BUDGETS = new Map([
-  // 2026-12-28: chunked first render + idle highlight scheduling (V14-2); reviewed.
-  ['packages/editor/src/App.tsx', 2420],
-  ['packages/editor/src/i18n.tsx', 1150],
+  // 2026-12-29: V14-6 — shell layout helpers moved to shellLayout.tsx; budget lowered.
+  ['packages/editor/src/App.tsx', 2350],
+  ['packages/editor/src/i18n.tsx', 900],
   // 2026-12-28: hidden wire-label gating in wireToX6Edge; reviewed.
   // 2026-12-28: chunked first render slices (DocumentRenderSlice) in renderDocumentToGraph; reviewed.
-  ['packages/editor/src/x6Adapter.ts', 1230],
-  ['packages/terminal-plugin/src/engine.ts', 1600],
-  ['packages/terminal-plugin/src/dsh.ts', 1300],
+  // 2026-12-29: V14-6 — budget lowered after review.
+  ['packages/editor/src/x6Adapter.ts', 1210],
+  // 2026-12-29: V14-6 — shorting text parser moved to shortingText.ts; budget lowered.
+  ['packages/terminal-plugin/src/engine.ts', 1540],
+  // 2026-12-29: V14-6 — budget lowered after review.
+  ['packages/terminal-plugin/src/dsh.ts', 1290],
   // v1.2.0: +ensureSubdiagramInterfaceDevices for subsheet_view (added ~240 lines); reviewed for 1.2.0.
-  ['packages/ir/src/hierarchy.ts', 1550],
+  // 2026-12-29: V14-6 — budget lowered after review.
+  ['packages/ir/src/hierarchy.ts', 1530],
   // 7 domain templates of data definitions (M11 added 4); reviewed for v1.0.0.
-  ['packages/ir/src/domainTemplates.ts', 2300],
+  // 2026-12-29: V14-6 — budget lowered after review.
+  ['packages/ir/src/domainTemplates.ts', 2280],
 ])
 
 function workspaceName(specifier) {

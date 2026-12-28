@@ -39,7 +39,7 @@
 | V14-3 | 性能门禁收紧                 | P1     | `EDIT_BUDGETS` 按实测 ×2 收紧；X6 预算保持 3×；重生成 `performance-gate-report.md`                           | 完成（EDIT_BUDGETS 全部 ×2 收紧 + long task 预算 80/80/100 ms） |
 | V14-4 | 布局交叉再降                 | P1     | `visualCrossings` 56 → ≤ 40、`crossings` 209 → ≤ 150，其余 0 指标保持 0；`layout:gate` 阈值同步收紧          | 部分完成（42/149/96，`visualCrossings ≤ 40` 差 2；门禁收紧到 42） |
 | V14-5 | 大图 LOD 与编辑延迟复核      | P2     | 1000 档（312 设备）fit 尺度下 LOD 策略复评；2000 档 preview / 属性 / undo / redo ≤ 100 ms                    | 部分完成（属性编辑 252 → 153 ms / 1000 档 140 → 96 ms；preview / undo / redo 仍 >100 ms；1000 档阈值复评未采用） |
-| V14-6 | 行预算治理                   | P2     | 对逼近上限的 6 个文件做小步抽取（不升预算）；`arch:check` 通过                                               | 待办 |
+| V14-6 | 行预算治理                   | P2     | 对逼近上限的 6 个文件做小步抽取（不升预算）；`arch:check` 通过                                               | 完成（App 2425→2325，engine 1599→1516，预算全部下调） |
 | V14-7 | 1.4.0 收口与发布             | P0     | 12 个 manifest 升 1.4.0；CHANGELOG `[1.4.0]`；文档/计数刷新；全部门禁；tag `v1.4.0` + Release 资产校验       | 待办 |
 
 ## 4. 各项要点
@@ -99,9 +99,10 @@
 
 V14-1 → V14-2 → V14-3 → V14-4 → V14-5 / V14-6 → V14-7。每项完成即更新本表状态与「进度」小节，并把实测数字写进 `docs/PERFORMANCE.md` / `docs/LAYOUT_CORPUS.md`。
 
-> 最后更新：2026-12-29（V14-1 / V14-3 完成；V14-2 / V14-4 / V14-5 部分完成）
+> 最后更新：2026-12-29（V14-1 / V14-3 / V14-6 完成；V14-2 / V14-4 / V14-5 部分完成）
 
 ## 7. 进度
+- **V14-6（完成，2026-12-29）**：`App.tsx` 抽出 `shellLayout.tsx`（SHELL_* localStorage 键、`clamp`、`readShellNumber`、`readShellBoolean`、`SidebarResizeHandle`，约 90 行）2425 → **2325**；`engine.ts` 抽出 `shortingText.ts`（`ParsedTerminalShortingText`、`parseTerminalShortingText`、`SIDE_LABEL`，engine 仍 re-export 保持 API）1599 → **1516**。`scripts/check-architecture.mjs` 预算只降不升：App.tsx 2420→**2350**、engine.ts 1600→**1540**、i18n.tsx 1150→**900**、x6Adapter.ts 1230→**1210**、dsh.ts 1300→**1290**、hierarchy.ts 1550→**1530**、domainTemplates.ts 2300→**2280**；`check-architecture.test.mjs` 的行预算用例同步到 2350/2351。arch:check / arch:test / lint / format / build / 全量单元测试通过。
 - **V14-5（部分完成，2026-12-29）**：① `x6Highlights.ts` 的 `applyHighlightsNow` 只在端口自带 attrs 时才 `setPortProp(attrs/circle)`（overview LOD 端口继承组默认值），2000 档属性编辑中位 **252 → 152.9 ms**、1000 档 **140 → 95.8 ms**；② 四个「每次文档变化都用相同值 setState」的 effect（`useDocumentDerivedState.ts` 的 `lastRenderLod` / `selectedStripTag`、`App.tsx` 的 `highlightedTerminalUnit`、`useFitViewRequest.ts` 的 `fitPending`）改为先比较再写，选择同步跳过相同数组（`useElecanvsGraph` 的 `selection:changed` → `setSelectedNodeIds` / `setSelectedCellIds`），undo / redo 的二次 bail-out 渲染消失（每步只剩 1 次 React 渲染）；③ 1000 档 LOD 阈值复评：`HUGE_DIAGRAM_OVERVIEW_DEVICE_THRESHOLD` 300（临时）→ 首屏 543.5 → 426.8 ms、72 ms 长任务消失，但 312 设备图在 100% 缩放前都是 overview 圆点，**未采用**；④ 5 次重采 `docs/benchmark-edit.json`：2000 档 微调 87.8 / 属性 152.9 / undo 114.6 / redo 129.9 / preview 197.4 / 取消 163.3 / 应用 146.5 / 切空 110.9 / 切回 547.8 ms。**preview / undo / redo ≤ 100 ms 未达成**：剩余主要是 React 渲染 ≈ 35 ms + 同步 effect ≈ 61 ms（含 ERC ≈ 9 ms、`attachEdgeTools` 全边循环 ≈ 10 ms）。已记录实测依据，不再做进一步重构。
 - **V14-4（部分完成）**：`elkLayout.ts` 的 `layoutBest` 在 ≤60 个器件时对 4 组 ELK 候选（默认 / `elk.direction: RIGHT` / `nodePlacement.strategy: INTERACTIVE` / `layering.strategy: COFFMAN_GRAHAM`）各跑一次、按 `elkRouteScore.ts` 的 `scoreRoutes` 打分 `crossings + overlap / 1000` 取最优（每个候选用 `structuredClone` 的 graph，避免主线程回退互相污染）；`docs/layout-corpus-report.json`：`visualCrossings` 56 → **42**、`crossings` 209 → **149**、`overlapCrossings` 120 → **96**，`overlaps / hits / endpointHits / labelHits / labelOverlaps / manhattanFinalFallbacks` 保持 0；`audit-layout-corpus.mjs` 默认门禁 `visualCrossings` 56 → 42。**`visualCrossings ≤ 40` 差 2**；穷举 10 个候选的子集与权重，42/149/96 是同时满足 `crossings ≤ 150` 的最优解（详见 `docs/LAYOUT_CORPUS.md`「已修复 10」）。
 

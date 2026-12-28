@@ -1,13 +1,4 @@
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type CSSProperties,
-  type KeyboardEvent as ReactKeyboardEvent,
-  type PointerEvent as ReactPointerEvent,
-} from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { Graph } from '@antv/x6'
 import {
   SAMPLE_CABINET_WIRING,
@@ -137,102 +128,15 @@ import { useTheme } from './theme.js'
 import { sameStringList, useEditorWorkspaceStore } from './editorStore.js'
 import './Shell.css'
 
-const SHELL_LEFT_WIDTH_KEY = 'elecanvs.shell.leftWidth'
-const SHELL_RIGHT_WIDTH_KEY = 'elecanvs.shell.rightWidth'
-const SHELL_LEFT_COLLAPSED_KEY = 'elecanvs.shell.leftCollapsed'
-const SHELL_RIGHT_COLLAPSED_KEY = 'elecanvs.shell.rightCollapsed'
-
-function clamp(value: number, min: number, max: number) {
-  return Math.min(max, Math.max(min, value))
-}
-
-function readShellNumber(key: string, fallback: number, min: number, max: number) {
-  try {
-    const raw = window.localStorage.getItem(key)
-    if (!raw) return fallback
-    const parsed = Number(raw)
-    return Number.isFinite(parsed) ? clamp(parsed, min, max) : fallback
-  } catch {
-    return fallback
-  }
-}
-
-function readShellBoolean(key: string, fallback = false) {
-  try {
-    const stored = window.localStorage.getItem(key)
-    return stored === null ? fallback : stored === 'true'
-  } catch {
-    return fallback
-  }
-}
-
-interface SidebarResizeHandleProps {
-  side: 'left' | 'right'
-  value: number
-  min: number
-  max: number
-  label: string
-  onChange: (value: number) => void
-}
-
-function SidebarResizeHandle({ side, value, min, max, label, onChange }: SidebarResizeHandleProps) {
-  const [dragging, setDragging] = useState(false)
-  const draggingRef = useRef(false)
-
-  const stopDragging = (event: ReactPointerEvent<HTMLDivElement>) => {
-    draggingRef.current = false
-    setDragging(false)
-    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
-      event.currentTarget.releasePointerCapture(event.pointerId)
-    }
-  }
-
-  return (
-    <div
-      className={`shell-resize-handle shell-resize-${side}${dragging ? ' is-dragging' : ''}`}
-      role="separator"
-      aria-label={label}
-      aria-orientation="vertical"
-      aria-valuemin={min}
-      aria-valuemax={max}
-      aria-valuenow={Math.round(value)}
-      tabIndex={0}
-      onPointerDown={(event) => {
-        event.preventDefault()
-        draggingRef.current = true
-        setDragging(true)
-        event.currentTarget.setPointerCapture(event.pointerId)
-      }}
-      onPointerMove={(event) => {
-        if (!draggingRef.current) return
-        const workspace = event.currentTarget.closest('.workspace')?.getBoundingClientRect()
-        if (!workspace) return
-        const next =
-          side === 'left' ? event.clientX - workspace.left : workspace.right - event.clientX
-        onChange(clamp(next, min, max))
-      }}
-      onPointerUp={stopDragging}
-      onPointerCancel={stopDragging}
-      onLostPointerCapture={() => {
-        draggingRef.current = false
-        setDragging(false)
-      }}
-      onKeyDown={(event: ReactKeyboardEvent<HTMLDivElement>) => {
-        const previous = event.key === 'ArrowLeft' ? -16 : event.key === 'ArrowRight' ? 16 : 0
-        if (previous !== 0) {
-          event.preventDefault()
-          onChange(clamp(value + (side === 'left' ? previous : -previous), min, max))
-        } else if (event.key === 'Home') {
-          event.preventDefault()
-          onChange(min)
-        } else if (event.key === 'End') {
-          event.preventDefault()
-          onChange(max)
-        }
-      }}
-    />
-  )
-}
+import {
+  SHELL_LEFT_COLLAPSED_KEY,
+  SHELL_LEFT_WIDTH_KEY,
+  SHELL_RIGHT_COLLAPSED_KEY,
+  SHELL_RIGHT_WIDTH_KEY,
+  SidebarResizeHandle,
+  readShellBoolean,
+  readShellNumber,
+} from './shellLayout.js'
 
 function EditorApp() {
   const { t, lang, toggleLang } = useI18n()
@@ -1038,10 +942,7 @@ function EditorApp() {
     const same =
       nextPortIds.length === prev.portIds.length &&
       nextPortIds.every((pid, idx) => pid === prev.portIds[idx])
-    if (!same) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- only writes when the validated port list actually changed
-      setHighlightedTerminalUnit({ ...prev, portIds: nextPortIds })
-    }
+    if (!same) setHighlightedTerminalUnit({ ...prev, portIds: nextPortIds })
   }, [effectiveDoc, activeStripView, highlightedTerminalUnit])
 
   // Apply trace / ERC / Diff / Cross-reference / Terminal highlights
