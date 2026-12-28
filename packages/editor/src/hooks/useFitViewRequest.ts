@@ -17,6 +17,13 @@ export function useFitViewRequest(
   graphRef: RefObject<Graph | null>,
 ) {
   const [fitPending, setFitPending] = useState(false)
+  const fitPendingRef = useRef(false)
+  /** Clear the pending-fit flag only when it is actually set (same-value setState would re-render). */
+  const clearFitPending = useCallback(() => {
+    if (!fitPendingRef.current) return
+    fitPendingRef.current = false
+    setFitPending(false)
+  }, [])
   // 画布宿主尺寸（供首屏 LOD 预判估算适配比例；不读 ref，避免渲染期访问 ref）。
   const [canvasSize, setCanvasSize] = useState<CanvasSize>({ width: 0, height: 0 })
   useEffect(() => {
@@ -52,7 +59,7 @@ export function useFitViewRequest(
       // 用户一开始交互就接管视图：取消还没触发的 zoomToFit（含延迟重试）。
       // 不能在 pointerdown 里同步补 fit，否则坐标在 pointerup/click 前被改掉，点击会落空。
       cancelFitTimers()
-      setFitPending(false)
+      clearFitPending()
     }
     // 监听整窗（捕获阶段）：小地图、右侧面板等画布外的交互同样算用户接管视图，
     // 否则延迟的 zoomToFit 重试会在拖小地图/改属性时把视图拉回去。
@@ -63,9 +70,10 @@ export function useFitViewRequest(
       window.removeEventListener('wheel', onUserInteract, true)
       cancelFitTimers()
     }
-  }, [graphRef, cancelFitTimers])
+  }, [graphRef, cancelFitTimers, clearFitPending])
   const requestFitView = useCallback(
     (delayMs = 0) => {
+      fitPendingRef.current = true
       setFitPending(true)
       const seq = ++fitRequestSeqRef.current
       cancelFitTimers()
@@ -79,7 +87,7 @@ export function useFitViewRequest(
         if (graph.getCells().length === 0) {
           if (isFirst) {
             cancelFitTimers()
-            if (fitRequestSeqRef.current === seq) setFitPending(false)
+            if (fitRequestSeqRef.current === seq) clearFitPending()
           }
           return
         }
@@ -94,10 +102,10 @@ export function useFitViewRequest(
       // 安全兜底：比例未变化时 zoomToFit 可能不触发 scale 事件，过期后清除标记。
       fitDoneTimerRef.current = window.setTimeout(() => {
         fitDoneTimerRef.current = null
-        if (fitRequestSeqRef.current === seq) setFitPending(false)
+        if (fitRequestSeqRef.current === seq) clearFitPending()
       }, delayMs + 400)
     },
-    [graphRef, cancelFitTimers],
+    [graphRef, cancelFitTimers, clearFitPending],
   )
-  return { fitPending, setFitPending, canvasSize, requestFitView }
+  return { fitPending, setFitPending, clearFitPending, canvasSize, requestFitView }
 }

@@ -134,7 +134,7 @@ import { CanvasToolbar } from './components/CanvasToolbar.js'
 import { ShortcutsDialog } from './components/ShortcutsDialog.js'
 import { CommandPalette, type CommandPaletteItem } from './components/CommandPalette.js'
 import { useTheme } from './theme.js'
-import { useEditorWorkspaceStore } from './editorStore.js'
+import { sameStringList, useEditorWorkspaceStore } from './editorStore.js'
 import './Shell.css'
 
 const SHELL_LEFT_WIDTH_KEY = 'elecanvs.shell.leftWidth'
@@ -264,7 +264,7 @@ function EditorApp() {
   const containerRef = useRef<HTMLDivElement | null>(null)
   const minimapRef = useRef<HTMLDivElement | null>(null)
   const graphRef = useRef<Graph | null>(null)
-  const { fitPending, setFitPending, canvasSize, requestFitView } = useFitViewRequest(
+  const { fitPending, clearFitPending, canvasSize, requestFitView } = useFitViewRequest(
     containerRef,
     graphRef,
   )
@@ -825,8 +825,10 @@ function EditorApp() {
           return kind !== 'device_label' && kind !== 'group_label'
         })
         .map((c) => c.id)
-      setSelectedNodeIds(ids)
-      setSelectedCellIds(rawIds)
+      // selection:changed fires whenever the graph cleans its selection (e.g. after a
+      // document sync); skip identical arrays so React does not schedule a bail-out render.
+      if (!sameStringList(selectedNodeIdsRef.current, ids)) setSelectedNodeIds(ids)
+      if (!sameStringList(selectedCellIdsRef.current, rawIds)) setSelectedCellIds(rawIds)
     }
     graph.on('selection:changed', sync)
     sync()
@@ -847,7 +849,7 @@ function EditorApp() {
     const graph = graphRef.current
     if (!graph) return
     const updateZoom = () => {
-      setFitPending(false)
+      clearFitPending()
       setZoomScale(graph.zoom())
     }
     updateZoom()
@@ -856,7 +858,7 @@ function EditorApp() {
     return () => {
       graph.off('scale', updateZoom)
     }
-  }, [setFitPending])
+  }, [clearFitPending])
 
   // Keyboard shortcuts: undo/redo, zoom, nudge, align, grid, help
   useEffect(() => {
@@ -1020,26 +1022,27 @@ function EditorApp() {
 
   // Validate highlighted terminal unit when doc or active strip changes
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- 仅在端口列表实际变化时返回新值，未变化返回 prev 不触发渲染
-    setHighlightedTerminalUnit((prev) => {
-      if (!prev) return null
-      const view =
-        activeStripView?.deviceId === prev.stripDeviceId
-          ? activeStripView
-          : inspectTerminalStrip(effectiveDoc, prev.stripDeviceId)
-      if (!view) return null
-      const unit = view.units.find((u) => u.number === prev.unitNumber)
-      if (!unit) return null
-      const nextPortIds = [...unit.internalPortIds, ...unit.externalPortIds]
-      if (
-        nextPortIds.length === prev.portIds.length &&
-        nextPortIds.every((pid, idx) => pid === prev.portIds[idx])
-      ) {
-        return prev
-      }
-      return { ...prev, portIds: nextPortIds }
-    })
-  }, [effectiveDoc, activeStripView])
+    if (!highlightedTerminalUnit) return
+    const prev = highlightedTerminalUnit
+    const view =
+      activeStripView?.deviceId === prev.stripDeviceId
+        ? activeStripView
+        : inspectTerminalStrip(effectiveDoc, prev.stripDeviceId)
+    const unit = view?.units.find((u) => u.number === prev.unitNumber)
+    const nextPortIds = unit ? [...unit.internalPortIds, ...unit.externalPortIds] : null
+    if (!nextPortIds) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- only clears a stale highlight when its unit disappeared
+      setHighlightedTerminalUnit(null)
+      return
+    }
+    const same =
+      nextPortIds.length === prev.portIds.length &&
+      nextPortIds.every((pid, idx) => pid === prev.portIds[idx])
+    if (!same) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- only writes when the validated port list actually changed
+      setHighlightedTerminalUnit({ ...prev, portIds: nextPortIds })
+    }
+  }, [effectiveDoc, activeStripView, highlightedTerminalUnit])
 
   // Apply trace / ERC / Diff / Cross-reference / Terminal highlights
   useEffect(() => {

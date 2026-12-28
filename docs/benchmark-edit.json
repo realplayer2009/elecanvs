@@ -1,6 +1,6 @@
 {
   "benchmark": "Incremental editing via editor UI (nudge / property edit / undo / redo / preview / sheet switch)",
-  "generatedAt": "2026-12-28T15:52:35.162Z",
+  "generatedAt": "2026-12-28T17:35:22.818Z",
   "environment": {
     "platform": "darwin",
     "platformRelease": "25.6.0",
@@ -43,81 +43,81 @@
       "samples": [
         {
           "run": 1,
-          "timestamp": "2026-12-28T15:52:00.961Z",
+          "timestamp": "2026-12-28T17:34:50.039Z",
           "success": true,
-          "moveDeviceMs": 35.29,
-          "propertyEditMs": 83.07,
-          "undoMs": 58.92,
-          "redoMs": 72.27,
-          "previewMs": 78.88,
-          "cancelPreviewMs": 77.55,
-          "applyPreviewMs": 58.91,
-          "sheetSwitchToEmptyMs": 59.89,
-          "sheetSwitchBackMs": 208.46,
+          "moveDeviceMs": 28.13,
+          "propertyEditMs": 80.03,
+          "undoMs": 57.23,
+          "redoMs": 52.78,
+          "previewMs": 82.64,
+          "cancelPreviewMs": 75.71,
+          "applyPreviewMs": 60.2,
+          "sheetSwitchToEmptyMs": 59.44,
+          "sheetSwitchBackMs": 224.25,
           "nodesAfter": 480,
           "consoleErrors": []
         },
         {
           "run": 2,
-          "timestamp": "2026-12-28T15:52:02.736Z",
+          "timestamp": "2026-12-28T17:34:51.685Z",
           "success": true,
-          "moveDeviceMs": 36.11,
-          "propertyEditMs": 64.98,
-          "undoMs": 60.68,
-          "redoMs": 74.6,
-          "previewMs": 84.77,
-          "cancelPreviewMs": 73.19,
-          "applyPreviewMs": 61.64,
-          "sheetSwitchToEmptyMs": 60.06,
-          "sheetSwitchBackMs": 224.42,
+          "moveDeviceMs": 24.81,
+          "propertyEditMs": 67.83,
+          "undoMs": 58.61,
+          "redoMs": 49.37,
+          "previewMs": 79.98,
+          "cancelPreviewMs": 77.39,
+          "applyPreviewMs": 58.51,
+          "sheetSwitchToEmptyMs": 63.1,
+          "sheetSwitchBackMs": 221,
           "nodesAfter": 480,
           "consoleErrors": []
         },
         {
           "run": 3,
-          "timestamp": "2026-12-28T15:52:04.493Z",
+          "timestamp": "2026-12-28T17:34:53.280Z",
           "success": true,
-          "moveDeviceMs": 36.81,
-          "propertyEditMs": 66.39,
-          "undoMs": 59.49,
-          "redoMs": 67.98,
-          "previewMs": 87.37,
-          "cancelPreviewMs": 85.91,
-          "applyPreviewMs": 61.92,
-          "sheetSwitchToEmptyMs": 58.81,
-          "sheetSwitchBackMs": 206.26,
+          "moveDeviceMs": 33.06,
+          "propertyEditMs": 64.85,
+          "undoMs": 56.35,
+          "redoMs": 49.18,
+          "previewMs": 86.27,
+          "cancelPreviewMs": 70.63,
+          "applyPreviewMs": 59.55,
+          "sheetSwitchToEmptyMs": 63.39,
+          "sheetSwitchBackMs": 206.27,
           "nodesAfter": 480,
           "consoleErrors": []
         },
         {
           "run": 4,
-          "timestamp": "2026-12-28T15:52:06.241Z",
+          "timestamp": "2026-12-28T17:34:54.885Z",
           "success": true,
-          "moveDeviceMs": 25.81,
-          "propertyEditMs": 64.32,
-          "undoMs": 60.54,
-          "redoMs": 67.93,
-          "previewMs": 80.67,
-          "cancelPreviewMs": 77.16,
-          "applyPreviewMs": 62.03,
-          "sheetSwitchToEmptyMs": 59.73,
-          "sheetSwitchBackMs": 206.26,
+          "moveDeviceMs": 35.58,
+          "propertyEditMs": 69.56,
+          "undoMs": 56.51,
+          "redoMs": 47.96,
+          "previewMs": 84.31,
+          "cancelPreviewMs": 73.28,
+          "applyPreviewMs": 61.12,
+          "sheetSwitchToEmptyMs": 60.56,
+          "sheetSwitchBackMs": 206.39,
           "nodesAfter": 480,
           "consoleErrors": []
         },
         {
           "run": 5,
-          "timestamp": "2026-12-28T15:52:07.948Z",
+          "timestamp": "2026-12-28T17:34:56.527Z",
           "success": true,
-          "moveDeviceMs": 21.95,
-          "propertyEditMs": 120.22,
-          "undoMs": 58.58,
-          "redoMs": 48.51,
-          "previewMs": 85.2,
-          "cancelPreviewMs": 72.35,
-          "applyPreviewMs": 61.53,
-          "sheetSwitchToEmptyMs": 58.73,
-          "sheetSwitchBackMs": 221.63,
+          "moveDeviceMs": 42.25,
+          "propertyEditMs": 69.51,
+          "undoMs": 59.26,
+          "redoMs": 49.01,
+          "previewMs": 79.81,
+          "cancelPreviewMs": 77.89,
+          "applyPreviewMs": 61.5,
+          "sheetSwitchToEmptyMs": 59.88,
+          "sheetSwitchBackMs": 229.64,
           "nodesAfter": 480,
           "consoleErrors": []
         }
@@ -127,58 +127,58 @@
         "failedRuns": 0,
         "metrics": {
           "moveDeviceMs": {
-            "medianMs": 35.29,
-            "p95Ms": 36.81,
-            "maxMs": 36.81,
-            "minMs": 21.95
+            "medianMs": 33.06,
+            "p95Ms": 42.25,
+            "maxMs": 42.25,
+            "minMs": 24.81
           },
           "propertyEditMs": {
-            "medianMs": 66.39,
-            "p95Ms": 120.22,
-            "maxMs": 120.22,
-            "minMs": 64.32
+            "medianMs": 69.51,
+            "p95Ms": 80.03,
+            "maxMs": 80.03,
+            "minMs": 64.85
           },
           "undoMs": {
-            "medianMs": 59.49,
-            "p95Ms": 60.68,
-            "maxMs": 60.68,
-            "minMs": 58.58
+            "medianMs": 57.23,
+            "p95Ms": 59.26,
+            "maxMs": 59.26,
+            "minMs": 56.35
           },
           "redoMs": {
-            "medianMs": 67.98,
-            "p95Ms": 74.6,
-            "maxMs": 74.6,
-            "minMs": 48.51
+            "medianMs": 49.18,
+            "p95Ms": 52.78,
+            "maxMs": 52.78,
+            "minMs": 47.96
           },
           "previewMs": {
-            "medianMs": 84.77,
-            "p95Ms": 87.37,
-            "maxMs": 87.37,
-            "minMs": 78.88
+            "medianMs": 82.64,
+            "p95Ms": 86.27,
+            "maxMs": 86.27,
+            "minMs": 79.81
           },
           "cancelPreviewMs": {
-            "medianMs": 77.16,
-            "p95Ms": 85.91,
-            "maxMs": 85.91,
-            "minMs": 72.35
+            "medianMs": 75.71,
+            "p95Ms": 77.89,
+            "maxMs": 77.89,
+            "minMs": 70.63
           },
           "applyPreviewMs": {
-            "medianMs": 61.64,
-            "p95Ms": 62.03,
-            "maxMs": 62.03,
-            "minMs": 58.91
+            "medianMs": 60.2,
+            "p95Ms": 61.5,
+            "maxMs": 61.5,
+            "minMs": 58.51
           },
           "sheetSwitchToEmptyMs": {
-            "medianMs": 59.73,
-            "p95Ms": 60.06,
-            "maxMs": 60.06,
-            "minMs": 58.73
+            "medianMs": 60.56,
+            "p95Ms": 63.39,
+            "maxMs": 63.39,
+            "minMs": 59.44
           },
           "sheetSwitchBackMs": {
-            "medianMs": 208.46,
-            "p95Ms": 224.42,
-            "maxMs": 224.42,
-            "minMs": 206.26
+            "medianMs": 221,
+            "p95Ms": 229.64,
+            "maxMs": 229.64,
+            "minMs": 206.27
           }
         }
       }
@@ -196,81 +196,81 @@
       "samples": [
         {
           "run": 1,
-          "timestamp": "2026-12-28T15:52:10.078Z",
+          "timestamp": "2026-12-28T17:34:58.640Z",
           "success": true,
-          "moveDeviceMs": 46.33,
-          "propertyEditMs": 134.49,
-          "undoMs": 74.43,
-          "redoMs": 84.53,
-          "previewMs": 120.32,
-          "cancelPreviewMs": 113.99,
-          "applyPreviewMs": 98.65,
-          "sheetSwitchToEmptyMs": 71.92,
-          "sheetSwitchBackMs": 277.27,
+          "moveDeviceMs": 45.79,
+          "propertyEditMs": 102.17,
+          "undoMs": 84.9,
+          "redoMs": 79.16,
+          "previewMs": 114.35,
+          "cancelPreviewMs": 104.03,
+          "applyPreviewMs": 82.47,
+          "sheetSwitchToEmptyMs": 71.63,
+          "sheetSwitchBackMs": 356.1,
           "nodesAfter": 936,
           "consoleErrors": []
         },
         {
           "run": 2,
-          "timestamp": "2026-12-28T15:52:12.204Z",
+          "timestamp": "2026-12-28T17:35:00.698Z",
           "success": true,
-          "moveDeviceMs": 55.63,
-          "propertyEditMs": 143.23,
-          "undoMs": 80.87,
-          "redoMs": 78.79,
-          "previewMs": 113.7,
-          "cancelPreviewMs": 103.28,
-          "applyPreviewMs": 98.62,
-          "sheetSwitchToEmptyMs": 71.74,
-          "sheetSwitchBackMs": 275.86,
+          "moveDeviceMs": 54.03,
+          "propertyEditMs": 87.78,
+          "undoMs": 79.61,
+          "redoMs": 87.28,
+          "previewMs": 113.62,
+          "cancelPreviewMs": 104.3,
+          "applyPreviewMs": 99.91,
+          "sheetSwitchToEmptyMs": 70.82,
+          "sheetSwitchBackMs": 256.77,
           "nodesAfter": 936,
           "consoleErrors": []
         },
         {
           "run": 3,
-          "timestamp": "2026-12-28T15:52:14.395Z",
+          "timestamp": "2026-12-28T17:35:02.739Z",
           "success": true,
-          "moveDeviceMs": 40.76,
-          "propertyEditMs": 140.3,
-          "undoMs": 82.16,
-          "redoMs": 85.04,
-          "previewMs": 120.15,
-          "cancelPreviewMs": 115.86,
-          "applyPreviewMs": 100.61,
-          "sheetSwitchToEmptyMs": 71.21,
-          "sheetSwitchBackMs": 275.88,
+          "moveDeviceMs": 56.43,
+          "propertyEditMs": 98.91,
+          "undoMs": 70.17,
+          "redoMs": 80.15,
+          "previewMs": 111.28,
+          "cancelPreviewMs": 104.6,
+          "applyPreviewMs": 82.64,
+          "sheetSwitchToEmptyMs": 71.12,
+          "sheetSwitchBackMs": 256.18,
           "nodesAfter": 936,
           "consoleErrors": []
         },
         {
           "run": 4,
-          "timestamp": "2026-12-28T15:52:16.539Z",
+          "timestamp": "2026-12-28T17:35:04.816Z",
           "success": true,
-          "moveDeviceMs": 51.8,
-          "propertyEditMs": 138.61,
-          "undoMs": 72.38,
-          "redoMs": 81.47,
-          "previewMs": 119.63,
-          "cancelPreviewMs": 116.23,
-          "applyPreviewMs": 99.79,
-          "sheetSwitchToEmptyMs": 69.7,
-          "sheetSwitchBackMs": 277.9,
+          "moveDeviceMs": 45.06,
+          "propertyEditMs": 95.84,
+          "undoMs": 83.64,
+          "redoMs": 83.32,
+          "previewMs": 116.95,
+          "cancelPreviewMs": 120.35,
+          "applyPreviewMs": 100.15,
+          "sheetSwitchToEmptyMs": 71.34,
+          "sheetSwitchBackMs": 277.11,
           "nodesAfter": 936,
           "consoleErrors": []
         },
         {
           "run": 5,
-          "timestamp": "2026-12-28T15:52:18.686Z",
+          "timestamp": "2026-12-28T17:35:06.869Z",
           "success": true,
-          "moveDeviceMs": 51.64,
-          "propertyEditMs": 140.55,
-          "undoMs": 68.98,
-          "redoMs": 85.58,
-          "previewMs": 114.42,
-          "cancelPreviewMs": 104.17,
-          "applyPreviewMs": 100.23,
-          "sheetSwitchToEmptyMs": 70.25,
-          "sheetSwitchBackMs": 276.94,
+          "moveDeviceMs": 48.3,
+          "propertyEditMs": 84.45,
+          "undoMs": 75.72,
+          "redoMs": 83.02,
+          "previewMs": 114.99,
+          "cancelPreviewMs": 102.9,
+          "applyPreviewMs": 97.32,
+          "sheetSwitchToEmptyMs": 71.88,
+          "sheetSwitchBackMs": 260.03,
           "nodesAfter": 936,
           "consoleErrors": []
         }
@@ -280,58 +280,58 @@
         "failedRuns": 0,
         "metrics": {
           "moveDeviceMs": {
-            "medianMs": 51.64,
-            "p95Ms": 55.63,
-            "maxMs": 55.63,
-            "minMs": 40.76
+            "medianMs": 48.3,
+            "p95Ms": 56.43,
+            "maxMs": 56.43,
+            "minMs": 45.06
           },
           "propertyEditMs": {
-            "medianMs": 140.3,
-            "p95Ms": 143.23,
-            "maxMs": 143.23,
-            "minMs": 134.49
+            "medianMs": 95.84,
+            "p95Ms": 102.17,
+            "maxMs": 102.17,
+            "minMs": 84.45
           },
           "undoMs": {
-            "medianMs": 74.43,
-            "p95Ms": 82.16,
-            "maxMs": 82.16,
-            "minMs": 68.98
+            "medianMs": 79.61,
+            "p95Ms": 84.9,
+            "maxMs": 84.9,
+            "minMs": 70.17
           },
           "redoMs": {
-            "medianMs": 84.53,
-            "p95Ms": 85.58,
-            "maxMs": 85.58,
-            "minMs": 78.79
+            "medianMs": 83.02,
+            "p95Ms": 87.28,
+            "maxMs": 87.28,
+            "minMs": 79.16
           },
           "previewMs": {
-            "medianMs": 119.63,
-            "p95Ms": 120.32,
-            "maxMs": 120.32,
-            "minMs": 113.7
+            "medianMs": 114.35,
+            "p95Ms": 116.95,
+            "maxMs": 116.95,
+            "minMs": 111.28
           },
           "cancelPreviewMs": {
-            "medianMs": 113.99,
-            "p95Ms": 116.23,
-            "maxMs": 116.23,
-            "minMs": 103.28
+            "medianMs": 104.3,
+            "p95Ms": 120.35,
+            "maxMs": 120.35,
+            "minMs": 102.9
           },
           "applyPreviewMs": {
-            "medianMs": 99.79,
-            "p95Ms": 100.61,
-            "maxMs": 100.61,
-            "minMs": 98.62
+            "medianMs": 97.32,
+            "p95Ms": 100.15,
+            "maxMs": 100.15,
+            "minMs": 82.47
           },
           "sheetSwitchToEmptyMs": {
-            "medianMs": 71.21,
-            "p95Ms": 71.92,
-            "maxMs": 71.92,
-            "minMs": 69.7
+            "medianMs": 71.34,
+            "p95Ms": 71.88,
+            "maxMs": 71.88,
+            "minMs": 70.82
           },
           "sheetSwitchBackMs": {
-            "medianMs": 276.94,
-            "p95Ms": 277.9,
-            "maxMs": 277.9,
-            "minMs": 275.86
+            "medianMs": 260.03,
+            "p95Ms": 356.1,
+            "maxMs": 356.1,
+            "minMs": 256.18
           }
         }
       }
@@ -349,81 +349,81 @@
       "samples": [
         {
           "run": 1,
-          "timestamp": "2026-12-28T15:52:22.005Z",
+          "timestamp": "2026-12-28T17:35:10.051Z",
           "success": true,
-          "moveDeviceMs": 88.34,
-          "propertyEditMs": 251.96,
-          "undoMs": 118.78,
-          "redoMs": 119.14,
-          "previewMs": 209.79,
-          "cancelPreviewMs": 194.11,
-          "applyPreviewMs": 140.08,
-          "sheetSwitchToEmptyMs": 101.22,
-          "sheetSwitchBackMs": 485.23,
+          "moveDeviceMs": 85.42,
+          "propertyEditMs": 152.88,
+          "undoMs": 109.26,
+          "redoMs": 138.47,
+          "previewMs": 203.68,
+          "cancelPreviewMs": 166.81,
+          "applyPreviewMs": 149.38,
+          "sheetSwitchToEmptyMs": 99.2,
+          "sheetSwitchBackMs": 547.82,
           "nodesAfter": 1848,
           "consoleErrors": []
         },
         {
           "run": 2,
-          "timestamp": "2026-12-28T15:52:25.319Z",
+          "timestamp": "2026-12-28T17:35:13.240Z",
           "success": true,
-          "moveDeviceMs": 83.36,
-          "propertyEditMs": 252.23,
-          "undoMs": 115.8,
-          "redoMs": 118.71,
-          "previewMs": 197.13,
-          "cancelPreviewMs": 179.58,
-          "applyPreviewMs": 146.67,
-          "sheetSwitchToEmptyMs": 93.86,
-          "sheetSwitchBackMs": 484.4,
+          "moveDeviceMs": 87.78,
+          "propertyEditMs": 140.2,
+          "undoMs": 124.61,
+          "redoMs": 122.36,
+          "previewMs": 191.8,
+          "cancelPreviewMs": 163.42,
+          "applyPreviewMs": 145.98,
+          "sheetSwitchToEmptyMs": 112.65,
+          "sheetSwitchBackMs": 568.73,
           "nodesAfter": 1848,
           "consoleErrors": []
         },
         {
           "run": 3,
-          "timestamp": "2026-12-28T15:52:28.537Z",
+          "timestamp": "2026-12-28T17:35:16.436Z",
           "success": true,
-          "moveDeviceMs": 78.51,
-          "propertyEditMs": 249.13,
-          "undoMs": 114.3,
-          "redoMs": 107.18,
-          "previewMs": 194.38,
-          "cancelPreviewMs": 205.57,
-          "applyPreviewMs": 144.35,
-          "sheetSwitchToEmptyMs": 94.4,
-          "sheetSwitchBackMs": 483.86,
+          "moveDeviceMs": 85.16,
+          "propertyEditMs": 167.21,
+          "undoMs": 113.66,
+          "redoMs": 126.48,
+          "previewMs": 197.37,
+          "cancelPreviewMs": 163.08,
+          "applyPreviewMs": 147,
+          "sheetSwitchToEmptyMs": 110.92,
+          "sheetSwitchBackMs": 564.52,
           "nodesAfter": 1848,
           "consoleErrors": []
         },
         {
           "run": 4,
-          "timestamp": "2026-12-28T15:52:31.831Z",
+          "timestamp": "2026-12-28T17:35:19.632Z",
           "success": true,
-          "moveDeviceMs": 85.38,
-          "propertyEditMs": 266.97,
-          "undoMs": 115.89,
-          "redoMs": 129.79,
-          "previewMs": 197.6,
-          "cancelPreviewMs": 194.89,
-          "applyPreviewMs": 121.78,
-          "sheetSwitchToEmptyMs": 92.55,
-          "sheetSwitchBackMs": 493.59,
+          "moveDeviceMs": 89.73,
+          "propertyEditMs": 150.39,
+          "undoMs": 114.61,
+          "redoMs": 135.91,
+          "previewMs": 197.08,
+          "cancelPreviewMs": 163.29,
+          "applyPreviewMs": 145.41,
+          "sheetSwitchToEmptyMs": 112.61,
+          "sheetSwitchBackMs": 538.01,
           "nodesAfter": 1848,
           "consoleErrors": []
         },
         {
           "run": 5,
-          "timestamp": "2026-12-28T15:52:35.136Z",
+          "timestamp": "2026-12-28T17:35:22.812Z",
           "success": true,
-          "moveDeviceMs": 92.51,
-          "propertyEditMs": 258.33,
-          "undoMs": 105.9,
-          "redoMs": 119.65,
-          "previewMs": 193.5,
-          "cancelPreviewMs": 205.18,
-          "applyPreviewMs": 121.22,
-          "sheetSwitchToEmptyMs": 94.51,
-          "sheetSwitchBackMs": 488.54,
+          "moveDeviceMs": 91.43,
+          "propertyEditMs": 153.47,
+          "undoMs": 114.67,
+          "redoMs": 129.92,
+          "previewMs": 198.73,
+          "cancelPreviewMs": 161.56,
+          "applyPreviewMs": 146.52,
+          "sheetSwitchToEmptyMs": 95.11,
+          "sheetSwitchBackMs": 545.84,
           "nodesAfter": 1848,
           "consoleErrors": []
         }
@@ -433,58 +433,58 @@
         "failedRuns": 0,
         "metrics": {
           "moveDeviceMs": {
-            "medianMs": 85.38,
-            "p95Ms": 92.51,
-            "maxMs": 92.51,
-            "minMs": 78.51
+            "medianMs": 87.78,
+            "p95Ms": 91.43,
+            "maxMs": 91.43,
+            "minMs": 85.16
           },
           "propertyEditMs": {
-            "medianMs": 252.23,
-            "p95Ms": 266.97,
-            "maxMs": 266.97,
-            "minMs": 249.13
+            "medianMs": 152.88,
+            "p95Ms": 167.21,
+            "maxMs": 167.21,
+            "minMs": 140.2
           },
           "undoMs": {
-            "medianMs": 115.8,
-            "p95Ms": 118.78,
-            "maxMs": 118.78,
-            "minMs": 105.9
+            "medianMs": 114.61,
+            "p95Ms": 124.61,
+            "maxMs": 124.61,
+            "minMs": 109.26
           },
           "redoMs": {
-            "medianMs": 119.14,
-            "p95Ms": 129.79,
-            "maxMs": 129.79,
-            "minMs": 107.18
+            "medianMs": 129.92,
+            "p95Ms": 138.47,
+            "maxMs": 138.47,
+            "minMs": 122.36
           },
           "previewMs": {
-            "medianMs": 197.13,
-            "p95Ms": 209.79,
-            "maxMs": 209.79,
-            "minMs": 193.5
+            "medianMs": 197.37,
+            "p95Ms": 203.68,
+            "maxMs": 203.68,
+            "minMs": 191.8
           },
           "cancelPreviewMs": {
-            "medianMs": 194.89,
-            "p95Ms": 205.57,
-            "maxMs": 205.57,
-            "minMs": 179.58
+            "medianMs": 163.29,
+            "p95Ms": 166.81,
+            "maxMs": 166.81,
+            "minMs": 161.56
           },
           "applyPreviewMs": {
-            "medianMs": 140.08,
-            "p95Ms": 146.67,
-            "maxMs": 146.67,
-            "minMs": 121.22
+            "medianMs": 146.52,
+            "p95Ms": 149.38,
+            "maxMs": 149.38,
+            "minMs": 145.41
           },
           "sheetSwitchToEmptyMs": {
-            "medianMs": 94.4,
-            "p95Ms": 101.22,
-            "maxMs": 101.22,
-            "minMs": 92.55
+            "medianMs": 110.92,
+            "p95Ms": 112.65,
+            "maxMs": 112.65,
+            "minMs": 95.11
           },
           "sheetSwitchBackMs": {
-            "medianMs": 485.23,
-            "p95Ms": 493.59,
-            "maxMs": 493.59,
-            "minMs": 483.86
+            "medianMs": 547.82,
+            "p95Ms": 568.73,
+            "maxMs": 568.73,
+            "minMs": 538.01
           }
         }
       }

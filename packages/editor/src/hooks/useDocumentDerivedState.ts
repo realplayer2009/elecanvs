@@ -77,10 +77,11 @@ export function useDocumentDerivedState({
     return resolved
   }, [zoomScale, sheetDoc, fitPending, canvasSize, lastRenderLod])
   useEffect(() => {
-    // 仅在 LOD 实际变化时更新（返回 prev 时不触发渲染）；滞后带靠它记住上一级别。
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- Hysteresis intentionally caches the previous resolved LOD level.
-    setLastRenderLod((prev) => (prev === renderLod ? prev : renderLod))
-  }, [renderLod])
+    // 仅在 LOD 实际变化时更新；滞后带靠它记住上一级别。相等时不调用 setState，
+    // 否则 React 会为了确认 bailout 再渲染一次整个 EditorApp。
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- Hysteresis caches the previous resolved LOD level only when it changed.
+    if (lastRenderLod !== renderLod) setLastRenderLod(renderLod)
+  }, [renderLod, lastRenderLod])
   const incomingRefs = useMemo(
     () => findIncomingReferences(effectiveDoc, resolvedActiveSheetId),
     [effectiveDoc, resolvedActiveSheetId],
@@ -139,16 +140,14 @@ export function useDocumentDerivedState({
   // settings, selecting anything else clears it so no stale strip lingers on the right.
   useEffect(() => {
     if (!selectedId) {
-      setSelectedStripTag((prev) => (prev ? '' : prev))
+      if (selectedStripTag !== '') setSelectedStripTag('')
       return
     }
     const dev = effectiveDoc.devices.find((d) => d.id === selectedId)
     const isStrip = dev && (dev.symbolId === 'terminal_block' || dev.symbolId === 'terminal_strip')
-    setSelectedStripTag((prev) => {
-      if (isStrip) return prev === dev.tag ? prev : dev.tag
-      return prev ? '' : prev
-    })
-  }, [selectedId, effectiveDoc.devices, setSelectedStripTag])
+    const next = isStrip ? dev.tag : ''
+    if (next !== selectedStripTag) setSelectedStripTag(next)
+  }, [selectedId, effectiveDoc.devices, selectedStripTag, setSelectedStripTag])
   const activeStripTag = terminalStrips.some((s) => s.tag === selectedStripTag)
     ? selectedStripTag
     : ''
