@@ -75,6 +75,7 @@ import {
 } from '../../notePoint.js'
 import { WIRE_COLOR_PRESETS, isWireColorActive, swatchForeground } from '../../wireStyle.js'
 import type { EditorDocumentCommand } from '../../editorCommands.js'
+import { NumberField } from '../NumberField.js'
 import { GenericComponentPanel } from './GenericComponentPanel.js'
 import { SheetPropsCard } from './SheetPropsCard.js'
 import { SubsheetViewPanel } from './SubsheetViewPanel.js'
@@ -560,31 +561,27 @@ export function PropsPanel({
             <div className="coordinate-control">
               <label>
                 {lt('X 坐标')}
-                <input
+                <NumberField
                   data-testid="device-x"
-                  type="number"
                   step={1}
+                  integer
                   disabled={deviceLocked}
-                  key={`${selectedDevice.id}-x-${selectedDevice.x}`}
-                  defaultValue={selectedDevice.x}
-                  onBlur={(event) => setDeviceCoordinate('x', Number(event.target.value))}
-                  onKeyDown={(event) => {
-                    if (event.key === 'Enter') event.currentTarget.blur()
+                  value={selectedDevice.x}
+                  onCommit={(value) => {
+                    if (value !== null) setDeviceCoordinate('x', value)
                   }}
                 />
               </label>
               <label>
                 {lt('Y 坐标')}
-                <input
+                <NumberField
                   data-testid="device-y"
-                  type="number"
                   step={1}
+                  integer
                   disabled={deviceLocked}
-                  key={`${selectedDevice.id}-y-${selectedDevice.y}`}
-                  defaultValue={selectedDevice.y}
-                  onBlur={(event) => setDeviceCoordinate('y', Number(event.target.value))}
-                  onKeyDown={(event) => {
-                    if (event.key === 'Enter') event.currentTarget.blur()
+                  value={selectedDevice.y}
+                  onCommit={(value) => {
+                    if (value !== null) setDeviceCoordinate('y', value)
                   }}
                 />
               </label>
@@ -603,14 +600,14 @@ export function PropsPanel({
                 >
                   <RotateCcw size={14} />
                 </button>
-                <input
-                  type="number"
+                <NumberField
                   disabled={deviceLocked}
-                  min={0}
-                  max={359}
                   step={15}
+                  integer
                   value={selectedDevice.rotation ?? 0}
-                  onChange={(event) => setDeviceRotation(Number(event.target.value))}
+                  onCommit={(value) => {
+                    if (value !== null) setDeviceRotation(value)
+                  }}
                 />
                 <button
                   type="button"
@@ -696,21 +693,14 @@ export function PropsPanel({
               </div>
               <div className="field">
                 <label>{lt('字号')}</label>
-                <input
-                  type="number"
+                <NumberField
                   data-testid="note-point-font-size"
                   min={NOTE_POINT_MIN_FONT_SIZE}
                   max={NOTE_POINT_MAX_FONT_SIZE}
+                  integer
                   value={notePointStyle.fontSize}
-                  onChange={(e) => {
-                    const value = Number(e.target.value)
-                    if (!Number.isFinite(value)) return
-                    updateNotePointMeta({
-                      fontSize: Math.min(
-                        NOTE_POINT_MAX_FONT_SIZE,
-                        Math.max(NOTE_POINT_MIN_FONT_SIZE, Math.round(value)),
-                      ),
-                    })
+                  onCommit={(value) => {
+                    if (value !== null) updateNotePointMeta({ fontSize: value })
                   }}
                 />
                 <div className="btn-row text-annotation-presets">
@@ -763,18 +753,14 @@ export function PropsPanel({
               </div>
               <div className="field">
                 <label>{lt('字号')}</label>
-                <input
-                  type="number"
+                <NumberField
                   data-testid="text-annotation-font-size"
                   min={8}
                   max={72}
+                  step={1}
                   value={Number(selectedDevice.meta?.fontSize ?? 14)}
-                  onChange={(e) => {
-                    const value = Number(e.target.value)
-                    if (!Number.isFinite(value)) return
-                    updateSelectedDeviceMeta({
-                      fontSize: Math.min(72, Math.max(8, value)),
-                    })
+                  onCommit={(value) => {
+                    if (value !== null) updateSelectedDeviceMeta({ fontSize: value })
                   }}
                 />
                 <div className="btn-row text-annotation-presets">
@@ -1068,15 +1054,15 @@ export function PropsPanel({
           </div>
           <div className="field">
             <label>{lt('字号')}</label>
-            <input
-              type="number"
+            <NumberField
               data-testid="group-label-font-size"
               min={GROUP_LABEL_MIN_FONT_SIZE}
               max={GROUP_LABEL_MAX_FONT_SIZE}
+              integer
+              live
               value={getGroupLabelFontSize(selectedGroup)}
-              onChange={(e) => {
-                const value = Number(e.target.value)
-                if (!Number.isFinite(value)) return
+              onCommit={(value) => {
+                if (value === null) return
                 onCommand({
                   type: 'patch-group',
                   id: selectedGroup.id,
@@ -1123,32 +1109,34 @@ export function PropsPanel({
           </div>
           <div className="field">
             <label>{lt('宽度')}</label>
-            <input
-              type="number"
+            <NumberField
               min={80}
+              step={1}
               value={selectedGroup.width ?? 320}
-              onChange={(e) =>
+              onCommit={(value) => {
+                if (value === null) return
                 onCommand({
                   type: 'patch-group',
                   id: selectedGroup.id,
-                  patch: { width: Math.max(80, Number(e.target.value)) },
+                  patch: { width: value },
                 })
-              }
+              }}
             />
           </div>
           <div className="field">
             <label>{lt('高度')}</label>
-            <input
-              type="number"
+            <NumberField
               min={60}
+              step={1}
               value={selectedGroup.height ?? 180}
-              onChange={(e) =>
+              onCommit={(value) => {
+                if (value === null) return
                 onCommand({
                   type: 'patch-group',
                   id: selectedGroup.id,
-                  patch: { height: Math.max(60, Number(e.target.value)) },
+                  patch: { height: value },
                 })
-              }
+              }}
             />
           </div>
           <button className="btn danger" onClick={onDeleteSelected}>
@@ -1467,33 +1455,23 @@ export function PropsPanel({
           </div>
           <div className="field">
             <label>{lt('显示粗细 (px)')}</label>
-            <input
-              type="number"
+            <NumberField
               data-testid="wire-stroke-width-input"
               aria-label={lt('显示粗细 (px)')}
               min={0.5}
               max={12}
               step={0.1}
-              value={selectedWire.strokeWidth ?? ''}
+              live
+              allowEmpty
+              value={selectedWire.strokeWidth ?? null}
               placeholder={lt('默认 1.8 / 2.4')}
-              onChange={(e) => {
-                const raw = e.target.value
-                if (raw === '') {
-                  onCommand({
-                    type: 'patch-wire',
-                    id: selectedWire.id,
-                    patch: { strokeWidth: undefined },
-                  })
-                  return
-                }
-                const value = Number(raw)
-                if (!Number.isFinite(value)) return
+              onCommit={(value) =>
                 onCommand({
                   type: 'patch-wire',
                   id: selectedWire.id,
-                  patch: { strokeWidth: Math.min(12, Math.max(0.5, value)) },
+                  patch: { strokeWidth: value ?? undefined },
                 })
-              }}
+              }
             />
           </div>
           <div className="field">

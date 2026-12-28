@@ -1388,7 +1388,7 @@
   color: var(--shell-muted);
 }
 
-.app-shell .topbar .wire-settings-popover input[type='number'] {
+.app-shell .topbar .wire-settings-popover input[data-number-field] {
   width: 76px;
   padding: 4px 6px;
   border: 1px solid var(--shell-resize-color);

@@ -30,6 +30,7 @@ import packageJson from '../../package.json'
 import type { DocumentSourceKey, RouteMode } from '../constants.js'
 import { useI18n } from '../i18n.js'
 import type { ThemeMode } from '../theme.js'
+import { NumberField } from './NumberField.js'
 
 interface TopBarProps {
   title: string
@@ -298,56 +299,47 @@ export function TopBar({
               <strong>{lang === 'en' ? 'Wire routing settings' : '走线设置'}</strong>
               <label>
                 <span>{lang === 'en' ? 'Safety clearance (px)' : '安全距离 (px)'}</span>
-                <input
-                  type="number"
+                <NumberField
                   data-testid="wire-clearance-input"
                   aria-label={lang === 'en' ? 'Safety clearance' : '安全距离'}
                   min={0}
                   max={32}
                   step={1}
+                  live
                   value={wireClearance}
-                  onChange={(event) => {
-                    const value = Number(event.target.value)
-                    if (Number.isFinite(value)) onWireSettingsChange({ wireClearance: value })
+                  onCommit={(value) => {
+                    if (value !== null) onWireSettingsChange({ wireClearance: value })
                   }}
                 />
               </label>
               <label>
                 <span>{lang === 'en' ? 'Wire spacing (px)' : '导线间距 (px)'}</span>
-                <input
-                  type="number"
+                <NumberField
                   data-testid="wire-spacing-input"
                   aria-label={lang === 'en' ? 'Wire spacing' : '导线间距'}
                   min={4}
                   max={48}
                   step={1}
+                  live
                   value={wireSpacing}
-                  onChange={(event) => {
-                    const value = Number(event.target.value)
-                    if (Number.isFinite(value)) onWireSettingsChange({ wireSpacing: value })
+                  onCommit={(value) => {
+                    if (value !== null) onWireSettingsChange({ wireSpacing: value })
                   }}
                 />
               </label>
               <label>
                 <span>{lang === 'en' ? 'Default wire width (px)' : '默认线宽 (px)'}</span>
-                <input
-                  type="number"
+                <NumberField
                   data-testid="wire-stroke-input"
                   aria-label={lang === 'en' ? 'Default wire width' : '默认线宽'}
                   min={0.5}
                   max={12}
                   step={0.1}
+                  live
+                  allowEmpty
                   placeholder="1.8 / 2.4"
-                  value={wireStrokeWidth ?? ''}
-                  onChange={(event) => {
-                    const raw = event.target.value
-                    if (raw === '') {
-                      onWireSettingsChange({ wireStrokeWidth: null })
-                      return
-                    }
-                    const value = Number(raw)
-                    if (Number.isFinite(value)) onWireSettingsChange({ wireStrokeWidth: value })
-                  }}
+                  value={wireStrokeWidth ?? null}
+                  onCommit={(value) => onWireSettingsChange({ wireStrokeWidth: value })}
                 />
               </label>
               <button

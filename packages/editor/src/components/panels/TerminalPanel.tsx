@@ -35,6 +35,7 @@ import { downloadText } from '../../constants.js'
 import type { HighlightedTerminalUnit } from '../../constants.js'
 import { localize, useI18n } from '../../i18n.js'
 import type { EditorDocumentCommand } from '../../editorCommands.js'
+import { NumberField } from '../NumberField.js'
 
 interface ShortingDraftRow {
   key: string
@@ -428,75 +429,53 @@ export function TerminalPanel({
                   <div className="term-config-grid">
                     <div className="field">
                       <label>{lt('数量')}</label>
-                      <input
-                        type="number"
+                      <NumberField
                         min={1}
                         max={128}
+                        integer
                         value={specDraft.unitCount}
-                        onChange={(e) => {
+                        onCommit={(value) => {
+                          if (value === null) return
                           setSpecOkMsg('')
-                          setSpecDraft({
-                            ...specDraft,
-                            unitCount: Math.max(
-                              1,
-                              Math.min(128, Math.floor(Number(e.target.value) || 1)),
-                            ),
-                          })
+                          setSpecDraft({ ...specDraft, unitCount: value })
                         }}
                       />
                     </div>
                     <div className="field">
                       <label htmlFor="terminal-unit-pitch">{lt('节距')}</label>
-                      <input
+                      <NumberField
                         id="terminal-unit-pitch"
-                        type="number"
                         min={TERMINAL_STRIP_MIN_UNIT_PITCH}
                         max={TERMINAL_STRIP_MAX_UNIT_PITCH}
                         step={1}
+                        integer
+                        live
                         value={specDraft.unitPitch}
-                        onChange={(e) => {
+                        onCommit={(value) => {
+                          if (value === null) return
                           setSpecOkMsg('')
-                          setSpecDraft({
-                            ...specDraft,
-                            unitPitch: Math.max(
-                              TERMINAL_STRIP_MIN_UNIT_PITCH,
-                              Math.min(
-                                TERMINAL_STRIP_MAX_UNIT_PITCH,
-                                Math.floor(Number(e.target.value) || TERMINAL_STRIP_UNIT_PITCH),
-                              ),
-                            ),
-                          })
+                          setSpecDraft({ ...specDraft, unitPitch: value })
                         }}
                       />
                     </div>
                     <div className="field">
                       <label htmlFor="terminal-font-size">{lt('字体大小')}</label>
-                      <input
+                      <NumberField
                         id="terminal-font-size"
                         data-testid="terminal-font-size"
-                        type="number"
                         min={TERMINAL_STRIP_MIN_FONT_SIZE}
                         max={TERMINAL_STRIP_MAX_FONT_SIZE}
                         step={0.5}
+                        allowEmpty
                         placeholder={lt('自动 ({n}px)', { n: autoFontSize })}
-                        value={specDraft.fontSize ?? ''}
-                        onChange={(e) => {
+                        value={specDraft.fontSize ?? null}
+                        onCommit={(value) => {
                           setSpecOkMsg('')
-                          const raw = e.target.value.trim()
-                          if (!raw) {
-                            // Explicit `undefined` so applying clears `meta.term_fontSize`
-                            // and the labels fall back to pitch-based auto scaling.
-                            setSpecDraft({ ...specDraft, fontSize: undefined })
-                            return
-                          }
-                          const parsed = Number(raw)
-                          if (!Number.isFinite(parsed)) return
+                          // Explicit `undefined` so applying clears `meta.term_fontSize`
+                          // and the labels fall back to pitch-based auto scaling.
                           setSpecDraft({
                             ...specDraft,
-                            fontSize: Math.max(
-                              TERMINAL_STRIP_MIN_FONT_SIZE,
-                              Math.min(TERMINAL_STRIP_MAX_FONT_SIZE, parsed),
-                            ),
+                            fontSize: value ?? undefined,
                           })
                         }}
                       />
@@ -587,17 +566,18 @@ export function TerminalPanel({
                     </div>
                     <div className="field">
                       <label>{lt('起始号')}</label>
-                      <input
-                        type="number"
+                      <NumberField
                         min={0}
+                        integer
                         value={specDraft.numbering.start}
-                        onChange={(e) => {
+                        onCommit={(value) => {
+                          if (value === null) return
                           setSpecOkMsg('')
                           setSpecDraft({
                             ...specDraft,
                             numbering: {
                               ...specDraft.numbering,
-                              start: Math.max(0, Math.floor(Number(e.target.value) || 0)),
+                              start: value,
                             },
                           })
                         }}
@@ -605,17 +585,18 @@ export function TerminalPanel({
                     </div>
                     <div className="field">
                       <label>{lt('步长')}</label>
-                      <input
-                        type="number"
+                      <NumberField
                         min={1}
+                        integer
                         value={specDraft.numbering.step}
-                        onChange={(e) => {
+                        onCommit={(value) => {
+                          if (value === null) return
                           setSpecOkMsg('')
                           setSpecDraft({
                             ...specDraft,
                             numbering: {
                               ...specDraft.numbering,
-                              step: Math.max(1, Math.floor(Number(e.target.value) || 1)),
+                              step: value,
                             },
                           })
                         }}
