@@ -1057,7 +1057,7 @@ const BASE_SYMBOL_LIBRARY: SymbolDefinition[] = [
     accent: '#2563eb',
     defaultSpec: '通用功能模块',
     svgBody: `
-      <rect x="3.5" y="3.5" width="213" height="153" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.25"/>
+      <rect x="3.5" y="3.5" width="213" height="153" rx="6" fill="#ffffff" stroke="#0f172a" stroke-width="1.5"/>
       <path d="M9.5 3.5H210.5Q216.5 3.5 216.5 9.5V38H3.5V9.5Q3.5 3.5 9.5 3.5Z" fill="#f1f5f9"/>
       <line x1="3.5" y1="38" x2="216.5" y2="38" stroke="#e2e8f0" stroke-width="1"/>
       <text x="110" y="25" text-anchor="middle" font-size="12" font-weight="600" fill="#334155">功能模块 / FUNCTION</text>

@@ -421,7 +421,7 @@ export function buildGenericComponentSvgBody(device: Device): string {
     )
     .join('')
   return `
-  <rect x="3" y="3" width="${Math.max(1, width - 6)}" height="${Math.max(1, height - 6)}" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.25"/>
+  <rect x="3" y="3" width="${Math.max(1, width - 6)}" height="${Math.max(1, height - 6)}" rx="6" fill="#ffffff" stroke="#0f172a" stroke-width="1.5"/>
   <text x="${width / 2}" y="${startY}" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="${titleSize}" font-weight="700" fill="#334155">${textLines}</text>
 `
 }

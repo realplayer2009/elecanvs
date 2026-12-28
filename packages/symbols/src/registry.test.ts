@@ -126,6 +126,23 @@ describe('register()', () => {
   })
 })
 
+describe('legacy custom symbol frames', () => {
+  it('darkens the old light generic-component frame when normalizing stored symbols', () => {
+    const registry = createSymbolRegistry()
+    const result = registry.register(
+      makeCustom('legacy_generic', {
+        svgBody:
+          '<rect x="3" y="3" width="74" height="54" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.25"/><text x="40" y="32">旧模块</text>',
+      }),
+    )
+
+    expect(result.valid).toBe(true)
+    expect(result.symbol?.svgBody).toContain('stroke="#0f172a" stroke-width="1.5"')
+    expect(result.symbol?.svgBody).not.toContain('#cbd5e1')
+    expect(result.symbol?.svgBody).toContain('旧模块')
+  })
+})
+
 describe('replace()', () => {
   it('removes previously registered custom symbols before applying new ones', () => {
     const registry = createSymbolRegistry([makeCustom('old_symbol')])

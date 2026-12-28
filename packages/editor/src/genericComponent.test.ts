@@ -182,6 +182,13 @@ describe('generic component port spacing', () => {
     expect(body).not.toContain('CUSTOM PORTS')
   })
 
+  it('draws a clearly visible outer frame', () => {
+    const body = buildGenericComponentSvgBody(device({ name: '功能模块', width: 180, height: 120 }))
+
+    expect(body).toContain('stroke="#0f172a" stroke-width="1.5"')
+    expect(body).not.toContain('#cbd5e1')
+  })
+
   it('renders explicit line breaks as centered text rows', () => {
     const body = buildGenericComponentSvgBody(
       device({ name: '第一行\n第二行', width: 200, height: 120 }),

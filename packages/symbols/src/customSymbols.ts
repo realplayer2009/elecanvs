@@ -88,7 +88,13 @@ export function normalizeCustomSymbol(input: unknown): CustomSymbolResult {
     )
   }
 
-  const svgBody = typeof input.svgBody === 'string' ? input.svgBody.trim() : ''
+  const rawSvgBody = typeof input.svgBody === 'string' ? input.svgBody.trim() : ''
+  // Legacy generic-component snapshots used a very light frame; darken them on
+  // load so existing saved custom symbols match the current canvas rendering.
+  const svgBody = rawSvgBody.replace(
+    /stroke="#cbd5e1" stroke-width="1\.25"/g,
+    'stroke="#0f172a" stroke-width="1.5"',
+  )
   if (!svgBody) {
     push('EMPTY_SVG_BODY', 'svgBody', 'svgBody must be a non-empty SVG fragment')
   } else if (svgBody.length > MAX_SVG_LENGTH) {
