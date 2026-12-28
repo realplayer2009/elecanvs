@@ -57,6 +57,7 @@ interface TopBarProps {
   onExportSvg: () => void
   onExportPng: () => void
   onExportPdf: () => void
+  onExportPagePdf: () => void
   historyOpen: boolean
   onToggleHistory: () => void
   onSaveProject: () => void
@@ -96,6 +97,7 @@ export function TopBar({
   onExportSvg,
   onExportPng,
   onExportPdf,
+  onExportPagePdf,
   historyOpen,
   onToggleHistory,
   onSaveProject,
@@ -447,6 +449,16 @@ export function TopBar({
                 <FileCode2 size={15} aria-hidden="true" />
                 <span>{t('topbar.exportSvg')}</span>
                 <small>SVG</small>
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                title={t('topbar.exportPagePdf')}
+                onClick={() => runMenuAction(onExportPagePdf)}
+              >
+                <FileText size={15} aria-hidden="true" />
+                <span>{t('topbar.exportPagePdf')}</span>
+                <small>PDF</small>
               </button>
               <button
                 type="button"

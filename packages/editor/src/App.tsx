@@ -1327,6 +1327,8 @@ function EditorApp() {
       setStatusMsg,
     })
 
+  const handleExportPagePdf = () => handleExportSheetGraphics('pdf', resolvedActiveSheetId)
+
   const reconcileUiAfterHistory = (nextDoc: ElecanvsDocument) => {
     const nextUi = reconcileEditorTransientUiState(nextDoc, {
       activeSheetId: resolvedActiveSheetId,
@@ -1610,6 +1612,14 @@ function EditorApp() {
       onSelect: handleExportSvg,
     },
     {
+      id: 'export-page-pdf',
+      label: t('topbar.exportPagePdf'),
+      group: 'file',
+      keywords: '导出 当页 当前图纸 pdf export page pdf',
+      icon: <FileText size={15} aria-hidden="true" />,
+      onSelect: handleExportPagePdf,
+    },
+    {
       id: 'export-png',
       label: t('topbar.exportPng'),
       group: 'file',
@@ -1865,6 +1875,7 @@ function EditorApp() {
         onExportSvg={handleExportSvg}
         onExportPng={handleExportPng}
         onExportPdf={handleExportPdf}
+        onExportPagePdf={handleExportPagePdf}
         historyOpen={historyOpen}
         onToggleHistory={() => setHistoryOpen((open) => !open)}
         onSaveProject={handleSaveProject}

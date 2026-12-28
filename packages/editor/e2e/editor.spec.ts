@@ -578,6 +578,7 @@ test.describe('elecanvs editor E2E', () => {
     await page.getByTestId('export-menu-btn').click()
     const pdfButton = page.locator('[role="menuitem"][title="Export PDF"]')
     await expect(pdfButton).toBeVisible()
+    await expect(page.locator('[role="menuitem"][title="Export page PDF"]')).toBeVisible()
     const pdfDownloadPromise = page.waitForEvent('download')
     await pdfButton.click()
     const pdfDownload = await pdfDownloadPromise

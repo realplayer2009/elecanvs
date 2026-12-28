@@ -90,6 +90,63 @@ test.describe('per-sheet SVG / PDF export', () => {
     expect(errors).toEqual([])
   })
 
+  test('top-bar 导出当页 PDF exports only the active sheet as a single-page vector PDF', async ({
+    page,
+  }) => {
+    const errors: string[] = []
+    page.on('pageerror', (err) => errors.push(err.message))
+
+    await page.locator('.sample-select').selectOption('nested-cabinet')
+    await expect(page.locator('.tab-btn', { hasText: 'ERC' })).toBeVisible()
+    const s2Tab = page.locator('.sheet-bar .sheet-tab').filter({
+      has: page.locator('.sheet-id', { hasText: /^S2$/ }),
+    })
+    await s2Tab.click()
+    await expect(s2Tab).toHaveClass(/active/)
+    await expect(page.locator('.canvas-host .x6-node')).not.toHaveCount(0)
+
+    await page.getByTestId('export-menu-btn').click()
+    const pdfPromise = page.waitForEvent('download')
+    await page.locator('.export-menu [role="menuitem"][title="导出当页 PDF"]').click()
+    const pdf = await pdfPromise
+    expect(pdf.suggestedFilename()).toMatch(/-S2\.pdf$/)
+    const pdfPath = await pdf.path()
+    expect(pdfPath).toBeTruthy()
+    const pdfBuffer = await readFile(pdfPath!)
+    expect(pdfBuffer.subarray(0, 5).toString('ascii')).toBe('%PDF-')
+    expect(pdfBuffer.byteLength).toBeGreaterThan(10 * 1024)
+    expect(pdfBuffer.includes(Buffer.from('/FontFile2'))).toBe(true)
+    expect(pdfBuffer.toString('latin1').match(/\/Type\s*\/Page\b/g) ?? []).toHaveLength(1)
+    await expect(page.locator('.statusbar')).toContainText('已导出')
+
+    let pdfText: string | null = null
+    try {
+      const { stdout } = await execFileAsync('pdftotext', [pdfPath!, '-'], { encoding: 'utf8' })
+      pdfText = stdout
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error
+    }
+    if (pdfText !== null) {
+      expect(pdfText).toContain('KA1')
+      expect(pdfText).not.toContain('EH1')
+    }
+
+    // The export follows the active sheet: switching to S3 exports S3 instead.
+    await page
+      .locator('.sheet-bar .sheet-tab')
+      .filter({
+        has: page.locator('.sheet-id', { hasText: /^S3$/ }),
+      })
+      .click()
+    await page.getByTestId('export-menu-btn').click()
+    const s3Promise = page.waitForEvent('download')
+    await page.locator('.export-menu [role="menuitem"][title="导出当页 PDF"]').click()
+    const s3Pdf = await s3Promise
+    expect(s3Pdf.suggestedFilename()).toMatch(/-S3\.pdf$/)
+
+    expect(errors).toEqual([])
+  })
+
   test('a single-sheet drawing downloads as one plain file without zipping', async ({ page }) => {
     await page.locator('.sample-select').selectOption('robotics')
     await page.locator('.tab-btn', { hasText: '导入导出' }).click()
