@@ -18,6 +18,8 @@ test('middle mouse button drag pans the canvas without moving the node under the
   const node = canvas.locator('.x6-node[data-cell-id="wb1"]')
   await expect(node).toBeVisible()
   const viewport = canvas.locator('.x6-graph-svg-viewport')
+  // 首屏 zoomToFit 是异步定时器触发的；先等 viewport 拿到 transform 再读基准值。
+  await expect(viewport).toHaveAttribute('transform', /matrix/)
   const before = translationOf(await viewport.getAttribute('transform'))
   const nodeBefore = await node.getAttribute('transform')
   const nodeBox = await node.boundingBox()

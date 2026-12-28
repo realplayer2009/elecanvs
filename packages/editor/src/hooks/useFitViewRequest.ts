@@ -46,20 +46,23 @@ export function useFitViewRequest(
     }
   }, [])
   useEffect(() => {
-    const host = containerRef.current
-    if (!host) return cancelFitTimers
+    if (typeof window === 'undefined') return cancelFitTimers
     const onUserInteract = () => {
+      // 用户一开始交互就接管视图：取消还没触发的 zoomToFit（含延迟重试）。
+      // 不能在 pointerdown 里同步补 fit，否则坐标在 pointerup/click 前被改掉，点击会落空。
       cancelFitTimers()
       setFitPending(false)
     }
-    host.addEventListener('pointerdown', onUserInteract, true)
-    host.addEventListener('wheel', onUserInteract, { capture: true, passive: true })
+    // 监听整窗（捕获阶段）：小地图、右侧面板等画布外的交互同样算用户接管视图，
+    // 否则延迟的 zoomToFit 重试会在拖小地图/改属性时把视图拉回去。
+    window.addEventListener('pointerdown', onUserInteract, true)
+    window.addEventListener('wheel', onUserInteract, { capture: true, passive: true })
     return () => {
-      host.removeEventListener('pointerdown', onUserInteract, true)
-      host.removeEventListener('wheel', onUserInteract, true)
+      window.removeEventListener('pointerdown', onUserInteract, true)
+      window.removeEventListener('wheel', onUserInteract, true)
       cancelFitTimers()
     }
-  }, [containerRef, cancelFitTimers])
+  }, [graphRef, cancelFitTimers])
   const requestFitView = useCallback(
     (delayMs = 0) => {
       setFitPending(true)

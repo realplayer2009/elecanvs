@@ -20,11 +20,18 @@ test('moves favorite symbols ahead of other symbols in their category', async ({
   await page.goto('/')
   const section = page.locator('[data-palette-group="power"] .palette-group-section').first()
   const cards = section.locator('.symbol-card-wrap')
+  await expect(cards.first()).toBeVisible()
   expect(await cards.count()).toBeGreaterThan(1)
   const favoriteId = await cards.nth(1).getAttribute('data-symbol-id')
   expect(favoriteId).toBeTruthy()
 
-  await cards.nth(1).locator('.symbol-tool-btn').first().click()
+  // Click by id, not by index: favoriting moves the card to the front of its
+  // category, so an index-based locator that Playwright retries could hit the
+  // next card and favorite that one instead.
+  await section
+    .locator(`.symbol-card-wrap[data-symbol-id="${favoriteId}"] .symbol-tool-btn`)
+    .first()
+    .click()
   await expect(cards.nth(0)).toHaveAttribute('data-symbol-id', favoriteId!)
   await expect(cards.nth(0).locator('.symbol-tool-btn').first()).toHaveAttribute(
     'aria-pressed',
