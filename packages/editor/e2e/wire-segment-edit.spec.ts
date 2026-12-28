@@ -13,6 +13,8 @@ test('keeps a wire selected and editable across repeated segment adjustments', a
 
   const dragSegment = async () => {
     const handle = page.locator('.x6-edge-tool-segment:visible').first()
+    await expect(handle).toBeVisible()
+    await expect.poll(async () => (await handle.boundingBox()) !== null).toBe(true)
     const box = await handle.boundingBox()
     expect(box).not.toBeNull()
     await page.mouse.move(box!.x + box!.width / 2, box!.y + box!.height / 2)

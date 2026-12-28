@@ -144,6 +144,8 @@ test('wire segment dragging stops when the window loses focus before mouseup', a
   await path.dispatchEvent('mouseup', { bubbles: true, button: 0 })
   await path.dispatchEvent('click', { bubbles: true, button: 0 })
   const handle = page.locator('.x6-edge-tool-segment:visible').first()
+  await expect(handle).toBeVisible()
+  await expect.poll(async () => (await handle.boundingBox()) !== null).toBe(true)
   const box = await handle.boundingBox()
   expect(box).not.toBeNull()
   const originalPath = await path.getAttribute('d')
