@@ -350,6 +350,33 @@ describe('deviceToX6Node', () => {
     expect(node.movable).toBe(true)
     expect(node.data).toMatchObject({ kind: 'group_label', groupId: 'g1' })
     expect(groupAttrs(node, 'label').text).toBe('Group A')
+    expect(groupAttrs(node, 'label').fill).toBe('#000000')
+    expect(groupAttrs(node, 'label').fontSize).toBe(12)
+  })
+
+  it('wraps group labels to multiple lines inside the frame and scales their font', () => {
+    const group: GroupBox = {
+      id: 'g2',
+      label: 'I1:33~41 4~20mA 电流输出（备用传感器输出）4~20mA 电流输出（备用）',
+      x: 100,
+      y: 80,
+      width: 220,
+      height: 160,
+      color: '#2563eb',
+      labelFontSize: 18,
+    }
+    const node = json(groupLabelToX6Node(group))
+    const label = groupAttrs(node, 'label')
+    expect(String(label.text)).toContain('\n')
+    expect(label.fontSize).toBe(18)
+    expect(label.fill).toBe('#000000')
+    expect(label.textAnchor).toBe('start')
+    expect(label.textWrap).toBeUndefined()
+    const text = String(label.text)
+    expect(text.replace(/\n/g, '')).toBe(group.label)
+    // The wrapped label node stays within the frame width and is taller than one line.
+    expect(Number(node.width)).toBeLessThanOrEqual(group.width)
+    expect(Number(node.height)).toBeGreaterThan(20)
   })
 
   it('lets wires pass through group labels', () => {

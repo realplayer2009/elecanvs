@@ -136,6 +136,8 @@ export interface GroupBox {
   /** Label offset from the group's top-left corner, in canvas pixels. */
   labelDx?: number
   labelDy?: number
+  /** Label font size in canvas pixels (8–48); defaults to 12. */
+  labelFontSize?: number
   /**
    * When present (at least two ids), this box is a 「组合」 frame whose geometry
    * is auto-fitted to the member devices and wires. Standalone group boxes omit it.

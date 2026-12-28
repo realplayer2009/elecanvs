@@ -1,4 +1,5 @@
 import { getDefaultSheetId, getDocumentSheets } from './sheets.js'
+import { GROUP_LABEL_COLOR, GROUP_LABEL_PADDING_X, getGroupLabelLayout } from './groupLabel.js'
 import type {
   Device,
   DevicePort,
@@ -247,10 +248,18 @@ function renderWire(doc: ElecanvsDocument, wire: Wire, nodes: Map<string, Diagra
 function renderGroups(doc: ElecanvsDocument, sheetId: string): string[] {
   return (doc.groups ?? [])
     .filter((group) => itemSheetId(doc, group.sheetId) === sheetId)
-    .map(
-      (group) =>
-        `<g data-group-id="${esc(group.id)}"><rect x="${num(group.x)}" y="${num(group.y)}" width="${num(group.width)}" height="${num(group.height)}" rx="4" fill="none" stroke="${esc(group.color ?? '#94a3b8')}" stroke-width="1" stroke-dasharray="7 5"/><text x="${num(group.x + 8)}" y="${num(group.y + 17)}" font-size="11" fill="#475569">${esc(group.label)}</text></g>`,
-    )
+    .map((group) => {
+      const label = getGroupLabelLayout(group)
+      const baseline = label.y + (label.lineHeight - label.fontSize) / 2 + label.fontSize * 0.82
+      const textX = num(label.x + GROUP_LABEL_PADDING_X)
+      const spans = label.lines
+        .map(
+          (line, index) =>
+            `<tspan x="${textX}"${index === 0 ? '' : ` dy="${num(label.lineHeight)}"`}>${esc(line)}</tspan>`,
+        )
+        .join('')
+      return `<g data-group-id="${esc(group.id)}"><rect x="${num(group.x)}" y="${num(group.y)}" width="${num(group.width)}" height="${num(group.height)}" rx="4" fill="none" stroke="${esc(group.color ?? '#94a3b8')}" stroke-width="1" stroke-dasharray="7 5"/><text x="${textX}" y="${num(baseline)}" font-size="${num(label.fontSize)}" font-weight="700" fill="${GROUP_LABEL_COLOR}">${spans}</text></g>`
+    })
 }
 
 function renderReferences(doc: ElecanvsDocument, sheetId: string): string[] {

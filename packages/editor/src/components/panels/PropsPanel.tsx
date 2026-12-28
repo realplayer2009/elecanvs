@@ -1,9 +1,14 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import type { KeyboardEvent } from 'react'
 import {
+  GROUP_LABEL_FONT_SIZE_PRESETS,
+  GROUP_LABEL_MAX_FONT_SIZE,
+  GROUP_LABEL_MIN_FONT_SIZE,
   explainDevice,
   getDocumentSheets,
+  getGroupLabelFontSize,
   mergeDevicePortMetadata,
+  normalizeGroupLabelFontSize,
   parseDevicePortDefinitions,
   serializeDevicePortDefinitions,
 } from '@elecanvs/ir'
@@ -1047,7 +1052,10 @@ export function PropsPanel({
         <>
           <div className="field">
             <label>{lt('功能分组名称')}</label>
-            <input
+            <textarea
+              rows={2}
+              data-testid="group-label-input"
+              placeholder={lt('支持多行，过长自动换行')}
               value={selectedGroup.label}
               onChange={(e) =>
                 onCommand({
@@ -1057,6 +1065,47 @@ export function PropsPanel({
                 })
               }
             />
+          </div>
+          <div className="field">
+            <label>{lt('字号')}</label>
+            <input
+              type="number"
+              data-testid="group-label-font-size"
+              min={GROUP_LABEL_MIN_FONT_SIZE}
+              max={GROUP_LABEL_MAX_FONT_SIZE}
+              value={getGroupLabelFontSize(selectedGroup)}
+              onChange={(e) => {
+                const value = Number(e.target.value)
+                if (!Number.isFinite(value)) return
+                onCommand({
+                  type: 'patch-group',
+                  id: selectedGroup.id,
+                  patch: { labelFontSize: normalizeGroupLabelFontSize(value) },
+                })
+              }}
+            />
+            <div className="btn-row text-annotation-presets">
+              {GROUP_LABEL_FONT_SIZE_PRESETS.map((size) => (
+                <button
+                  key={size}
+                  type="button"
+                  className={`btn ${
+                    getGroupLabelFontSize(selectedGroup) === size ? 'primary' : 'ghost'
+                  }`}
+                  data-testid={`group-label-font-size-preset-${size}`}
+                  aria-pressed={getGroupLabelFontSize(selectedGroup) === size}
+                  onClick={() =>
+                    onCommand({
+                      type: 'patch-group',
+                      id: selectedGroup.id,
+                      patch: { labelFontSize: size },
+                    })
+                  }
+                >
+                  {size}
+                </button>
+              ))}
+            </div>
           </div>
           <div className="field">
             <label>{lt('说明')}</label>

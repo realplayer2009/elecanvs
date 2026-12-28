@@ -456,6 +456,11 @@
         "labelDy": {
           "type": "number"
         },
+        "labelFontSize": {
+          "type": "number",
+          "minimum": 8,
+          "maximum": 48
+        },
         "description": {
           "type": "string"
         },

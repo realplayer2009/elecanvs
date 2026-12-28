@@ -12,7 +12,7 @@ import {
   Transform,
 } from '@antv/x6'
 import type { Node, NodeView } from '@antv/x6'
-import { createId } from '@elecanvs/ir'
+import { createId, getGroupLabelLayout } from '@elecanvs/ir'
 import type { Device, ElecanvsDocument, GroupBox, Wire } from '@elecanvs/ir'
 import { inspectTerminalStrip } from '@elecanvs/terminal-plugin'
 import {
@@ -507,11 +507,31 @@ export function useElecanvsGraph({
       const labelNode = graph.getCellById(getGroupLabelId(group.id))
       if (!labelNode || !labelNode.isNode()) return
       const pos = groupNode.getPosition()
-      const { dx, dy } = getGroupLabelOffset(group)
-      labelNode.setPosition(
-        { x: Math.round(pos.x + dx), y: Math.round(pos.y + dy) },
-        { silent: true },
-      )
+      const size = groupNode.getSize()
+      const layout = getGroupLabelLayout({
+        ...group,
+        x: pos.x,
+        y: pos.y,
+        width: size.width,
+        height: size.height,
+      })
+      // Non-silent updates so the label view follows the frame live while it is
+      // dragged or resized (the label has no wires, so nothing re-routes).
+      labelNode.setPosition({ x: layout.x, y: layout.y })
+      const labelSize = labelNode.getSize()
+      if (labelSize.width !== layout.width || labelSize.height !== layout.height) {
+        // While the frame is resized, re-wrap the label live so it never spills
+        // past the frame edge; the committed doc re-renders with the same layout.
+        labelNode.setSize({ width: layout.width, height: layout.height })
+        labelNode.setAttrs({
+          label: {
+            text: layout.text,
+            fontSize: layout.fontSize,
+            lineHeight: layout.lineHeight,
+            fill: layout.color,
+          },
+        })
+      }
     }
 
     const attachEdgeTools = (

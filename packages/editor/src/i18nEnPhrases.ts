@@ -199,6 +199,7 @@ export const EN_PHRASES: Record<string, string> = {
   追踪关联回路: 'Trace connected circuit',
   删除设备: 'Delete device',
   功能分组名称: 'Function group name',
+  '支持多行，过长自动换行': 'Multiple lines supported; long text wraps automatically',
   说明: 'Description',
   宽度: 'Width',
   高度: 'Height',

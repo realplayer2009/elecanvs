@@ -305,6 +305,7 @@ export const ELECANVS_DOCUMENT_SCHEMA = {
         zIndex: { type: 'number' },
         labelDx: { type: 'number' },
         labelDy: { type: 'number' },
+        labelFontSize: { type: 'number', minimum: 8, maximum: 48 },
         memberIds: {
           type: 'array',
           minItems: 2,

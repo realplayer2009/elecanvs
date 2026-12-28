@@ -11,6 +11,12 @@ import type {
   WireLabelPosition,
 } from '@elecanvs/ir'
 import {
+  GROUP_LABEL_PADDING_X,
+  getGroupLabelId,
+  getGroupLabelLayout,
+  getGroupLabelOffset,
+} from '@elecanvs/ir'
+import {
   buildDeviceSvgDataUrl,
   buildPowerFlagSvgDataUrl,
   isBlockSymbol,
@@ -962,30 +968,19 @@ export function groupBoxToX6Node(group: GroupBox): Record<string, unknown> {
   }
 }
 
-export function getGroupLabelId(groupId: string): string {
-  return `${groupId}__label`
-}
-
-export function getGroupLabelOffset(group: GroupBox): { dx: number; dy: number } {
-  const dx = Number(group.labelDx ?? 10)
-  const dy = Number(group.labelDy ?? 2)
-  return {
-    dx: Number.isFinite(dx) ? dx : 10,
-    dy: Number.isFinite(dy) ? dy : 2,
-  }
-}
+export { getGroupLabelId, getGroupLabelOffset }
 
 export function groupLabelToX6Node(group: GroupBox): Record<string, unknown> {
-  const { dx, dy } = getGroupLabelOffset(group)
-  const width = Math.max(80, Math.min(320, Math.ceil(group.label.length * 12) + 20))
-  const height = 20
+  // The label wraps inside the group frame, grows downwards as lines are added,
+  // and is always black (the frame keeps its own colour).
+  const layout = getGroupLabelLayout(group)
   return {
     id: getGroupLabelId(group.id),
     shape: 'rect',
-    x: Math.round(group.x + dx),
-    y: Math.round(group.y + dy),
-    width,
-    height,
+    x: layout.x,
+    y: layout.y,
+    width: layout.width,
+    height: layout.height,
     zIndex: 1000,
     selectable: false,
     movable: true,
@@ -993,19 +988,18 @@ export function groupLabelToX6Node(group: GroupBox): Record<string, unknown> {
     attrs: {
       body: { fill: 'transparent', stroke: 'none', refWidth: '100%', refHeight: '100%' },
       label: {
-        text: group.label,
-        refX: '50%',
+        text: layout.text,
+        refX: GROUP_LABEL_PADDING_X,
         refY: '50%',
-        fill: group.color ?? '#1d4ed8',
-        fontSize: 12,
+        fill: layout.color,
+        fontSize: layout.fontSize,
         fontWeight: 700,
-        textAnchor: 'middle',
+        lineHeight: layout.lineHeight,
+        textAnchor: 'start',
         textVerticalAnchor: 'middle',
         fontFamily: 'Inter, system-ui, sans-serif',
-        textWrap: { width: width - 10, height: height - 2, ellipsis: true },
       },
     },
-    label: { position: { name: 'center' } },
   }
 }
 
