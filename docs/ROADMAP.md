@@ -48,7 +48,7 @@ v1.2.0 之后的已知待补项（按外部依赖与工程价值排序）：
 | ------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
 | 真实发布与签名凭据        | npm 实际发布、Docker 镜像构建、macOS 公证与 Windows 代码签名需维护者凭据；`release:check` / `publish:check` 已就绪       |
 | 多客户端 GUI 与多模型实测 | MCP 协议矩阵 stdio/HTTP 14/14 已过；5 客户端 GUI 实测与 v4-pro / glm-5.2 写路径 E2E 仍待配置执行                         |
-| 布局进一步收敛            | ELK 布局期 `manhattan` 回退已清零（0）、`hits`/`endpointHits` 为 0；剩交叉优化（ELK `sections → vertices`）与 `ps1` 标签 |
+| 布局进一步收敛            | ELK 干线路由（`autoRouted`）+ 选项调优后 17 份语料 `visualCrossings` 70 → 56（`crossings` 573 → 209）、`overlaps/hits/endpointHits/labelHits/labelOverlaps/manhattanFinalFallbacks` 全 0；`layout:gate` 已收紧至 `visualCrossings ≤ 56` |
 | 协作与市场生态            | `collab.ts` 为纯函数锁状态机，尚无远端同步服务；符号市场无在线下载与签名校验；教程视频未制作                             |
 | EPLAN / PDF 边界          | EPLAN / AutoCAD Electrical 为开放子集非官方兼容；PDF 仅导出不编辑                                                        |
 
