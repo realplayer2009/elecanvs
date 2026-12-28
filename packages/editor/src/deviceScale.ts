@@ -55,6 +55,12 @@ export function scaleDevice(device: Device, factor: number): Device {
   return resizeDeviceToScale(device, getDeviceScale(device) * factor)
 }
 
+/** Set an absolute scale (1 = original size), clamped to the supported range. */
+export function setDeviceScale(device: Device, scale: number): Device {
+  if (!Number.isFinite(scale) || scale <= 0) return device
+  return resizeDeviceToScale(device, scale)
+}
+
 export function resetDeviceSize(device: Device): Device {
   return resizeDeviceToScale(device, 1)
 }

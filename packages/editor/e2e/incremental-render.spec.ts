@@ -11,7 +11,7 @@ test('updates an edited device in place without rebuilding the graph', async ({ 
   })
   await device.click()
   await page.getByTitle('等比例放大').click()
-  await expect(page.locator('.scale-value')).toHaveText('120%')
+  await expect(page.getByTestId('device-scale-input')).toHaveValue('120')
 
   await expect(device).toHaveAttribute('data-incremental-probe', 'keep')
   await expect(graph.locator('[data-cell-id="km1"]')).toHaveCount(1)

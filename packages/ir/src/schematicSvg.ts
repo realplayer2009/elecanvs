@@ -1,5 +1,6 @@
 import { getDefaultSheetId, getDocumentSheets } from './sheets.js'
 import { GROUP_LABEL_COLOR, GROUP_LABEL_PADDING_X, getGroupLabelLayout } from './groupLabel.js'
+import { getDeviceFontSize } from './deviceFontSize.js'
 import type {
   Device,
   DevicePort,
@@ -130,20 +131,29 @@ function renderNode(node: DiagramNode): string[] {
   const stroke = node.device?.itemKind === 'annotation' ? '#64748b' : '#1e293b'
   const fill = node.device?.itemKind === 'annotation' ? '#ffffff' : '#f8fafc'
   const dash = node.device?.itemKind === 'annotation' ? ' stroke-dasharray="5 4"' : ''
+  // Per-device font overrides (Device.meta) apply to the delivery schematic too.
+  const fontDevice = node.device ?? { meta: undefined }
+  const tagFontSize = getDeviceFontSize(fontDevice, 'tag') ?? 13
+  const nameFontSize = getDeviceFontSize(fontDevice, 'name') ?? 10.5
+  const portFontSize = getDeviceFontSize(fontDevice, 'port') ?? 8.5
+  const tagY = y + 10 + tagFontSize * (10 / 13)
+  const nameY = tagY + nameFontSize * (17 / 10.5)
+  const specY = nameY + 15
+  const busY = specY + 15
   const out = [
     `<g data-entity-id="${esc(node.id)}" transform="rotate(${num(rotation)} ${num(x + width / 2)} ${num(y + height / 2)})">`,
     `<rect x="${num(x)}" y="${num(y)}" width="${num(width)}" height="${num(height)}" rx="3" fill="${fill}" stroke="${stroke}" stroke-width="1.6"${dash}/>`,
-    `<text x="${num(x + width / 2)}" y="${num(y + 20)}" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">${esc(node.tag)}</text>`,
-    `<text x="${num(x + width / 2)}" y="${num(y + 37)}" text-anchor="middle" font-size="10.5" fill="#334155">${esc(node.name)}</text>`,
+    `<text x="${num(x + width / 2)}" y="${num(tagY)}" text-anchor="middle" font-size="${num(tagFontSize)}" font-weight="700" fill="#0f172a">${esc(node.tag)}</text>`,
+    `<text x="${num(x + width / 2)}" y="${num(nameY)}" text-anchor="middle" font-size="${num(nameFontSize)}" fill="#334155">${esc(node.name)}</text>`,
   ]
   if (node.device?.spec) {
     out.push(
-      `<text x="${num(x + width / 2)}" y="${num(y + 52)}" text-anchor="middle" font-size="9" fill="#64748b">${esc(node.device.spec)}</text>`,
+      `<text x="${num(x + width / 2)}" y="${num(specY)}" text-anchor="middle" font-size="9" fill="#64748b">${esc(node.device.spec)}</text>`,
     )
   }
   if (node.bus) {
     out.push(
-      `<text x="${num(x + width / 2)}" y="${num(y + 67)}" text-anchor="middle" font-size="9" fill="#64748b">${esc(node.bus.conductors.join(' / '))}</text>`,
+      `<text x="${num(x + width / 2)}" y="${num(busY)}" text-anchor="middle" font-size="9" fill="#64748b">${esc(node.bus.conductors.join(' / '))}</text>`,
     )
   }
   out.push('</g>')
@@ -154,7 +164,7 @@ function renderNode(node: DiagramNode): string[] {
     const anchor = port.side === 'left' ? 'end' : port.side === 'right' ? 'start' : 'middle'
     out.push(
       `<circle cx="${num(point.x)}" cy="${num(point.y)}" r="3" fill="#ffffff" stroke="#0f172a" stroke-width="1.2" data-port-id="${esc(port.id)}"/>`,
-      `<text x="${num(point.x + offset.x)}" y="${num(point.y + offset.y)}" text-anchor="${anchor}" font-size="8.5" fill="#475569">${esc(port.label || port.id)}</text>`,
+      `<text x="${num(point.x + offset.x)}" y="${num(point.y + offset.y)}" text-anchor="${anchor}" font-size="${num(portFontSize)}" fill="#475569">${esc(port.label || port.id)}</text>`,
     )
   }
   return out

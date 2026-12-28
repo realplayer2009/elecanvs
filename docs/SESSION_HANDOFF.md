@@ -1,6 +1,14 @@
 # Session Handoff — elecanvs
 
-> 转移时间：2026-12-23 · 最近更新：2026-12-28（v1.3.0 发布；多选拖拽与方向键微调卡顿修复；粘贴居中；竖直 L/N 母线元件）
+> 转移时间：2026-12-23 · 最近更新：2026-12-28（v1.3.0 发布；多选拖拽与方向键微调卡顿修复；粘贴居中；竖直 L/N 母线元件；元件文字字号可调；缩放百分比可输入整数）
+
+## 2026-12-28：元件文字字号可调 + 缩放百分比整数输入
+
+- **元件文字大小**：属性面板新增「文字大小」区（`device-font-size-section`），可分别设位号（`device-tag-font-size`，默认 11.5）、名称（`device-name-font-size`，默认 10.5）、引脚（`device-port-font-size`，默认 8.5）、符号内文字（`device-symbol-font-size`，默认沿用符号原字号 / 通用元件「自动适配」），范围 6–48 px，预设 10/12/14/18/24，清空恢复默认；存 `Device.meta.tagFontSize/nameFontSize/portLabelFontSize/symbolFontSize`，锁定后仍可编辑。
+- **实现位置**：`@elecanvs/ir` 新增 `deviceFontSize.ts`（常量、clamp、`getDeviceFontSize`/`setDeviceFontSize`/`getDeviceLabelLineHeight`）并在 `schematicSvg.ts` 应用；编辑器 `deviceLabelGeometry.ts`、`portLabelLayout.ts`、`x6Adapter.ts`（标签、端口、符号 image href、通用元件标题）、`genericComponent.ts`、`relayStrip.ts`、`subsheetView.ts` 全部按字号计算几何与渲染；`@elecanvs/symbols` 新增 `applySymbolFontSize` 并支持 `buildDeviceSvgDataUrl` 字号参数与 `powerFlags.ts` 覆盖字号。
+- **缩放百分比整数输入**：`device-scale-input` 为可编辑数字框（25–400，回车/失焦生效，越界收拢，非数字/清空恢复，↑↓ 每次 1%，Esc 取消）；`deviceScale.ts` 新增 `setDeviceScale(device, scale)`。
+- **验证**：IR 463、symbols 134、editor 517 单测通过；新 E2E `e2e/device-font-size.spec.ts` 3 项 + 相关既有 18 个 E2E 文件 42 项通过；`editor build` 成功。
+- **文档**：`docs/USER_GUIDE.md` 4.4/4.10、`docs/USER_GUIDE.en.md` 5.4/缩放、`CHANGELOG.md` Unreleased 已更新。
 > 原会话 ID：`532c41b8-8397-4376-a1a5-f8bb4f9176d4`
 > 目标工作区：`/Users/han24-m5air/gitw/elecanvs`
 

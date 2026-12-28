@@ -1,4 +1,4 @@
-import { createId } from '@elecanvs/ir'
+import { createId, getDeviceFontSize } from '@elecanvs/ir'
 import type { Device, DevicePort, ElecanvsDocument, PortSide } from '@elecanvs/ir'
 
 /**
@@ -631,14 +631,22 @@ function escapeXml(text: string): string {
 
 const FONT_FAMILY = "'Noto Sans SC','PingFang SC','Microsoft YaHei',Arial,sans-serif"
 
+/** 基准坐标下的字号：显式字号按屏幕像素给出，除以单元缩放系数换算回基准坐标。 */
+function relayUnitFontSizes(scale: number, symbolFontSize?: number): { tag: number; coil: number } {
+  const tag = symbolFontSize !== undefined && scale > 0 ? symbolFontSize / scale : 10.5
+  return { tag: Math.round(tag * 100) / 100, coil: Math.round(tag * (7 / 10.5) * 100) / 100 }
+}
+
 function renderHorizontalUnit(
   unit: RelayStripUnitView,
   ox: number,
   scale: number,
   totalHeight: number,
+  symbolFontSize?: number,
 ): string {
   // 单元内部按 96×132 基准坐标绘制，整体由外层 <g transform="translate() scale()"> 缩放。
   const { NO, COM, NC } = RELAY_STRIP_BASE_PORT_OFFSETS
+  const fonts = relayUnitFontSizes(scale, symbolFontSize)
   const tag = escapeXml(unit.tag)
   const disabled = new Set(unit.ports.filter((port) => port.disabled).map((port) => port.kind))
   const hasNo = unit.mode !== 'spst_nc'
@@ -657,9 +665,9 @@ function renderHorizontalUnit(
     `<rect x="3" y="4" width="90" height="22" rx="6" fill="#eef2f7"/>`,
     `<rect x="3" y="18" width="90" height="8" fill="#eef2f7"/>`,
     `<line x1="3" y1="26" x2="93" y2="26" stroke="#cbd5e1" stroke-width="1"/>`,
-    `<text x="48" y="19" text-anchor="middle" font-family="${FONT_FAMILY}" font-size="10.5" font-weight="700" fill="#0f172a">${tag}</text>`,
+    `<text x="48" y="19" text-anchor="middle" font-family="${FONT_FAMILY}" font-size="${fonts.tag}" font-weight="700" fill="#0f172a">${tag}</text>`,
     // 线圈驱动端标记：与左侧 IN{n} 端口一一对应，提示该路继电器由哪个节点驱动。
-    `<text class="relay-coil-input" x="48" y="33" text-anchor="middle" font-family="${FONT_FAMILY}" font-size="7" font-weight="600" fill="#64748b">${escapeXml(relayStripCoilPortLabel(unit.index))}</text>`,
+    `<text class="relay-coil-input" x="48" y="33" text-anchor="middle" font-family="${FONT_FAMILY}" font-size="${fonts.coil}" font-weight="600" fill="#64748b">${escapeXml(relayStripCoilPortLabel(unit.index))}</text>`,
     // 线圈（IEC 矩形符号）
     `<rect class="relay-coil" x="34" y="36" width="28" height="20" rx="2" fill="#f8fafc" stroke="#334155" stroke-width="1.4"/>`,
     // 线圈到触点的机械联动（虚线）
@@ -698,8 +706,14 @@ function renderHorizontalUnit(
   return lines.join('')
 }
 
-function renderVerticalUnit(unit: RelayStripUnitView, oy: number, scale: number): string {
+function renderVerticalUnit(
+  unit: RelayStripUnitView,
+  oy: number,
+  scale: number,
+  symbolFontSize?: number,
+): string {
   const { NO, COM, NC } = RELAY_STRIP_BASE_PORT_OFFSETS
+  const fonts = relayUnitFontSizes(scale, symbolFontSize)
   const tag = escapeXml(unit.tag)
   const disabled = new Set(unit.ports.filter((port) => port.disabled).map((port) => port.kind))
   const hasNo = unit.mode !== 'spst_nc'
@@ -715,7 +729,7 @@ function renderVerticalUnit(unit: RelayStripUnitView, oy: number, scale: number)
     `<rect x="4" y="3" width="124" height="22" rx="6" fill="#eef2f7"/>`,
     `<rect x="4" y="17" width="124" height="8" fill="#eef2f7"/>`,
     `<line x1="4" y1="25" x2="128" y2="25" stroke="#cbd5e1" stroke-width="1"/>`,
-    `<text x="12" y="18" text-anchor="start" font-family="${FONT_FAMILY}" font-size="10.5" font-weight="700" fill="#0f172a">${tag}</text>`,
+    `<text x="12" y="18" text-anchor="start" font-family="${FONT_FAMILY}" font-size="${fonts.tag}" font-weight="700" fill="#0f172a">${tag}</text>`,
     `<rect class="relay-coil" x="12" y="34" width="26" height="28" rx="2" fill="#f8fafc" stroke="#334155" stroke-width="1.4"/>`,
     `<line x1="38" y1="48" x2="62" y2="48" stroke="#94a3b8" stroke-width="1" stroke-dasharray="2 3"/>`,
     // 右边缘的端子焊盘（端口圆点由 X6 绘制在右边界上）；停用端口画成浅色虚线
@@ -759,6 +773,7 @@ export function renderRelayStripSvg(device: Device): string {
   const units: string[] = []
   const leadExtensions: string[] = []
   const coilLeads: string[] = []
+  const symbolFontSize = getDeviceFontSize(device, 'symbol')
   for (const unit of layout.units) {
     units.push(
       horizontal
@@ -767,8 +782,9 @@ export function renderRelayStripSvg(device: Device): string {
             RELAY_STRIP_CONTROL_GUTTER + unit.index * spec.unitPitch,
             scale,
             height,
+            symbolFontSize,
           )
-        : renderVerticalUnit(unit, unit.index * spec.unitPitch, scale),
+        : renderVerticalUnit(unit, unit.index * spec.unitPitch, scale, symbolFontSize),
     )
     if (horizontal && height > crossSpan) {
       // 路数较多时左侧控制列把器件加高；单元仍贴顶绘制，触点引线向下延伸到器件底边。

@@ -30,13 +30,13 @@ test('ordinary edit, undo, preview, cancel and sheet switch stay within interact
   await expect(page.getByTitle('等比例放大')).toBeVisible()
   let started = await now(page)
   await page.getByTitle('等比例放大').click()
-  await expect(page.locator('.scale-value')).toHaveText('120%')
+  await expect(page.getByTestId('device-scale-input')).toHaveValue('120')
   const editMs = Math.round((await now(page)) - started)
 
   // 2) Undo the same edit.
   started = await now(page)
   await page.locator('.tb-btn[title="撤销"]').click()
-  await expect(page.locator('.scale-value')).toHaveText('100%')
+  await expect(page.getByTestId('device-scale-input')).toHaveValue('100')
   const undoMs = Math.round((await now(page)) - started)
 
   // 3) Preview an AI patch on the 10 kV sample.

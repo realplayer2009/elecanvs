@@ -1,4 +1,5 @@
 import type { Device } from '@elecanvs/ir'
+import { getDeviceNameFontSize, getDeviceTagFontSize } from '@elecanvs/ir'
 import {
   deviceSupportsLabelVisibility,
   isDevicePortLabelsHidden,
@@ -10,6 +11,24 @@ import { PORT_LABEL_GAP } from './portLabelLayout.js'
 export const DEVICE_LABEL_LINE_HEIGHT = 14
 const DEVICE_LABEL_BASE_HEIGHT = 20
 const DEVICE_LABEL_MULTILINE_PADDING = 6
+const DEVICE_LABEL_DEFAULT_FONT_SIZE: Record<DeviceLabelKind, number> = { tag: 11.5, name: 10.5 }
+
+/** Effective font size (px) of a device's external tag / name label. */
+export function getDeviceLabelFontSize(device: Device, kind: DeviceLabelKind): number {
+  return kind === 'tag' ? getDeviceTagFontSize(device) : getDeviceNameFontSize(device)
+}
+
+/** Line height (px) for a device label, scaled with its font size. */
+export function getDeviceLabelLineHeight(device: Device, kind: DeviceLabelKind): number {
+  const ratio = getDeviceLabelFontSize(device, kind) / DEVICE_LABEL_DEFAULT_FONT_SIZE[kind]
+  return Math.round(DEVICE_LABEL_LINE_HEIGHT * ratio * 10) / 10
+}
+
+/** Height (px) of a single-line label box at the current font size. */
+export function getDeviceLabelSingleLineHeight(device: Device, kind: DeviceLabelKind): number {
+  const scaled = getDeviceLabelLineHeight(device, kind) + DEVICE_LABEL_MULTILINE_PADDING
+  return Math.round(Math.max(DEVICE_LABEL_BASE_HEIGHT, scaled))
+}
 
 /** Normalize line endings so labels edited on any platform use the same line breaks. */
 export function normalizeDeviceLabelText(text: string): string {
@@ -39,12 +58,15 @@ export function getDeviceLabelOffset(
   const hasBottomPorts = portLabelsVisible && device.ports.some((port) => port.side === 'bottom')
   // A multi-line label grows away from the device so its inner edge stays at
   // the same gap as a single-line label (the label's anchor is its center).
-  const multilineShift =
-    Math.max(0, getDeviceLabelSize(device, kind).height - DEVICE_LABEL_BASE_HEIGHT) / 2
+  const singleLineHeight = getDeviceLabelSingleLineHeight(device, kind)
+  const multilineShift = Math.max(0, getDeviceLabelSize(device, kind).height - singleLineHeight) / 2
+  // A larger font also grows the label box outward so its inner edge keeps the
+  // same gap (4 / 6 px without ports, clearing the pin names when present).
+  const halfHeight = singleLineHeight / 2
   const fallbackDy =
     kind === 'tag'
-      ? -device.height / 2 - (hasTopPorts ? PORT_LABEL_GAP + 21 : 14) - multilineShift
-      : device.height / 2 + (hasBottomPorts ? PORT_LABEL_GAP + 21 : 16) + multilineShift
+      ? -device.height / 2 - halfHeight - (hasTopPorts ? PORT_LABEL_GAP + 11 : 4) - multilineShift
+      : device.height / 2 + halfHeight + (hasBottomPorts ? PORT_LABEL_GAP + 11 : 6) + multilineShift
   // Manual drags write *LabelDx/Dy. Automatic avoidance (labelAvoidance.ts)
   // writes the separate *LabelAutoDx/Dy keys so a re-layout can discard its
   // own offsets without touching positions the user placed by hand.
@@ -72,14 +94,19 @@ export function getDeviceLabelSize(
   const text = normalizeDeviceLabelText(kind === 'tag' ? device.tag : device.name)
   const lines = text.split('\n')
   const longestLine = lines.reduce((longest, line) => Math.max(longest, line.length), 0)
+  const scale = getDeviceLabelFontSize(device, kind) / DEVICE_LABEL_DEFAULT_FONT_SIZE[kind]
   const width = Math.max(
     kind === 'tag' ? 56 : 96,
-    Math.min(260, Math.ceil(longestLine * (kind === 'tag' ? 8 : 11)) + 18),
+    Math.min(
+      Math.round(260 * scale),
+      Math.ceil(longestLine * (kind === 'tag' ? 8 : 11) * scale) + 18,
+    ),
   )
+  const lineHeight = getDeviceLabelLineHeight(device, kind)
   const height =
     lines.length <= 1
-      ? DEVICE_LABEL_BASE_HEIGHT
-      : lines.length * DEVICE_LABEL_LINE_HEIGHT + DEVICE_LABEL_MULTILINE_PADDING
+      ? getDeviceLabelSingleLineHeight(device, kind)
+      : Math.round(lines.length * lineHeight + DEVICE_LABEL_MULTILINE_PADDING)
   return { width, height }
 }
 

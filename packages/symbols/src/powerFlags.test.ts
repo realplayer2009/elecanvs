@@ -16,6 +16,14 @@ import {
 } from './powerFlags.js'
 
 describe('single-terminal power flags', () => {
+  it('honours an explicit symbol font size override without squeezing the text', () => {
+    const auto = buildPowerFlagSvgBody('L', '#dc2626')
+    expect(auto).toContain('font-size="13"')
+    const fixed = buildPowerFlagSvgBody('L', '#dc2626', 22)
+    expect(fixed).toContain('font-size="22"')
+    expect(fixed).not.toContain('textLength')
+  })
+
   it('ships L, N, L1, L2, L3, PE, +24V, 0V and a generic textless 电源 preset', () => {
     expect(POWER_FLAG_PRESETS.map((preset) => preset.label)).toEqual([
       'L',

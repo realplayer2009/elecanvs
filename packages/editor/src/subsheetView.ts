@@ -3,6 +3,7 @@ import {
   ensureSubdiagramInterfaceDevices,
   filterDocumentBySheet,
   getDefaultSheetId,
+  getDeviceFontSize,
   getDocumentSheets,
   resolveSubdiagramPortBindings,
   schematicPortPosition,
@@ -18,6 +19,7 @@ import {
 import {
   POWER_FLAG_HEIGHT,
   POWER_FLAG_WIDTH,
+  applySymbolFontSize,
   buildPowerFlagSvgBody,
   getPowerFlagPreset,
   isBlockSymbol,
@@ -902,15 +904,24 @@ function renderDevice(
     )
   } else if (isPowerFlag) {
     const preset = getPowerFlagPreset(device.symbolId)
-    const body = buildPowerFlagSvgBody(resolvePowerFlagText(device), preset?.color ?? '#334155')
+    const body = buildPowerFlagSvgBody(
+      resolvePowerFlagText(device),
+      preset?.color ?? '#334155',
+      getDeviceFontSize(device, 'symbol'),
+    )
     out.push(
       `<svg x="${device.x}" y="${device.y}" width="${device.width}" height="${device.height}" viewBox="0 0 ${POWER_FLAG_WIDTH} ${POWER_FLAG_HEIGHT}">${body}</svg>`,
     )
   } else {
     const symbol = resolve(device.symbolId)
     if (symbol) {
+      const symbolFontSize = getDeviceFontSize(device, 'symbol')
+      const body =
+        symbolFontSize !== undefined
+          ? applySymbolFontSize(symbol.svgBody, symbolFontSize)
+          : symbol.svgBody
       out.push(
-        `<svg x="${device.x}" y="${device.y}" width="${device.width}" height="${device.height}" viewBox="0 0 ${symbol.width} ${symbol.height}">${symbol.svgBody}</svg>`,
+        `<svg x="${device.x}" y="${device.y}" width="${device.width}" height="${device.height}" viewBox="0 0 ${symbol.width} ${symbol.height}">${body}</svg>`,
       )
     } else {
       out.push(
@@ -925,11 +936,12 @@ function renderDevice(
   const portLabelsInside =
     isTerminalStrip || isGeneric || Boolean(resolvedSymbol && isBlockSymbol(resolvedSymbol))
   const portFontSize =
-    isTerminalStrip && device.ports.length >= 2
+    (isGeneric ? undefined : getDeviceFontSize(device, 'port')) ??
+    (isTerminalStrip && device.ports.length >= 2
       ? 7.5
       : isGeneric
         ? getGenericPortLabelFontSize(device)
-        : 8.5
+        : 8.5)
   out.push(renderPortMarkers(device, node, { inside: portLabelsInside, fontSize: portFontSize }))
 
   // External tag / name labels mirror the canvas. Annotations and power flags
@@ -939,15 +951,18 @@ function renderDevice(
   const hasTopPorts = device.ports.some((port) => port.side === 'top' && !port.disabled)
   const hasBottomPorts = device.ports.some((port) => port.side === 'bottom' && !port.disabled)
   if (labelKinds.includes('tag') && device.tag) {
-    const tagY = device.y - (hasTopPorts ? 24 : 6)
+    const tagFontSize = getDeviceFontSize(device, 'tag') ?? 10
+    const tagY = device.y - (hasTopPorts ? 24 : 6) - Math.max(0, tagFontSize - 10)
     out.push(
-      `<text x="${cx.toFixed(2)}" y="${tagY.toFixed(2)}" text-anchor="middle" font-size="10" font-weight="700" fill="#0f172a" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">${esc(device.tag)}</text>`,
+      `<text x="${cx.toFixed(2)}" y="${tagY.toFixed(2)}" text-anchor="middle" font-size="${tagFontSize}" font-weight="700" fill="#0f172a" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">${esc(device.tag)}</text>`,
     )
   }
   if (labelKinds.includes('name') && device.name) {
-    const nameY = device.y + device.height + (hasBottomPorts ? 24 : 12)
+    const nameFontSize = getDeviceFontSize(device, 'name') ?? 8.5
+    const nameY =
+      device.y + device.height + (hasBottomPorts ? 24 : 12) + Math.max(0, nameFontSize - 8.5)
     out.push(
-      `<text x="${cx.toFixed(2)}" y="${nameY.toFixed(2)}" text-anchor="middle" font-size="8.5" fill="#475569" font-family="${FONT_FAMILY}">${esc(truncateText(device.name, device.width + 36, 8.5))}</text>`,
+      `<text x="${cx.toFixed(2)}" y="${nameY.toFixed(2)}" text-anchor="middle" font-size="${nameFontSize}" fill="#475569" font-family="${FONT_FAMILY}">${esc(truncateText(device.name, device.width + 36, nameFontSize))}</text>`,
     )
   }
   out.push(rotateClose)

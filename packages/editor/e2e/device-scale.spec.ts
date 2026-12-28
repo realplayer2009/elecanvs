@@ -23,7 +23,7 @@ test('scales a component proportionally and restores its original size', async (
 
   const original = await geometry()
   await page.getByTitle('等比例放大').click()
-  await expect(page.locator('.scale-value')).toHaveText('120%')
+  await expect(page.getByTestId('device-scale-input')).toHaveValue('120')
   await expect.poll(async () => (await geometry()).width).toBeGreaterThan(original.width)
   const enlarged = await geometry()
   expect(enlarged.width / enlarged.height).toBeCloseTo(original.width / original.height, 1)
@@ -31,7 +31,7 @@ test('scales a component proportionally and restores its original size', async (
   expect(enlarged.centerY).toBeCloseTo(original.centerY, 0)
 
   await page.getByTitle('复原到缩放前的尺寸').click()
-  await expect(page.locator('.scale-value')).toHaveText('100%')
+  await expect(page.getByTestId('device-scale-input')).toHaveValue('100')
   await expect.poll(async () => (await geometry()).width).toBe(original.width)
   expect((await geometry()).height).toBe(original.height)
 

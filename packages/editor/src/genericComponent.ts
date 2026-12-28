@@ -1,3 +1,4 @@
+import { getDeviceFontSize } from '@elecanvs/ir'
 import type { Device, DevicePort, PortSide } from '@elecanvs/ir'
 import type { SymbolDefinition } from '@elecanvs/symbols'
 import { measureNoteCharWidth } from './notePoint.js'
@@ -400,11 +401,16 @@ export function wrapComponentName(name: string, maxWidth: number, fontSize: numb
   return lines.length > 0 ? lines : ['']
 }
 
+/** Title font size inside a generic component: user override or width-based auto fit. */
+export function getGenericTitleFontSize(device: Pick<Device, 'width' | 'meta'>): number {
+  return getDeviceFontSize(device, 'symbol') ?? Math.max(11, Math.min(20, device.width / 12))
+}
+
 export function buildGenericComponentSvgBody(device: Device): string {
   const width = device.width
   const height = device.height
   const name = (device.name || 'CUSTOM COMPONENT').slice(0, 40)
-  const titleSize = Math.max(11, Math.min(20, width / 12))
+  const titleSize = getGenericTitleFontSize(device)
   const lines = wrapComponentName(name, Math.max(24, width - 48), titleSize)
   const lineHeight = titleSize * 1.35
   const startY = height / 2 + titleSize * 0.3 - ((lines.length - 1) * lineHeight) / 2

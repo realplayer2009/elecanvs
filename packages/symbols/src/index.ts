@@ -25,13 +25,30 @@ export type { SymbolDefinition }
 export { isBlockSymbol } from './blockSymbol.js'
 export { createSymbolRegistry, type SymbolRegistry }
 
+/**
+ * Replace the font size of every text baked into a symbol body. Built-in and
+ * imported symbols write text sizes as the `font-size="N"` attribute.
+ */
+export function applySymbolFontSize(svgBody: string, fontSize: number): string {
+  if (!Number.isFinite(fontSize) || fontSize <= 0) return svgBody
+  return svgBody.replace(
+    /(font-size=)(["'])[^"']*\2/g,
+    (_match, prefix: string, quote: string) => `${prefix}${quote}${fontSize}${quote}`,
+  )
+}
+
 export function buildDeviceSvgDataUrl(
   symbol: SymbolDefinition,
   _tag: string,
   _name?: string,
+  fontSize?: number,
 ): string {
+  const body =
+    fontSize !== undefined && Number.isFinite(fontSize)
+      ? applySymbolFontSize(symbol.svgBody, fontSize)
+      : symbol.svgBody
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${symbol.width}" height="${symbol.height}" viewBox="0 0 ${symbol.width} ${symbol.height}">
-    ${symbol.svgBody}
+    ${body}
   </svg>`
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`
 }

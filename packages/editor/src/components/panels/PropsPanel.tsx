@@ -1,14 +1,19 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import type { KeyboardEvent } from 'react'
 import {
+  DEVICE_FONT_SIZE_MAX,
+  DEVICE_FONT_SIZE_META_KEYS,
+  DEVICE_FONT_SIZE_MIN,
   GROUP_LABEL_FONT_SIZE_PRESETS,
   GROUP_LABEL_MAX_FONT_SIZE,
   GROUP_LABEL_MIN_FONT_SIZE,
   explainDevice,
+  getDeviceFontSize,
   isDeviceTagLocked,
   getDocumentSheets,
   getGroupLabelFontSize,
   mergeDevicePortMetadata,
+  normalizeDeviceFontSize,
   normalizeGroupLabelFontSize,
   parseDevicePortDefinitions,
   serializeDevicePortDefinitions,
@@ -32,6 +37,7 @@ import {
   getPowerFlagPreset,
   isPowerFlagSymbolId,
   resolvePowerFlagText,
+  type SymbolDefinition,
 } from '@elecanvs/symbols'
 import {
   ArrowRight,
@@ -61,7 +67,14 @@ import {
   isDevicePortLabelsHidden,
   type DeviceLabelKind,
 } from '../../deviceLabelVisibility.js'
-import { getDeviceScale, resetDeviceSize, scaleDevice } from '../../deviceScale.js'
+import {
+  MAX_DEVICE_SCALE,
+  MIN_DEVICE_SCALE,
+  getDeviceScale,
+  resetDeviceSize,
+  scaleDevice,
+  setDeviceScale,
+} from '../../deviceScale.js'
 import { DEVICE_PARAM_FIELDS } from '../../deviceParams.js'
 import { isGenericComponent } from '../../genericComponent.js'
 import {
@@ -70,6 +83,7 @@ import {
   setPowerSupplyOutputVoltage,
 } from '../../powerSupplyVoltage.js'
 import { isSubsheetViewDevice } from '../../subsheetView.js'
+import { isRelayStripDevice } from '../../relayStrip.js'
 import { localize, useI18n } from '../../i18n.js'
 import {
   NOTE_POINT_FONT_SIZE_PRESETS,
@@ -88,6 +102,57 @@ import { SubsheetViewPanel } from './SubsheetViewPanel.js'
 
 /** Quick-pick font sizes offered for text annotations (px). */
 const TEXT_FONT_SIZE_PRESETS = [12, 14, 18, 24, 32] as const
+/** Quick-pick sizes offered for per-device text overrides (px). */
+const DEVICE_FONT_SIZE_PRESETS = [10, 12, 14, 18, 24] as const
+
+interface DeviceFontSizeRowProps {
+  label: string
+  testId: string
+  value: number | undefined
+  placeholder: string
+  onChange: (value: number | undefined) => void
+}
+
+/** One editable text layer of a device: numeric input plus quick-pick buttons. */
+function DeviceFontSizeRow({
+  label,
+  testId,
+  value,
+  placeholder,
+  onChange,
+}: DeviceFontSizeRowProps) {
+  return (
+    <div className="field">
+      <label>{label}</label>
+      <NumberField
+        data-testid={testId}
+        aria-label={label}
+        min={DEVICE_FONT_SIZE_MIN}
+        max={DEVICE_FONT_SIZE_MAX}
+        step={0.5}
+        live
+        allowEmpty
+        value={value ?? null}
+        placeholder={placeholder}
+        onCommit={(next) => onChange(normalizeDeviceFontSize(next))}
+      />
+      <div className="btn-row text-annotation-presets">
+        {DEVICE_FONT_SIZE_PRESETS.map((size) => (
+          <button
+            key={size}
+            type="button"
+            className={`btn ${value === size ? 'primary' : 'ghost'}`}
+            data-testid={`${testId}-preset-${size}`}
+            aria-pressed={value === size}
+            onClick={() => onChange(size)}
+          >
+            {size}
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+}
 
 interface PropsPanelProps {
   doc: ElecanvsDocument
@@ -117,6 +182,8 @@ interface PropsPanelProps {
   onCreateSubsheetView?: (deviceId: string) => void
   onEnsureSubsheetInterfaces?: (deviceId: string) => void
   onConvertSubsheetViewToComponent?: (deviceId: string) => void
+  /** Resolves built-in and custom symbols so the panel can detect symbols carrying body text. */
+  resolveSymbol?: (symbolId: string) => SymbolDefinition | undefined
 }
 
 export function PropsPanel({
@@ -144,6 +211,7 @@ export function PropsPanel({
   onCreateSubsheetView,
   onEnsureSubsheetInterfaces,
   onConvertSubsheetViewToComponent,
+  resolveSymbol,
 }: PropsPanelProps) {
   const { t, lt, lang } = useI18n()
   const [portDraft, setPortDraft] = useState('')
@@ -278,6 +346,20 @@ export function PropsPanel({
     )
   }
 
+  /** Apply an absolute scale (1 = original size) from the editable percentage input. */
+  const setSelectedDeviceScale = (scale: number) => {
+    if (!selectedDevice) return
+    if (isDeviceLocked(selectedDevice)) return
+    const next = setDeviceScale(selectedDevice, scale)
+    onCommand({ type: 'update-device', device: next })
+    onStatusMsg(
+      localize('{tag} 已缩放至 {scale}%', {
+        tag: selectedDevice.tag,
+        scale: Math.round(getDeviceScale(next) * 100),
+      }),
+    )
+  }
+
   const resetSelectedDeviceSize = () => {
     if (!selectedDevice) return
     if (isDeviceLocked(selectedDevice)) return
@@ -400,7 +482,9 @@ export function PropsPanel({
     selectedDevice && isNotePointDevice(selectedDevice)
       ? getNotePointStyle(selectedDevice)
       : undefined
-  const updateSelectedDeviceMeta = (changes: Record<string, string | number | boolean>) => {
+  const updateSelectedDeviceMeta = (
+    changes: Record<string, string | number | boolean | undefined>,
+  ) => {
     if (!selectedDevice) return
     onCommand({ type: 'patch-device-meta', id: selectedDevice.id, meta: changes })
   }
@@ -474,6 +558,28 @@ export function PropsPanel({
           }),
     )
   }
+
+  // Text layers that carry an editable font size for the selected device.
+  const deviceShowsLabelFonts = selectedDevice
+    ? deviceSupportsLabelVisibility(selectedDevice)
+    : false
+  const deviceShowsPortFont =
+    selectedDevice !== undefined &&
+    deviceSupportsPortLabelVisibility(selectedDevice) &&
+    !isGenericComponent(selectedDevice)
+  const deviceShowsSymbolFont =
+    selectedDevice !== undefined &&
+    (isGenericComponent(selectedDevice) ||
+      isPowerFlagSymbolId(selectedDevice.symbolId) ||
+      isRelayStripDevice(selectedDevice) ||
+      Boolean(resolveSymbol?.(selectedDevice.symbolId)?.svgBody.includes('font-size')))
+  const deviceSymbolFontPlaceholder = selectedDevice
+    ? isGenericComponent(selectedDevice) || isPowerFlagSymbolId(selectedDevice.symbolId)
+      ? lt('自动适配')
+      : isRelayStripDevice(selectedDevice)
+        ? lt('默认 10.5')
+        : lt('默认')
+    : ''
 
   return (
     <div>
@@ -588,6 +694,55 @@ export function PropsPanel({
               </div>
             </div>
           )}
+          {(deviceShowsLabelFonts || deviceShowsPortFont || deviceShowsSymbolFont) && (
+            <div className="field" data-testid="device-font-size-section">
+              <label>{lt('文字大小')}</label>
+              {deviceShowsLabelFonts && (
+                <>
+                  <DeviceFontSizeRow
+                    label={lt('位号字号')}
+                    testId="device-tag-font-size"
+                    value={getDeviceFontSize(selectedDevice, 'tag')}
+                    placeholder={lt('默认 11.5')}
+                    onChange={(value) =>
+                      updateSelectedDeviceMeta({ [DEVICE_FONT_SIZE_META_KEYS.tag]: value })
+                    }
+                  />
+                  <DeviceFontSizeRow
+                    label={lt('名称字号')}
+                    testId="device-name-font-size"
+                    value={getDeviceFontSize(selectedDevice, 'name')}
+                    placeholder={lt('默认 10.5')}
+                    onChange={(value) =>
+                      updateSelectedDeviceMeta({ [DEVICE_FONT_SIZE_META_KEYS.name]: value })
+                    }
+                  />
+                </>
+              )}
+              {deviceShowsPortFont && (
+                <DeviceFontSizeRow
+                  label={lt('引脚字号')}
+                  testId="device-port-font-size"
+                  value={getDeviceFontSize(selectedDevice, 'port')}
+                  placeholder={lt('默认 8.5')}
+                  onChange={(value) =>
+                    updateSelectedDeviceMeta({ [DEVICE_FONT_SIZE_META_KEYS.port]: value })
+                  }
+                />
+              )}
+              {deviceShowsSymbolFont && (
+                <DeviceFontSizeRow
+                  label={lt('符号内文字字号')}
+                  testId="device-symbol-font-size"
+                  value={getDeviceFontSize(selectedDevice, 'symbol')}
+                  placeholder={deviceSymbolFontPlaceholder}
+                  onChange={(value) =>
+                    updateSelectedDeviceMeta({ [DEVICE_FONT_SIZE_META_KEYS.symbol]: value })
+                  }
+                />
+              )}
+            </div>
+          )}
           <div className="field">
             <label>{lt('元件锁定')}</label>
             <button
@@ -679,7 +834,19 @@ export function PropsPanel({
                   <ZoomOut size={14} />
                 </button>
                 <span className="scale-value">
-                  {Math.round(getDeviceScale(selectedDevice) * 100)}%
+                  <NumberField
+                    data-testid="device-scale-input"
+                    aria-label={lt('缩放百分比')}
+                    min={Math.round(MIN_DEVICE_SCALE * 100)}
+                    max={Math.round(MAX_DEVICE_SCALE * 100)}
+                    integer
+                    disabled={deviceLocked}
+                    value={Math.round(getDeviceScale(selectedDevice) * 100)}
+                    onCommit={(value) => {
+                      if (value !== null) setSelectedDeviceScale(value / 100)
+                    }}
+                  />
+                  %
                 </span>
                 <button
                   type="button"

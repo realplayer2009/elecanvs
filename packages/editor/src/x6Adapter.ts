@@ -12,12 +12,12 @@ import type {
 } from '@elecanvs/ir'
 import {
   GROUP_LABEL_PADDING_X,
+  getDeviceFontSize,
   getGroupLabelId,
   getGroupLabelLayout,
   getGroupLabelOffset,
 } from '@elecanvs/ir'
 import {
-  buildDeviceSvgDataUrl,
   buildPowerFlagSvgDataUrl,
   isBlockSymbol,
   isPowerFlagSymbolId,
@@ -25,6 +25,7 @@ import {
   type SymbolDefinition,
 } from '@elecanvs/symbols'
 import { buildTerminalStripSvgDataUrl, getTerminalStripSpec } from '@elecanvs/terminal-plugin'
+import { clearDeviceSvgDataUrlCache, getDeviceSvgDataUrl } from './deviceSvgCache.js'
 import {
   buildGenericComponentSvgDataUrl,
   getGenericPortLabelFontSize,
@@ -99,6 +100,7 @@ export {
   type LargeDiagramEdgeOptions,
 } from './edgeRenderOptions.js'
 export type { RenderLodLevel } from './viewportLod.js'
+export { clearDeviceSvgDataUrlCache }
 const renderedCellSignatures = new WeakMap<Graph, Map<string, string>>()
 /** Desired cell JSON from the previous sync, used to tell whether a prop we
  * write is unchanged since the last render (so X6-normalized store values can
@@ -138,36 +140,6 @@ function planSliceGraphCellUpdate(
     reusedIds: desiredCells.filter((cell) => !changedSet.has(cell.id)).map((cell) => cell.id),
   }
 }
-const DEVICE_SVG_CACHE_LIMIT = 256
-const deviceSvgDataUrlCache = new Map<string, string>()
-/**
- * `buildDeviceSvgDataUrl` ignores tag/name and only renders size + svgBody, so
- * cache on that exact signature. Custom symbols can be re-registered with the
- * same id but a different body, and they still get a fresh data URL.
- */
-function getDeviceSvgDataUrl(sym: SymbolDefinition, tag: string, name: string): string {
-  const key = `${sym.width}x${sym.height}:${sym.svgBody}`
-  const cached = deviceSvgDataUrlCache.get(key)
-  if (cached !== undefined) {
-    // Refresh recency so frequently reused symbols stay cached (LRU order).
-    deviceSvgDataUrlCache.delete(key)
-    deviceSvgDataUrlCache.set(key, cached)
-    return cached
-  }
-  const dataUrl = buildDeviceSvgDataUrl(sym, tag, name)
-  if (deviceSvgDataUrlCache.size >= DEVICE_SVG_CACHE_LIMIT) {
-    const oldestKey = deviceSvgDataUrlCache.keys().next().value
-    if (oldestKey !== undefined) deviceSvgDataUrlCache.delete(oldestKey)
-  }
-  deviceSvgDataUrlCache.set(key, dataUrl)
-  return dataUrl
-}
-
-/** Test helper: drop all cached device SVG data URLs. */
-export function clearDeviceSvgDataUrlCache(): void {
-  deviceSvgDataUrlCache.clear()
-}
-
 export function roundVertices(points: Array<{ x: number; y: number }>): Point[] {
   return points.map((p) => ({ x: Math.round(p.x), y: Math.round(p.y) }))
 }
@@ -271,8 +243,9 @@ export { getWireColor }
 export type { DeviceLabelKind } from './deviceLabelVisibility.js'
 
 import {
-  DEVICE_LABEL_LINE_HEIGHT,
+  getDeviceLabelFontSize,
   getDeviceLabelId,
+  getDeviceLabelLineHeight,
   getDeviceLabelRect,
   getDeviceLabelSize,
   normalizeDeviceLabelText,
@@ -280,7 +253,9 @@ import {
 } from './deviceLabelGeometry.js'
 
 export {
+  getDeviceLabelFontSize,
   getDeviceLabelId,
+  getDeviceLabelLineHeight,
   getDeviceLabelOffset,
   getDeviceLabelRect,
   getDeviceLabelSize,
@@ -293,7 +268,7 @@ export function deviceLabelToX6Node(
   kind: DeviceLabelKind,
 ): Record<string, unknown> {
   const text = normalizeDeviceLabelText(kind === 'tag' ? device.tag : device.name)
-  const fontSize = kind === 'tag' ? 11.5 : 10.5
+  const fontSize = getDeviceLabelFontSize(device, kind)
   const { width, height } = getDeviceLabelSize(device, kind)
   const rect = getDeviceLabelRect(device, kind)
   return {
@@ -322,7 +297,7 @@ export function deviceLabelToX6Node(
         fill: kind === 'tag' ? '#0f172a' : '#475569',
         fontSize,
         fontWeight: kind === 'tag' ? 700 : 500,
-        lineHeight: DEVICE_LABEL_LINE_HEIGHT,
+        lineHeight: getDeviceLabelLineHeight(device, kind),
         textAnchor: 'middle',
         textVerticalAnchor: 'middle',
         fontFamily:
@@ -419,17 +394,24 @@ export function deviceToX6Node(
           : isPowerFlag
             ? buildPowerFlagSvgDataUrl(device)
             : sym
-              ? getDeviceSvgDataUrl(sym, device.tag, device.name)
+              ? getDeviceSvgDataUrl(
+                  sym,
+                  device.tag,
+                  device.name,
+                  getDeviceFontSize(device, 'symbol'),
+                )
               : ''
 
   const overview = options?.lod === 'overview'
   const genericFontSize = getGenericPortLabelFontSize(device)
+  const portFontSize = isGeneric ? undefined : getDeviceFontSize(device, 'port')
   const portGroups = buildDevicePortGroups(
     isTerminalStrip || isRelayStrip,
     isGeneric,
     isHorizontalStrip || isRelayStrip,
     overview,
     genericFontSize,
+    portFontSize,
   )
   const hidePortLabels = isPowerFlag || isDevicePortLabelsHidden(device)
   if (hidePortLabels) {
@@ -449,6 +431,7 @@ export function deviceToX6Node(
     portLabelsInside,
     device.rotation ?? 0,
     genericFontSize,
+    portFontSize,
   )
 
   const hasSubdiagram = Boolean(device.childSheetId && !isTerminalStrip && !isRelayStrip)

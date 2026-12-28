@@ -2203,6 +2203,7 @@ function EditorApp() {
             activeSheetId={resolvedActiveSheetId}
             summary={summary}
             routeMode={routeMode}
+            resolveSymbol={(id) => symbolRegistryRef.current.resolve(id)}
             selectedDevice={selectedDevice}
             selectedGroup={selectedGroup}
             selectedReference={selectedReference}

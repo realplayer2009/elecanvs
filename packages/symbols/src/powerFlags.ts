@@ -1,3 +1,4 @@
+import { getDeviceFontSize } from '@elecanvs/ir'
 import type { Device, ElectricalType } from '@elecanvs/ir'
 
 /** Device.meta key that stores the editable text drawn inside a power flag. */
@@ -250,7 +251,11 @@ function textUnits(text: string): number {
  * Render the frameless power-flag glyph: label text on top, a short horizontal
  * bar with a centre junction dot, and a vertical stem down to the single port.
  */
-export function buildPowerFlagSvgBody(text: string, color: string): string {
+export function buildPowerFlagSvgBody(
+  text: string,
+  color: string,
+  fontSizeOverride?: number,
+): string {
   const cx = POWER_FLAG_WIDTH / 2
   const barY = 24
   const barHalf = 18
@@ -258,7 +263,11 @@ export function buildPowerFlagSvgBody(text: string, color: string): string {
   const units = Math.max(textUnits(text), 0.5)
   let fontSize = Math.min(13, Math.floor((maxTextWidth / units) * 10) / 10)
   let lengthAttr = ''
-  if (fontSize < 8) {
+  if (fontSizeOverride !== undefined && Number.isFinite(fontSizeOverride)) {
+    // An explicit user font size wins; the label is allowed to grow past the
+    // flag body instead of being squeezed back to fit.
+    fontSize = fontSizeOverride
+  } else if (fontSize < 8) {
     fontSize = 8
     lengthAttr = ` textLength="${maxTextWidth}" lengthAdjust="spacingAndGlyphs"`
   }
@@ -286,7 +295,7 @@ export function buildPowerFlagSvgDataUrl(device: PowerFlagDevice): string {
   if (!preset) return ''
   const text = resolvePowerFlagText(device)
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${POWER_FLAG_WIDTH}" height="${POWER_FLAG_HEIGHT}" viewBox="0 0 ${POWER_FLAG_WIDTH} ${POWER_FLAG_HEIGHT}">
-    ${buildPowerFlagSvgBody(text, preset.color)}
+    ${buildPowerFlagSvgBody(text, preset.color, getDeviceFontSize(device, 'symbol'))}
   </svg>`
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`
 }

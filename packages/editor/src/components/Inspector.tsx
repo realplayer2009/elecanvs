@@ -16,6 +16,7 @@ import type {
   TerminalStripSummary,
   TerminalStripView,
 } from '@elecanvs/terminal-plugin'
+import type { SymbolDefinition } from '@elecanvs/symbols'
 import {
   ArrowDownUp,
   CircuitBoard,
@@ -112,6 +113,8 @@ interface InspectorProps {
   desktopLibrary?: import('../desktopLibrary.js').DesktopLibraryInfo | null
   onOpenDesktopProject?: (folder: string) => void
   onRefreshDesktopLibrary?: () => void
+  /** Resolves built-in and custom symbols so the property panel can tell which carry body text. */
+  resolveSymbol?: (symbolId: string) => SymbolDefinition | undefined
 }
 
 export function Inspector(props: InspectorProps) {
@@ -234,6 +237,7 @@ export function Inspector(props: InspectorProps) {
               onCreateSubsheetView={props.onCreateSubsheetView}
               onEnsureSubsheetInterfaces={props.onEnsureSubsheetInterfaces}
               onConvertSubsheetViewToComponent={props.onConvertSubsheetViewToComponent}
+              resolveSymbol={props.resolveSymbol}
             />
           </fieldset>
         )}
