@@ -1221,6 +1221,26 @@ button.badge.erc-filter:focus-visible {
   color: #166534;
 }
 
+.relay-port-chip.is-power {
+  flex: 0 0 auto;
+  min-width: 42px;
+  padding: 0 6px;
+  border-color: #fdba74;
+  background: #fff7ed;
+  color: #c2410c;
+  font-weight: 700;
+}
+
+.relay-port-chip.is-rs485 {
+  flex: 0 0 auto;
+  min-width: 58px;
+  padding: 0 6px;
+  border-color: #c4b5fd;
+  background: #f5f3ff;
+  color: #6d28d9;
+  font-weight: 700;
+}
+
 .relay-ground-title {
   font-size: 12px;
   font-weight: 700;

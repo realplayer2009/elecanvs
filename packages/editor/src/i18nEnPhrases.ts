@@ -297,6 +297,18 @@ export const EN_PHRASES: Record<string, string> = {
   排列方向: 'Orientation',
   '横向排列（一排多路）': 'Horizontal (one row)',
   '竖向排列（一列多路）': 'Vertical (one column)',
+  控制类型: 'Control type',
+  '线圈驱动（GND + IN1–INn）': 'Coil drive (GND + IN1–INn)',
+  '485 总线（VDC / GND / RS485A / RS485B）': 'RS485 bus (VDC / GND / RS485A / RS485B)',
+  '线圈驱动型左侧为共享 GND 与每路一个 IN 节点；路数变化时 IN 节点同步增减。':
+    'The coil-drive type has one shared GND and one IN node per channel; IN nodes follow the channel count.',
+  '485 型无论 4 路还是 16 路，左侧固定为 VDC / GND / RS485A / RS485B 四个端口。':
+    'The RS485 type always uses the same four left-side ports: VDC / GND / RS485A / RS485B, for both 4 and 16 channels.',
+  '485 控制端口（固定 4 个）': 'RS485 control ports (fixed set of four)',
+  'VDC 为模块供电，GND 为共地，RS485A / RS485B 为总线通信；4 路与 16 路使用完全相同的左侧控制端口。':
+    'VDC powers the module, GND is the common ground, and RS485A / RS485B carry the bus. The 4-channel and 16-channel versions use exactly the same left-side control ports.',
+  '485 控制型左侧固定为 VDC / GND / RS485A / RS485B，4 路与 16 路一致，不提供 IN1–INn。NO = 常开，COM = 公共端（居中），NC = 常闭；可逐路选择触点形式或停用未用端口（画布显示为 X，不能接线）。':
+    'RS485-controlled banks always use VDC / GND / RS485A / RS485B on the left for both 4 and 16 channels; there are no IN1–INn terminals. NO = normally open, COM = common (centre), NC = normally closed. Each channel can use a different contact form, and unused ports can be disabled (shown as X on the canvas and not connectable).',
   '通道接线端（{count} 路）': 'Channel terminals ({count} channels)',
   'NO = 常开，COM = 公共端（居中），NC = 常闭；横向排列时从左到右依次为 NO / COM / NC。':
     'NO = normally open, COM = common (centre), NC = normally closed. In a horizontal row the order is NO / COM / NC from left to right.',

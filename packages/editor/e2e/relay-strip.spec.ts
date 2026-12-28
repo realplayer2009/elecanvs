@@ -39,6 +39,7 @@ async function applyConfig(
     prefix?: string
     start?: string
     orientation?: 'horizontal' | 'vertical'
+    controlType?: 'coil' | 'rs485'
   },
 ): Promise<void> {
   if (patch.units !== undefined) await page.getByTestId('relay-unit-count').fill(patch.units)
@@ -46,6 +47,9 @@ async function applyConfig(
   if (patch.start !== undefined) await page.getByTestId('relay-start-number').fill(patch.start)
   if (patch.orientation !== undefined) {
     await page.getByTestId('relay-orientation').selectOption(patch.orientation)
+  }
+  if (patch.controlType !== undefined) {
+    await page.getByTestId('relay-control-type').selectOption(patch.controlType)
   }
   await page.getByTestId('relay-config-apply').click()
 }
@@ -509,6 +513,7 @@ test.describe('multi-channel relay banks', () => {
       'relay-prefix',
       'relay-start-number',
       'relay-orientation',
+      'relay-control-type',
       'relay-bulk-mode',
       'relay-unit-mode-K1',
       'relay-port-K1-NO',
@@ -533,5 +538,37 @@ test.describe('multi-channel relay banks', () => {
     const after = await node.boundingBox()
     expect(after).not.toBeNull()
     if (before && after) expect(after.width).toBeLessThan(before.width)
+  })
+
+  test('keeps the same four RS485 control ports for 4 and 16 channels', async ({ page }) => {
+    const errors: string[] = []
+    page.on('pageerror', (error) => errors.push(error.message))
+    await page.goto('/')
+    await openRelayTab(page)
+    const node = await createRelayBank(page)
+
+    await applyConfig(page, { controlType: 'rs485' })
+    await expect(page.getByTestId('relay-control-type')).toHaveValue('rs485')
+    await expect(page.getByTestId('relay-control-ports')).toContainText('485 控制端口（固定 4 个）')
+    for (const id of ['VDC', 'GND', 'RS485A', 'RS485B']) {
+      await expect(page.getByTestId(`relay-rs485-chip-${id}`)).toHaveText(id)
+    }
+    await expect(page.locator('.relay-port-chip.is-coil')).toHaveCount(0)
+    await expect(node.locator('[port]')).toHaveCount(16)
+
+    const readControlIds = () =>
+      node.locator('[port]').evaluateAll((els) =>
+        els
+          .map((el) => el.getAttribute('port'))
+          .filter((id) => id && ['VDC', 'GND', 'RS485A', 'RS485B'].includes(id)),
+      )
+    expect(await readControlIds()).toEqual(['VDC', 'GND', 'RS485A', 'RS485B'])
+
+    await applyConfig(page, { units: '16' })
+    await expect(page.locator('.relay-unit-row')).toHaveCount(16)
+    await expect(node.locator('[port]')).toHaveCount(52)
+    expect(await readControlIds()).toEqual(['VDC', 'GND', 'RS485A', 'RS485B'])
+    await expect(page.getByTestId('relay-control-ports')).toContainText('4 路与 16 路使用完全相同')
+    expect(errors).toEqual([])
   })
 })
