@@ -4,6 +4,7 @@ import type {
   ElecanvsDocument,
   GroupBox,
   Point,
+  PortSide,
   PowerBus,
   SignalType,
   Wire,
@@ -54,6 +55,12 @@ import {
   buildDevicePortItems,
   getPortLabelBgAttrs,
 } from './portLabelLayout.js'
+import { ensureElecanvsManhattanRouter } from './wireRouter.js'
+
+// The stock manhattan router gives up (and falls back to the obstacle-blind
+// `orth` router) when two ports are nearly aligned. Route those rare edges
+// with the obstacle-aware orthogonal fallback instead.
+ensureElecanvsManhattanRouter()
 
 // The overview LOD hides port labels but still needs magnetable ports. X6's
 // stock label layouts deep-merge option objects for every port on every layout
@@ -644,6 +651,20 @@ export function isRoutingNeutralDevice(
   return device?.symbolId === 'text_annotation' || device?.symbolId === NOTE_POINT_SYMBOL_ID
 }
 
+export type PortRoutingDirection = 'top' | 'right' | 'bottom' | 'left'
+
+const PORT_SIDE_CLOCKWISE: readonly PortRoutingDirection[] = ['right', 'bottom', 'left', 'top']
+
+/**
+ * World-space outward direction of a device port. X6's manhattan router only
+ * understands four axis directions, so rotations snap to the nearest 90° turn.
+ */
+export function getPortRoutingDirection(side: PortSide, rotation = 0): PortRoutingDirection {
+  const base = side === 'right' ? 0 : side === 'bottom' ? 1 : side === 'left' ? 2 : 3
+  const turns = Math.round(rotation / 90)
+  return PORT_SIDE_CLOCKWISE[(((base + turns) % 4) + 4) % 4]!
+}
+
 export function wireToX6Edge(
   wire: Wire,
   options?: {
@@ -657,6 +678,10 @@ export function wireToX6Edge(
     step?: number
     /** Document-wide default stroke width (px). */
     defaultStrokeWidth?: number
+    /** World-space outward direction of the source port (restricts the first stub). */
+    sourceDirection?: PortRoutingDirection
+    /** World-space outward direction of the target port (restricts the final stub). */
+    targetDirection?: PortRoutingDirection
   },
 ): Record<string, unknown> {
   const color = getWireColor(wire)
@@ -689,6 +714,17 @@ export function wireToX6Edge(
               maxDirectionChange: 90,
               maxLoopCount: 4000,
               ...(options?.excludeNodes?.length ? { excludeNodes: options.excludeNodes } : {}),
+              // X6's manhattan router allows all four start/end directions by
+              // default, so a wire can slide sideways along a device edge (or
+              // even leave through the body) when that happens to be shorter.
+              // Restrict each stub to the port's actual outward normal so wires
+              // always depart/arrive perpendicular to the side they attach to.
+              ...(options?.sourceDirection && options?.targetDirection
+                ? {
+                    startDirections: [options.sourceDirection],
+                    endDirections: [options.targetDirection],
+                  }
+                : {}),
             },
           }
         : {
@@ -818,15 +854,32 @@ export function renderDocumentToGraph(
   const padding = getWireClearance(doc.metadata)
   const step = getWireSpacing(doc.metadata)
   const defaultStrokeWidth = getDefaultWireStrokeWidth(doc.metadata)
+  // Resolve each port's world-space outward direction once per render; the
+  // manhattan router uses it to keep the first/last stub perpendicular to the
+  // port side instead of sliding along the device edge.
+  const portDirections = new Map<string, Map<string, PortRoutingDirection>>()
+  for (const device of doc.devices) {
+    const directions = new Map<string, PortRoutingDirection>()
+    for (const port of device.ports) {
+      directions.set(port.id, getPortRoutingDirection(port.side, device.rotation ?? 0))
+    }
+    portDirections.set(device.id, directions)
+  }
   const edges = doc.wires.map((wire) =>
-    wireToX6Edge(wire, {
-      excludeNodes,
-      ...edgeOptions,
-      overview,
-      padding,
-      step,
-      ...(defaultStrokeWidth !== undefined ? { defaultStrokeWidth } : {}),
-    }),
+    (() => {
+      const sourceDirection = portDirections.get(wire.source.deviceId)?.get(wire.source.portId)
+      const targetDirection = portDirections.get(wire.target.deviceId)?.get(wire.target.portId)
+      return wireToX6Edge(wire, {
+        excludeNodes,
+        ...edgeOptions,
+        overview,
+        padding,
+        step,
+        ...(defaultStrokeWidth !== undefined ? { defaultStrokeWidth } : {}),
+        ...(sourceDirection ? { sourceDirection } : {}),
+        ...(targetDirection ? { targetDirection } : {}),
+      })
+    })(),
   )
   const desiredCells: GraphCellJson[] = [
     ...groups,

@@ -18,6 +18,7 @@ import {
   groupLabelToX6Node,
   hashStringList,
   isRoutingNeutralDevice,
+  getPortRoutingDirection,
   powerBusToX6Node,
   renderDocumentToGraph,
   shouldRenderDeviceLabels,
@@ -45,6 +46,7 @@ vi.mock('@elecanvs/symbols', async (importOriginal) => {
 // bundle), and the adapter only needs Model.fromJSON to materialize cell JSON.
 vi.mock('@antv/x6', () => ({
   Graph: { registerPortLabelLayout: () => {} },
+  routerRegistry: { get: () => null, register: () => {} },
   Model: {
     fromJSON: ({ cells }: { cells: Array<{ id: string; shape: string }> }) => [...cells],
   },
@@ -661,6 +663,48 @@ describe('wireToX6Edge', () => {
     expect(router.args).toEqual({ padding: 2 })
     expect(json(router.args)).not.toHaveProperty('excludeNodes')
     expect(edge.connector).toMatchObject({ name: 'jumpover' })
+  })
+
+  it('restricts manhattan start/end directions to the outward port normals', () => {
+    const edge = json(
+      wireToX6Edge(simpleWire(), { sourceDirection: 'left', targetDirection: 'right' }),
+    )
+    const router = json(edge.router)
+    expect(router.name).toBe('manhattan')
+    expect(json(router.args)).toMatchObject({
+      startDirections: ['left'],
+      endDirections: ['right'],
+    })
+    // without direction hints (or under forceOrth) the router keeps X6 defaults
+    expect(json(json(json(wireToX6Edge(simpleWire())).router).args)).not.toHaveProperty(
+      'startDirections',
+    )
+    expect(
+      json(
+        json(
+          json(
+            wireToX6Edge(simpleWire(), {
+              sourceDirection: 'left',
+              targetDirection: 'right',
+              forceOrth: true,
+            }),
+          ).router,
+        ).args,
+      ),
+    ).not.toHaveProperty('startDirections')
+  })
+
+  it('maps port sides to world-space outward directions under device rotation', () => {
+    expect(getPortRoutingDirection('left', 0)).toBe('left')
+    expect(getPortRoutingDirection('left', 90)).toBe('top')
+    expect(getPortRoutingDirection('left', 180)).toBe('right')
+    expect(getPortRoutingDirection('left', 270)).toBe('bottom')
+    expect(getPortRoutingDirection('left', -90)).toBe('bottom')
+    expect(getPortRoutingDirection('top', 90)).toBe('right')
+    expect(getPortRoutingDirection('bottom', 180)).toBe('top')
+    // non-90° rotations snap to the nearest quarter turn
+    expect(getPortRoutingDirection('right', 44)).toBe('right')
+    expect(getPortRoutingDirection('right', 46)).toBe('bottom')
   })
 
   it('uses the normal connector when simpleConnector is requested', () => {
@@ -1384,6 +1428,32 @@ describe('overview LOD', () => {
     const body = json(json(wireLabels[0].attrs).body)
     expect(body.refWidth).toBe(6)
     expect(body.refHeight).toBe(2)
+  })
+})
+
+describe('renderDocumentToGraph port routing directions', () => {
+  it('passes outward port directions to the manhattan router and follows rotation', () => {
+    const { graph, fake } = fakeGraph()
+    const doc = incrementalDoc()
+    renderDocumentToGraph(graph, doc)
+    const router = json(fake.cells.get('w1')!.props.router)
+    expect(router.name).toBe('manhattan')
+    expect(json(router.args)).toMatchObject({
+      startDirections: ['top'],
+      endDirections: ['top'],
+    })
+
+    const rotated = {
+      ...doc,
+      devices: doc.devices.map((device) => ({ ...device, rotation: 180 })),
+    }
+    const { graph: rotatedGraph, fake: rotatedFake } = fakeGraph()
+    renderDocumentToGraph(rotatedGraph, rotated)
+    const rotatedRouter = json(rotatedFake.cells.get('w1')!.props.router)
+    expect(json(rotatedRouter.args)).toMatchObject({
+      startDirections: ['bottom'],
+      endDirections: ['bottom'],
+    })
   })
 })
 

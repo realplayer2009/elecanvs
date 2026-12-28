@@ -237,3 +237,7 @@
 - 语料：`node packages/editor/scripts/build-circuit-corpus.mjs`（确定性输出）。
 - 审计：`node packages/editor/scripts/audit-layout-corpus.mjs --json docs/layout-corpus-report.json`（先 `pnpm --filter @elecanvs/editor preview --port 4173`）。
 - 校验：`pnpm --filter @elecanvs/editor exec vitest run src/circuitCorpus.test.ts`（69 项）。
+
+## 相关
+
+- 逐元件、逐端口对的连线走线审计（5 种相对位置、真实 X6 路由）：见 [WIRE_ROUTING.md](./WIRE_ROUTING.md) 与 [wire-routing-report.md](./wire-routing-report.md)。

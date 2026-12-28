@@ -3,6 +3,7 @@ vi.mock('@antv/x6', () => ({
   Graph: class {
     static registerPortLabelLayout() {}
   },
+  routerRegistry: { get: () => null, register: () => {} },
   Model: { fromJSON: () => ({}) },
 }))
 
