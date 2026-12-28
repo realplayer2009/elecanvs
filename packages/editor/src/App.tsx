@@ -2326,7 +2326,9 @@ function EditorApp() {
           effectiveDoc.devices.find((d) => d.id === contextMenu.targetId)?.childSheetId,
         )}
         onCopy={handleCopySelection}
-        onPaste={handlePasteSelection}
+        onPaste={() =>
+          handlePasteSelection(contextMenu ? { x: contextMenu.x, y: contextMenu.y } : undefined)
+        }
         onDuplicate={handleDuplicateSelection}
         onRotateCW={() => {
           const targetId = contextMenu?.targetId

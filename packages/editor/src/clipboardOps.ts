@@ -6,7 +6,7 @@ import type {
   PowerBus,
   Wire,
 } from '@elecanvs/ir'
-import { isComboGroup } from './deviceCombo.js'
+import { getDeviceVisualBounds, isComboGroup } from './deviceCombo.js'
 
 export interface ClipboardPayload {
   devices: Device[]
@@ -28,6 +28,13 @@ export interface PasteResult {
   pastedIds: string[]
   pastedDeviceIds: string[]
   pastedWireIds: string[]
+}
+
+export interface ClipboardBounds {
+  x: number
+  y: number
+  width: number
+  height: number
 }
 
 const DEFAULT_OFFSET_X = 36
@@ -184,6 +191,55 @@ export function copySelectionToClipboard(
     groups,
     references,
     powerBuses,
+  }
+}
+
+/**
+ * Bounding box of everything a clipboard payload will paste (device bodies with
+ * rotation applied, group frames, cross-sheet references, power buses and wire
+ * bend points) in the source document's coordinates.
+ */
+export function getClipboardPayloadBounds(payload: ClipboardPayload): ClipboardBounds | null {
+  let minX = Number.POSITIVE_INFINITY
+  let minY = Number.POSITIVE_INFINITY
+  let maxX = Number.NEGATIVE_INFINITY
+  let maxY = Number.NEGATIVE_INFINITY
+  const include = (x: number, y: number, width: number, height: number) => {
+    minX = Math.min(minX, x)
+    minY = Math.min(minY, y)
+    maxX = Math.max(maxX, x + width)
+    maxY = Math.max(maxY, y + height)
+  }
+  for (const device of payload.devices) {
+    const bounds = getDeviceVisualBounds(device)
+    include(bounds.x, bounds.y, bounds.width, bounds.height)
+  }
+  for (const group of payload.groups) include(group.x, group.y, group.width, group.height)
+  for (const reference of payload.references) {
+    include(reference.x, reference.y, reference.width, reference.height)
+  }
+  for (const bus of payload.powerBuses) include(bus.x, bus.y, bus.width, bus.height)
+  for (const wire of payload.wires) {
+    for (const point of wire.vertices ?? []) include(point.x, point.y, 0, 0)
+  }
+  if (!Number.isFinite(minX) || !Number.isFinite(minY)) return null
+  return { x: minX, y: minY, width: maxX - minX, height: maxY - minY }
+}
+
+/**
+ * Whole-pixel offset that moves the payload so its bounding-box centre lands on
+ * `center` (sheet-local coordinates). Used by paste to place the copied
+ * selection under the mouse cursor instead of near the diagram centre.
+ */
+export function getCenteredPasteOffset(
+  payload: ClipboardPayload,
+  center: { x: number; y: number },
+): { offsetX: number; offsetY: number } | null {
+  const bounds = getClipboardPayloadBounds(payload)
+  if (!bounds) return null
+  return {
+    offsetX: Math.round(center.x - (bounds.x + bounds.width / 2)),
+    offsetY: Math.round(center.y - (bounds.y + bounds.height / 2)),
   }
 }
 

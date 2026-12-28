@@ -26,6 +26,12 @@
 - **多选拖拽**：`packages/editor/src/selectionDragJumpovers.ts` 在 `move-selection` 批次期间、当 边数 × 受影响边数 > 20,000 时把 `jumpover` connector 临时换成 `normal`，批次结束恢复弧线与视图更新（小图保留弧线）。实测 500 图元多选拖拽帧间隔 max 147 → 104 ms、avg 50 → 23 ms。
 - **测试**：`nudgeCoalescer.test.ts`（3）、`selectionDragJumpovers.test.ts`（4）、`x6CellSync.test.ts` 扩充；editor 单测 482 全过，`CI=1` 全量 E2E 145 passed + 1 flaky（`generic-port-layout` reload 时序，重试通过），`arch:check` 通过，CHANGELOG Unreleased Fixed 已记。
 
+## 2026-12-28：粘贴以鼠标位置为中心
+
+- **背景**：用户反馈复制粘贴总是偏移 +36/+36，反复粘贴会堆在图纸中心附近重叠。
+- **实现**：`clipboardOps.ts` 新增 `getClipboardPayloadBounds`（合并旋转后设备、分组框、跨页引用、电源母线、导线折点）与 `getCenteredPasteOffset`（整数像素偏移）；`useCanvasCommands.ts` 在 window 上跟踪指针坐标，`handlePasteSelection(clientPoint?)` 用 `graph.clientToLocal` 把鼠标位置换算为图纸坐标并居中粘贴，指针在画布外时回退到可见画布中心；`App.tsx` 右键菜单「粘贴」传入右键点坐标。`Ctrl+D` 再制保持 +36/+36。
+- **测试**：`clipboardOps.test.ts`（4）、`e2e/clipboard-paste.spec.ts`（2）；CHANGELOG Unreleased Fixed 已记。
+
 ---
 
 

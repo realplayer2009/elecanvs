@@ -1,4 +1,4 @@
-import { useCallback } from 'react'
+import { useCallback, useEffect, useRef } from 'react'
 import type { MutableRefObject } from 'react'
 import type { Graph } from '@antv/x6'
 import { createId } from '@elecanvs/ir'
@@ -28,6 +28,7 @@ import {
 import {
   copySelectionToClipboard,
   duplicateSelectionInDocument,
+  getCenteredPasteOffset,
   pasteClipboardIntoDocument,
 } from '../clipboardOps.js'
 import type { ClipboardPayload } from '../clipboardOps.js'
@@ -95,6 +96,44 @@ export function useCanvasCommands({
     return [...ids]
   }, [selectedCellIdsRef, selectedIdRef, selectedNodeIdsRef])
 
+  // Last pointer position in client coordinates, so keyboard paste can place
+  // the pasted selection under the cursor.
+  const pointerClientRef = useRef<{ x: number; y: number } | null>(null)
+  useEffect(() => {
+    const trackPointer = (event: PointerEvent) => {
+      pointerClientRef.current = { x: event.clientX, y: event.clientY }
+    }
+    window.addEventListener('pointermove', trackPointer, true)
+    window.addEventListener('pointerdown', trackPointer, true)
+    return () => {
+      window.removeEventListener('pointermove', trackPointer, true)
+      window.removeEventListener('pointerdown', trackPointer, true)
+    }
+  }, [])
+
+  const resolvePasteCenter = useCallback(
+    (clientPoint?: { x: number; y: number }): { x: number; y: number } | null => {
+      const graph = graphRef.current
+      if (!graph) return null
+      const rect = graph.container.getBoundingClientRect()
+      if (rect.width <= 0 || rect.height <= 0) return null
+      const pointer = clientPoint ?? pointerClientRef.current
+      const overCanvas =
+        pointer !== null &&
+        pointer.x >= rect.left &&
+        pointer.x <= rect.right &&
+        pointer.y >= rect.top &&
+        pointer.y <= rect.bottom
+      // Centre the pasted selection on the cursor; when the cursor is outside
+      // the canvas (e.g. over a side panel) use the centre of the visible canvas.
+      const clientX = overCanvas ? pointer.x : rect.left + rect.width / 2
+      const clientY = overCanvas ? pointer.y : rect.top + rect.height / 2
+      const local = graph.clientToLocal(clientX, clientY)
+      return { x: local.x, y: local.y }
+    },
+    [graphRef],
+  )
+
   const handleCopySelection = useCallback(() => {
     const ids = getSelectionIds()
     const payload = copySelectionToClipboard(baseDocRef.current, ids)
@@ -108,33 +147,40 @@ export function useCanvasCommands({
     )
   }, [baseDocRef, clipboardRef, getSelectionIds, lang, setHasClipboard, setStatusMsg])
 
-  const handlePasteSelection = useCallback(() => {
-    if (blockPreviewMutation()) return
-    const payload = clipboardRef.current
-    if (!payload) return
-    const res = pasteClipboardIntoDocument(baseDocRef.current, payload, {
-      sheetId: activeSheetIdRef.current,
-    })
-    if (res.pastedIds.length === 0) return
-    commitDoc(res.document)
-    setSelectedId(res.pastedDeviceIds[0] ?? res.pastedIds[0] ?? null)
-    setSelectedNodeIds(res.pastedDeviceIds)
-    setStatusMsg(
-      lang === 'en'
-        ? `Pasted ${res.pastedDeviceIds.length} device(s).`
-        : `已粘贴 ${res.pastedDeviceIds.length} 个设备。`,
-    )
-  }, [
-    baseDocRef,
-    activeSheetIdRef,
-    blockPreviewMutation,
-    commitDoc,
-    clipboardRef,
-    setSelectedId,
-    setSelectedNodeIds,
-    setStatusMsg,
-    lang,
-  ])
+  const handlePasteSelection = useCallback(
+    (clientPoint?: { x: number; y: number }) => {
+      if (blockPreviewMutation()) return
+      const payload = clipboardRef.current
+      if (!payload) return
+      const center = resolvePasteCenter(clientPoint)
+      const centeredOffset = center ? getCenteredPasteOffset(payload, center) : null
+      const res = pasteClipboardIntoDocument(baseDocRef.current, payload, {
+        sheetId: activeSheetIdRef.current,
+        ...(centeredOffset ?? {}),
+      })
+      if (res.pastedIds.length === 0) return
+      commitDoc(res.document)
+      setSelectedId(res.pastedDeviceIds[0] ?? res.pastedIds[0] ?? null)
+      setSelectedNodeIds(res.pastedDeviceIds)
+      setStatusMsg(
+        lang === 'en'
+          ? `Pasted ${res.pastedDeviceIds.length} device(s).`
+          : `已粘贴 ${res.pastedDeviceIds.length} 个设备。`,
+      )
+    },
+    [
+      baseDocRef,
+      activeSheetIdRef,
+      blockPreviewMutation,
+      commitDoc,
+      clipboardRef,
+      resolvePasteCenter,
+      setSelectedId,
+      setSelectedNodeIds,
+      setStatusMsg,
+      lang,
+    ],
+  )
 
   const handleDuplicateSelection = useCallback(() => {
     if (blockPreviewMutation()) return
