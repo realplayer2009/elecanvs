@@ -87,6 +87,20 @@ node packages/editor/scripts/benchmark-x6.mjs --sizes 500,1000,2000 --runs 3
 - **与 ELK/ERC 的关系**：2000 档 Node ERC 约 52.6 ms、ELK 布局约 312.4 ms，说明 IR 算法不是该路径的主要瓶颈；不能把 ELK worker 优化等同于整图渲染优化。
 - 已知限制：无头系统 Chrome、单机单视图口、合成重复样例；不同 GPU/浏览器/真实项目拓扑会有差异。计时包含 React 状态更新与 ERC，并非纯 X6 内部函数耗时；`performance.memory` 是 Chromium 非标准近似值，仅用于同机趋势观察。
 
+### 首屏长任务切片（v1.4 / V14-2，2026-12-28）
+
+- **做法**：新增 `packages/editor/src/chunkedRender.ts`。图元数 ≥ 300 且大部分设备是新面孔的整图替换（导入 / 换页 / 模板）走 `renderDocumentToGraphChunked`：设备 120/批、导线 400/批，批间用 `scheduler.yield()`（回退 `setTimeout(0)`）让出主线程；可 `cancel()`。`renderDocumentToGraph` 新增 `DocumentRenderSlice` 参数，只重建本批 cell（`graph.clearCells()` + `resetRenderedCellCache()` 后按片追加签名/JSON 缓存），不再每个分片重做整份文档。`useFitViewRequest` 在分批渲染期间跳过 fit，完成后 `requestFitView(0)`；高亮着色 effect 经 `idleSchedule.ts` 的 `afterNextPaint` 推迟到 idle（`requestIdleCallback` 300 ms 超时，回退 rAF + `setTimeout`）；`pendingLabelAvoid.ts` 承接分批路径的 ELK 标签避让提交。
+- **结果**（同一 Chrome 159 无头基准，3 次中位，`docs/benchmark-x6.json` 已刷新）：
+
+| 目标图元 | 首屏中位 | 最长 longtask | longtask 数中位 | 画布 DOM 节点 | JS heap 中位 |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 500 | 369.7 ms | 70 ms | 2 | 8,469 | 38.05 MB |
+| 1000 | 543.5 ms | 72 ms | 2 | 16,506 | 70.19 MB |
+| 2000 | 733.6 ms | 无 ≥ 50 ms 长任务 | 0 | 17,565 | 68.62 MB |
+
+- **取舍**：最长 long task 从 148 / 210 / 332 ms 降到 ≤ 72 ms（2000 档已无 ≥ 50 ms 长任务），导入期间主线程可响应；中位 500/1000 档略升（352→370、513→544 ms），2000 档 770→734 ms。**首屏中位 ≤ 600 ms @2000 的目标尚未达到**（734 ms）。
+- 已知限制：同前；chunk 边界按设备/导线计数固定，未按 8–12 ms 时间预算自适应。
+
 ## 增量编辑墙钟基准（无头 Chrome，真实编辑器 UI）
 
 > 生成日期：2026-12-28 · 机器：MacBook Air M5 / 16 GB / macOS 26.6.2（Darwin 25.6.0）

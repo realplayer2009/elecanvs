@@ -52,7 +52,11 @@ import {
 } from './wireStyle.js'
 import { applyGraphCellUpdatePlan } from './x6CellSync.js'
 import { Graph } from '@antv/x6'
-import { planGraphCellUpdate, type GraphCellJson } from './graphCellDiff.js'
+import {
+  planGraphCellUpdate,
+  type GraphCellJson,
+  type GraphCellUpdatePlan,
+} from './graphCellDiff.js'
 import {
   OVERVIEW_PORT_LABEL_LAYOUT,
   PORT_LABEL_GAP,
@@ -100,6 +104,40 @@ const renderedCellSignatures = new WeakMap<Graph, Map<string, string>>()
  * write is unchanged since the last render (so X6-normalized store values can
  * be compared as a subset instead of a strict deep-equal). */
 const renderedCellJson = new WeakMap<Graph, Map<string, GraphCellJson>>()
+
+/** 分批首屏渲染的一个切片：只重建这一段设备/导线，避免每个分片重做整份文档的 cell JSON。 */
+export interface DocumentRenderSlice {
+  deviceStart: number
+  deviceEnd: number
+  wireStart: number
+  wireEnd: number
+}
+
+/** 清空 graph 的同时把渲染签名缓存一起作废（分批渲染从头开始时用）。 */
+export function resetRenderedCellCache(graph: Graph): void {
+  renderedCellSignatures.delete(graph)
+  renderedCellJson.delete(graph)
+}
+
+function planSliceGraphCellUpdate(
+  graph: Graph,
+  desiredCells: GraphCellJson[],
+  nextSignatures: Map<string, string>,
+): GraphCellUpdatePlan {
+  const previous = renderedCellSignatures.get(graph)
+  const existing = new Set(graph.getCells().map((cell) => cell.id))
+  const changedCells = desiredCells.filter(
+    (cell) => !existing.has(cell.id) || previous?.get(cell.id) !== nextSignatures.get(cell.id),
+  )
+  const changedIds = changedCells.map((cell) => cell.id)
+  const changedSet = new Set(changedIds)
+  return {
+    changedCells,
+    changedIds,
+    removedIds: [],
+    reusedIds: desiredCells.filter((cell) => !changedSet.has(cell.id)).map((cell) => cell.id),
+  }
+}
 const DEVICE_SVG_CACHE_LIMIT = 256
 const deviceSvgDataUrlCache = new Map<string, string>()
 /**
@@ -848,6 +886,7 @@ export function renderDocumentToGraph(
   graph: Graph,
   doc: ElecanvsDocument,
   options?: RenderSymbolOptions,
+  slice?: DocumentRenderSlice,
 ): void {
   const overview = shouldUseOverviewLod(doc, options?.lod)
   const nodeOptions: RenderSymbolOptions = {
@@ -855,15 +894,20 @@ export function renderDocumentToGraph(
     sourceDoc: options?.sourceDoc ?? doc,
     lod: overview ? 'overview' : 'full',
   }
-  const groups = (doc.groups ?? []).map(groupBoxToX6Node)
-  const groupLabels = (doc.groups ?? []).map(groupLabelToX6Node)
-  const buses = (doc.powerBuses ?? []).map(powerBusToX6Node)
-  const references = (doc.references ?? []).map(crossSheetReferenceToX6Node)
-  const nodes = doc.devices.map((device) => ({
+  const sliceDevices = slice ? doc.devices.slice(slice.deviceStart, slice.deviceEnd) : doc.devices
+  const sliceWires = slice ? doc.wires.slice(slice.wireStart, slice.wireEnd) : doc.wires
+  const includeDecorations = !slice || (slice.deviceStart === 0 && slice.wireStart === 0)
+  const groups = includeDecorations ? (doc.groups ?? []).map(groupBoxToX6Node) : []
+  const groupLabels = includeDecorations ? (doc.groups ?? []).map(groupLabelToX6Node) : []
+  const buses = includeDecorations ? (doc.powerBuses ?? []).map(powerBusToX6Node) : []
+  const references = includeDecorations
+    ? (doc.references ?? []).map(crossSheetReferenceToX6Node)
+    : []
+  const nodes = sliceDevices.map((device) => ({
     ...deviceToX6Node(device, nodeOptions),
     movable: !isDeviceLocked(device),
   }))
-  const labels = doc.devices.flatMap(getDeviceLabelNodes)
+  const labels = sliceDevices.flatMap(getDeviceLabelNodes)
   const edgeOptions = getLargeDiagramEdgeOptions(doc.wires.length)
   // Large diagrams switch to the `orth` router, which ignores `excludeNodes`;
   // skip building the per-device exclude list entirely there.
@@ -883,7 +927,7 @@ export function renderDocumentToGraph(
     }
     portDirections.set(device.id, directions)
   }
-  const edges = doc.wires.map((wire) =>
+  const edges = sliceWires.map((wire) =>
     (() => {
       const sourceDirection = portDirections.get(wire.source.deviceId)?.get(wire.source.portId)
       const targetDirection = portDirections.get(wire.target.deviceId)?.get(wire.target.portId)
@@ -915,12 +959,14 @@ export function renderDocumentToGraph(
       cell.shape === 'edge' ? edgeSignature(cell, excludeNodesHash) : JSON.stringify(cell),
     )
   }
-  const plan = planGraphCellUpdate(
-    desiredCells,
-    graph.getCells().map((cell) => cell.id),
-    renderedCellSignatures.get(graph),
-    nextSignatures,
-  )
+  const plan = slice
+    ? planSliceGraphCellUpdate(graph, desiredCells, nextSignatures)
+    : planGraphCellUpdate(
+        desiredCells,
+        graph.getCells().map((cell) => cell.id),
+        renderedCellSignatures.get(graph),
+        nextSignatures,
+      )
   if (plan.changedIds.length === 0 && plan.removedIds.length === 0) return
 
   const movedNodeIds = plan.changedCells
@@ -940,8 +986,17 @@ export function renderDocumentToGraph(
   if (!options?.preserveSelection && (plan.changedIds.length > 0 || plan.removedIds.length > 0)) {
     graph.cleanSelection()
   }
-  renderedCellSignatures.set(graph, nextSignatures)
-  renderedCellJson.set(graph, new Map(desiredCells.map((cell) => [cell.id, cell])))
+  if (slice) {
+    const mergedSignatures = new Map(renderedCellSignatures.get(graph) ?? [])
+    for (const [id, signature] of nextSignatures) mergedSignatures.set(id, signature)
+    renderedCellSignatures.set(graph, mergedSignatures)
+    const mergedJson = new Map(renderedCellJson.get(graph) ?? [])
+    for (const cell of desiredCells) mergedJson.set(cell.id, cell)
+    renderedCellJson.set(graph, mergedJson)
+  } else {
+    renderedCellSignatures.set(graph, nextSignatures)
+    renderedCellJson.set(graph, new Map(desiredCells.map((cell) => [cell.id, cell])))
+  }
   for (const group of doc.groups ?? []) {
     const label = graph.getCellById(getGroupLabelId(group.id))
     if (label && typeof label.toFront === 'function') label.toFront()

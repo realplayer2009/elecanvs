@@ -75,8 +75,13 @@ import {
 } from './deviceCombo.js'
 import type { ComboGroup } from './deviceCombo.js'
 import { runElkAutoLayout } from './elkLayout.js'
-import { applyLabelAvoidanceToDoc, resolveLabelAvoidance } from './labelAvoidance.js'
-import { collectGraphRoutes } from './graphRoutes.js'
+import { runPendingLabelAvoid } from './pendingLabelAvoid.js'
+import { afterNextPaint } from './idleSchedule.js'
+import {
+  renderDocumentToGraphChunked,
+  shouldChunkDocumentRender,
+  type ChunkedRenderHandle,
+} from './chunkedRender.js'
 import { captureLayoutToken, isLayoutTokenCurrent, runGuardedLayout } from './layoutGuard.js'
 import { reconcileEditorTransientUiState } from './editorStateReconcile.js'
 import { applyEditorDocumentCommand } from './editorCommands.js'
@@ -311,6 +316,8 @@ function EditorApp() {
   // Set right before an ELK layout is committed; the next document sync then
   // nudges device labels off the freshly routed wires.
   const pendingLabelAvoidRef = useRef(false)
+  const chunkedRenderRef = useRef<ChunkedRenderHandle | null>(null)
+  const [renderTick, setRenderTick] = useState(0)
   const documentEpochRef = useRef(0)
   const [leftTab, setLeftTab] = useState<'symbols' | 'sheets'>('symbols')
   const [leftWidth, setLeftWidth] = useState(() =>
@@ -679,35 +686,47 @@ function EditorApp() {
         routeMode: w.manualRoute && w.vertices?.length ? 'orth' : routeMode,
       })),
     }
+    const applyPendingLabelAvoid = (targetDoc: ElecanvsDocument) => {
+      if (!pendingLabelAvoidRef.current) return
+      pendingLabelAvoidRef.current = false
+      runPendingLabelAvoid(graph, targetDoc, baseDocRef.current, commitDoc, setStatusMsg)
+    }
+    const previousDoc = lastSyncedDocRef.current
+    const docUnchanged = previousDoc === normalizedSheetDoc
+    lastSyncedDocRef.current = normalizedSheetDoc
+    // A zoom-driven LOD swap (same document, different detail level) must
+    // not clear the current selection.
+    const preserveSelection = preserveSelectionOnSyncRef.current || docUnchanged
+    preserveSelectionOnSyncRef.current = false
+    const renderOptions = {
+      resolveSymbol: (id: string) => symbolRegistryRef.current.resolve(id),
+      preserveSelection,
+      lod: renderLod,
+      sourceDoc: doc,
+    }
+    chunkedRenderRef.current?.cancel()
+    chunkedRenderRef.current = null
+    if (shouldChunkDocumentRender(previousDoc, normalizedSheetDoc)) {
+      chunkedRenderRef.current = renderDocumentToGraphChunked(
+        graph,
+        docWithMode,
+        renderOptions,
+        () => {
+          chunkedRenderRef.current = null
+          isSyncingRef.current = false
+          applyPendingLabelAvoid(normalizedSheetDoc)
+          requestFitView(0)
+          setRenderTick((tick) => tick + 1)
+        },
+      )
+      return
+    }
     try {
-      const docUnchanged = lastSyncedDocRef.current === normalizedSheetDoc
-      lastSyncedDocRef.current = normalizedSheetDoc
-      // A zoom-driven LOD swap (same document, different detail level) must
-      // not clear the current selection.
-      const preserveSelection = preserveSelectionOnSyncRef.current || docUnchanged
-      preserveSelectionOnSyncRef.current = false
-      renderDocumentToGraph(graph, docWithMode, {
-        resolveSymbol: (id) => symbolRegistryRef.current.resolve(id),
-        preserveSelection,
-        lod: renderLod,
-        sourceDoc: doc,
-      })
+      renderDocumentToGraph(graph, docWithMode, renderOptions)
     } finally {
       isSyncingRef.current = false
     }
-    if (pendingLabelAvoidRef.current) {
-      pendingLabelAvoidRef.current = false
-      // ELK only places devices; nudge labels off the freshly routed X6 polylines.
-      const outcome = resolveLabelAvoidance(normalizedSheetDoc, collectGraphRoutes(graph))
-      if (outcome.moved > 0) {
-        commitDoc(applyLabelAvoidanceToDoc(baseDocRef.current, outcome.devices))
-        setStatusMsg(
-          localize('ELK 自动正交布局完成。已自动调整 {n} 个标签位置避开导线。', {
-            n: outcome.moved,
-          }),
-        )
-      }
-    }
+    applyPendingLabelAvoid(normalizedSheetDoc)
   }, [
     doc,
     sheetDoc,
@@ -716,8 +735,9 @@ function EditorApp() {
     canvasRefreshToken,
     renderLod,
     baseDocRef,
-    commitDoc,
+    requestFitView,
   ])
+  useEffect(() => () => chunkedRenderRef.current?.cancel(), [])
 
   useEffect(() => {
     if (canvasRefreshToken === 0) return
@@ -1023,25 +1043,27 @@ function EditorApp() {
   // Apply trace / ERC / Diff / Cross-reference / Terminal highlights
   useEffect(() => {
     const graph = graphRef.current
-    if (!graph) return
-    const selectedDev = effectiveDoc.devices.find((d) => d.id === selectedId)
-    const crossRefIds = new Set<string>()
-    if (selectedDev?.crossRefGroup) {
-      for (const d of effectiveDoc.devices) {
-        if (d.crossRefGroup === selectedDev.crossRefGroup) crossRefIds.add(d.id)
+    if (!graph || chunkedRenderRef.current) return
+    return afterNextPaint(() => {
+      const selectedDev = effectiveDoc.devices.find((d) => d.id === selectedId)
+      const crossRefIds = new Set<string>()
+      if (selectedDev?.crossRefGroup) {
+        for (const d of effectiveDoc.devices) {
+          if (d.crossRefGroup === selectedDev.crossRefGroup) crossRefIds.add(d.id)
+        }
       }
-    }
-    applyHighlights(graph, sheetDoc, {
-      selectedId,
-      crossRefIds,
-      traceDeviceIds: traceResult ? new Set(traceResult.deviceIds) : undefined,
-      traceWireIds: traceResult ? new Set(traceResult.wireIds) : undefined,
-      ercIssues,
-      diff: previewDiff,
-      highlightedTerminalDeviceId: highlightedTerminalUnit?.stripDeviceId ?? null,
-      highlightedTerminalPortIds: highlightedTerminalUnit
-        ? new Set(highlightedTerminalUnit.portIds)
-        : undefined,
+      applyHighlights(graph, sheetDoc, {
+        selectedId,
+        crossRefIds,
+        traceDeviceIds: traceResult ? new Set(traceResult.deviceIds) : undefined,
+        traceWireIds: traceResult ? new Set(traceResult.wireIds) : undefined,
+        ercIssues,
+        diff: previewDiff,
+        highlightedTerminalDeviceId: highlightedTerminalUnit?.stripDeviceId ?? null,
+        highlightedTerminalPortIds: highlightedTerminalUnit
+          ? new Set(highlightedTerminalUnit.portIds)
+          : undefined,
+      })
     })
   }, [
     effectiveDoc,
@@ -1052,6 +1074,7 @@ function EditorApp() {
     ercIssues,
     previewDiff,
     highlightedTerminalUnit,
+    renderTick,
   ])
 
   const {

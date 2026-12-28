@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
 import type { Graph } from '@antv/x6'
+import { isChunkedRenderActive } from '../chunkedRender.js'
 
 export interface CanvasSize {
   width: number
@@ -71,6 +72,8 @@ export function useFitViewRequest(
       const fit = (isFirst: boolean) => {
         const graph = graphRef.current
         if (!graph) return
+        // 分批渲染进行中：图里只有前几批 cell，这时 fit 会框到半成品，等渲染完成后再 fit。
+        if (isChunkedRenderActive()) return
         // Empty documents (e.g. a newly created blank canvas) have nothing to fit;
         // cancel retries so symbols added right afterwards never jump under the cursor.
         if (graph.getCells().length === 0) {
