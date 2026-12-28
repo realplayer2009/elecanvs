@@ -35,6 +35,7 @@ import {
   isGenericComponent,
 } from './genericComponent.js'
 import { renderRelayStripSvg, isRelayStripDevice } from './relayStrip.js'
+import { buildVerticalBusbarSvgBody, isRailBusbarDevice } from './railBusbar.js'
 import { getDefaultWireStrokeWidth, getWireColor, getWireStrokeWidth } from './wireStyle.js'
 import { wrapNoteText } from './notePoint.js'
 import { getVisibleDeviceLabelKinds, isDevicePortLabelsHidden } from './deviceLabelVisibility.js'
@@ -894,6 +895,10 @@ function renderDevice(
   } else if (isGeneric) {
     out.push(
       `<svg x="${device.x}" y="${device.y}" width="${device.width}" height="${device.height}" viewBox="0 0 ${device.width} ${device.height}">${buildGenericComponentSvgBody(device)}</svg>`,
+    )
+  } else if (isRailBusbarDevice(device)) {
+    out.push(
+      `<svg x="${device.x}" y="${device.y}" width="${device.width}" height="${device.height}" viewBox="0 0 ${device.width} ${device.height}">${buildVerticalBusbarSvgBody(device)}</svg>`,
     )
   } else if (isPowerFlag) {
     const preset = getPowerFlagPreset(device.symbolId)

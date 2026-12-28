@@ -17,7 +17,7 @@ test('keeps every port label readable and places block labels inside the compone
     .evaluateAll((cards) =>
       cards.map((card) => card.getAttribute('data-symbol-id')).filter(Boolean),
     )
-  expect(symbolIds.length).toBeGreaterThanOrEqual(167)
+  expect(symbolIds.length).toBeGreaterThanOrEqual(168)
   const blockSymbolIds = new Set(
     [...SYMBOL_LIBRARY, ...EXTENSION_SYMBOL_PACKS.flatMap((pack) => pack.symbols)]
       .filter(isBlockSymbol)

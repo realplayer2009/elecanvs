@@ -25,8 +25,8 @@ test.describe('single-terminal power flags', () => {
     await page.locator('.symbol-card').first().waitFor()
     await page.locator('.tb-btn[title="新建空白画布"]').click()
     await page.getByRole('button', { name: '创建图纸' }).click()
-    await expect(page.locator('.sidebar-header .badge')).toHaveText('167')
-    await expect(page.locator('.symbol-card')).toHaveCount(167)
+    await expect(page.locator('.sidebar-header .badge')).toHaveText('168')
+    await expect(page.locator('.symbol-card')).toHaveCount(168)
 
     // The new power flags are discoverable through search and live in the power category.
     await page.locator('.sidebar-search').fill('L1')
@@ -103,8 +103,8 @@ test.describe('single-terminal power flags', () => {
     await page.locator('.symbol-card').first().waitFor()
     await page.locator('.tb-btn[title="新建空白画布"]').click()
     await page.getByRole('button', { name: '创建图纸' }).click()
-    await expect(page.locator('.sidebar-header .badge')).toHaveText('167')
-    await expect(page.locator('.symbol-card')).toHaveCount(167)
+    await expect(page.locator('.sidebar-header .badge')).toHaveText('168')
+    await expect(page.locator('.symbol-card')).toHaveCount(168)
 
     await page.locator('.sidebar-search').fill('电源')
     const card = page.locator('[data-symbol-id="power_flag_generic"] .symbol-card')

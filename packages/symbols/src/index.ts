@@ -4,13 +4,23 @@ import {
   BUILT_IN_SYMBOL_IDS,
   SYMBOL_MAP,
   SINGLE_ENDPOINT_SYMBOL_ID,
+  VERTICAL_BUSBAR_SYMBOL_ID,
+  VERTICAL_BUSBAR_RAIL_RATIOS,
   getSymbol,
   type SymbolDefinition,
 } from './builtinSymbols.js'
 import type { CustomSymbolResult } from './customSymbols.js'
 import { createSymbolRegistry, type SymbolRegistry } from './registry.js'
 
-export { SYMBOL_LIBRARY, BUILT_IN_SYMBOL_IDS, SYMBOL_MAP, SINGLE_ENDPOINT_SYMBOL_ID, getSymbol }
+export {
+  SYMBOL_LIBRARY,
+  BUILT_IN_SYMBOL_IDS,
+  SYMBOL_MAP,
+  SINGLE_ENDPOINT_SYMBOL_ID,
+  VERTICAL_BUSBAR_SYMBOL_ID,
+  VERTICAL_BUSBAR_RAIL_RATIOS,
+  getSymbol,
+}
 export type { SymbolDefinition }
 export { isBlockSymbol } from './blockSymbol.js'
 export { createSymbolRegistry, type SymbolRegistry }

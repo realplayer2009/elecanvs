@@ -1,6 +1,6 @@
 # Session Handoff — elecanvs
 
-> 转移时间：2026-12-23 · 最近更新：2026-12-28（v1.3.0 发布；多选拖拽与方向键微调卡顿修复）
+> 转移时间：2026-12-23 · 最近更新：2026-12-28（v1.3.0 发布；多选拖拽与方向键微调卡顿修复；粘贴居中；竖直 L/N 母线元件）
 > 原会话 ID：`532c41b8-8397-4376-a1a5-f8bb4f9176d4`
 > 目标工作区：`/Users/han24-m5air/gitw/elecanvs`
 
@@ -13,6 +13,17 @@
 - **同步**：`extensionPacks.test.ts` 计数 [28,22] → [39,22]；E2E 计数 156 → 167（editor / power-flag / symbol-library-management / single-endpoint / all-port-labels）；`docs/symbol-catalog.md` 新增 11 行并改总览；USER_GUIDE 中英、SYMBOL_IMPORT 中英、README、AGENTS、ROADMAP、LONG_TERM_PLAN 的 156/50/28 计数；CHANGELOG Unreleased Added。
 - **验证**：symbols 单测 130 通过；typecheck 通过；symbols + editor build 通过；`all-port-labels.spec.ts` 通过（167 符号端口标签可读、不压字）；已用 2× 预览截图核对 11 个新符号外观。
 
+
+## 2026-12-28：竖直 L/N 母线元件（`bus_ln_vertical`）
+
+- **背景**：用户发来「左右岸厂高变现场接线图」照片，要求把一根到底的 L/N 母线表达做成一个元件。
+- **符号**（`packages/symbols/src/builtinSymbols.ts`）：新增内置 `bus_ln_vertical`（「L/N 竖直母线」，位号前缀 `BUS`，104×300，GB/T 4728，电源与配电）：N 轨道 x=24、L1 轨道 x=56 两条通高竖线，右侧 4 组抽头 `L1..L4` / `N1..N4`（y = 62/82/122/142/182/202/242/262，带 8 个节点圆点），上下贯通端口 `L_IN`/`L_OUT`（顶部/底部 offset 56/104）、`N_IN`/`N_OUT`（24/104），共 12 端口全部 optional；`VERTICAL_BUSBAR_SYMBOL_ID`、`VERTICAL_BUSBAR_RAIL_RATIOS` 从 `@elecanvs/symbols` 导出；`symbolDocs.ts` 补中英文说明与别名。
+- **连通语义**（`packages/ir/src/railBusbar.ts`）：`railOfBusbarPort` 按 `electricalType` 分相（`ac_phase` → phase、`ac_neutral` → neutral），`railBusbarLinks` 将同轨端口按顺序用 `bridge` 边链式相连（`connectivity.ts`，边 id `rail-busbar:${device.id}:${rail}:${index}`，label「L 母线」/「N 母线」），其它类型端口（如新增 PE）保持隔离。ERC/追踪/网表（KiCad `BUS_DEVICE_SYMBOLS`）按同一网络合并；`isTraversalBoundary` 与 `power_bus` 一致，从负载追踪到母线停止、从母线出发可达全部抽头负载；BOM/工作簿导出排除（`exporters.ts`、`bomXlsx.ts`、`exportWorkbook.ts`）。
+- **编辑器**：`packages/editor/src/railBusbar.ts`（`buildVerticalBusbarSvgBody` / `buildVerticalBusbarSvgDataUrl`，按端口位置推导轨道 x，数据 URL 缓存 64）；`x6Adapter.ts` 与 `subsheetView.ts` 渲染该符号为动态 SVG；`SymbolPalette.tsx` 卡片用紧凑裁剪预览（`VERTICAL_BUSBAR_CARD_SVG`，含 N / L1 与 4 根抽头线）。
+- **文档/计数**：内置 107、扩展 61（通用电气 39 + 工业控制 22）、合计 168（`docs/symbol-catalog.md`、`README.md`、`docs/USER_GUIDE*.md`、`docs/SYMBOL_IMPORT*.md`、`AGENTS.md`、`docs/ROADMAP.md`、`docs/LONG_TERM_PLAN.md`）；E2E 计数断言 167→168（`editor.spec.ts`、`power-flag.spec.ts`、`single-endpoint.spec.ts`、`symbol-library-management.spec.ts`、`all-port-labels.spec.ts`）。
+- **测试**：`packages/ir/src/railBusbar.test.ts`（4）、`packages/editor/src/railBusbar.test.ts`（6）、`packages/symbols` 130 项、IR 458 项、editor 494 项全过；新增 `packages/editor/e2e/rail-busbar.spec.ts`（2 项：卡片预览/画布渲染 12 端口与 8 节点；母线 + 2 台 `heater` 拖线到 `L1`/`L3` 后从 `BUS1` 追踪得到 3 设备 / 2 导线）；`pnpm --filter @elecanvs/editor build`、typecheck、arch:check、arch:test、docs:verify 通过；CHANGELOG Unreleased Added 已记。
+
+---
 
 ## v1.3.0 发布（2026-12-28）
 

@@ -4,12 +4,12 @@
 
 ## 总览
 
-- **内置符号**：**106**（`packages/symbols/src/builtinSymbols.ts` 63 个（含无图形、单端口的「单端点」元件 `single_endpoint`）+ `terminalWiringSymbols.ts` 端子接线图单色符号 8 个 + `expansionSymbols.ts` 扩展符号 26 个 + `powerFlags.ts` 单端点电源符号 9 个）
-- **扩展符号包**：**2** 个包、**61** 个默认安装符号（不计入内置 106 个，按自身规范分类展示）
-- **符号总数**：**167**
+- **内置符号**：**107**（`packages/symbols/src/builtinSymbols.ts` 64 个（含无图形、单端口的「单端点」元件 `single_endpoint` 与竖直 L/N 母线 `bus_ln_vertical`）+ `terminalWiringSymbols.ts` 端子接线图单色符号 8 个 + `expansionSymbols.ts` 扩展符号 26 个 + `powerFlags.ts` 单端点电源符号 9 个）
+- **扩展符号包**：**2** 个包、**61** 个默认安装符号（不计入内置 107 个，按自身规范分类展示）
+- **符号总数**：**168**
 - **分类**：13 个规范分类（`taxonomy.ts`），归并为 4 个内置大类 + 自定义 + 已删除 + 最近使用；旧 10kV / 机器人分类名自动归并到规范分类
-- **标准分布（内置）**：`GB/T 4728` 62 / `IEC 60617` 32 / `CUSTOM` 12
-- **领域分布（内置）**：`power-secondary` 75 / `hybrid` 7 / `robotics-harness` 24
+- **标准分布（内置）**：`GB/T 4728` 63 / `IEC 60617` 32 / `CUSTOM` 12
+- **领域分布（内置）**：`power-secondary` 76 / `hybrid` 7 / `robotics-harness` 24
 - **版权与来源说明**：见 [packages/symbols/PROVENANCE.md](../packages/symbols/PROVENANCE.md)
 - **Schema**：见 [packages/symbols/schema/symbol-definition.schema.json](../packages/symbols/schema/symbol-definition.schema.json)
 
@@ -17,7 +17,7 @@
 
 | 大类         | 规范分类     | 内置数量 |
 | ------------ | ------------ | -------: |
-| 电源与配电   | 电源与配电   |       15 |
+| 电源与配电   | 电源与配电   |       16 |
 | 电源与配电   | 电力一次设备 |       10 |
 | 电源与配电   | 动力设备     |        5 |
 | 控制与保护   | 开关与保护   |        8 |
@@ -30,11 +30,11 @@
 | 柜体与接线   | 端子与接地   |        3 |
 | 柜体与接线   | 柜内通用图元 |        5 |
 | 柜体与接线   | 端子接线图   |        8 |
-|              | **合计**     |  **106** |
+|              | **合计**     |  **107** |
 
 ## 内置符号明细
 
-### 电源与配电 (15)
+### 电源与配电 (16)
 
 | ID                   | 名称                  | 位号前缀 | 标准      | 领域              | 端口数 | 默认规格         |
 | -------------------- | --------------------- | -------- | --------- | ----------------- | -----: | ---------------- |
@@ -42,6 +42,7 @@
 | `dc_bus_neg`         | 直流负母线            | `-KM`    | GB/T 4728 | `power-secondary` |      3 | DC220V-          |
 | `fuse_fu`            | 熔断器 (FU)           | `FU`     | GB/T 4728 | `power-secondary` |      2 | RT18-32 4A       |
 | `power_bus`          | 交流电源母线/干线     | `WB`     | GB/T 4728 | `power-secondary` |      6 | AC220/380V       |
+| `bus_ln_vertical`    | L/N 竖直母线          | `BUS`    | GB/T 4728 | `power-secondary` |     12 | AC220V           |
 | `power_supply`       | AC/DC 开关电源 (PS)   | `PS`     | GB/T 4728 | `power-secondary` |      5 | AC220V/DC24V 10A |
 | `surge_protector`    | 浪涌保护器 (SPD)      | `SPD`    | GB/T 4728 | `power-secondary` |      5 | AC380V 3P+N      |
 | `power_flag_l`       | 单端电源 L（火线）    | `PW`     | GB/T 4728 | `power-secondary` |      1 | AC220V           |

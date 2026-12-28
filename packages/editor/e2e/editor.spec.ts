@@ -87,12 +87,12 @@ test.describe('elecanvs editor E2E', () => {
     expect(collectors.pageErrors, `page errors: ${collectors.pageErrors.join('\n')}`).toEqual([])
   })
 
-  test('loads cabinet sample by default with 167 symbols, S1/S2 sheets, and X1 strip', async ({
+  test('loads cabinet sample by default with 168 symbols, S1/S2 sheets, and X1 strip', async ({
     page,
   }) => {
     await expect(page.locator('.toolbar-select').first()).toHaveValue('cabinet')
-    await expect(page.locator('.sidebar-header .badge')).toHaveText('167')
-    await expect(page.locator('.symbol-card')).toHaveCount(167)
+    await expect(page.locator('.sidebar-header .badge')).toHaveText('168')
+    await expect(page.locator('.symbol-card')).toHaveCount(168)
 
     const sheetTabs = page.locator('.sheet-bar .sheet-tab')
     await expect(sheetTabs).toHaveCount(2)

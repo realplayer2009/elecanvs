@@ -62,6 +62,7 @@ import {
   getPortLabelBgAttrs,
 } from './portLabelLayout.js'
 import { ensureElecanvsManhattanRouter } from './wireRouter.js'
+import { buildVerticalBusbarSvgDataUrl, isRailBusbarDevice } from './railBusbar.js'
 
 // The stock manhattan router gives up (and falls back to the obstacle-blind
 // `orth` router) when two ports are nearly aligned. Route those rare edges
@@ -361,6 +362,7 @@ export function deviceToX6Node(
     device.symbolId === 'terminal_block' || device.symbolId === 'terminal_strip'
   const isGeneric = isGenericComponent(device)
   const isRelayStrip = isRelayStripDevice(device)
+  const isRailBusbar = isRailBusbarDevice(device)
   const isPowerFlag = isPowerFlagSymbolId(device.symbolId)
   const terminalSpec = isTerminalStrip ? getTerminalStripSpec(device) : undefined
   const isHorizontalStrip = terminalSpec?.orientation === 'horizontal'
@@ -372,13 +374,15 @@ export function deviceToX6Node(
       buildTerminalStripSvgDataUrl(device)
     : isRelayStrip
       ? buildRelayStripSvgDataUrl(device)
-      : isGeneric
-        ? buildGenericComponentSvgDataUrl(device)
-        : isPowerFlag
-          ? buildPowerFlagSvgDataUrl(device)
-          : sym
-            ? getDeviceSvgDataUrl(sym, device.tag, device.name)
-            : ''
+      : isRailBusbar
+        ? buildVerticalBusbarSvgDataUrl(device)
+        : isGeneric
+          ? buildGenericComponentSvgDataUrl(device)
+          : isPowerFlag
+            ? buildPowerFlagSvgDataUrl(device)
+            : sym
+              ? getDeviceSvgDataUrl(sym, device.tag, device.name)
+              : ''
 
   const overview = options?.lod === 'overview'
   const genericFontSize = getGenericPortLabelFontSize(device)

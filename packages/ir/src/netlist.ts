@@ -48,7 +48,7 @@ export interface NetIdConflict {
   wireIds: string[]
 }
 
-const BUS_DEVICE_SYMBOLS = new Set(['power_bus', 'dc_bus_pos', 'dc_bus_neg'])
+const BUS_DEVICE_SYMBOLS = new Set(['power_bus', 'dc_bus_pos', 'dc_bus_neg', 'bus_ln_vertical'])
 
 function portKey(entityId: string, portId: string): string {
   return `${entityId}:${portId}`

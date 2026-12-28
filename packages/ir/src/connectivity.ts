@@ -1,5 +1,6 @@
 import type { DevicePort, ElecanvsDocument, ElectricalType, Wire } from './types.js'
 import { resolveSubdiagramPortBindings } from './hierarchy.js'
+import { RAIL_BUSBAR_SYMBOL_ID, railBusbarLinks } from './railBusbar.js'
 import { getDefaultSheetId, resolveItemSheetId } from './sheets.js'
 
 /**
@@ -128,6 +129,8 @@ function terminalUnitNumber(port: DevicePort, fallbackIndex: number): string {
  *  - valid wires (both endpoints exist),
  *  - a terminal block unit's internal/external ports (same terminal number),
  *  - same-device terminal bridges / shorting bars (both endpoints exist),
+ *  - the continuous L and N rails of a vertical L/N busbar (its ac_phase /
+ *    ac_neutral ports share one conductor per rail),
  *  - resolved parent/child sheet port bindings (both endpoints exist).
  *
  * `Wire.netId` and `doc.nets` are preferred naming metadata, never edges.
@@ -244,6 +247,25 @@ export function buildConnectivityGraph(doc: ElecanvsDocument): ConnectivityGraph
         valid: Boolean(ports[from] && ports[to]),
         deviceId: device.id,
         ...(bridge.label ? { label: bridge.label } : {}),
+      })
+    }
+  }
+
+  for (const device of doc.devices) {
+    if (device.symbolId !== RAIL_BUSBAR_SYMBOL_ID) continue
+    const links = railBusbarLinks(device)
+    for (let index = 0; index < links.length; index++) {
+      const link = links[index]
+      const from = portKey(device.id, link.fromPortId)
+      const to = portKey(device.id, link.toPortId)
+      addEdge({
+        id: `rail-busbar:${device.id}:${link.rail}:${index}`,
+        kind: 'bridge',
+        from,
+        to,
+        valid: Boolean(ports[from] && ports[to]),
+        deviceId: device.id,
+        label: link.rail === 'phase' ? 'L 母线' : 'N 母线',
       })
     }
   }

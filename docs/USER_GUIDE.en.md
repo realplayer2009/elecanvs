@@ -25,7 +25,7 @@
 
 ## 1. What is elecanvs
 
-**elecanvs** is an open-source (MIT) AI-assisted electrical wiring diagram and terminal-strip plugin suite for **DeepSeek Harness (dsh)**. It includes a browser-based editor, a typed Intermediate Representation (IR), a 106-symbol built-in library with two default-installed symbol packs, an ERC/tracing engine and 22 `dsh` tools (12 `elecanvs_*` + 10 `terminal_*`).
+**elecanvs** is an open-source (MIT) AI-assisted electrical wiring diagram and terminal-strip plugin suite for **DeepSeek Harness (dsh)**. It includes a browser-based editor, a typed Intermediate Representation (IR), a 107-symbol built-in library with two default-installed symbol packs, an ERC/tracing engine and 22 `dsh` tools (12 `elecanvs_*` + 10 `terminal_*`).
 
 Core ideas:
 
@@ -50,7 +50,7 @@ Core ideas:
 | Document                              | Contents                                                                                   |
 | ------------------------------------- | ------------------------------------------------------------------------------------------ |
 | [README](../README.md)                | Project overview and quick start                                                           |
-| [Symbol catalogue](symbol-catalog.md) | All 106 built-in symbols and 50 default-installed pack symbols with ports and descriptions |
+| [Symbol catalogue](symbol-catalog.md) | All 107 built-in symbols and 61 default-installed pack symbols with ports and descriptions |
 | [Performance report](PERFORMANCE.md)  | Benchmark method and results                                                               |
 | [Model E2E](MODEL_E2E.md)             | Real `dsh` headless model test                                                             |
 | [Plan](PLAN.md)                       | Roadmap and design notes                                                                   |
@@ -300,13 +300,13 @@ Bundle devices (and the wires between them) into one unit so they always move to
 
 ## 6. Symbol library
 
-- **106 built-in symbols**: 63 base symbols (breakers, contactors, relays, fuses, transformers, motors, switches, lamps, grounds, terminal blocks, etc., including the generic configurable component and the bare **Single Endpoint**) plus 8 monochrome terminal-wiring symbols, 26 expansion symbols and 9 single-terminal power symbols (L, N, L1, L2, L3, PE, 24V, 0V and a textless generic **Power / 电源**) with editable **Power text**.
+- **107 built-in symbols**: 64 base symbols (breakers, contactors, relays, fuses, transformers, motors, switches, lamps, grounds, terminal blocks, etc., including the generic configurable component, the bare **Single Endpoint** and the **Vertical L/N Busbar** `bus_ln_vertical` — two full-height L1/N rails with four paired right-side taps and top/bottom feed-through ports) plus 8 monochrome terminal-wiring symbols, 26 expansion symbols and 9 single-terminal power symbols (L, N, L1, L2, L3, PE, 24V, 0V and a textless generic **Power / 电源**) with editable **Power text**.
 - **PT100 sensor and transmitter (two separate components)**: search "PT100" to find both. **PT100 Temperature Sensor** is the **3-wire RTD body only** with three terminals — terminal 1 on top (single lead) and terminals 2/3 paired on the bottom — and contains no transmitter. **PT100 Temperature Transmitter (TT)** is a separate component whose left **terminals 1/2/3 form one grouped 3-wire RTD input** (for the three sensor leads), with `OUT+` / `OUT-` on the right as a 2-wire 4–20 mA current-loop output. Wire 1↔1, 2↔2, 3↔3.
 
   ![PT100 3-wire sensor and separate temperature transmitter](screenshots/pt100-symbols.png)
 
 - **Single Endpoint (one port only)**: under **Cabinet & wiring → Terminals & grounding**, or search "single endpoint / endpoint / test point". It draws nothing but a single terminal ring: no body graphic, no tag, no name and no pin number by default (each can be switched on in the Properties panel). Its footprint is 20 × 20 px, and the ring is a normal wireable port that takes part in net tracing and ERC.
-- **2 extension packs installed by default (61 more symbols)**: General Electrical (39: RCD/OVP protectors, fuse-switches, 1P-4P miniature circuit breakers, MCCB, thermostat, time switch, foot switch, reversing switch, wattmeter, frequency meter, pushbuttons with lamp, alarm devices, rectifier bridge, Zener/PNP/PMOS/IGBT/SCR/optocoupler/triac, motors, generator, battery, UPS, socket, plug …) and Industrial Control & Instrumentation (22: PLC CPU/DI/DO/AI/AO/comm, HMI, industrial switch, safety light curtain, guard locking switch, stack light, flow/level/pressure transmitters, load cell, servo motor, braking unit, EMI filter, vision camera, IO-Link master, motor protector, phase-sequence relay). They are registered automatically on first open, persisted in IndexedDB and grouped under their normal categories — **167 symbols in total**. No install panel is shown.
+- **2 extension packs installed by default (61 more symbols)**: General Electrical (39: RCD/OVP protectors, fuse-switches, 1P-4P miniature circuit breakers, MCCB, thermostat, time switch, foot switch, reversing switch, wattmeter, frequency meter, pushbuttons with lamp, alarm devices, rectifier bridge, Zener/PNP/PMOS/IGBT/SCR/optocoupler/triac, motors, generator, battery, UPS, socket, plug …) and Industrial Control & Instrumentation (22: PLC CPU/DI/DO/AI/AO/comm, HMI, industrial switch, safety light curtain, guard locking switch, stack light, flow/level/pressure transmitters, load cell, servo motor, braking unit, EMI filter, vision camera, IO-Link master, motor protector, phase-sequence relay). They are registered automatically on first open, persisted in IndexedDB and grouped under their normal categories — **168 symbols in total**. No install panel is shown.
 - Each symbol carries Chinese and English names, a bilingual description (`descriptionZh` / `descriptionEn`), usage notes, keywords and aliases, and port anchor metadata.
 - Symbols are organised into **13 canonical categories** folded into 4 built-in groups (**Power & distribution**, **Control & protection**, **Electronics & robotics**, **Cabinet & wiring**), plus **Custom**, **Deleted** and **Recently used**. Legacy 10 kV, robotics sub-category and process-instrumentation names are folded automatically; extension-pack symbols stay in their normal categories, while imported or user-saved symbols live under Custom.
 - **Search** supports weighted Chinese/English matching. Chinese names, aliases and keywords are also searchable by full pinyin or pinyin initials out of the box (`duanluqi` / `dlq` for 断路器, `bpq` for 变频器, `wdcgq` for the PT100 temperature sensor). Use the category / standard / domain filters to narrow results.

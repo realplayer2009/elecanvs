@@ -6,6 +6,7 @@ import {
   PALETTE_GROUP_ORDER,
   SINGLE_ENDPOINT_SYMBOL_ID,
   SYMBOL_LIBRARY,
+  VERTICAL_BUSBAR_SYMBOL_ID,
   buildDeviceSvgDataUrl,
   getCategoryLabel,
   getPaletteSectionId,
@@ -55,6 +56,9 @@ const GROUP_LABEL_KEYS: Record<PaletteGroupId, MessageKey> = {
 }
 
 /** Palette preview; the bare single endpoint has no SVG body, so draw its terminal dot. */
+const VERTICAL_BUSBAR_CARD_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 104 72"><g font-size="11" font-weight="700" fill="#111827" text-anchor="middle"><text x="26" y="11">N</text><text x="56" y="11">L1</text></g><g fill="none" stroke="#111827" stroke-width="2.2" stroke-linecap="round"><line x1="26" y1="15" x2="26" y2="70"/><line x1="56" y1="15" x2="56" y2="70"/><line x1="56" y1="34" x2="102" y2="34"/><line x1="26" y1="40" x2="102" y2="40"/><line x1="56" y1="54" x2="102" y2="54"/><line x1="26" y1="60" x2="102" y2="60"/></g><g fill="#111827"><circle cx="56" cy="34" r="3"/><circle cx="26" cy="40" r="3"/><circle cx="56" cy="54" r="3"/><circle cx="26" cy="60" r="3"/></g></svg>`
+const VERTICAL_BUSBAR_CARD_URL = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(VERTICAL_BUSBAR_CARD_SVG)}`
+
 function SymbolPreview({ symbol, detail = false }: { symbol: SymbolDefinition; detail?: boolean }) {
   if (symbol.id === SINGLE_ENDPOINT_SYMBOL_ID) {
     return (
@@ -64,6 +68,10 @@ function SymbolPreview({ symbol, detail = false }: { symbol: SymbolDefinition; d
         aria-label={symbol.name}
       />
     )
+  }
+  if (symbol.id === VERTICAL_BUSBAR_SYMBOL_ID && !detail) {
+    // The real body is tall and narrow; the 56×36 card uses a compact crop of the same rails.
+    return <img src={VERTICAL_BUSBAR_CARD_URL} alt={symbol.name} />
   }
   return <img src={buildDeviceSvgDataUrl(symbol, symbol.defaultTagPrefix)} alt={symbol.name} />
 }

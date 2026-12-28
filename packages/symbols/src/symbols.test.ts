@@ -36,8 +36,8 @@ const VALID_SAMPLE: SymbolDefinition = {
 }
 
 describe('@elecanvs/symbols library validation', () => {
-  it('validates the entire SYMBOL_LIBRARY (all 106 symbols: 80 existing + 26 expansion)', () => {
-    expect(SYMBOL_LIBRARY.length).toBe(106)
+  it('validates the entire SYMBOL_LIBRARY (all 107 symbols: 81 existing + 26 expansion)', () => {
+    expect(SYMBOL_LIBRARY.length).toBe(107)
     expect(SYMBOL_MAP.size).toBe(SYMBOL_LIBRARY.length)
     const result = validateSymbolLibrary(SYMBOL_LIBRARY)
     expect(result.issues).toEqual([])

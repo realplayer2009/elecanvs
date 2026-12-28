@@ -235,6 +235,7 @@ function isTraversalBoundary(entity: DiagramEntity): boolean {
       (entity.source.symbolId === 'dc_bus_pos' ||
         entity.source.symbolId === 'dc_bus_neg' ||
         entity.source.symbolId === 'power_bus' ||
+        entity.source.symbolId === 'bus_ln_vertical' ||
         entity.source.symbolId === 'ground_symbol'))
   )
 }

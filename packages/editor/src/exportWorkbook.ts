@@ -68,6 +68,7 @@ export async function buildWorkbookXlsx(
     if (
       device.symbolId === 'dc_bus_pos' ||
       device.symbolId === 'dc_bus_neg' ||
+      device.symbolId === 'bus_ln_vertical' ||
       device.symbolId === 'ground_symbol'
     ) {
       continue

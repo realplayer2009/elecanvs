@@ -3,8 +3,8 @@ import { EXTENSION_SYMBOL_PACKS } from '@elecanvs/symbols'
 
 test('shows default symbols without extension pack install controls', async ({ page }) => {
   await page.goto('/')
-  await expect(page.locator('.sidebar-header .badge')).toHaveText('167')
-  await expect(page.locator('.symbol-card')).toHaveCount(167)
+  await expect(page.locator('.sidebar-header .badge')).toHaveText('168')
+  await expect(page.locator('.symbol-card')).toHaveCount(168)
   await expect(page.getByTestId('symbol-packs')).toHaveCount(0)
   await expect(page.locator('.palette-pack-btn')).toHaveCount(0)
 

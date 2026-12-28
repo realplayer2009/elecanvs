@@ -86,6 +86,7 @@ export function exportBomCsv(doc: ElecanvsDocument): string {
     if (
       d.symbolId === 'dc_bus_pos' ||
       d.symbolId === 'dc_bus_neg' ||
+      d.symbolId === 'bus_ln_vertical' ||
       d.symbolId === 'ground_symbol' ||
       d.symbolId === 'subsheet_view'
     ) {

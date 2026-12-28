@@ -81,6 +81,15 @@ const POWER_FLAG_SYMBOLS: SymbolDefinition[] = POWER_FLAG_PRESETS.map((preset) =
 /** ID of the minimal one-port component that draws only the terminal itself. */
 export const SINGLE_ENDPOINT_SYMBOL_ID = 'single_endpoint'
 
+/** ID of the vertical L/N busbar: one continuous rail per conductor. */
+export const VERTICAL_BUSBAR_SYMBOL_ID = 'bus_ln_vertical'
+
+/** Default rail x positions of the vertical L/N busbar, as a ratio of its width. */
+export const VERTICAL_BUSBAR_RAIL_RATIOS = Object.freeze({
+  neutral: 24 / 104,
+  phase: 56 / 104,
+}) as Readonly<Record<'neutral' | 'phase', number>>
+
 const BASE_SYMBOL_LIBRARY: SymbolDefinition[] = [
   // ---- 10kV Secondary / GB/T 4728 / IEC 60617 ----
   {
@@ -1344,6 +1353,153 @@ const BASE_SYMBOL_LIBRARY: SymbolDefinition[] = [
         offset: 11 / 12,
         electricalType: 'ground',
         voltage: 'PE',
+      },
+    ],
+  },
+  {
+    id: VERTICAL_BUSBAR_SYMBOL_ID,
+    name: 'L/N 竖直母线',
+    defaultTagPrefix: 'BUS',
+    category: '电源与配电',
+    domain: 'power-secondary',
+    standard: 'GB/T 4728',
+    standardReference: 'GB/T 4728 母线符号',
+    usage:
+      '一根到底的 L/N 竖直母线：L1 与 N 两根导体贯通上下，上下端可续接，右侧成对抽头就近接入各支路。',
+    keywords: ['母线', '竖直母线', '竖母线', 'L/N', 'L1', 'N', '抽头', '配电'],
+    itemKind: 'electrical',
+    width: 104,
+    height: 300,
+    accent: '#111827',
+    defaultSpec: 'AC220V',
+    svgBody: `
+      <g fill="none" stroke="#111827" stroke-width="1.8" stroke-linecap="round">
+        <line x1="24" y1="0" x2="24" y2="300"/>
+        <line x1="56" y1="0" x2="56" y2="300"/>
+        <line x1="56" y1="62" x2="104" y2="62"/>
+        <line x1="24" y1="82" x2="104" y2="82"/>
+        <line x1="56" y1="122" x2="104" y2="122"/>
+        <line x1="24" y1="142" x2="104" y2="142"/>
+        <line x1="56" y1="182" x2="104" y2="182"/>
+        <line x1="24" y1="202" x2="104" y2="202"/>
+        <line x1="56" y1="242" x2="104" y2="242"/>
+        <line x1="24" y1="262" x2="104" y2="262"/>
+      </g>
+      <g fill="#111827">
+        <circle cx="56" cy="62" r="2.4"/><circle cx="24" cy="82" r="2.4"/>
+        <circle cx="56" cy="122" r="2.4"/><circle cx="24" cy="142" r="2.4"/>
+        <circle cx="56" cy="182" r="2.4"/><circle cx="24" cy="202" r="2.4"/>
+        <circle cx="56" cy="242" r="2.4"/><circle cx="24" cy="262" r="2.4"/>
+      </g>
+    `,
+    ports: [
+      {
+        id: 'L_IN',
+        label: 'L1',
+        side: 'top',
+        offset: 56 / 104,
+        electricalType: 'ac_phase',
+        voltage: 'AC220V',
+        optional: true,
+      },
+      {
+        id: 'N_IN',
+        label: 'N',
+        side: 'top',
+        offset: 24 / 104,
+        electricalType: 'ac_neutral',
+        voltage: 'AC220V',
+        optional: true,
+      },
+      {
+        id: 'L1',
+        label: 'L1',
+        side: 'right',
+        offset: 62 / 300,
+        electricalType: 'ac_phase',
+        voltage: 'AC220V',
+        optional: true,
+      },
+      {
+        id: 'N1',
+        label: 'N1',
+        side: 'right',
+        offset: 82 / 300,
+        electricalType: 'ac_neutral',
+        voltage: 'AC220V',
+        optional: true,
+      },
+      {
+        id: 'L2',
+        label: 'L2',
+        side: 'right',
+        offset: 122 / 300,
+        electricalType: 'ac_phase',
+        voltage: 'AC220V',
+        optional: true,
+      },
+      {
+        id: 'N2',
+        label: 'N2',
+        side: 'right',
+        offset: 142 / 300,
+        electricalType: 'ac_neutral',
+        voltage: 'AC220V',
+        optional: true,
+      },
+      {
+        id: 'L3',
+        label: 'L3',
+        side: 'right',
+        offset: 182 / 300,
+        electricalType: 'ac_phase',
+        voltage: 'AC220V',
+        optional: true,
+      },
+      {
+        id: 'N3',
+        label: 'N3',
+        side: 'right',
+        offset: 202 / 300,
+        electricalType: 'ac_neutral',
+        voltage: 'AC220V',
+        optional: true,
+      },
+      {
+        id: 'L4',
+        label: 'L4',
+        side: 'right',
+        offset: 242 / 300,
+        electricalType: 'ac_phase',
+        voltage: 'AC220V',
+        optional: true,
+      },
+      {
+        id: 'N4',
+        label: 'N4',
+        side: 'right',
+        offset: 262 / 300,
+        electricalType: 'ac_neutral',
+        voltage: 'AC220V',
+        optional: true,
+      },
+      {
+        id: 'L_OUT',
+        label: 'L1',
+        side: 'bottom',
+        offset: 56 / 104,
+        electricalType: 'ac_phase',
+        voltage: 'AC220V',
+        optional: true,
+      },
+      {
+        id: 'N_OUT',
+        label: 'N',
+        side: 'bottom',
+        offset: 24 / 104,
+        electricalType: 'ac_neutral',
+        voltage: 'AC220V',
+        optional: true,
       },
     ],
   },

@@ -385,6 +385,28 @@ export const SYMBOL_DOCS: Record<string, SymbolDoc> = {
       'AC power busbar or trunk (L1/L2/L3/N) distributing three-phase or single-phase supply to branch circuits.',
     aliases: ['母线', '干线', 'L1', 'L2', 'L3', 'N', 'AC bus', 'power bus', 'muxian'],
   },
+  bus_ln_vertical: {
+    nameEn: 'Vertical L/N Busbar',
+    descriptionZh:
+      '一根到底的 L/N 竖直母线，L1 与 N 两根导体贯通上下并成对抽出支路，上下端可续接下一段母线。',
+    descriptionEn:
+      'Vertical L/N busbar drawn as one continuous line per conductor (L1 and N), with paired branch taps on the right and feed-through ports at the top and bottom.',
+    aliases: [
+      '母线',
+      '竖直母线',
+      '竖母线',
+      'L/N',
+      'LN 母线',
+      'L1',
+      'N',
+      '配电母线',
+      'vertical busbar',
+      'LN bus',
+      'busbar',
+      'muxian',
+      'shu muxian',
+    ],
+  },
 
   // ---- Cabinet control & protection ----
   contactor_coil: {

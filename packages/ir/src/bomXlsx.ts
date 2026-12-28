@@ -313,7 +313,11 @@ function bomRows(doc: ElecanvsDocument): BomRow[] {
     { row: Omit<BomRow, 'index' | 'quantity' | 'id'>; tags: string[] }
   >()
   for (const device of doc.devices) {
-    if (['dc_bus_pos', 'dc_bus_neg', 'ground_symbol', 'subsheet_view'].includes(device.symbolId))
+    if (
+      ['dc_bus_pos', 'dc_bus_neg', 'bus_ln_vertical', 'ground_symbol', 'subsheet_view'].includes(
+        device.symbolId,
+      )
+    )
       continue
     const key = `${device.symbolId}||${device.spec ?? ''}||${device.manufacturer ?? ''}`
     const group = groups.get(key)
