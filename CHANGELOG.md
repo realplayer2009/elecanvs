@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Air switches and other missing low-voltage components (11 new symbols)**: the default-installed `general-electrical` extension pack now covers 39 symbols (167 in total). New **1P / 2P / 3P / 4P 空气开关** (`mcb_1p`, `mcb_2p`, `mcb_3p`, `mcb_4p`) and **3P 塑壳断路器** (`mccb_3p`) are drawn as GB/T 4728 multi-pole breaker contacts — one contact per pole, a red protective cross on every pole, and a dashed mechanical linkage line joining the poles (2-pole breaker terminals 1/2 · 3/4, 4-pole 1/2 … 7/8, all `ac_phase`). Also added: **温控器** (`thermostat`, `WH`), **时控开关** (`time_switch`, `KG`), **脚踏开关** (`foot_switch`, `SF`), **倒顺开关** (`reversing_switch`, `SA`), **功率表** (`wattmeter`, `PW`, four `U± / I±` terminals) and **频率表** (`frequency_meter`, `PF`). Every symbol carries bilingual names, descriptions, usage, keywords and search aliases (e.g. `2P 空开`, `MCB`, `塑壳断路器`), and is searchable by pinyin. Counts in both user guides, README, AGENTS, ROADMAP, LONG_TERM_PLAN, `docs/symbol-catalog.md` and the E2E assertions were updated; `extensionPacks.test.ts` keeps validating every new symbol's geometry, port boundaries and SVG safety.
+
 ### Fixed
 
 - **Paste lands under the mouse cursor**: Ctrl/Cmd+V now centres the copied selection's bounding box on the current pointer position (sheet-local coordinates via `graph.clientToLocal`) instead of always offsetting it +36/+36 from the original, so repeated pastes no longer stack around the diagram centre. When the pointer is outside the canvas (e.g. over a side panel) the paste falls back to the centre of the visible canvas, and context-menu「粘贴」uses the right-click point. Bounds account for rotated devices, group frames, cross-sheet references, power buses and wire bend points (`getClipboardPayloadBounds` / `getCenteredPasteOffset` in `packages/editor/src/clipboardOps.ts`, whole-pixel offsets). Covered by `clipboardOps.test.ts` and `e2e/clipboard-paste.spec.ts`; duplicate (Ctrl+D) keeps its +36/+36 offset.

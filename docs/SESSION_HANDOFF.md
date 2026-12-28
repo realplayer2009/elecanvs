@@ -6,6 +6,13 @@
 
 本文件用于在切换到 `elecanvs` 作为独立工作区后，快速恢复完整上下文，无需回查旧会话或 `.gemini` 目录。
 
+## 2026-12-28：补齐 2P 空气开关等 11 个常用低压元件（156 → 167 符号）
+
+- **背景**：用户反馈「像 2P 的空气开关，还有类似的元件还没有」。原库只有 10 kV `breaker_qf` 与 `rcd_breaker` 模块框，没有多极微型断路器（MCB）族。
+- **新增**（`packages/symbols/src/extensionPacks.ts`，`general-electrical` 28 → 39，总数 156 → 167）：`mcb_1p` / `mcb_2p` / `mcb_3p` / `mcb_4p`（GB/T 4728 多极断路器：每极 × 保护标记 + 斜刀触点 + 虚线机械联动，端子 1/2、3/4 … 7/8，全 `ac_phase`，位号 `QF`）、`mccb_3p`（带外框的 3P 塑壳断路器）、`thermostat`（WH/TEMP）、`time_switch`（KG/TIME）、`foot_switch`（SF 踏板 + 触点）、`reversing_switch`（SA，COM/FWD/REV）、`wattmeter`（PW，U±/I± 四端圆表盘 W）、`frequency_meter`（PF，圆表盘 Hz）。多极 MCB 由 `miniatureCircuitBreaker(spec)` 生成，pitch 22px、宽 22×(极数+1)、高 64。
+- **同步**：`extensionPacks.test.ts` 计数 [28,22] → [39,22]；E2E 计数 156 → 167（editor / power-flag / symbol-library-management / single-endpoint / all-port-labels）；`docs/symbol-catalog.md` 新增 11 行并改总览；USER_GUIDE 中英、SYMBOL_IMPORT 中英、README、AGENTS、ROADMAP、LONG_TERM_PLAN 的 156/50/28 计数；CHANGELOG Unreleased Added。
+- **验证**：symbols 单测 130 通过；typecheck 通过；symbols + editor build 通过；`all-port-labels.spec.ts` 通过（167 符号端口标签可读、不压字）；已用 2× 预览截图核对 11 个新符号外观。
+
 
 ## v1.3.0 发布（2026-12-28）
 

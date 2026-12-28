@@ -256,7 +256,7 @@ AI：  ① elecanvs_erc          → 抓出 error / warning，带精确设备位
 **编辑器（React 19 + AntV X6 v3 + elkjs）**：
 
 - 7 个右侧面板：属性 / 追踪 / ERC / 端子排 / 继电器组 / AI 补丁 / 导入导出；中英文双语界面。
-- 符号库：**106 个内置** IEC 60617 / GB/T 4728 与机器人符号，另有 2 个默认安装扩展包（通用电气 28 + 工业控制 22），共 **156 个**；支持删除到独立「已删除」分类并恢复，以及自定义符号与 KiCad / QET / SVG 导入。
+- 符号库：**106 个内置** IEC 60617 / GB/T 4728 与机器人符号，另有 2 个默认安装扩展包（通用电气 39 + 工业控制 22），共 **167 个**；支持删除到独立「已删除」分类并恢复，以及自定义符号与 KiCad / QET / SVG 导入。
 - 11 个新建模板：空白 / 控制柜 / PLC-IO / 设备块 + 10 kV 馈线保护 / 变频伺服柜 / 机器人工作站 / 微机保护 / 变频器 / 伺服驱动 / 接插件线束。
 - 多页图纸、跨图引用、继电器组（1–12 路、SPDT / SPST-NO / SPST-NC、停用端口）、说明点、元件参数（选型 / BOM）、通用可配置元件、设备旋转、标签与引脚名独立显隐、等比例缩放、导线磁吸对齐。
 - 版本历史（自动快照、对比、回退进 Undo/Redo）、IndexedDB 草稿、`.elecanvs` 项目包（保留自定义符号，SHA-256 完整性校验）。
@@ -273,7 +273,7 @@ AI：  ① elecanvs_erc          → 抓出 error / warning，带精确设备位
 | 包                                                      | 职责                                                                                                                                      |
 | ------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
 | [`@elecanvs/ir`](packages/ir)                           | 电气 IR 类型、AJV 校验、`UnionFind` 连通图、回路追踪、ERC Profile、原子 Patch / Diff、BOM / 接线表 / WireViz / KiCad 网表导出、模板与示例 |
-| [`@elecanvs/symbols`](packages/symbols)                 | 106 个内置符号 + 2 个扩展包（50 个）、分类、双语说明、加权搜索、自定义符号与批量导入                                                      |
+| [`@elecanvs/symbols`](packages/symbols)                 | 106 个内置符号 + 2 个扩展包（61 个）、分类、双语说明、加权搜索、自定义符号与批量导入                                                      |
 | [`@elecanvs/importers`](packages/importers)             | WireViz / QET / KiCad 原理图导入，DXF R12 ASCII 导出                                                                                      |
 | [`@elecanvs/terminal-plugin`](packages/terminal-plugin) | 端子排同构引擎 + 参数化渲染 + 10 个 dsh `terminal_*` 工具                                                                                 |
 | [`@elecanvs/dsh-plugin`](packages/dsh-plugin)           | 主 dsh 插件：14 个 `elecanvs_*` 工具、提示词与编排、右侧栏桥接                                                                            |

@@ -34,12 +34,12 @@ v0.8.0 已经让「AI 调用电气工具」这件事成立，v0.9–v1.2.0 已�
 
 ## 2. v1.3.0 基线
 
-> v1.3.0（2026-12-28）增量：X6 首屏 352/513/770 ms、`visualCrossings` 70 → 56、`Wire.autoRouted` ELK 干线路由、走线全局设置、数字输入框草稿化、拼音搜索、156 符号绘制审计、旋转子器件内嵌图包络。
+> v1.3.0（2026-12-28）增量：X6 首屏 352/513/770 ms、`visualCrossings` 70 → 56、`Wire.autoRouted` ELK 干线路由、走线全局设置、数字输入框草稿化、拼音搜索、156 符号绘制审计（v1.4 增补 11 个常用低压元件至 167）、旋转子器件内嵌图包络。
 
 已经具备：
 
 - **IR 与内核**：`ElecanvsDocument` JSON + 公开 JSON Schema（Ajv 2020-12）、迁移框架、规则包（10 kV / 机器人 / 通用柜）、回路追踪、确定性 ERC、原子 Patch / Diff、变更集与批注审批、分支/基线/三路合并、线束建模、标准代号（IEC 81346 / GB/T 5094）、交付包（SVG/PDF/BOM XLSX/接线表/端子卡/网表/manifest）、领域模板与示例。
-- **编辑器**：React 19 + AntV X6 v3 + elkjs；7 个右侧面板、106 内置符号 + 2 个默认安装扩展包（合计 156）、11 个模板、多页与内嵌内部图（`subsheet_view`）、元件组合（`deviceCombo`）、继电器组（含每路 `IN` 驱动端/节距/触点形式/停用端口）、多行名称、端子排与短接组、版本历史、`.elecanvs` 项目包、中英双语、17 份电路语料自动布局回归门禁（`layout:gate`）。
+- **编辑器**：React 19 + AntV X6 v3 + elkjs；7 个右侧面板、106 内置符号 + 2 个默认安装扩展包（合计 167）、11 个模板、多页与内嵌内部图（`subsheet_view`）、元件组合（`deviceCombo`）、继电器组（含每路 `IN` 驱动端/节距/触点形式/停用端口）、多行名称、端子排与短接组、版本历史、`.elecanvs` 项目包、中英双语、17 份电路语料自动布局回归门禁（`layout:gate`）。
 - **互通**：WireViz / QET / KiCad 6–10 层次化原理图导入与导出（`exportKicadSchematic`）、EPLAN / AutoCAD Electrical 开放子集与厂商 CSV 导入、DXF 导出、BOM XLSX 双向、KiCad 网表导出、可配置端子接线卡 SVG / HTML / CSV / MD。
 - **驱动**：DeepSeek Harness 插件 24 个工具 + 右侧栏桥接（带宿主审批、evidence 守卫与写网关）；**本地 MCP 服务器** 22 个工具 + 15 resources + 3 prompts（stdio / Streamable HTTP / CLI、四级风险审批/审计/限流/token 轮换）；4 个 Agent Skills + 38 条黄金任务（36 离线门禁 + 2 模型）。
 - **分发与治理**：源码构建、独立服务、systemd/launchd 模板、Docker、`create-elecanvs` 脚手架、macOS / Windows 桌面分发包、插件 SDK（`@elecanvs/plugin-sdk`）、符号市场校验、RFC 流程与 `SECURITY.md`。

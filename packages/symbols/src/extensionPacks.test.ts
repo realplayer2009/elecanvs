@@ -225,7 +225,7 @@ describe('one-click extension symbol packs', () => {
       'general-electrical',
       'industrial-control',
     ])
-    expect(EXTENSION_SYMBOL_PACKS.map((pack) => pack.symbols.length)).toEqual([28, 22])
+    expect(EXTENSION_SYMBOL_PACKS.map((pack) => pack.symbols.length)).toEqual([39, 22])
 
     const packIds = EXTENSION_SYMBOL_PACKS.map((pack) => pack.id)
     expect(new Set(packIds).size).toBe(packIds.length)

@@ -86,6 +86,76 @@ function moduleSymbol({
   }
 }
 
+interface BreakerFamilySpec {
+  poles: 1 | 2 | 3 | 4
+  name: string
+  nameEn: string
+  defaultSpec: string
+  descriptionZh: string
+  descriptionEn: string
+  aliases: string[]
+  keywords: string[]
+}
+
+/**
+ * Multi-pole miniature circuit breaker (MCB / air switch): one GB/T 4728
+ * breaker contact per pole, a red cross marking the protective function and
+ * a dashed mechanical linkage line joining the poles.
+ */
+function miniatureCircuitBreaker(spec: BreakerFamilySpec): SymbolDefinition {
+  const { poles } = spec
+  const pitch = 22
+  const width = pitch * (poles + 1)
+  const height = 64
+  const centers = Array.from({ length: poles }, (_, index) => pitch * (index + 1))
+  const poleShapes = centers
+    .map(
+      (cx) => `
+      <line x1="${cx}" y1="0" x2="${cx}" y2="18" stroke="#0f172a" stroke-width="1.8"/>
+      <line x1="${cx - 6}" y1="12" x2="${cx + 6}" y2="24" stroke="#b91c1c" stroke-width="1.8"/>
+      <line x1="${cx + 6}" y1="12" x2="${cx - 6}" y2="24" stroke="#b91c1c" stroke-width="1.8"/>
+      <line x1="${cx}" y1="48" x2="${cx - 10}" y2="21" stroke="#0f172a" stroke-width="2"/>
+      <line x1="${cx}" y1="48" x2="${cx}" y2="${height}" stroke="#0f172a" stroke-width="1.8"/>`,
+    )
+    .join('')
+  const linkage =
+    poles > 1
+      ? `
+      <line x1="${centers[0]}" y1="36" x2="${centers[poles - 1]}" y2="36" stroke="#64748b" stroke-width="1.3" stroke-dasharray="3 3"/>`
+      : ''
+  const ports: DevicePort[] = [
+    ...centers.map((cx, index) =>
+      port(String(index * 2 + 1), String(index * 2 + 1), 'top', cx / width, 'ac_phase'),
+    ),
+    ...centers.map((cx, index) =>
+      port(String(index * 2 + 2), String(index * 2 + 2), 'bottom', cx / width, 'ac_phase'),
+    ),
+  ]
+  return {
+    id: `mcb_${poles}p`,
+    name: spec.name,
+    nameEn: spec.nameEn,
+    defaultTagPrefix: 'QF',
+    category: '开关与保护',
+    domain: 'power-secondary',
+    standard: 'GB/T 4728',
+    standardReference: 'GB/T 4728 多极断路器触点符号',
+    usage: '表示多极微型断路器（空气开关），各极联动分合，提供过载、短路保护与手动隔离。',
+    width,
+    height,
+    accent: '#b91c1c',
+    defaultSpec: spec.defaultSpec,
+    descriptionZh: spec.descriptionZh,
+    descriptionEn: spec.descriptionEn,
+    aliases: spec.aliases,
+    keywords: spec.keywords,
+    svgBody: `
+      ${poleShapes}${linkage}
+    `,
+    ports,
+  }
+}
+
 const GENERAL_ELECTRICAL_SYMBOLS: SymbolDefinition[] = [
   moduleSymbol({
     id: 'rcd_breaker',
@@ -923,6 +993,326 @@ const GENERAL_ELECTRICAL_SYMBOLS: SymbolDefinition[] = [
     `,
     ports: [port('L', 'L', 'left', 0.5, 'ac_phase'), port('N', 'N', 'right', 0.5, 'ac_neutral')],
   },
+  miniatureCircuitBreaker({
+    poles: 1,
+    name: '1P 空气开关 (MCB)',
+    nameEn: '1P Miniature Circuit Breaker (MCB)',
+    defaultSpec: 'AC230V C16 1P',
+    descriptionZh: '单极微型断路器（1P 空气开关），为单相回路提供过载、短路保护与手动通断。',
+    descriptionEn:
+      'Single-pole miniature circuit breaker (1P MCB) with overload and short-circuit protection plus manual isolation for a single-phase circuit.',
+    aliases: [
+      '1P',
+      'MCB',
+      '1P 空开',
+      '空气开关',
+      '空开',
+      '微型断路器',
+      '1P breaker',
+      'single pole MCB',
+    ],
+    keywords: ['空气开关', '空开', '微型断路器', 'MCB', '1P', 'QF'],
+  }),
+  miniatureCircuitBreaker({
+    poles: 2,
+    name: '2P 空气开关 (MCB)',
+    nameEn: '2P Miniature Circuit Breaker (MCB)',
+    defaultSpec: 'AC230V C16 2P',
+    descriptionZh: '两极微型断路器（2P 空气开关），同时分合 L、N 或两相回路，提供过载与短路保护。',
+    descriptionEn:
+      'Two-pole miniature circuit breaker (2P MCB) switching line and neutral (or two phases) with overload and short-circuit protection.',
+    aliases: [
+      '2P',
+      'MCB',
+      '2P 空开',
+      '空气开关',
+      '空开',
+      '微型断路器',
+      '2P breaker',
+      'double pole MCB',
+    ],
+    keywords: ['空气开关', '空开', '微型断路器', 'MCB', '2P', 'QF'],
+  }),
+  miniatureCircuitBreaker({
+    poles: 3,
+    name: '3P 空气开关 (MCB)',
+    nameEn: '3P Miniature Circuit Breaker (MCB)',
+    defaultSpec: 'AC400V C16 3P',
+    descriptionZh: '三极微型断路器（3P 空气开关），用于三相回路的过载、短路保护与手动分合闸。',
+    descriptionEn:
+      'Three-pole miniature circuit breaker (3P MCB) for overload and short-circuit protection of three-phase circuits.',
+    aliases: [
+      '3P',
+      'MCB',
+      '3P 空开',
+      '空气开关',
+      '空开',
+      '微型断路器',
+      '3P breaker',
+      'three pole MCB',
+    ],
+    keywords: ['空气开关', '空开', '微型断路器', 'MCB', '3P', 'QF'],
+  }),
+  miniatureCircuitBreaker({
+    poles: 4,
+    name: '4P 空气开关 (MCB)',
+    nameEn: '4P Miniature Circuit Breaker (MCB)',
+    defaultSpec: 'AC400V C16 4P',
+    descriptionZh: '四极微型断路器（4P 空气开关），用于三相四线回路的过载、短路保护与手动分合闸。',
+    descriptionEn:
+      'Four-pole miniature circuit breaker (4P MCB) for three-phase four-wire circuits, providing overload and short-circuit protection.',
+    aliases: [
+      '4P',
+      'MCB',
+      '4P 空开',
+      '空气开关',
+      '空开',
+      '微型断路器',
+      '4P breaker',
+      'four pole MCB',
+    ],
+    keywords: ['空气开关', '空开', '微型断路器', 'MCB', '4P', 'QF'],
+  }),
+  {
+    id: 'mccb_3p',
+    name: '3P 塑壳断路器 (MCCB)',
+    nameEn: '3P Moulded Case Circuit Breaker (MCCB)',
+    defaultTagPrefix: 'QF',
+    category: '开关与保护',
+    domain: 'power-secondary',
+    standard: 'GB/T 4728',
+    standardReference: 'GB/T 4728 多极断路器触点符号',
+    usage: '表示三极塑壳断路器，带外壳框架与三极联动触点，用于较大电流的三相回路保护。',
+    width: 96,
+    height: 72,
+    accent: '#b91c1c',
+    defaultSpec: 'AC400V 100A 3P',
+    descriptionZh:
+      '三极塑壳断路器（MCCB），用于三相回路的过载、短路保护与手动分合闸，额定电流通常高于微型断路器。',
+    descriptionEn:
+      'Three-pole moulded case circuit breaker (MCCB) for three-phase circuits; typically handles higher currents than a miniature circuit breaker.',
+    aliases: [
+      'MCCB',
+      '塑壳断路器',
+      '塑壳开关',
+      '3P 塑壳',
+      'moulded case breaker',
+      'molded case circuit breaker',
+    ],
+    keywords: ['塑壳断路器', 'MCCB', '空气开关', '断路器', '3P', 'QF'],
+    svgBody: `
+      <rect x="6" y="6" width="84" height="60" rx="2" fill="none" stroke="#334155" stroke-width="1.4"/>
+      <line x1="24" y1="0" x2="24" y2="20" stroke="#0f172a" stroke-width="1.8"/>
+      <line x1="18" y1="14" x2="30" y2="26" stroke="#b91c1c" stroke-width="1.8"/>
+      <line x1="30" y1="14" x2="18" y2="26" stroke="#b91c1c" stroke-width="1.8"/>
+      <line x1="24" y1="52" x2="12" y2="23" stroke="#0f172a" stroke-width="2"/>
+      <line x1="24" y1="52" x2="24" y2="72" stroke="#0f172a" stroke-width="1.8"/>
+      <line x1="48" y1="0" x2="48" y2="20" stroke="#0f172a" stroke-width="1.8"/>
+      <line x1="42" y1="14" x2="54" y2="26" stroke="#b91c1c" stroke-width="1.8"/>
+      <line x1="54" y1="14" x2="42" y2="26" stroke="#b91c1c" stroke-width="1.8"/>
+      <line x1="48" y1="52" x2="36" y2="23" stroke="#0f172a" stroke-width="2"/>
+      <line x1="48" y1="52" x2="48" y2="72" stroke="#0f172a" stroke-width="1.8"/>
+      <line x1="72" y1="0" x2="72" y2="20" stroke="#0f172a" stroke-width="1.8"/>
+      <line x1="66" y1="14" x2="78" y2="26" stroke="#b91c1c" stroke-width="1.8"/>
+      <line x1="78" y1="14" x2="66" y2="26" stroke="#b91c1c" stroke-width="1.8"/>
+      <line x1="72" y1="52" x2="60" y2="23" stroke="#0f172a" stroke-width="2"/>
+      <line x1="72" y1="52" x2="72" y2="72" stroke="#0f172a" stroke-width="1.8"/>
+      <line x1="24" y1="40" x2="72" y2="40" stroke="#64748b" stroke-width="1.3" stroke-dasharray="3 3"/>
+    `,
+    ports: [
+      port('1', '1', 'top', 0.25, 'ac_phase'),
+      port('3', '3', 'top', 0.5, 'ac_phase'),
+      port('5', '5', 'top', 0.75, 'ac_phase'),
+      port('2', '2', 'bottom', 0.25, 'ac_phase'),
+      port('4', '4', 'bottom', 0.5, 'ac_phase'),
+      port('6', '6', 'bottom', 0.75, 'ac_phase'),
+    ],
+  },
+  moduleSymbol({
+    id: 'thermostat',
+    name: '温控器 (WH)',
+    nameEn: 'Thermostat / Temperature Controller',
+    defaultTagPrefix: 'WH',
+    category: '主令电器',
+    domain: 'power-secondary',
+    standard: 'GB/T 4728',
+    standardReference: 'GB/T 4728 温度控制开关符号',
+    usage: '采集温度信号并按设定值接通或分断加热、制冷设备的控制回路。',
+    width: 64,
+    height: 72,
+    accent: '#0f766e',
+    defaultSpec: 'AC230V 10A 0-100℃',
+    descriptionZh:
+      '温度控制器（温控器），采集温度信号并按设定值接通或分断加热、制冷设备的控制回路。',
+    descriptionEn:
+      'Temperature controller that senses temperature and switches heating or cooling control circuits at the set point.',
+    aliases: ['温控器', '温控仪', '温度控制器', 'thermostat', 'temperature controller', 'WH'],
+    keywords: ['温控', '温度控制', 'thermostat', 'temperature', 'WH'],
+    label: 'WH',
+    subtitle: 'TEMP',
+    body: { x: 10, y: 12, width: 44, height: 48 },
+    ports: [
+      port('L', 'L', 'top', 0.25, 'ac_phase'),
+      port('N', 'N', 'top', 0.75, 'ac_neutral'),
+      port('OUT', 'OUT', 'bottom', 0.5, 'contact_no'),
+    ],
+  }),
+  moduleSymbol({
+    id: 'time_switch',
+    name: '时控开关 (KG)',
+    nameEn: 'Time Switch / Timer Switch',
+    defaultTagPrefix: 'KG',
+    category: '主令电器',
+    domain: 'power-secondary',
+    standard: 'GB/T 4728',
+    standardReference: 'GB/T 4728 定时开关符号',
+    usage: '按设定的时间程序自动接通或分断负载，常用于照明、路灯、风机等定时控制。',
+    width: 64,
+    height: 72,
+    accent: '#0f766e',
+    defaultSpec: 'AC230V 16A 1NO',
+    descriptionZh:
+      '时控开关（定时开关），按设定的时间程序自动接通或分断负载，常用于照明、路灯、风机等定时控制。',
+    descriptionEn:
+      'Time switch that automatically switches loads on and off according to a programmed schedule.',
+    aliases: ['时控开关', '时控', '定时开关', 'time switch', 'timer switch', 'KG'],
+    keywords: ['时控', '定时', 'time switch', 'timer', 'KG'],
+    label: 'KG',
+    subtitle: 'TIME',
+    body: { x: 10, y: 12, width: 44, height: 48 },
+    ports: [
+      port('L', 'L', 'top', 0.25, 'ac_phase'),
+      port('N', 'N', 'top', 0.75, 'ac_neutral'),
+      port('OUT', 'OUT', 'bottom', 0.5, 'contact_no'),
+    ],
+  }),
+  {
+    id: 'foot_switch',
+    name: '脚踏开关 (SF)',
+    nameEn: 'Foot Switch (SF)',
+    defaultTagPrefix: 'SF',
+    category: '主令电器',
+    domain: 'power-secondary',
+    standard: 'GB/T 4728',
+    standardReference: 'GB/T 4728 脚踏开关符号',
+    usage: '用脚踩踏板操作的开关，常用于双手不便操作时控制设备启停或点动。',
+    width: 64,
+    height: 64,
+    accent: '#15803d',
+    defaultSpec: 'AC250V 10A 1NO',
+    descriptionZh:
+      '脚踏开关（脚踏板操作的开关），踩下踏板接通或分断控制回路，常用于设备点动与启停。',
+    descriptionEn:
+      'Foot-operated switch that closes or opens a control circuit when the pedal is pressed, used for jogging and start/stop control.',
+    aliases: ['脚踏开关', '脚踏', '脚踩开关', 'foot switch', 'pedal switch', 'SF'],
+    keywords: ['脚踏', '开关', 'foot switch', 'pedal', 'SF'],
+    svgBody: `
+      <line x1="32" y1="0" x2="32" y2="18" stroke="#0f172a" stroke-width="1.8"/>
+      <circle cx="32" cy="18" r="2.4" fill="#ffffff" stroke="#0f172a" stroke-width="1.6"/>
+      <circle cx="32" cy="44" r="2.4" fill="#ffffff" stroke="#0f172a" stroke-width="1.6"/>
+      <line x1="32" y1="44" x2="44" y2="20" stroke="#0f172a" stroke-width="2"/>
+      <line x1="44" y1="20" x2="44" y2="12" stroke="#15803d" stroke-width="2"/>
+      <rect x="28" y="6" width="32" height="5" rx="1" fill="#15803d"/>
+      <line x1="32" y1="44" x2="32" y2="64" stroke="#0f172a" stroke-width="1.8"/>
+      <text x="50" y="58" font-size="8" fill="#166534">SF</text>
+    `,
+    ports: [port('1', '1', 'top', 0.5, 'contact_no'), port('2', '2', 'bottom', 0.5, 'contact_no')],
+  },
+  moduleSymbol({
+    id: 'reversing_switch',
+    name: '倒顺开关 (SA)',
+    nameEn: 'Forward/Reverse Switch (Reversing Switch)',
+    defaultTagPrefix: 'SA',
+    category: '主令电器',
+    domain: 'power-secondary',
+    standard: 'GB/T 4728',
+    standardReference: 'GB/T 4728 可逆转换开关符号',
+    usage: '通过调换两相相序控制电动机正转、反转与停止的手动开关。',
+    width: 72,
+    height: 72,
+    accent: '#475569',
+    defaultSpec: 'AC380V 20A 3P',
+    descriptionZh: '倒顺开关（可逆转换开关），通过调换两相相序控制电动机正转、反转与停止。',
+    descriptionEn:
+      'Manual reversing switch that swaps two phases to run a motor forward or reverse.',
+    aliases: [
+      '倒顺开关',
+      '可逆转换开关',
+      '正反转开关',
+      'reversing switch',
+      'forward reverse switch',
+      'SA',
+    ],
+    keywords: ['倒顺', '正反转', 'reversing', 'motor reverse', 'SA'],
+    label: 'SA',
+    subtitle: 'FWD/REV',
+    ports: [
+      port('COM', 'COM', 'top', 0.5, 'ac_phase'),
+      port('FWD', 'FWD', 'bottom', 0.3, 'ac_phase'),
+      port('REV', 'REV', 'bottom', 0.7, 'ac_phase'),
+    ],
+  }),
+  {
+    id: 'wattmeter',
+    name: '功率表 (PW)',
+    nameEn: 'Wattmeter (Power Meter)',
+    defaultTagPrefix: 'PW',
+    category: '测量与保护',
+    domain: 'power-secondary',
+    standard: 'GB/T 4728',
+    standardReference: 'GB/T 4728 功率测量仪表符号',
+    usage: '测量单相或三相电路的有功功率，电压线圈并联、电流线圈串联。',
+    width: 96,
+    height: 76,
+    accent: '#0f766e',
+    defaultSpec: 'AC450V 5A',
+    descriptionZh: '有功功率表（功率表），测量电路的有功功率，刻度单位 W 或 kW。',
+    descriptionEn:
+      'Wattmeter measuring active power of a single-phase or three-phase circuit, scaled in W or kW.',
+    aliases: ['功率表', '功率计', '有功功率表', 'wattmeter', 'power meter', 'PW'],
+    keywords: ['功率', '测量', 'wattmeter', 'power', 'PW'],
+    svgBody: `
+      <line x1="33.6" y1="0" x2="33.6" y2="21.4" stroke="#0f172a" stroke-width="1.8"/>
+      <line x1="62.4" y1="0" x2="62.4" y2="21.4" stroke="#0f172a" stroke-width="1.8"/>
+      <line x1="33.6" y1="76" x2="33.6" y2="54.6" stroke="#0f172a" stroke-width="1.8"/>
+      <line x1="62.4" y1="76" x2="62.4" y2="54.6" stroke="#0f172a" stroke-width="1.8"/>
+      <circle cx="48" cy="38" r="22" fill="#f0fdfa" stroke="#0f766e" stroke-width="2"/>
+      <text x="48" y="45" text-anchor="middle" font-size="20" font-weight="700" fill="#0f766e">W</text>
+    `,
+    ports: [
+      port('U1', 'U+', 'top', 0.35, 'generic'),
+      port('U2', 'U-', 'top', 0.65, 'generic'),
+      port('I1', 'I+', 'bottom', 0.35, 'generic'),
+      port('I2', 'I-', 'bottom', 0.65, 'generic'),
+    ],
+  },
+  {
+    id: 'frequency_meter',
+    name: '频率表 (PF)',
+    nameEn: 'Frequency Meter (PF)',
+    defaultTagPrefix: 'PF',
+    category: '测量与保护',
+    domain: 'power-secondary',
+    standard: 'GB/T 4728',
+    standardReference: 'GB/T 4728 频率测量仪表符号',
+    usage: '测量交流电网或发电机电源的频率，单位 Hz。',
+    width: 96,
+    height: 76,
+    accent: '#0f766e',
+    defaultSpec: '45-65Hz',
+    descriptionZh: '频率表（频率计），测量交流电网或发电机电源的频率，单位 Hz。',
+    descriptionEn:
+      'Frequency meter measuring the frequency of an AC supply or generator, scaled in Hz.',
+    aliases: ['频率表', '频率计', 'frequency meter', 'frequency', 'PF'],
+    keywords: ['频率', '测量', 'frequency', 'Hz', 'PF'],
+    svgBody: `
+      <line x1="0" y1="38" x2="26" y2="38" stroke="#0f172a" stroke-width="1.8"/>
+      <line x1="70" y1="38" x2="96" y2="38" stroke="#0f172a" stroke-width="1.8"/>
+      <circle cx="48" cy="38" r="22" fill="#f0fdfa" stroke="#0f766e" stroke-width="2"/>
+      <text x="48" y="45" text-anchor="middle" font-size="18" font-weight="700" fill="#0f766e">Hz</text>
+    `,
+    ports: [port('1', '1', 'left', 0.5, 'generic'), port('2', '2', 'right', 0.5, 'generic')],
+  },
 ]
 
 const INDUSTRIAL_CONTROL_SYMBOLS: SymbolDefinition[] = [
@@ -1565,9 +1955,9 @@ export const EXTENSION_SYMBOL_PACKS: readonly ExtensionSymbolPack[] = [
     nameZh: '通用电气补充包',
     nameEn: 'General Electrical Essentials',
     descriptionZh:
-      '补充常用低压保护、主令与报警器件、电子功率元件、电机、电源和连接件，共 28 个紧凑符号。',
+      '补充常用低压保护、主令与报警器件、电子功率元件、电机、电源和连接件，含 1P–4P 空气开关、塑壳断路器、温控器、时控开关与功率/频率表，共 39 个紧凑符号。',
     descriptionEn:
-      'Adds 28 compact symbols for common low-voltage protection, controls, alarms, power electronics, motors, supplies and connections.',
+      'Adds 39 compact symbols for common low-voltage protection, controls, alarms, power electronics, motors, supplies and connections, including 1P-4P miniature circuit breakers.',
     version: '1.0.0',
     symbols: GENERAL_ELECTRICAL_SYMBOLS,
   },

@@ -5,8 +5,8 @@
 ## 总览
 
 - **内置符号**：**106**（`packages/symbols/src/builtinSymbols.ts` 63 个（含无图形、单端口的「单端点」元件 `single_endpoint`）+ `terminalWiringSymbols.ts` 端子接线图单色符号 8 个 + `expansionSymbols.ts` 扩展符号 26 个 + `powerFlags.ts` 单端点电源符号 9 个）
-- **扩展符号包**：**2** 个包、**50** 个默认安装符号（不计入内置 106 个，按自身规范分类展示）
-- **符号总数**：**156**
+- **扩展符号包**：**2** 个包、**61** 个默认安装符号（不计入内置 106 个，按自身规范分类展示）
+- **符号总数**：**167**
 - **分类**：13 个规范分类（`taxonomy.ts`），归并为 4 个内置大类 + 自定义 + 已删除 + 最近使用；旧 10kV / 机器人分类名自动归并到规范分类
 - **标准分布（内置）**：`GB/T 4728` 62 / `IEC 60617` 32 / `CUSTOM` 12
 - **领域分布（内置）**：`power-secondary` 75 / `hybrid` 7 / `robotics-harness` 24
@@ -209,9 +209,9 @@
 
 两个扩展包在首次打开编辑器时自动注册并持久化到 IndexedDB，符号库不再显示安装入口；扩展符号按自身规范分类展示，不计入「自定义」。
 
-### 通用电气补充包 / General Electrical Essentials `general-electrical` (28)
+### 通用电气补充包 / General Electrical Essentials `general-electrical` (39)
 
-补充常用低压保护、主令与报警器件、电子功率元件、电机、电源和连接件，共 28 个紧凑符号。
+补充常用低压保护、主令与报警器件、电子功率元件、电机、电源和连接件，含 1P–4P 空气开关、塑壳断路器、温控器、时控开关与功率/频率表，共 39 个紧凑符号。
 
 | ID                   | 名称                    | 位号前缀 | 标准      | 领域              | 端口数 | 默认规格         |
 | -------------------- | ----------------------- | -------- | --------- | ----------------- | -----: | ---------------- |
@@ -243,6 +243,17 @@
 | `ups`                | 不间断电源 (UPS)        | `UPS`    | IEC 60617 | `power-secondary` |      4 | 1000VA 720W      |
 | `socket`             | 电源插座 (XS)           | `XS`     | GB/T 4728 | `hybrid`          |      2 | AC250V 10A       |
 | `plug`               | 电源插头 (XP)           | `XP`     | GB/T 4728 | `hybrid`          |      2 | AC250V 10A       |
+| `mcb_1p`             | 1P 空气开关 (MCB)       | `QF`     | GB/T 4728 | `power-secondary` |      2 | AC230V C16 1P    |
+| `mcb_2p`             | 2P 空气开关 (MCB)       | `QF`     | GB/T 4728 | `power-secondary` |      4 | AC230V C16 2P    |
+| `mcb_3p`             | 3P 空气开关 (MCB)       | `QF`     | GB/T 4728 | `power-secondary` |      6 | AC400V C16 3P    |
+| `mcb_4p`             | 4P 空气开关 (MCB)       | `QF`     | GB/T 4728 | `power-secondary` |      8 | AC400V C16 4P    |
+| `mccb_3p`            | 3P 塑壳断路器 (MCCB)    | `QF`     | GB/T 4728 | `power-secondary` |      6 | AC400V 100A 3P   |
+| `thermostat`         | 温控器 (WH)             | `WH`     | GB/T 4728 | `power-secondary` |      3 | AC230V 10A 0-100℃ |
+| `time_switch`        | 时控开关 (KG)           | `KG`     | GB/T 4728 | `power-secondary` |      3 | AC230V 16A 1NO   |
+| `foot_switch`        | 脚踏开关 (SF)           | `SF`     | GB/T 4728 | `power-secondary` |      2 | AC250V 10A 1NO   |
+| `reversing_switch`   | 倒顺开关 (SA)           | `SA`     | GB/T 4728 | `power-secondary` |      3 | AC380V 20A 3P    |
+| `wattmeter`          | 功率表 (PW)             | `PW`     | GB/T 4728 | `power-secondary` |      4 | AC450V 5A        |
+| `frequency_meter`    | 频率表 (PF)             | `PF`     | GB/T 4728 | `power-secondary` |      2 | 45-65Hz          |
 
 ### 工业控制与仪表包 / Industrial Control and Instrumentation `industrial-control` (22)
 
