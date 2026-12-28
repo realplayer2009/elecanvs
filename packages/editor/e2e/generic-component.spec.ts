@@ -118,3 +118,28 @@ test('repositions a custom port with Alt-drag and connects two custom components
   await expect.poll(() => graph.locator('.x6-edge').count()).toBeGreaterThan(edgeCount)
   expect(errors).toEqual([])
 })
+
+test('wraps explicit line breaks and long component names inside the symbol body', async ({
+  page,
+}) => {
+  await page.goto('/')
+  await page.locator('[data-symbol-id="generic_component"] .symbol-card').click()
+  const device = page
+    .locator('.canvas-host .x6-node[data-cell-id^="dev_generic_component_"]:not([data-cell-id*="__label_"])')
+    .first()
+  await expect(device).toBeVisible()
+  const nameInput = page.getByTestId('device-name-input')
+  const readRows = async () => {
+    const href = await device.locator('image').getAttribute('xlink:href')
+    const svg = decodeURIComponent(href?.split(',')[1] ?? '')
+    return [...svg.matchAll(/<tspan[^>]*>(.*?)<\/tspan>/g)].map((row) => row[1])
+  }
+
+  await nameInput.fill('第一行\n第二行')
+  await expect.poll(readRows).toEqual(['第一行', '第二行'])
+
+  const longName = '这是一个很长的通用元件名称用于自动换行'
+  await nameInput.fill(longName)
+  await expect.poll(async () => (await readRows()).length).toBeGreaterThan(1)
+  expect((await readRows()).join('')).toBe(longName)
+})

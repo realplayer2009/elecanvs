@@ -171,6 +171,45 @@ describe('generic component port spacing', () => {
     expect(body).not.toContain('CUSTOM PORTS')
   })
 
+  it('renders explicit line breaks as centered text rows', () => {
+    const body = buildGenericComponentSvgBody(
+      device({ name: '第一行\n第二行', width: 200, height: 120 }),
+    )
+    const rows = [...body.matchAll(/<tspan[^>]*dy="([^"]+)"[^>]*>(.*?)<\/tspan>/g)]
+
+    expect(rows.map((row) => row[2])).toEqual(['第一行', '第二行'])
+    expect(Number(rows[0]?.[1])).toBe(0)
+    expect(Number(rows[1]?.[1])).toBeGreaterThan(0)
+  })
+
+  it('auto-wraps long names within the component width', () => {
+    const name = '这是一个很长的通用元件名称用于自动换行'
+    const body = buildGenericComponentSvgBody(device({ name, width: 120, height: 120 }))
+    const rows = [...body.matchAll(/<tspan[^>]*>(.*?)<\/tspan>/g)]
+
+    expect(rows.length).toBeGreaterThan(1)
+    expect(rows.map((row) => row[1]).join('')).toBe(name)
+  })
+
+  it('keeps Latin words intact when wrapping the component name', () => {
+    const body = buildGenericComponentSvgBody(
+      device({ name: 'Configurable Custom Component', width: 220, height: 160 }),
+    )
+    const rows = [...body.matchAll(/<tspan[^>]*>(.*?)<\/tspan>/g)].map((row) => row[1])
+
+    expect(rows).toEqual(['Configurable', 'Custom Component'])
+  })
+
+  it('escapes XML characters and falls back to the default name', () => {
+    const escaped = buildGenericComponentSvgBody(
+      device({ name: 'A & B <C> "D"', width: 200, height: 120 }),
+    )
+    const fallback = buildGenericComponentSvgBody(device({ name: '', width: 300, height: 120 }))
+
+    expect(escaped).toContain('A &amp; B &lt;C&gt; &quot;D&quot;')
+    expect(fallback).toContain('CUSTOM COMPONENT')
+  })
+
   it('auto-arranges a side evenly when adding a port and reports the configured label font size', () => {
     const base = device({
       ports: [port('L1', 'left', 0.2), port('L2', 'left', 0.9)],

@@ -14,7 +14,14 @@ interface RecordedEvent {
 
 function createSyncMock() {
   const events: RecordedEvent[] = []
-  const nodeViews = new Map<string, { translate: () => void; resize: () => void }>()
+  const nodeViews = new Map<
+    string,
+    {
+      translate: () => void
+      resize: () => void
+      rotate: () => void
+    }
+  >()
   const edgeViews = new Map<
     string,
     {
@@ -26,6 +33,7 @@ function createSyncMock() {
   const makeNode = (id: string, x: number, y: number, width: number, height: number) => {
     const pos = { x, y }
     const size = { width, height }
+    let angle = 0
     const node = {
       id,
       shape: 'rect',
@@ -33,6 +41,7 @@ function createSyncMock() {
       isEdge: () => false,
       getPosition: () => ({ ...pos }),
       getSize: () => ({ ...size }),
+      getAngle: () => angle,
       getBBox: () => ({ x: pos.x, y: pos.y, width: size.width, height: size.height }),
       setPosition: (nx: number, ny: number, opts?: { silent?: boolean }) => {
         events.push({ step: `${id}:pos:${opts?.silent ? 'silent' : 'loud'}:${nx},${ny}` })
@@ -44,13 +53,19 @@ function createSyncMock() {
         size.width = nw
         size.height = nh
       },
-      setProp: (key: string) => {
+      setProp: (key: string, value?: unknown, opts?: { silent?: boolean }) => {
+        if (key === 'angle') {
+          angle = Number(value)
+          events.push({ step: `${id}:angle:${opts?.silent ? 'silent' : 'loud'}:${value}` })
+          return
+        }
         events.push({ step: `${id}:prop:${key}` })
       },
     }
     nodeViews.set(id, {
       translate: () => events.push({ step: `${id}:view.translate` }),
       resize: () => events.push({ step: `${id}:view.resize` }),
+      rotate: () => events.push({ step: `${id}:view.rotate` }),
     })
     return node
   }
@@ -170,6 +185,30 @@ describe('applyGraphCellUpdatePlan', () => {
 
     const steps = events.map((e) => e.step)
     expect(steps).toEqual(['n1:prop:attrs', 'flush'])
+  })
+
+  it('applies angle changes silently, rotates the view, and invalidates geometry once', () => {
+    const { graph, events } = createSyncMock()
+
+    applyGraphCellUpdatePlan(
+      graph,
+      {
+        changedIds: ['n1'],
+        removedIds: [],
+        changedCells: [{ id: 'n1', shape: 'rect', x: 0, y: 0, width: 60, height: 40, angle: 90 }],
+      },
+      ['n1'],
+    )
+
+    const steps = events.map((e) => e.step)
+    expect(steps).toEqual([
+      'n1:angle:silent:90',
+      'n1:view.rotate',
+      'model:updated:added=0,removed=0',
+      'flush',
+      'e1:terminal:source',
+      'e1:view.update',
+    ])
   })
 
   it('skips view.resize when attrs were updated in the same batch', () => {

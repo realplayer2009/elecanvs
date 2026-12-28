@@ -8,6 +8,7 @@ import type {
   TerminalKind,
   Wire,
 } from '@elecanvs/ir'
+import { isDeviceTagLocked, preserveDeviceTagLock } from '@elecanvs/ir'
 import {
   appendTerminals,
   autoRenumberTerminals,
@@ -86,6 +87,14 @@ function applyEntityPatch<T extends { id: string }>(base: T, patch: Partial<Omit
   return next as unknown as T
 }
 
+function applyDeviceChanges(current: Device, changes: Partial<Omit<Device, 'id'>>): Device {
+  const preserved = preserveDeviceTagLock(current, changes)
+  return applyEntityPatch(
+    current,
+    isDeviceTagLocked(current) ? { ...preserved, tag: current.tag } : preserved,
+  )
+}
+
 /** Drop wires whose endpoint points at a port the device no longer exposes. */
 function pruneWiresForDevice(doc: ElecanvsDocument, deviceId: string): Wire[] {
   const device = doc.devices.find((item) => item.id === deviceId)
@@ -127,8 +136,13 @@ export function applyEditorDocumentCommand(
       return { ...doc, powerBuses: [...(doc.powerBuses ?? []), command.bus] }
     case 'update-device': {
       if (!doc.devices.some((device) => device.id === command.device.id)) return doc
+      const current = doc.devices.find((device) => device.id === command.device.id)!
       const devices = doc.devices.map((device) =>
-        device.id === command.device.id ? command.device : device,
+        device.id === command.device.id
+          ? isDeviceTagLocked(current)
+            ? applyDeviceChanges(current, command.device)
+            : command.device
+          : device,
       )
       return { ...doc, devices, wires: pruneWiresForDevice({ ...doc, devices }, command.device.id) }
     }
@@ -137,7 +151,7 @@ export function applyEditorDocumentCommand(
       if (!current) return doc
       // Note points re-measure their height from the text they carry, so any
       // name/size/meta change keeps the box in sync with its content.
-      const next = resizeNotePointDevice(applyEntityPatch(current, command.patch))
+      const next = resizeNotePointDevice(applyDeviceChanges(current, command.patch))
       const devices = doc.devices.map((device) => (device.id === command.id ? next : device))
       return {
         ...doc,

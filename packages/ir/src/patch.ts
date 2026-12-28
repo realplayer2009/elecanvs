@@ -7,6 +7,7 @@ import type {
   PatchOperation,
 } from './types.js'
 import { collectCellIds } from './entities.js'
+import { isDeviceTagLocked, preserveDeviceTagLock } from './deviceTagLock.js'
 import { getDocumentSheets, removeSheet, updateSheet } from './sheets.js'
 import { validateDocumentIntegrity } from './validate.js'
 import { validateDocumentSchema } from './schema.js'
@@ -15,6 +16,7 @@ export type PatchIssueCode =
   | 'ID_CONFLICT'
   | 'NOT_FOUND'
   | 'MISSING_FIELD'
+  | 'TAG_LOCKED'
   | 'SHEET_DELETE_BLOCKED'
   | 'UNKNOWN_OPERATION'
   | 'SCHEMA_INVALID'
@@ -230,8 +232,23 @@ export function applyPatch(doc: ElecanvsDocument, ops: PatchOperation[]): PatchR
             actual: op.id,
             suggestion: '先用 elecanvs_summary 或 elecanvs_explain_device 确认设备 id',
           })
+        } else if (
+          isDeviceTagLocked(next.devices[idx]) &&
+          op.changes.tag !== undefined &&
+          op.changes.tag !== next.devices[idx].tag
+        ) {
+          const current = next.devices[idx]
+          fail(i, 'TAG_LOCKED', `设备 ${current.tag} 的位号已锁定`, {
+            path: 'changes.tag',
+            expected: `保持原位号 ${current.tag}，或先解除位号锁定`,
+            actual: String(op.changes.tag),
+            suggestion: '将 meta.tagLocked 设为 false 后再修改位号',
+          })
         } else {
-          next.devices[idx] = mergeEntityChanges(next.devices[idx], op.changes)
+          next.devices[idx] = mergeEntityChanges(
+            next.devices[idx],
+            preserveDeviceTagLock(next.devices[idx], op.changes),
+          )
           applied++
         }
         break

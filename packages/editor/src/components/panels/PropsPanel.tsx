@@ -5,6 +5,7 @@ import {
   GROUP_LABEL_MAX_FONT_SIZE,
   GROUP_LABEL_MIN_FONT_SIZE,
   explainDevice,
+  isDeviceTagLocked,
   getDocumentSheets,
   getGroupLabelFontSize,
   mergeDevicePortMetadata,
@@ -63,6 +64,11 @@ import {
 import { getDeviceScale, resetDeviceSize, scaleDevice } from '../../deviceScale.js'
 import { DEVICE_PARAM_FIELDS } from '../../deviceParams.js'
 import { isGenericComponent } from '../../genericComponent.js'
+import {
+  POWER_SUPPLY_OUTPUT_VOLTAGE_OPTIONS,
+  getPowerSupplyOutputVoltage,
+  setPowerSupplyOutputVoltage,
+} from '../../powerSupplyVoltage.js'
 import { isSubsheetViewDevice } from '../../subsheetView.js'
 import { localize, useI18n } from '../../i18n.js'
 import {
@@ -370,6 +376,8 @@ export function PropsPanel({
   }
 
   const deviceLocked = isDeviceLocked(selectedDevice)
+  const deviceTagLocked = isDeviceTagLocked(selectedDevice)
+  const isPowerSupply = selectedDevice?.symbolId === 'power_supply'
   if (selectedDevice && isSubsheetViewDevice(selectedDevice)) {
     return (
       <SubsheetViewPanel
@@ -396,6 +404,15 @@ export function PropsPanel({
     if (!selectedDevice) return
     onCommand({ type: 'patch-device-meta', id: selectedDevice.id, meta: changes })
   }
+  const updatePowerSupplyOutputVoltage = (value: string) => {
+    if (!selectedDevice) return
+    const next = setPowerSupplyOutputVoltage(selectedDevice, value)
+    onCommand({
+      type: 'patch-device',
+      id: selectedDevice.id,
+      patch: { meta: next.meta, ports: next.ports, spec: next.spec },
+    })
+  }
   const updateNotePointMeta = (changes: Record<string, string | number | boolean>) => {
     if (!selectedDevice) return
     onCommand({ type: 'patch-device-meta', id: selectedDevice.id, meta: changes })
@@ -408,6 +425,20 @@ export function PropsPanel({
       locked
         ? localize('{tag} 已锁定，位置与尺寸保持不变', { tag: selectedDevice.tag })
         : localize('{tag} 已解锁，可以重新调整', { tag: selectedDevice.tag }),
+    )
+  }
+  const toggleDeviceTagLock = () => {
+    if (!selectedDevice) return
+    const locked = !deviceTagLocked
+    onCommand({
+      type: 'patch-device-meta',
+      id: selectedDevice.id,
+      meta: { tagLocked: locked },
+    })
+    onStatusMsg(
+      locked
+        ? localize('{tag} 位号已锁定，名称与参数不受影响', { tag: selectedDevice.tag })
+        : localize('{tag} 位号已解锁', { tag: selectedDevice.tag }),
     )
   }
   const toggleDeviceLabelVisibility = (kind: DeviceLabelKind, visible: boolean) => {
@@ -451,7 +482,9 @@ export function PropsPanel({
           <div className="field">
             <label>{lt('位号 (Tag)')}</label>
             <input
+              data-testid="device-tag-input"
               value={selectedDevice.tag}
+              disabled={deviceTagLocked}
               onChange={(e) =>
                 onCommand({
                   type: 'patch-device',
@@ -460,6 +493,17 @@ export function PropsPanel({
                 })
               }
             />
+            <button
+              type="button"
+              className="btn secondary full-width"
+              data-testid="device-tag-lock"
+              aria-pressed={deviceTagLocked}
+              title={lt('只锁定位号，不影响名称、参数和位置')}
+              onClick={toggleDeviceTagLock}
+            >
+              {deviceTagLocked ? <Lock size={14} /> : <LockOpen size={14} />}
+              {deviceTagLocked ? lt('位号已锁定 · 点击解锁') : lt('锁定位号')}
+            </button>
           </div>
           <div className="field">
             <label>{lt('名称')}</label>
@@ -868,19 +912,39 @@ export function PropsPanel({
                       }
                     />
                   </div>
-                  {DEVICE_PARAM_FIELDS.map((field) => (
-                    <div key={field.key} className={`field ${field.wide ? 'is-wide' : ''}`}>
-                      <label>{lt(field.label)}</label>
-                      <input
-                        data-testid={`device-param-${field.key}`}
-                        aria-label={lt(field.label)}
-                        value={String(selectedDevice.meta?.[field.key] ?? '')}
-                        placeholder={lt(field.placeholder)}
-                        onChange={(e) => updateSelectedDeviceMeta({ [field.key]: e.target.value })}
-                      />
-                    </div>
-                  ))}
+                  {DEVICE_PARAM_FIELDS.map((field) => {
+                    const outputVoltage = isPowerSupply && field.key === 'ratedVoltage'
+                    const label = outputVoltage ? lt('输出电压') : lt(field.label)
+                    return (
+                      <div key={field.key} className={`field ${field.wide ? 'is-wide' : ''}`}>
+                        <label>{label}</label>
+                        <input
+                          data-testid={`device-param-${field.key}`}
+                          aria-label={label}
+                          value={
+                            outputVoltage
+                              ? getPowerSupplyOutputVoltage(selectedDevice)
+                              : String(selectedDevice.meta?.[field.key] ?? '')
+                          }
+                          placeholder={lt(outputVoltage ? '如 DC 24V' : field.placeholder)}
+                          list={outputVoltage ? 'power-supply-output-voltage-options' : undefined}
+                          onChange={(e) =>
+                            outputVoltage
+                              ? updatePowerSupplyOutputVoltage(e.target.value)
+                              : updateSelectedDeviceMeta({ [field.key]: e.target.value })
+                          }
+                        />
+                      </div>
+                    )
+                  })}
                 </div>
+                {isPowerSupply && (
+                  <datalist id="power-supply-output-voltage-options">
+                    {POWER_SUPPLY_OUTPUT_VOLTAGE_OPTIONS.map((voltage) => (
+                      <option key={voltage} value={voltage} />
+                    ))}
+                  </datalist>
+                )}
               </details>
               {(() => {
                 const currentSheetId = selectedDevice.sheetId ?? activeSheetId

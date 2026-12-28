@@ -6,6 +6,15 @@
 
 本文件用于在切换到 `elecanvs` 作为独立工作区后，快速恢复完整上下文，无需回查旧会话或 `.gemini` 目录。
 
+## 2026-12-28：C 线合入（电源输出电压 / 位号锁 / 通用元件名称折行 / 旋转同步）
+
+- **来源**：C 线 worktree `dsh-c3490efb-27ce`（原 commit 89e6ef3 之上 18 个未提交文件），已提交为 `39693af` 并 rebase 到 `main@49d3156` 合入。
+- **电源输出电压**：`packages/editor/src/powerSupplyVoltage.ts`（`parsePowerSupplyOutputVoltage` / `getPowerSupplyOutputVoltage` / `setPowerSupplyOutputVoltage`）；`power_supply` 的「额定电压」在属性面板显示为「输出电压」，带 `DC12V/DC24V/DC48V` datalist，输入 `12V` / `DC 24 V` / `AC/DC48V` 归一化后同步 `V+` 端口标签 `+12V`、`V+`/`V-` 的 `voltage: DC12V` 与 `spec`。
+- **位号锁**：`packages/ir/src/deviceTagLock.ts`（`meta.tagLocked`，`isDeviceTagLocked` / `preserveDeviceTagLock`）；属性面板与内嵌图面板「锁定位号」按钮禁用位号输入；`applyPatch` 改位号报 `TAG_LOCKED`；`editorCommands` 的 `patch-device` / `update-device` 保留位号与锁；`meta` 整体替换时锁不丢。
+- **通用元件名称折行**：`buildGenericComponentSvgBody` 用新的 `wrapComponentName` 按宽度折行（英文按词、中文按字，原来 `slice(0, 40)` 截断），多行 tspan 垂直居中；`e2e/component-library.spec.ts` 改为去标签后比较文本。
+- **X6 角度同步**：`x6CellSync` 在批量更新时静默 `setProp('angle')` 并调用 `view.rotate?.()`，同时触发 `updated` 让 manhattan 障碍缓存失效（原角度变化在 batch 内不重绘）。
+- **验证**：build 11 包、typecheck、lint（0 error 1 warning）、prettier（6 文件已格式化）、docs:verify、全量单测 1549 通过（editor 504、ir 460）；E2E 待跑。
+
 ## 2026-12-28：补齐 2P 空气开关等 11 个常用低压元件（156 → 167 符号）
 
 - **背景**：用户反馈「像 2P 的空气开关，还有类似的元件还没有」。原库只有 10 kV `breaker_qf` 与 `rcd_breaker` 模块框，没有多极微型断路器（MCB）族。

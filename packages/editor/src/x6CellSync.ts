@@ -14,6 +14,7 @@ export interface GraphCellUpdatePlan {
 interface SyncNodeView {
   translate?: () => void
   resize?: () => void
+  rotate?: () => void
 }
 
 interface SyncEdgeView {
@@ -137,6 +138,7 @@ export function applyGraphCellUpdatePlan(
       if (staleNodes.length > 0) graph.removeCells(staleNodes)
 
       const translatedViews: SyncNodeView[] = []
+      const rotatedViews: SyncNodeView[] = []
       const cellsToUpdate: Array<{
         existing: ReturnType<Graph['getCellById']>
         desired: GraphCellJson
@@ -168,6 +170,17 @@ export function applyGraphCellUpdatePlan(
                 resizedNodes.push({ id: existing.id, view })
               }
             }
+            if (typeof desired.angle === 'number') {
+              const prevAngle = typeof existing.getAngle === 'function' ? existing.getAngle() : 0
+              if (prevAngle !== desired.angle) {
+                // Angle changes inside a graph batch do not schedule the X6
+                // view's rotate action. Update the model silently and rotate
+                // the view explicitly, just like position and size above.
+                existing.setProp('angle', desired.angle, { silent: true })
+                const view = findView?.(existing) as SyncNodeView | null
+                if (view) rotatedViews.push(view)
+              }
+            }
           }
           cellsToUpdate.push({ existing, desired })
         } else {
@@ -179,10 +192,13 @@ export function applyGraphCellUpdatePlan(
       for (const view of translatedViews) {
         view.translate?.()
       }
-      // Silent geometry updates skip `cell:change:position` / `size`, so X6's
+      for (const view of rotatedViews) {
+        view.rotate?.()
+      }
+      // Silent geometry updates skip position / size / angle change actions, so X6's
       // shared manhattan ObstacleMap cache must be marked dirty once after all
       // nodes reach their final geometry (Selection only inspects `removed`).
-      if (translatedViews.length > 0 || resizedNodes.length > 0) {
+      if (translatedViews.length > 0 || resizedNodes.length > 0 || rotatedViews.length > 0) {
         internals.model?.trigger?.('updated', { added: [], removed: [] })
       }
 
@@ -194,7 +210,9 @@ export function applyGraphCellUpdatePlan(
             ? (key: string) => (existing as { prop: (key: string) => unknown }).prop(key)
             : null
         for (const [key, value] of Object.entries(desired)) {
-          if (key === 'id' || key === 'shape' || key === 'x' || key === 'y') continue
+          if (key === 'id' || key === 'shape' || key === 'x' || key === 'y' || key === 'angle') {
+            continue
+          }
           if (key === 'width' || key === 'height') continue
           if (key === 'labels' && existing.isEdge()) {
             if (!updateEdgeLabelsInPlace(existing, value)) {

@@ -59,6 +59,52 @@ describe('editor document commands', () => {
     expect(applyEditorDocumentCommand(doc, { type: 'update-device', device: missing })).toBe(doc)
   })
 
+  it('keeps locked tags stable while names and parameters remain editable', () => {
+    const base = cloneDoc()
+    const original = base.devices[0]
+    const doc = {
+      ...base,
+      devices: base.devices.map((device) =>
+        device.id === original.id
+          ? { ...device, meta: { ...(device.meta ?? {}), tagLocked: true } }
+          : device,
+      ),
+    }
+
+    const renamed = applyEditorDocumentCommand(doc, {
+      type: 'patch-device',
+      id: original.id,
+      patch: { tag: 'IGNORED', name: '新名称', spec: 'DC48V', meta: { note: 'x' } },
+    })
+    expect(renamed.devices[0]).toMatchObject({
+      tag: original.tag,
+      name: '新名称',
+      spec: 'DC48V',
+      meta: { tagLocked: true, note: 'x' },
+    })
+
+    const updated = applyEditorDocumentCommand(renamed, {
+      type: 'update-device',
+      device: { ...renamed.devices[0], tag: 'IGNORED_AGAIN', name: '第二名称' },
+    })
+    expect(updated.devices[0].tag).toBe(original.tag)
+    expect(updated.devices[0].name).toBe('第二名称')
+    expect(updated.devices[0].meta?.tagLocked).toBe(true)
+
+    const unlocked = applyEditorDocumentCommand(updated, {
+      type: 'patch-device-meta',
+      id: original.id,
+      meta: { tagLocked: false },
+    })
+    const changed = applyEditorDocumentCommand(unlocked, {
+      type: 'patch-device',
+      id: original.id,
+      patch: { tag: 'NEW_TAG' },
+    })
+    expect(changed.devices[0].tag).toBe('NEW_TAG')
+    expect(changed.devices[0].name).toBe('第二名称')
+  })
+
   it('deletes a device together with its attached wires only', () => {
     const doc = cloneDoc()
     const target = doc.devices[0]

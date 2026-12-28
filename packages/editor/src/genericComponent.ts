@@ -1,5 +1,6 @@
 import type { Device, DevicePort, PortSide } from '@elecanvs/ir'
 import type { SymbolDefinition } from '@elecanvs/symbols'
+import { measureNoteCharWidth } from './notePoint.js'
 
 export const GENERIC_COMPONENT_SYMBOL_ID = 'generic_component'
 export const GENERIC_COMPONENT_MIN_SIZE = 40
@@ -348,14 +349,67 @@ function escapeXml(value: string): string {
     .replaceAll("'", '&apos;')
 }
 
+/**
+ * Wrap a component name to the body width. Latin words stay together when they
+ * fit on a line; CJK text and words wider than the whole line break per
+ * character. Explicit line breaks are preserved.
+ */
+export function wrapComponentName(name: string, maxWidth: number, fontSize: number): string[] {
+  const limit = Math.max(24, maxWidth)
+  const lines: string[] = []
+  for (const paragraph of String(name ?? '')
+    .replace(/\r\n?/g, '\n')
+    .split('\n')) {
+    if (paragraph === '') {
+      lines.push('')
+      continue
+    }
+    const tokens = paragraph.match(/[\u2e80-\uffff]|[^\s\u2e80-\uffff]+\s*|\s+/g) ?? []
+    let line = ''
+    let lineWidth = 0
+    const flush = () => {
+      lines.push(line.replace(/\s+$/, ''))
+      line = ''
+      lineWidth = 0
+    }
+    for (const token of tokens) {
+      let tokenWidth = 0
+      for (const char of token) tokenWidth += measureNoteCharWidth(char, fontSize)
+      if (lineWidth > 0 && lineWidth + tokenWidth > limit) flush()
+      if (tokenWidth > limit) {
+        for (const char of token) {
+          const charWidth = measureNoteCharWidth(char, fontSize)
+          if (lineWidth > 0 && lineWidth + charWidth > limit) flush()
+          line += char
+          lineWidth += charWidth
+        }
+        continue
+      }
+      line += token
+      lineWidth += tokenWidth
+    }
+    if (line.trim() !== '' || lines.length === 0) flush()
+  }
+  return lines.length > 0 ? lines : ['']
+}
+
 export function buildGenericComponentSvgBody(device: Device): string {
   const width = device.width
   const height = device.height
-  const name = escapeXml((device.name || 'CUSTOM COMPONENT').slice(0, 40))
+  const name = (device.name || 'CUSTOM COMPONENT').slice(0, 40)
   const titleSize = Math.max(11, Math.min(20, width / 12))
+  const lines = wrapComponentName(name, Math.max(24, width - 48), titleSize)
+  const lineHeight = titleSize * 1.35
+  const startY = height / 2 + titleSize * 0.3 - ((lines.length - 1) * lineHeight) / 2
+  const textLines = lines
+    .map(
+      (line, index) =>
+        `<tspan x="${width / 2}" dy="${index === 0 ? 0 : lineHeight}">${escapeXml(line) || '&#160;'}</tspan>`,
+    )
+    .join('')
   return `
   <rect x="3" y="3" width="${Math.max(1, width - 6)}" height="${Math.max(1, height - 6)}" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.25"/>
-  <text x="${width / 2}" y="${height * 0.42}" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="${titleSize}" font-weight="700" fill="#334155">${name}</text>
+  <text x="${width / 2}" y="${startY}" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="${titleSize}" font-weight="700" fill="#334155">${textLines}</text>
 `
 }
 

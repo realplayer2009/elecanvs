@@ -38,7 +38,11 @@ test('localizes the generic component name and keeps its SVG language-neutral', 
     .first()
     .getAttribute('xlink:href')
   const svg = decodeURIComponent(href ?? '')
-  expect(svg).toContain('Configurable Custom Component')
+  const svgText = svg
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+  expect(svgText).toContain('Configurable Custom Component')
   expect(svg).not.toContain('可配置端口')
 })
 

@@ -4,9 +4,8 @@ test('keeps port and device label text upright when the component rotates', asyn
   await page.goto('/')
   const device = page.locator('.canvas-host .x6-node[data-cell-id="km1"]').first()
   await device.click()
-  const rotation = page.locator('.rotation-control input')
-  await rotation.fill('90')
-  await rotation.press('Enter')
+  await page.locator('button[title="顺时针旋转 90°"]').click()
+  await expect(device).toHaveAttribute('transform', /rotate\(90,/)
 
   const portMatrix = await device
     .locator('.x6-port-label')

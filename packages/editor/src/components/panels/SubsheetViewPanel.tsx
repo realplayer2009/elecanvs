@@ -1,4 +1,4 @@
-import { resolveSubdiagramPortBindings } from '@elecanvs/ir'
+import { isDeviceTagLocked, resolveSubdiagramPortBindings } from '@elecanvs/ir'
 import type { Device, ElecanvsDocument, Sheet } from '@elecanvs/ir'
 import { ArrowRight, Box, Lock, LockOpen, PanelsTopLeft, RefreshCw, Trash2 } from 'lucide-react'
 import type { EditorDocumentCommand } from '../../editorCommands.js'
@@ -57,6 +57,7 @@ export function SubsheetViewPanel({
       item.childSheetId === targetSheetId && (!parentId || item.parentDeviceId === parentId),
   )
   const isEn = false
+  const tagLocked = isDeviceTagLocked(device)
 
   const patch = (changes: Partial<Pick<Device, 'tag' | 'name' | 'childSheetId'>>) => {
     onCommand({ type: 'patch-device', id: device.id, patch: changes })
@@ -75,8 +76,26 @@ export function SubsheetViewPanel({
         <input
           data-testid="subsheet-view-tag"
           value={device.tag}
+          disabled={tagLocked}
           onChange={(event) => patch({ tag: event.target.value })}
         />
+        <button
+          type="button"
+          className="btn secondary full-width"
+          data-testid="subsheet-view-tag-lock"
+          aria-pressed={tagLocked}
+          title="只锁定位号，不影响标题、参数和位置"
+          onClick={() =>
+            onCommand({
+              type: 'patch-device-meta',
+              id: device.id,
+              meta: { tagLocked: !tagLocked },
+            })
+          }
+        >
+          {tagLocked ? <Lock size={13} /> : <LockOpen size={13} />}{' '}
+          {tagLocked ? '位号已锁定 · 点击解锁' : '锁定位号'}
+        </button>
       </div>
       <div className="field">
         <label>标题</label>
