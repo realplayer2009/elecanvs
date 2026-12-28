@@ -98,6 +98,7 @@ import type {
 import { exportGraphPdf, exportGraphPng, exportGraphSvg } from './exportImage.js'
 import { HistoryDrawer } from './components/HistoryDrawer.js'
 import { exportBookletToPdf } from './exportBooklet.js'
+import { exportSheetGraphics } from './exportSheetGraphics.js'
 import { SymbolPalette } from './components/SymbolPalette.js'
 import { SheetTabs } from './components/SheetTabs.js'
 import { SheetTree } from './components/SheetTree.js'
@@ -1314,6 +1315,18 @@ function EditorApp() {
       setStatusMsg,
     })
 
+  const handleExportSheetGraphics = (format: 'svg' | 'pdf', sheetId: string) =>
+    exportSheetGraphics({
+      doc: effectiveDoc,
+      sheetId,
+      format,
+      title: doc.title || doc.id,
+      routeMode,
+      lang,
+      resolveSymbol: (id) => symbolRegistryRef.current.resolve(id),
+      setStatusMsg,
+    })
+
   const reconcileUiAfterHistory = (nextDoc: ElecanvsDocument) => {
     const nextUi = reconcileEditorTransientUiState(nextDoc, {
       activeSheetId: resolvedActiveSheetId,
@@ -2278,6 +2291,7 @@ function EditorApp() {
               handleConvertSubsheetViewToComponent(deviceId)
             }
             onExportBookletPdf={handleExportBookletPdf}
+            onExportSheetGraphics={handleExportSheetGraphics}
             onImportProject={handleImportProject}
             onSaveProject={handleSaveProject}
             onOpenLocalFolder={() => void handleOpenLocalFolder()}

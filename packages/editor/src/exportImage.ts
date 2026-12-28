@@ -358,6 +358,68 @@ function calculatePdfLayout(
   }
 }
 
+export interface VectorPdfResult {
+  blob: Blob
+  pageWidth: number
+  pageHeight: number
+}
+
+/** Turn one generated graph SVG into a single-page vector PDF with an embedded Simplified Chinese font. */
+export async function buildVectorPdfFromSvg(
+  generated: GeneratedGraphSvg,
+  fileBaseName: string,
+): Promise<VectorPdfResult> {
+  const [{ jsPDF }, { svg2pdf }] = await Promise.all([import('jspdf'), import('svg2pdf.js')])
+  const [fontBase64, boldFontBase64] = await Promise.all([
+    loadPdfFontBase64(fontUrl),
+    loadPdfFontBase64(boldFontUrl),
+  ])
+  const margin = 24
+  const headerHeight = 34
+  const { pageWidth, pageHeight, drawWidth, drawHeight } = calculatePdfLayout(
+    generated.width,
+    generated.height,
+  )
+  const pdf = new jsPDF({
+    orientation: pageWidth >= pageHeight ? 'landscape' : 'portrait',
+    unit: 'pt',
+    format: [pageWidth, pageHeight],
+    compress: true,
+  })
+  pdf.addFileToVFS('NotoSansSC-Regular.ttf', fontBase64)
+  pdf.addFileToVFS('NotoSansSC-Bold.ttf', boldFontBase64)
+  pdf.addFont('NotoSansSC-Regular.ttf', 'NotoSansSC', 'normal')
+  pdf.addFont('NotoSansSC-Regular.ttf', 'NotoSansSC', '500normal')
+  pdf.addFont('NotoSansSC-Bold.ttf', 'NotoSansSC', 'bold')
+  pdf.addFont('NotoSansSC-Bold.ttf', 'NotoSansSC', '600normal')
+  pdf.setFont('NotoSansSC', 'normal')
+  pdf.setFontSize(14)
+  pdf.setTextColor(15, 23, 42)
+  pdf.text(fileBaseName || localize('电气接线图'), margin, margin + 10)
+
+  const parsed = new DOMParser().parseFromString(generated.svg, 'image/svg+xml')
+  const svg = parsed.documentElement
+  if (svg.nodeName.toLowerCase() !== 'svg') {
+    throw new Error(localize('无法解析画布 SVG'))
+  }
+  svg.setAttribute('font-family', 'NotoSansSC')
+  svg.querySelectorAll('text').forEach((text) => {
+    text.setAttribute('font-family', 'NotoSansSC')
+  })
+  normalizeEmbeddedSvgImages(svg as unknown as SVGSVGElement)
+  await validateRasterImages(svg as unknown as SVGSVGElement)
+  await svg2pdf(svg, pdf, {
+    x: margin,
+    y: margin + headerHeight,
+    width: drawWidth,
+    height: drawHeight,
+    loadImages: true,
+  })
+
+  const blob = pdf.output('blob')
+  return { blob, pageWidth, pageHeight }
+}
+
 /** Export the current graph as a vector PDF with an embedded Simplified Chinese font. */
 export async function exportGraphPdf(
   graph: Graph,
@@ -372,54 +434,7 @@ export async function exportGraphPdf(
       }
     }
 
-    const [{ jsPDF }, { svg2pdf }] = await Promise.all([import('jspdf'), import('svg2pdf.js')])
-    const [fontBase64, boldFontBase64] = await Promise.all([
-      loadPdfFontBase64(fontUrl),
-      loadPdfFontBase64(boldFontUrl),
-    ])
-    const margin = 24
-    const headerHeight = 34
-    const { pageWidth, pageHeight, drawWidth, drawHeight } = calculatePdfLayout(
-      generated.width,
-      generated.height,
-    )
-    const pdf = new jsPDF({
-      orientation: pageWidth >= pageHeight ? 'landscape' : 'portrait',
-      unit: 'pt',
-      format: [pageWidth, pageHeight],
-      compress: true,
-    })
-    pdf.addFileToVFS('NotoSansSC-Regular.ttf', fontBase64)
-    pdf.addFileToVFS('NotoSansSC-Bold.ttf', boldFontBase64)
-    pdf.addFont('NotoSansSC-Regular.ttf', 'NotoSansSC', 'normal')
-    pdf.addFont('NotoSansSC-Regular.ttf', 'NotoSansSC', '500normal')
-    pdf.addFont('NotoSansSC-Bold.ttf', 'NotoSansSC', 'bold')
-    pdf.addFont('NotoSansSC-Bold.ttf', 'NotoSansSC', '600normal')
-    pdf.setFont('NotoSansSC', 'normal')
-    pdf.setFontSize(14)
-    pdf.setTextColor(15, 23, 42)
-    pdf.text(fileBaseName || localize('电气接线图'), margin, margin + 10)
-
-    const parsed = new DOMParser().parseFromString(generated.svg, 'image/svg+xml')
-    const svg = parsed.documentElement
-    if (svg.nodeName.toLowerCase() !== 'svg') {
-      throw new Error(localize('无法解析画布 SVG'))
-    }
-    svg.setAttribute('font-family', 'NotoSansSC')
-    svg.querySelectorAll('text').forEach((text) => {
-      text.setAttribute('font-family', 'NotoSansSC')
-    })
-    normalizeEmbeddedSvgImages(svg as unknown as SVGSVGElement)
-    await validateRasterImages(svg as unknown as SVGSVGElement)
-    await svg2pdf(svg, pdf, {
-      x: margin,
-      y: margin + headerHeight,
-      width: drawWidth,
-      height: drawHeight,
-      loadImages: true,
-    })
-
-    const blob = pdf.output('blob')
+    const { blob, pageWidth, pageHeight } = await buildVectorPdfFromSvg(generated, fileBaseName)
     const filename = `${sanitizeFileName(fileBaseName)}.pdf`
     downloadBlob(blob, filename)
     return {

@@ -31,6 +31,8 @@ interface IoPanelProps {
   onImportDocument: (imported: ElecanvsDocument) => void
   onStatusMsg: (msg: string) => void
   onExportBookletPdf?: () => void
+  /** Export the selected range as standalone single-page SVG / PDF files (one page per sheet). */
+  onExportSheetGraphics?: (format: 'svg' | 'pdf', sheetId: string) => void | Promise<void>
   /** 6.1: import a self-contained `.elecanvs` project package (document + custom symbols). */
   onImportProject?: (project: ElecanvsProjectPackage) => void
   /** 6.1: save the current document (and custom symbols) as a `.elecanvs` project package. */
@@ -61,6 +63,7 @@ export function IoPanel({
   onImportDocument,
   onStatusMsg,
   onExportBookletPdf,
+  onExportSheetGraphics,
   onImportProject,
   onSaveProject,
   onOpenLocalFolder,
@@ -423,6 +426,36 @@ export function IoPanel({
           >
             <Download size={13} /> {lang === 'en' ? 'Booklet PDF' : '整本 PDF'}
           </button>
+        )}
+        {onExportSheetGraphics && (
+          <>
+            <button
+              type="button"
+              className="btn ghost"
+              data-testid="io-export-svg-btn"
+              onClick={() => void onExportSheetGraphics('svg', resolvedSheetId)}
+              title={
+                lang === 'en'
+                  ? 'Export the selected range as standalone single-page SVG files (zipped when several)'
+                  : '按上方导出范围逐页导出单页 SVG 文件（多张时打包为 zip）'
+              }
+            >
+              <Download size={13} /> {lang === 'en' ? 'SVG (per sheet)' : '逐页 SVG'}
+            </button>
+            <button
+              type="button"
+              className="btn ghost"
+              data-testid="io-export-pdf-btn"
+              onClick={() => void onExportSheetGraphics('pdf', resolvedSheetId)}
+              title={
+                lang === 'en'
+                  ? 'Export the selected range as standalone single-page PDF files, one page per sheet (zipped when several)'
+                  : '按上方导出范围逐页导出单页 PDF 文件，每张图纸单独一页（多张时打包为 zip）'
+              }
+            >
+              <Download size={13} /> {lang === 'en' ? 'PDF (per sheet)' : '逐页 PDF'}
+            </button>
+          </>
         )}
       </div>
     </div>

@@ -103,6 +103,7 @@ interface InspectorProps {
   onEnsureSubsheetInterfaces?: (deviceId: string) => void
   onConvertSubsheetViewToComponent?: (deviceId: string) => void
   onExportBookletPdf?: () => void
+  onExportSheetGraphics?: (format: 'svg' | 'pdf', sheetId: string) => void | Promise<void>
   onImportProject?: (project: ElecanvsProjectPackage) => void
   onSaveProject?: () => void
   onOpenLocalFolder?: () => void
@@ -328,6 +329,7 @@ export function Inspector(props: InspectorProps) {
             onImportDocument={props.onImportDocument}
             onStatusMsg={props.onStatusMsg}
             onExportBookletPdf={props.onExportBookletPdf}
+            onExportSheetGraphics={props.onExportSheetGraphics}
             onImportProject={props.onImportProject}
             onSaveProject={props.onSaveProject}
             onOpenLocalFolder={props.onOpenLocalFolder}
