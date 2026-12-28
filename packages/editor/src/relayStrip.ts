@@ -10,6 +10,11 @@ import type { Device, DevicePort, ElecanvsDocument, PortSide } from '@elecanvs/i
 export const RELAY_STRIP_SYMBOL_ID = 'relay_strip'
 /** 继电器组左侧共享共地端；光耦隔离继电器模块通常只有一个公共地节点。 */
 export const RELAY_STRIP_GROUND_PORT_ID = 'GND'
+/** 485 控制型的电源与通信端口；4 路和 16 路都使用同一组四个端口。 */
+export const RELAY_STRIP_RS485_PORT_IDS = ['VDC', 'GND', 'RS485A', 'RS485B'] as const
+export const RELAY_STRIP_VDC_PORT_ID = 'VDC'
+export const RELAY_STRIP_RS485_A_PORT_ID = 'RS485A'
+export const RELAY_STRIP_RS485_B_PORT_ID = 'RS485B'
 /** 每路线圈驱动端口的编号前缀；端口 id 为 U{路}_IN，显示标签为 IN{路}。 */
 export const RELAY_STRIP_COIL_PORT_LABEL_PREFIX = 'IN'
 /** 左侧控制端口列的上下留白（px）。 */
@@ -53,6 +58,9 @@ const RELAY_STRIP_BASE_PORT_OFFSETS = { NO: 20, COM: 48, NC: 76 } as const
 export const RELAY_STRIP_CHANNEL_KINDS = ['NO', 'COM', 'NC'] as const
 export type RelayStripChannelKind = (typeof RELAY_STRIP_CHANNEL_KINDS)[number]
 export type RelayStripOrientation = 'horizontal' | 'vertical'
+/** 左侧控制方式：逐路线圈驱动，或 RS485 总线控制。 */
+export const RELAY_STRIP_CONTROL_TYPES = ['coil', 'rs485'] as const
+export type RelayStripControlType = (typeof RELAY_STRIP_CONTROL_TYPES)[number]
 /** 每路触点的使用方式：两路转换（NO/COM/NC）、一路常开（NO/COM）、一路常闭（NC/COM）。 */
 export const RELAY_STRIP_CONTACT_MODES = ['spdt', 'spst_no', 'spst_nc'] as const
 export type RelayStripContactMode = (typeof RELAY_STRIP_CONTACT_MODES)[number]
@@ -77,6 +85,8 @@ export interface RelayStripSpec {
   unitPitch: number
   /** 每路触点形式，长度与 unitCount 一致（缺省全部为两路转换 spdt） */
   channelModes: RelayStripContactMode[]
+  /** 左侧控制类型；旧数据缺省为 coil */
+  controlType: RelayStripControlType
   /** 显式停用的端口 id（如 U1_NC）；端口仍保留在器件上但显示为 X 且不可接线 */
   disabledPorts: string[]
 }
@@ -100,6 +110,7 @@ export interface CreateRelayStripOptions {
   orientation?: RelayStripOrientation
   unitPitch?: number
   channelModes?: RelayStripContactMode[]
+  controlType?: RelayStripControlType
   disabledPorts?: string[]
   x?: number
   y?: number
@@ -118,6 +129,7 @@ const META_KEYS = {
   orientation: 'relayOrientation',
   unitPitch: 'relayUnitPitch',
   channelModes: 'relayChannelModes',
+  controlType: 'relayControlType',
   disabledPorts: 'relayDisabledPorts',
 } as const
 
@@ -136,6 +148,10 @@ function clampInt(value: number, min: number, max: number): number {
 
 function normalizeContactMode(value: unknown): RelayStripContactMode {
   return value === 'spst_no' || value === 'spst_nc' ? value : 'spdt'
+}
+
+function normalizeControlType(value: unknown): RelayStripControlType {
+  return value === 'rs485' ? 'rs485' : 'coil'
 }
 
 const PORT_ID_PATTERN = /^U(\d+)_(NO|COM|NC)$/
@@ -219,8 +235,18 @@ export function normalizeRelayStripSpec(
   const channelModes = Array.from({ length: unitCount }, (_, index) =>
     normalizeContactMode(rawModes[index]),
   )
+  const controlType = normalizeControlType(raw.controlType)
   const disabledPorts = normalizeDisabledPortList(raw.disabledPorts, unitCount)
-  return { unitCount, startNumber, prefix, orientation, unitPitch, channelModes, disabledPorts }
+  return {
+    unitCount,
+    startNumber,
+    prefix,
+    orientation,
+    unitPitch,
+    channelModes,
+    controlType,
+    disabledPorts,
+  }
 }
 
 export function getRelayStripSpec(device: Device): RelayStripSpec {
@@ -263,12 +289,22 @@ export function getRelayStripSpec(device: Device): RelayStripSpec {
   const channelModes = Array.from({ length: unitCount }, (_, index) =>
     normalizeContactMode(rawModes[index]),
   )
+  const controlType = normalizeControlType(meta[META_KEYS.controlType])
   const rawDisabled = (metaString(meta[META_KEYS.disabledPorts]) ?? '')
     .split(',')
     .map((id) => id.trim())
     .filter(Boolean)
   const disabledPorts = normalizeDisabledPortList(rawDisabled, unitCount)
-  return { unitCount, startNumber, prefix, orientation, unitPitch, channelModes, disabledPorts }
+  return {
+    unitCount,
+    startNumber,
+    prefix,
+    orientation,
+    unitPitch,
+    channelModes,
+    controlType,
+    disabledPorts,
+  }
 }
 
 function specToMeta(spec: RelayStripSpec): Record<string, string | number> {
@@ -279,6 +315,7 @@ function specToMeta(spec: RelayStripSpec): Record<string, string | number> {
     [META_KEYS.orientation]: spec.orientation,
     [META_KEYS.unitPitch]: spec.unitPitch,
     [META_KEYS.channelModes]: spec.channelModes.join(','),
+    [META_KEYS.controlType]: spec.controlType,
     [META_KEYS.disabledPorts]: spec.disabledPorts.join(','),
   }
 }
@@ -315,7 +352,8 @@ export function formatRelayStripSpecText(spec: RelayStripSpec): string {
             ? '每组一路开关'
             : `${spdtCount} 路两路开关 / ${spec.unitCount - spdtCount} 路一路开关`
   const disabledCount = getRelayStripEffectiveDisabledPorts(spec).size
-  return `${spec.unitCount} 路 · ${modeText}${disabledCount > 0 ? ` · 停用 ${disabledCount} 个端口` : ''} · ${
+  const controlText = spec.controlType === 'rs485' ? '485 控制' : '线圈驱动'
+  return `${spec.unitCount} 路 · ${controlText} · ${modeText}${disabledCount > 0 ? ` · 停用 ${disabledCount} 个端口` : ''} · ${
     spec.orientation === 'vertical' ? '竖向排列' : '横向排列'
   } · 节距 ${spec.unitPitch}px`
 }
@@ -340,6 +378,8 @@ export interface RelayStripLayout {
   groundPort: DevicePort
   /** 左侧每路线圈驱动端口（IN1..INn），与 units 一一对应。 */
   coilPorts: DevicePort[]
+  /** 左侧全部控制端口；coil 为 GND + IN1..INn，rs485 固定为 VDC/GND/RS485A/RS485B。 */
+  controlPorts: DevicePort[]
   units: RelayStripUnitView[]
 }
 
@@ -348,7 +388,8 @@ export function computeRelayStripLayout(input: RelayStripSpec, tag?: string): Re
   const horizontal = spec.orientation !== 'vertical'
   const scale = spec.unitPitch / RELAY_STRIP_BASE_UNIT_WIDTH
   const crossSpan = Math.round(RELAY_STRIP_BASE_UNIT_HEIGHT * scale)
-  const controlPortCount = spec.unitCount + 1
+  const controlPortCount =
+    spec.controlType === 'rs485' ? RELAY_STRIP_RS485_PORT_IDS.length : spec.unitCount + 1
   const minControlHeight =
     RELAY_STRIP_CONTROL_PORT_MARGIN * 2 +
     (controlPortCount - 1) * RELAY_STRIP_CONTROL_PORT_MIN_SPACING
@@ -390,26 +431,34 @@ export function computeRelayStripLayout(input: RelayStripSpec, tag?: string): Re
     }
     units.push(view)
   }
-  // 左侧控制列：顶部为共享 GND，其下每路一个线圈驱动端口（IN1..INn）。
-  // 横向排列时各路共用同一行，按左侧边线高度均分；竖向排列时 IN 与对应单元线圈中心对齐。
+  // 左侧控制列：线圈驱动型为 GND + IN1..INn；485 型固定为 VDC/GND/RS485A/RS485B。
   const controlSpan = height - RELAY_STRIP_CONTROL_PORT_MARGIN * 2
   const coilPorts: DevicePort[] = []
-  for (let index = 0; index < spec.unitCount; index++) {
-    const unitTag = relayStripUnitTag(spec, index)
-    const y = horizontal
-      ? RELAY_STRIP_CONTROL_PORT_MARGIN + ((index + 1) * controlSpan) / (controlPortCount - 1)
-      : index * spec.unitPitch + 48 * scale
-    coilPorts.push({
-      id: relayStripCoilPortId(index),
-      label: relayStripCoilPortLabel(index),
-      side: 'left',
-      offset: y / height,
-      electricalType: 'coil',
-      pinNumber: `${unitTag}-IN`,
-      optional: true,
-    })
+  if (spec.controlType === 'coil') {
+    for (let index = 0; index < spec.unitCount; index++) {
+      const unitTag = relayStripUnitTag(spec, index)
+      const y = horizontal
+        ? RELAY_STRIP_CONTROL_PORT_MARGIN + ((index + 1) * controlSpan) / (controlPortCount - 1)
+        : index * spec.unitPitch + 48 * scale
+      coilPorts.push({
+        id: relayStripCoilPortId(index),
+        label: relayStripCoilPortLabel(index),
+        side: 'left',
+        offset: y / height,
+        electricalType: 'coil',
+        pinNumber: `${unitTag}-IN`,
+        optional: true,
+      })
+    }
   }
-  const groundY = horizontal ? RELAY_STRIP_CONTROL_PORT_MARGIN : 12 * scale
+  const groundY =
+    spec.controlType === 'rs485'
+      ? RELAY_STRIP_CONTROL_PORT_MARGIN +
+        (controlSpan * RELAY_STRIP_RS485_PORT_IDS.indexOf(RELAY_STRIP_GROUND_PORT_ID)) /
+          (RELAY_STRIP_RS485_PORT_IDS.length - 1)
+      : horizontal
+        ? RELAY_STRIP_CONTROL_PORT_MARGIN
+        : 12 * scale
   const groundPort: DevicePort = {
     id: RELAY_STRIP_GROUND_PORT_ID,
     label: 'GND',
@@ -419,12 +468,43 @@ export function computeRelayStripLayout(input: RelayStripSpec, tag?: string): Re
     pinNumber: `${tag ?? relayStripUnitTag(spec, 0)}-GND`,
     optional: true,
   }
+  const rs485Ports: DevicePort[] =
+    spec.controlType === 'rs485'
+      ? RELAY_STRIP_RS485_PORT_IDS.filter((id) => id !== RELAY_STRIP_GROUND_PORT_ID).map((id) => {
+          const y =
+            RELAY_STRIP_CONTROL_PORT_MARGIN +
+            (controlSpan * RELAY_STRIP_RS485_PORT_IDS.indexOf(id)) /
+              (RELAY_STRIP_RS485_PORT_IDS.length - 1)
+          return {
+            id,
+            label: id,
+            side: 'left' as const,
+            offset: y / height,
+            electricalType:
+              id === RELAY_STRIP_VDC_PORT_ID
+                ? ('power_pos' as const)
+                : id === RELAY_STRIP_RS485_A_PORT_ID || id === RELAY_STRIP_RS485_B_PORT_ID
+                  ? ('rs485' as const)
+                  : ('ground' as const),
+            pinNumber: `${tag ?? relayStripUnitTag(spec, 0)}-${id}`,
+            optional: true,
+          }
+        })
+      : []
+  const controlPorts =
+    spec.controlType === 'rs485'
+      ? [rs485Ports[0]!, groundPort, rs485Ports[1]!, rs485Ports[2]!]
+      : [groundPort, ...coilPorts]
   return {
     width,
     height,
-    ports: [...ports, ...coilPorts, groundPort],
+    ports:
+      spec.controlType === 'rs485'
+        ? [...ports, rs485Ports[0]!, groundPort, rs485Ports[1]!, rs485Ports[2]!]
+        : [...ports, ...coilPorts, groundPort],
     groundPort,
     coilPorts,
+    controlPorts,
     units,
   }
 }
@@ -501,6 +581,7 @@ export function createRelayStrip(
     orientation: opts.orientation,
     unitPitch: opts.unitPitch,
     channelModes: opts.channelModes,
+    controlType: opts.controlType,
     disabledPorts: opts.disabledPorts,
   })
   const layout = computeRelayStripLayout(spec, tag)
@@ -563,6 +644,7 @@ export function configureRelayStrip(
       orientation: patch.orientation ?? oldSpec.orientation,
       unitPitch: patch.unitPitch ?? oldSpec.unitPitch,
       channelModes: patch.channelModes ?? oldSpec.channelModes,
+      controlType: patch.controlType ?? oldSpec.controlType,
       disabledPorts: patch.disabledPorts ?? oldSpec.disabledPorts,
     })
   } catch (error) {
@@ -577,6 +659,24 @@ export function configureRelayStrip(
       return {
         ok: false,
         error: `第 ${wiredIndex + 1} 路（${relayStripUnitTag(oldSpec, wiredIndex)}）已接线，不能减少路数；请先拆除该路导线`,
+      }
+    }
+  }
+
+  if (newSpec.controlType !== oldSpec.controlType) {
+    const nextPortIds = new Set(
+      computeRelayStripLayout(newSpec, dev.tag).ports.map((port) => port.id),
+    )
+    const removedControlPorts = computeRelayStripLayout(oldSpec, dev.tag).ports.filter(
+      (port) =>
+        port.side === 'left' && port.id !== RELAY_STRIP_GROUND_PORT_ID && !nextPortIds.has(port.id),
+    )
+    const wiredBeforeSwitch = getRelayStripWiredPortIds(next, dev.id)
+    const wiredRemoved = removedControlPorts.find((port) => wiredBeforeSwitch.has(port.id))
+    if (wiredRemoved) {
+      return {
+        ok: false,
+        error: `${wiredRemoved.label} 端口已接线，不能切换控制类型；请先拆除该端口导线`,
       }
     }
   }
@@ -642,6 +742,7 @@ function renderHorizontalUnit(
   ox: number,
   scale: number,
   totalHeight: number,
+  controlType: RelayStripControlType,
   symbolFontSize?: number,
 ): string {
   // 单元内部按 96×132 基准坐标绘制，整体由外层 <g transform="translate() scale()"> 缩放。
@@ -667,7 +768,7 @@ function renderHorizontalUnit(
     `<line x1="3" y1="26" x2="93" y2="26" stroke="#cbd5e1" stroke-width="1"/>`,
     `<text x="48" y="19" text-anchor="middle" font-family="${FONT_FAMILY}" font-size="${fonts.tag}" font-weight="700" fill="#0f172a">${tag}</text>`,
     // 线圈驱动端标记：与左侧 IN{n} 端口一一对应，提示该路继电器由哪个节点驱动。
-    `<text class="relay-coil-input" x="48" y="33" text-anchor="middle" font-family="${FONT_FAMILY}" font-size="${fonts.coil}" font-weight="600" fill="#64748b">${escapeXml(relayStripCoilPortLabel(unit.index))}</text>`,
+    `<text class="relay-coil-input" x="48" y="33" text-anchor="middle" font-family="${FONT_FAMILY}" font-size="${fonts.coil}" font-weight="600" fill="#64748b">${controlType === 'rs485' ? 'RS485' : escapeXml(relayStripCoilPortLabel(unit.index))}</text>`,
     // 线圈（IEC 矩形符号）
     `<rect class="relay-coil" x="34" y="36" width="28" height="20" rx="2" fill="#f8fafc" stroke="#334155" stroke-width="1.4"/>`,
     // 线圈到触点的机械联动（虚线）
@@ -710,6 +811,7 @@ function renderVerticalUnit(
   unit: RelayStripUnitView,
   oy: number,
   scale: number,
+  controlType: RelayStripControlType,
   symbolFontSize?: number,
 ): string {
   const { NO, COM, NC } = RELAY_STRIP_BASE_PORT_OFFSETS
@@ -730,6 +832,7 @@ function renderVerticalUnit(
     `<rect x="4" y="17" width="124" height="8" fill="#eef2f7"/>`,
     `<line x1="4" y1="25" x2="128" y2="25" stroke="#cbd5e1" stroke-width="1"/>`,
     `<text x="12" y="18" text-anchor="start" font-family="${FONT_FAMILY}" font-size="${fonts.tag}" font-weight="700" fill="#0f172a">${tag}</text>`,
+    `<text class="relay-coil-input" x="12" y="30" text-anchor="start" font-family="${FONT_FAMILY}" font-size="${fonts.coil}" font-weight="600" fill="#64748b">${controlType === 'rs485' ? 'RS485' : escapeXml(relayStripCoilPortLabel(unit.index))}</text>`,
     `<rect class="relay-coil" x="12" y="34" width="26" height="28" rx="2" fill="#f8fafc" stroke="#334155" stroke-width="1.4"/>`,
     `<line x1="38" y1="48" x2="62" y2="48" stroke="#94a3b8" stroke-width="1" stroke-dasharray="2 3"/>`,
     // 右边缘的端子焊盘（端口圆点由 X6 绘制在右边界上）；停用端口画成浅色虚线
@@ -782,9 +885,16 @@ export function renderRelayStripSvg(device: Device): string {
             RELAY_STRIP_CONTROL_GUTTER + unit.index * spec.unitPitch,
             scale,
             height,
+            spec.controlType,
             symbolFontSize,
           )
-        : renderVerticalUnit(unit, unit.index * spec.unitPitch, scale, symbolFontSize),
+        : renderVerticalUnit(
+            unit,
+            unit.index * spec.unitPitch,
+            scale,
+            spec.controlType,
+            symbolFontSize,
+          ),
     )
     if (horizontal && height > crossSpan) {
       // 路数较多时左侧控制列把器件加高；单元仍贴顶绘制，触点引线向下延伸到器件底边。
@@ -797,7 +907,7 @@ export function renderRelayStripSvg(device: Device): string {
         )
       }
     }
-    if (!horizontal) {
+    if (!horizontal && spec.controlType === 'coil') {
       // 竖向排列时左侧 IN 与单元线圈中心同高，直接画一段引线接入线圈左端。
       const y = unit.index * spec.unitPitch + 48 * scale
       coilLeads.push(
@@ -812,7 +922,7 @@ export function renderRelayStripSvg(device: Device): string {
   const label = escapeXml(`${device.tag} ${device.name}`)
   return [
     `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-label="${label}">`,
-    `<g class="relay-strip" data-units="${spec.unitCount}" data-orientation="${spec.orientation}" data-pitch="${spec.unitPitch}">`,
+    `<g class="relay-strip" data-units="${spec.unitCount}" data-orientation="${spec.orientation}" data-pitch="${spec.unitPitch}" data-control-type="${spec.controlType}">`,
     ...units,
     ...leadExtensions,
     ...coilLeads,
@@ -828,13 +938,15 @@ export function renderRelayStripSvg(device: Device): string {
  */
 export function findRelayStripSpawnPosition(
   doc: ElecanvsDocument,
-  spec: Pick<RelayStripSpec, 'unitCount' | 'orientation'> & { unitPitch?: number },
+  spec: Pick<RelayStripSpec, 'unitCount' | 'orientation'> &
+    Partial<Pick<RelayStripSpec, 'controlType' | 'unitPitch'>>,
   options: { gap?: number; minX?: number; minY?: number; maxX?: number; maxY?: number } = {},
 ): { x: number; y: number } {
   const normalized = normalizeRelayStripSpec({
     unitCount: spec.unitCount,
     orientation: spec.orientation,
     unitPitch: spec.unitPitch,
+    controlType: spec.controlType,
   })
   const layout = computeRelayStripLayout(normalized)
   const gap = options.gap ?? 20

@@ -25,6 +25,7 @@ import {
   suggestRelayStripTag,
   type RelayStripChannelKind,
   type RelayStripContactMode,
+  type RelayStripControlType,
   type RelayStripOrientation,
 } from '../../relayStrip.js'
 
@@ -35,6 +36,7 @@ interface RelayDraft {
   orientation: RelayStripOrientation
   unitPitch: string
   channelModes: RelayStripContactMode[]
+  controlType: RelayStripControlType
   disabledPorts: string[]
 }
 
@@ -69,7 +71,7 @@ export function RelayStripPanel(props: RelayStripPanelProps) {
   const activeSpec = activeRelayDevice ? getRelayStripSpec(activeRelayDevice) : undefined
   const draftKey =
     activeRelayDevice && activeSpec
-      ? `${activeRelayDevice.id}:${activeSpec.unitCount}:${activeSpec.startNumber}:${activeSpec.prefix}:${activeSpec.orientation}:${activeSpec.unitPitch}:${activeSpec.channelModes.join(',')}:${activeSpec.disabledPorts.join(',')}`
+      ? `${activeRelayDevice.id}:${activeSpec.unitCount}:${activeSpec.startNumber}:${activeSpec.prefix}:${activeSpec.orientation}:${activeSpec.unitPitch}:${activeSpec.controlType}:${activeSpec.channelModes.join(',')}:${activeSpec.disabledPorts.join(',')}`
       : ''
   const draft: RelayDraft | null =
     activeSpec && draftOverride && draftOverride.key === draftKey
@@ -82,6 +84,7 @@ export function RelayStripPanel(props: RelayStripPanelProps) {
             orientation: activeSpec.orientation,
             unitPitch: String(activeSpec.unitPitch),
             channelModes: [...activeSpec.channelModes],
+            controlType: activeSpec.controlType,
             disabledPorts: [...activeSpec.disabledPorts],
           }
         : null
@@ -93,6 +96,7 @@ export function RelayStripPanel(props: RelayStripPanelProps) {
   const activeLayout = activeSpec ? computeRelayStripLayout(activeSpec) : undefined
   const units = activeLayout?.units ?? []
   const coilPorts = activeLayout?.coilPorts ?? []
+  const controlPorts = activeLayout?.controlPorts ?? []
   const wiredPortIds = activeRelayDevice
     ? getRelayStripWiredPortIds(doc, activeRelayDevice.id)
     : new Set<string>()
@@ -193,6 +197,7 @@ export function RelayStripPanel(props: RelayStripPanelProps) {
       orientation: draft.orientation,
       unitPitch: Number(draft.unitPitch),
       channelModes: draft.channelModes,
+      controlType: draft.controlType,
       disabledPorts: draft.disabledPorts,
     })
     if (!res.ok) {
@@ -211,6 +216,7 @@ export function RelayStripPanel(props: RelayStripPanelProps) {
         orientation: draft.orientation,
         unitPitch: Number(draft.unitPitch),
         channelModes: draft.channelModes,
+        controlType: draft.controlType,
         disabledPorts: draft.disabledPorts,
       },
     })
@@ -352,6 +358,32 @@ export function RelayStripPanel(props: RelayStripPanelProps) {
                     </select>
                   </div>
                   <div className="field relay-field-wide">
+                    <label>{lt('控制类型')}</label>
+                    <select
+                      data-testid="relay-control-type"
+                      disabled={deviceLocked}
+                      value={draft.controlType}
+                      onChange={(e) => {
+                        updateDraft({
+                          ...draft,
+                          controlType: e.target.value as RelayStripControlType,
+                        })
+                      }}
+                    >
+                      <option value="coil">{lt('线圈驱动（GND + IN1–INn）')}</option>
+                      <option value="rs485">{lt('485 总线（VDC / GND / RS485A / RS485B）')}</option>
+                    </select>
+                    <div className="relay-pitch-hint">
+                      {draft.controlType === 'rs485'
+                        ? lt(
+                            '485 型无论 4 路还是 16 路，左侧固定为 VDC / GND / RS485A / RS485B 四个端口。',
+                          )
+                        : lt(
+                            '线圈驱动型左侧为共享 GND 与每路一个 IN 节点；路数变化时 IN 节点同步增减。',
+                          )}
+                    </div>
+                  </div>
+                  <div className="field relay-field-wide">
                     <label>{lt('节距 (px)')}</label>
                     <div className="relay-pitch-control">
                       <input
@@ -432,41 +464,72 @@ export function RelayStripPanel(props: RelayStripPanelProps) {
 
               <div className="relay-control-row" data-testid="relay-control-ports">
                 <div>
-                  <div className="relay-ground-title">
-                    {lt('左侧线圈驱动端（{count} 路 + GND）', {
-                      count: activeSpec.unitCount,
-                    })}
-                  </div>
-                  <div className="relay-ground-hint">
-                    {lt(
-                      '每路一个驱动节点：IN1 与 GND 之间加驱动电压时 K1 动作，IN2 驱动 K2，依此类推；GND 为整组共享公共地。路数变化时 IN 节点数量同步增减。',
-                    )}
-                  </div>
+                  {activeSpec.controlType === 'rs485' ? (
+                    <>
+                      <div className="relay-ground-title">{lt('485 控制端口（固定 4 个）')}</div>
+                      <div className="relay-ground-hint">
+                        {lt(
+                          'VDC 为模块供电，GND 为共地，RS485A / RS485B 为总线通信；4 路与 16 路使用完全相同的左侧控制端口。',
+                        )}
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <div className="relay-ground-title">
+                        {lt('左侧线圈驱动端（{count} 路 + GND）', {
+                          count: activeSpec.unitCount,
+                        })}
+                      </div>
+                      <div className="relay-ground-hint">
+                        {lt(
+                          '每路一个驱动节点：IN1 与 GND 之间加驱动电压时 K1 动作，IN2 驱动 K2，依此类推；GND 为整组共享公共地。路数变化时 IN 节点数量同步增减。',
+                        )}
+                      </div>
+                    </>
+                  )}
                 </div>
                 <div className="relay-control-chips">
-                  {units.map((unit, index) => (
+                  {activeSpec.controlType === 'rs485'
+                    ? controlPorts.map((port) => (
+                        <span
+                          key={port.id}
+                          className={`relay-port-chip ${
+                            port.id === RELAY_STRIP_GROUND_PORT_ID
+                              ? 'is-ground'
+                              : port.electricalType === 'rs485'
+                                ? 'is-rs485'
+                                : 'is-power'
+                          } ${wiredPortIds.has(port.id) ? 'is-wired' : ''}`}
+                          data-testid={`relay-rs485-chip-${port.id}`}
+                        >
+                          {port.label}
+                        </span>
+                      ))
+                    : units.map((unit, index) => (
+                        <span
+                          key={unit.tag}
+                          className={`relay-port-chip is-coil ${
+                            wiredPortIds.has(coilPorts[index]?.id ?? '') ? 'is-wired' : ''
+                          }`}
+                          data-testid={`relay-coil-chip-${unit.tag}`}
+                          title={lt('{tag} 线圈驱动端（对应左侧 {label}）', {
+                            tag: unit.tag,
+                            label: coilPorts[index]?.label ?? `IN${index + 1}`,
+                          })}
+                        >
+                          {coilPorts[index]?.label ?? `IN${index + 1}`}
+                        </span>
+                      ))}
+                  {activeSpec.controlType === 'coil' && (
                     <span
-                      key={unit.tag}
-                      className={`relay-port-chip is-coil ${
-                        wiredPortIds.has(coilPorts[index]?.id ?? '') ? 'is-wired' : ''
+                      className={`relay-port-chip is-ground ${
+                        wiredPortIds.has(RELAY_STRIP_GROUND_PORT_ID) ? 'is-wired' : ''
                       }`}
-                      data-testid={`relay-coil-chip-${unit.tag}`}
-                      title={lt('{tag} 线圈驱动端（对应左侧 {label}）', {
-                        tag: unit.tag,
-                        label: coilPorts[index]?.label ?? `IN${index + 1}`,
-                      })}
+                      data-testid="relay-ground-chip"
                     >
-                      {coilPorts[index]?.label ?? `IN${index + 1}`}
+                      {RELAY_STRIP_GROUND_PORT_ID}
                     </span>
-                  ))}
-                  <span
-                    className={`relay-port-chip is-ground ${
-                      wiredPortIds.has(RELAY_STRIP_GROUND_PORT_ID) ? 'is-wired' : ''
-                    }`}
-                    data-testid="relay-ground-chip"
-                  >
-                    {RELAY_STRIP_GROUND_PORT_ID}
-                  </span>
+                  )}
                 </div>
               </div>
 
@@ -533,9 +596,13 @@ export function RelayStripPanel(props: RelayStripPanelProps) {
                   ))}
                 </div>
                 <div className="relay-unit-note">
-                  {lt(
-                    'NO = 常开，COM = 公共端（居中），NC = 常闭；横向排列时从左到右依次为 NO / COM / NC。左侧 IN1–INn 为各路线圈驱动端（INi 对应第 i 路），GND 为整组共享共地节点。可逐路选择两路开关或一路开关，也可点击触点端口将其停用（未用端口在画布上显示为 X，不能接线）。',
-                  )}
+                  {activeSpec.controlType === 'rs485'
+                    ? lt(
+                        '485 控制型左侧固定为 VDC / GND / RS485A / RS485B，4 路与 16 路一致，不提供 IN1–INn。NO = 常开，COM = 公共端（居中），NC = 常闭；可逐路选择触点形式或停用未用端口（画布显示为 X，不能接线）。',
+                      )
+                    : lt(
+                        'NO = 常开，COM = 公共端（居中），NC = 常闭；横向排列时从左到右依次为 NO / COM / NC。左侧 IN1–INn 为各路线圈驱动端（INi 对应第 i 路），GND 为整组共享共地节点。可逐路选择两路开关或一路开关，也可点击触点端口将其停用（未用端口在画布上显示为 X，不能接线）。',
+                      )}
                 </div>
               </div>
             </>

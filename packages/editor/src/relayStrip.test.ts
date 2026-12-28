@@ -12,6 +12,7 @@ import {
   RELAY_STRIP_MAX_PITCH,
   RELAY_STRIP_MIN_PITCH,
   RELAY_STRIP_PORT_OFFSETS,
+  RELAY_STRIP_RS485_PORT_IDS,
   RELAY_STRIP_UNIT_HEIGHT,
   RELAY_STRIP_UNIT_WIDTH,
   RELAY_STRIP_VERTICAL_UNIT_HEIGHT,
@@ -95,6 +96,7 @@ describe('relayStrip', () => {
       orientation: 'horizontal',
       unitPitch: RELAY_STRIP_DEFAULT_PITCH,
       channelModes: ['spdt', 'spdt', 'spdt', 'spdt'],
+      controlType: 'coil',
       disabledPorts: [],
     })
     expect(listRelayStrips(next)).toEqual([relayDevice])
@@ -176,6 +178,89 @@ describe('relayStrip', () => {
       ])
       expect(coil.offset * relayDevice.height).toBeCloseTo(i * 72 + 48 * scale, 5)
     }
+  })
+
+  it('uses the same four left-side VDC/GND/RS485A/RS485B ports for 4 and 16 RS485 channels', () => {
+    for (const unitCount of [4, 16]) {
+      const { relayDevice } = createRelayStrip(baseDoc(), {
+        tag: `KA485-${unitCount}`,
+        unitCount,
+        controlType: 'rs485',
+      })
+      const spec = getRelayStripSpec(relayDevice)
+      const layout = computeRelayStripLayout(spec, relayDevice.tag)
+      expect(spec.controlType).toBe('rs485')
+      expect(relayDevice.meta?.relayControlType).toBe('rs485')
+      expect(relayDevice.ports).toHaveLength(unitCount * 3 + 4)
+      expect(layout.coilPorts).toEqual([])
+      expect(layout.controlPorts.map((port) => port.id)).toEqual([...RELAY_STRIP_RS485_PORT_IDS])
+      expect(layout.controlPorts.map((port) => port.label)).toEqual([...RELAY_STRIP_RS485_PORT_IDS])
+      expect(layout.controlPorts.map((port) => port.electricalType)).toEqual([
+        'power_pos',
+        'ground',
+        'rs485',
+        'rs485',
+      ])
+      expect(layout.controlPorts.every((port) => port.side === 'left')).toBe(true)
+      expect(relayDevice.ports.some((port) => port.id === 'U1_IN')).toBe(false)
+      expect(relayDevice.height).toBe(RELAY_STRIP_UNIT_HEIGHT)
+      for (let index = 1; index < layout.controlPorts.length; index++) {
+        expect(layout.controlPorts[index].offset).toBeGreaterThan(
+          layout.controlPorts[index - 1].offset,
+        )
+      }
+      expect(formatRelayStripSpecText(spec)).toContain('485 控制')
+      const svg = renderRelayStripSvg(relayDevice)
+      expect(svg).toContain('data-control-type="rs485"')
+      expect(svg.match(/>RS485<\/text>/g)).toHaveLength(unitCount)
+      expect(svg).not.toContain('>IN1</text>')
+    }
+  })
+
+  it('blocks control-type changes that would remove wired control ports and preserves shared GND', () => {
+    const created = createRelayStrip(baseDoc(), { tag: 'KA485', unitCount: 4 })
+    const relay = created.relayDevice
+    const other = created.document.devices[0]
+    const wire = (id: string, portId: string) => ({
+      id,
+      label: id,
+      signalType: 'dc_control' as const,
+      source: { deviceId: other.id, portId: other.ports[0].id },
+      target: { deviceId: relay.id, portId },
+      points: [],
+    })
+    const withCoilWires: ElecanvsDocument = {
+      ...created.document,
+      wires: [...created.document.wires, wire('w-gnd', 'GND'), wire('w-in2', 'U2_IN')],
+    }
+    const blockedToRs485 = configureRelayStrip(withCoilWires, relay.id, {
+      controlType: 'rs485',
+    })
+    expect(blockedToRs485.ok).toBe(false)
+    if (!blockedToRs485.ok) expect(blockedToRs485.error).toContain('IN2 端口已接线')
+
+    const withoutCoilWire: ElecanvsDocument = {
+      ...withCoilWires,
+      wires: withCoilWires.wires.filter((item) => item.id !== 'w-in2'),
+    }
+    const switched = configureRelayStrip(withoutCoilWire, relay.id, { controlType: 'rs485' })
+    expect(switched.ok).toBe(true)
+    if (!switched.ok) return
+    expect(switched.relayDevice.ports.map((port) => port.id)).toEqual([
+      ...relay.ports.filter((port) => /_(NO|COM|NC)$/.test(port.id)).map((port) => port.id),
+      ...RELAY_STRIP_RS485_PORT_IDS,
+    ])
+    expect(switched.document.wires).toContainEqual(
+      withoutCoilWire.wires.find((w) => w.id === 'w-gnd'),
+    )
+
+    const withRs485Wire: ElecanvsDocument = {
+      ...switched.document,
+      wires: [...switched.document.wires, wire('w-rs485a', 'RS485A')],
+    }
+    const blockedToCoil = configureRelayStrip(withRs485Wire, relay.id, { controlType: 'coil' })
+    expect(blockedToCoil.ok).toBe(false)
+    if (!blockedToCoil.ok) expect(blockedToCoil.error).toContain('RS485A 端口已接线')
   })
 
   it('renders an SVG with one unit per channel and X6 can overlay three ports per unit', () => {
@@ -394,6 +479,7 @@ describe('relayStrip', () => {
       orientation: 'horizontal',
       unitPitch: 96,
       channelModes: ['spdt', 'spdt', 'spdt', 'spdt'],
+      controlType: 'coil',
       disabledPorts: [],
     })
   })
