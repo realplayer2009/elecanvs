@@ -193,9 +193,30 @@ export function getEmbeddedContentBounds(doc: ElecanvsDocument): EmbeddedBounds 
     if (x > maxX) maxX = x
     if (y > maxY) maxY = y
   }
+  const addRotatedRect = (x: number, y: number, width: number, height: number, rotation = 0) => {
+    if (!rotation) {
+      add(x, y)
+      add(x + width, y + height)
+      return
+    }
+    const radians = (rotation * Math.PI) / 180
+    const cos = Math.cos(radians)
+    const sin = Math.sin(radians)
+    const cx = x + width / 2
+    const cy = y + height / 2
+    for (const [px, py] of [
+      [x, y],
+      [x + width, y],
+      [x, y + height],
+      [x + width, y + height],
+    ]) {
+      const dx = px - cx
+      const dy = py - cy
+      add(cx + dx * cos - dy * sin, cy + dx * sin + dy * cos)
+    }
+  }
   for (const device of doc.devices) {
-    add(device.x, device.y)
-    add(device.x + device.width, device.y + device.height)
+    addRotatedRect(device.x, device.y, device.width, device.height, device.rotation)
   }
   for (const bus of doc.powerBuses ?? []) {
     add(bus.x, bus.y)

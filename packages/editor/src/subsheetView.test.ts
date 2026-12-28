@@ -248,6 +248,70 @@ describe('subsheetView', () => {
     expect(bounds!.maxY).toBe(140)
   })
 
+  it('includes the rotated extents of child devices in embedded content bounds', () => {
+    const doc = makeDoc()
+    const child = {
+      ...doc,
+      devices: [
+        makeDevice({
+          id: 'ROTATED',
+          tag: 'K90',
+          sheetId: 'S2',
+          x: 100,
+          y: 100,
+          width: 80,
+          height: 40,
+          rotation: 90,
+        }),
+      ],
+      wires: [],
+      powerBuses: [],
+    }
+
+    expect(getEmbeddedContentBounds(child)).toEqual({
+      minX: 120,
+      minY: 80,
+      maxX: 160,
+      maxY: 160,
+      width: 40,
+      height: 80,
+    })
+  })
+
+  it('fits the embedded viewBox around rotated child devices instead of clipping them', () => {
+    const doc = makeDoc()
+    const view = makeDevice({
+      id: 'VIEW',
+      tag: 'IV1',
+      symbolId: SUBSHEET_VIEW_SYMBOL_ID,
+      sheetId: 'S1',
+      childSheetId: 'S2',
+      width: 480,
+      height: 300,
+      ports: [],
+    })
+    const withRotatedChild = {
+      ...doc,
+      devices: [
+        ...doc.devices.filter((device) => device.id !== 'R1' && device.id !== 'R2'),
+        makeDevice({
+          id: 'ROTATED',
+          tag: 'K90',
+          sheetId: 'S2',
+          x: 100,
+          y: 100,
+          width: 80,
+          height: 40,
+          rotation: 90,
+        }),
+      ],
+      wires: [],
+    }
+
+    const svg = buildSubsheetViewSvg(withRotatedChild, view)
+    expect(svg).toContain('viewBox="88.00 48.00 104.00 144.00"')
+  })
+
   it('prefers a free spot inside the visible canvas area so the view is not hidden', () => {
     const doc = makeDoc()
     const visibleArea = { x: -100, y: -400, width: 1000, height: 900 }
