@@ -1,6 +1,14 @@
 # Session Handoff — elecanvs
 
-> 转移时间：2026-12-23 · 最近更新：2026-12-28（v1.3.0 发布；多选拖拽与方向键微调卡顿修复；粘贴居中；竖直 L/N 母线元件；元件文字字号可调；缩放百分比可输入整数）
+> 转移时间：2026-12-23 · 最近更新：2026-12-28（v1.3.0 发布；逐页 SVG / PDF 导出；多选拖拽与方向键微调卡顿修复；粘贴居中；竖直 L/N 母线元件；元件文字字号可调；缩放百分比可输入整数）
+
+## 2026-12-28：逐页导出 SVG / PDF（导入导出面板）
+
+- **用户需求**：导出要能出 SVG，也能出 PDF；PDF 每张图纸单独一页（不合并整本）。
+- **实现**：`packages/editor/src/exportSheetGraphics.ts` — `buildSheetGraphicsPlan({ doc, sheetId, format, title, renderSheetSvg })`（`sheetId === 'all'` 取 `getDocumentSheets(doc)` 全部；单页文件名 `${title}.svg|pdf`，多页 `${title}-${sheetId}.ext`，>1 文件时 `archive: true`、`archiveName = ${title}-${format}.zip`）、`downloadSheetGraphicsPlan(plan)`（单文件直接下载，多文件 `createZip` 后下载）、`exportSheetGraphics(options)`（离屏 `Graph`，`filterDocumentBySheet(doc, id, { includeCrossSheetBoundary: false })` 空页跳过，`renderDocumentToGraph` 后 `generateGraphSvg`；PDF 复用 `exportImage.ts` 新抽出的 `buildVectorPdfFromSvg`）。
+- **UI**：导入导出面板（`IoPanel.tsx`）新增 `io-export-svg-btn` / `io-export-pdf-btn`（「逐页 SVG」「逐页 PDF」/ SVG (per sheet)、PDF (per sheet)），遵循面板「导出范围」；`Inspector.tsx` 透传 `onExportSheetGraphics`，`App.tsx` 接 `handleExportSheetGraphics`；`i18nEnPhrases.ts` 加英文短语。
+- **测试**：`packages/editor/src/exportSheetGraphics.test.ts`（7）、`packages/editor/e2e/sheet-graphics-export.spec.ts`（3：全部图纸 SVG → zip、单张 PDF → 单页 `%PDF`、全部 PDF → zip）；全量单测 1570 通过、E2E 158 通过、e2e:gate 35/35。
+- **文档**：`docs/USER_GUIDE.md` / `docs/USER_GUIDE.en.md` 第 7 步、`CHANGELOG.md` Unreleased Added。提交 `dbc5627`。
 
 ## 2026-12-28：元件文字字号可调 + 缩放百分比整数输入
 
