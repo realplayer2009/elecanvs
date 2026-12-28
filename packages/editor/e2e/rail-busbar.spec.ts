@@ -67,10 +67,12 @@ test.describe('vertical L/N rail busbar', () => {
     await expect(node).toBeVisible()
     await expect(node.locator('[port]')).toHaveCount(12)
 
-    // Tall and narrow body: two full-height rails plus four paired taps.
-    const box = await node.boundingBox()
-    expect(box).not.toBeNull()
-    if (box) expect(box.height / box.width).toBeGreaterThan(2.6)
+    // Tall and narrow body image (104×300): two full-height rails plus four paired taps.
+    // Measure the rendered image itself — the node bounding box also includes port labels,
+    // whose font metrics differ slightly between macOS and Linux runners.
+    const imageBox = await node.locator('image').first().boundingBox()
+    expect(imageBox).not.toBeNull()
+    if (imageBox) expect(imageBox.height / imageBox.width).toBeGreaterThan(2.8)
     const svg = await imageSvg(node)
     expect(svg).toContain('<line x1="24" y1="0" x2="24" y2="300"/>')
     expect(svg).toContain('<line x1="56" y1="0" x2="56" y2="300"/>')
