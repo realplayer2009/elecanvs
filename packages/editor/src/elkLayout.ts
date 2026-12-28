@@ -7,6 +7,7 @@ import {
 import { isDeviceLocked } from './deviceLock.js'
 import { CANVAS_SNAP_GRID_SIZE } from './grid.js'
 import { stripAutoLabelOffsets } from './labelAvoidance.js'
+import { scoreRoutes } from './elkRouteScore.js'
 
 type ElkModule = typeof import('elkjs/lib/elk.bundled.js')
 type ElkInstance = InstanceType<ElkModule['default']>
@@ -195,7 +196,72 @@ function simplifyOrthVertices(
   return keep
 }
 
-export async function runElkAutoLayout(doc: ElecanvsDocument): Promise<ElecanvsDocument> {
+/**
+ * Candidate layered-layout option sets tried for small/medium documents.
+ * The first entry is the default; the rest are single-purpose variations that
+ * measured well across the 17-document corpus (2026-12-29): horizontal reading
+ * direction, INTERACTIVE node placement and COFFMAN_GRAHAM layering. SIMPLE
+ * placement, DOWN direction, LONGEST_PATH/NETWORK_SIMPLEX layering and the
+ * edge-spacing candidates were dropped — they reduced the raw ELK crossing
+ * count but made the rendered audit worse (stacked parallel wires inflate
+ * `overlapCrossings`). Each candidate is scored on ELK's own edge sections
+ * and the best one wins.
+ */
+const ELK_LAYOUT_CANDIDATES: readonly Record<string, string>[] = [
+  {},
+  { 'elk.direction': 'RIGHT' },
+  { 'elk.layered.nodePlacement.strategy': 'INTERACTIVE' },
+  { 'elk.layered.layering.strategy': 'COFFMAN_GRAHAM' },
+]
+
+/** Above this device count only the default options run (ELK time grows fast). */
+export const ELK_AUTO_PICK_MAX_DEVICES = 60
+
+async function layoutBest(
+  graph: Record<string, unknown>,
+  deviceCount: number,
+  overrides?: Record<string, string>,
+): Promise<ElkLayoutResult> {
+  const baseOptions = graph.layoutOptions as Record<string, string>
+  if (overrides) {
+    return layoutGraph({ ...graph, layoutOptions: { ...baseOptions, ...overrides } })
+  }
+  const candidates = deviceCount <= ELK_AUTO_PICK_MAX_DEVICES ? ELK_LAYOUT_CANDIDATES : [{}]
+  let best: (ElkLayoutResult & { score: number }) | null = null
+  for (const extra of candidates) {
+    // ELK mutates the graph it is given (node positions), and the main-thread
+    // fallback would otherwise feed one candidate's result into the next.
+    const candidateGraph = structuredClone(
+      Object.keys(extra).length === 0
+        ? graph
+        : { ...graph, layoutOptions: { ...baseOptions, ...extra } },
+    )
+    try {
+      const result = await layoutGraph(candidateGraph)
+      const { crossings, overlap } = scoreRoutes(result.edges)
+      // Crossing points dominate; shared/parallel wire length is a tie-breaker
+      // so candidates that stack many wires side by side do not win on a
+      // technicality (they read worse and inflate the sampled crossing count).
+      const score = crossings + overlap / 1000
+      if (!best || score < best.score) best = { ...result, score }
+      if (score === 0) break
+    } catch {
+      // A candidate that makes ELK throw must not break the whole layout.
+    }
+  }
+  if (!best) throw new Error('ELK auto layout failed for every candidate option set')
+  return { children: best.children, edges: best.edges }
+}
+
+export interface ElkAutoLayoutOptions {
+  /** Extra root layout options merged over the defaults (candidate sweeps, tests). */
+  layoutOptions?: Record<string, string>
+}
+
+export async function runElkAutoLayout(
+  doc: ElecanvsDocument,
+  options?: ElkAutoLayoutOptions,
+): Promise<ElecanvsDocument> {
   const isVertical = doc.domain === 'power-secondary'
   const direction = isVertical ? 'DOWN' : 'RIGHT'
   const powerBusPorts = new Map<string, DevicePort[]>(
@@ -246,6 +312,7 @@ export async function runElkAutoLayout(doc: ElecanvsDocument): Promise<ElecanvsD
       'elk.layered.nodePlacement.strategy': 'NETWORK_SIMPLEX',
       'elk.layered.thoroughness': '20',
       'elk.layered.crossingMinimization.greedySwitch.type': 'ONE_SIDED',
+      ...options?.layoutOptions,
     },
     children: entities.map((entity) => {
       const entityPorts =
@@ -279,7 +346,7 @@ export async function runElkAutoLayout(doc: ElecanvsDocument): Promise<ElecanvsD
     })),
   }
 
-  const { children, edges } = await layoutGraph(graph)
+  const { children, edges } = await layoutBest(graph, doc.devices.length, options?.layoutOptions)
   const posMap = new Map<string, { x: number; y: number }>()
   for (const child of children) {
     posMap.set(child.id, {

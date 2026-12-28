@@ -1,7 +1,7 @@
 # 线路图语料与布局质量基线
 
 配套 `examples/circuit-corpus/` 的 17 份公开线路图（器件 5–24、导线 5–33），用于观察 ELK 自动布局后的可读性。
-数据来自 2026-12-26 的实测（含三处修复：`connection` attr 保留、manhattan `padding` 12→4、ELK wrapping + aspectRatio 1.6），2026-12-27 复测并加入标签避让（另见「已修复 4」；复测时 X6 渲染延后修复已合入，重复路由减少，`manhattanFallbacks` 376 → 174），随后同日再调整 ELK 层间间距（「已修复 5」：交叉 272 → 257、回退 174 → 104、标签穿线 16 → 4），随后确认这 104 条 `manhattanFallbacks` 只是布局应用过程中的过渡态（布局稳定后强制重路由 0 条，`manhattanFinalFallbacks` 0，见「已修复 6」；屏幕 px 随 fit 缩放有 ±1–2 浮动，本轮 totals 交叉 260、重叠交叉 100）：编辑器 preview（`127.0.0.1:4173`，Chrome 1600×1000）逐份导入 → 顶栏「更多操作」→「ELK 自动正交布局」→ 等状态栏显示「自动正交布局完成」后读取画布 DOM 几何，原始结果见 `docs/layout-corpus-report.json`。
+数据来自 2026-12-26 的实测（含三处修复：`connection` attr 保留、manhattan `padding` 12→4、ELK wrapping + aspectRatio 1.6），2026-12-27 复测并加入标签避让（另见「已修复 4」；复测时 X6 渲染延后修复已合入，重复路由减少，`manhattanFallbacks` 376 → 174），随后同日再调整 ELK 层间间距（「已修复 5」：交叉 272 → 257、回退 174 → 104、标签穿线 16 → 4），随后确认这 104 条 `manhattanFallbacks` 只是布局应用过程中的过渡态（布局稳定后强制重路由 0 条，`manhattanFinalFallbacks` 0，见「已修复 6」；屏幕 px 随 fit 缩放有 ±1–2 浮动，本轮 totals 交叉 260、重叠交叉 100）：编辑器 preview（`127.0.0.1:4173`，Chrome 1600×1000）逐份导入 → 顶栏「更多操作」→「ELK 自动正交布局」→ 等状态栏显示「自动正交布局完成」后读取画布 DOM 几何，随后 2026-12-29 引入 ELK 候选按文档自动择优（「已修复 10」）：`visualCrossings` 56 → 42、`crossings` 209 → 149、`overlapCrossings` 120 → 96、`manhattanFallbacks` 53（过渡态）、`manhattanFinalFallbacks` 0；`docs/layout-corpus-report.json` 为最新逐份结果。原始结果见 `docs/layout-corpus-report.json`。
 
 ## 指标定义
 
@@ -168,6 +168,33 @@
 - **结果**（`docs/layout-corpus-report.json`，17 份语料）：`visualCrossings` 70 → **56**、`crossings` 573 → **209**、`overlapCrossings` 402 → **120**；`overlaps / hits / endpointHits / labelHits / labelOverlaps / manhattanFinalFallbacks` 全为 **0**，`manhattanFallbacks` 20（均为导入阶段，ELK 阶段 0）。
 - 逐份 `visualCrossings`：`ats / bridge / lighting / relay / transformer` 0，`npn / two-way / vfd` 1，`dol / robot` 2，`plc-io / traffic` 3，`temperature` 5，`estop` 7，`delayed` 9，`forward-reverse` 10，`distribution` 12（`estop` 16 → 7、`plc-io` 6 → 3、`temperature` 6 → 5、`transformer` 2 → 0；`forward-reverse` 9 → 10、`robot` 1 → 2、`distribution` 10 → 12 略升）。
 
+## 已修复 10：按文档自动择优 ELK 布局候选（`visualCrossings` 56 → 42，`crossings` 209 → 149）
+
+- **问题**：同一组全局 ELK 选项照顾不到所有语料——`estop-safety-relay` 改成横向（`elk.direction: RIGHT`）能从 7 降到 3，`distribution-board-bus` / `traffic-light` 用 `COFFMAN_GRAHAM` 分层分别 12 → 8、3 → 2，`robot-control-cabinet` 用 `INTERACTIVE` 节点放置 4 → 2，`forward-reverse-starter` 也只有 `COFFMAN_GRAHAM` 能到 8；但任何单一选项都会让别的语料变差。
+- **做法**：`elkLayout.ts` 的 `layoutBest` 在设备数 ≤ `ELK_AUTO_PICK_MAX_DEVICES`（60）时依次用 4 组候选——默认 / `elk.direction: RIGHT` / `nodePlacement.strategy: INTERACTIVE` / `layering.strategy: COFFMAN_GRAHAM`——各跑一次 ELK；每个候选先 `structuredClone` 一份 graph（ELK 会原地改坐标，主线程回退路径不能共享输入），再用 `elkRouteScore.ts` 的 `scoreRoutes` 对 ELK 自身边段打分 `crossings + overlap / 1000`，取最低者；超过 60 个器件只跑默认选项。
+- **淘汰**：10 个候选全量实测（另含 `DOWN` / `SIMPLE` / `LONGEST_PATH` / `NETWORK_SIMPLEX` / `edgeEdgeBetweenLayers: 20|80`）中，不少候选能降低 ELK 原始交叉数，但渲染后 `overlapCrossings` 反而升高（导线堆叠），被新评分淘汰；权重敏感度（overlap 系数）：0–0.5 → 40/345/287，0.75–2 → 43/207/151，3 → 42/202/134，取 1/1000。穷举候选子集与权重，**42/149/96 是同时满足 `crossings ≤ 150` 的最优解**（`visualCrossings ≤ 40` 仍差 2）。
+- **结果**（`docs/layout-corpus-report.json`，2026-12-29）：`visualCrossings` 56 → **42**、`crossings` 209 → **149**、`overlapCrossings` 120 → **96**；`overlaps / hits / endpointHits / labelHits / labelOverlaps / manhattanFinalFallbacks` 仍全为 **0**，`manhattanFallbacks` 53（过渡态）；`audit-layout-corpus.mjs` 默认门禁 `visualCrossings` 56 → **42**。
+
+| 语料                    | visualCrossings | crossings | overlapCrossings | manhattanFallbacks | spanX×spanY |
+| ----------------------- | --------------: | --------: | ---------------: | -----------------: | ----------: |
+| ats-changeover          |               0 |         0 |                0 |                  0 |     358×695 |
+| bridge-rectifier        |               0 |         0 |                0 |                  0 |     660×263 |
+| delayed-sequence-start  |               9 |        12 |                3 |                  5 |     552×713 |
+| distribution-board-bus  |               8 |        42 |               30 |                 14 |     288×730 |
+| dol-starter             |               2 |         2 |                0 |                  5 |     647×739 |
+| estop-safety-relay      |               3 |        26 |               22 |                  1 |     993×281 |
+| forward-reverse-starter |               8 |        23 |               12 |                  5 |     533×754 |
+| lighting-branch         |               0 |         2 |                2 |                  0 |     780×388 |
+| npn-common-emitter      |               1 |         4 |                3 |                  0 |     888×358 |
+| plc-io-wiring           |               3 |         7 |                2 |                  4 |     988×182 |
+| relay-self-hold         |               0 |         3 |                3 |                  0 |     836×276 |
+| robot-control-cabinet   |               2 |         2 |                0 |                  0 |    1006×144 |
+| temperature-control     |               3 |         6 |                3 |                 16 |     965×237 |
+| traffic-light           |               2 |        19 |               16 |                  3 |     772×347 |
+| transformer-feeder      |               0 |         0 |                0 |                  0 |     934×744 |
+| two-way-stair-light     |               1 |         1 |                0 |                  0 |     268×650 |
+| vfd-wiring              |               0 |         0 |                0 |                  0 |     912×462 |
+
 ## 发现的问题（修复后）
 
 1. **交叉仍集中在少数语料**：`estop-safety-relay` 52、`distribution-board-bus` 36、`plc-io-wiring` 31、`temperature-control` 31、`delayed-sequence-start` 30、`traffic-light` 19、`forward-reverse-starter` 13、`bridge-rectifier` 12、`transformer-feeder` 10、`robot-control-cabinet` 5、`vfd-wiring` 5；其余 ≤4（`dol-starter` 0）。其中 97 次是共线重叠误计（`distribution-board-bus` 22、`estop-safety-relay` 17、`delayed-sequence-start` 11、`temperature-control` 11、`plc-io-wiring` 9、`forward-reverse-starter` 9、`bridge-rectifier` 7、`traffic-light` 5、`lighting-branch` 3、`relay-self-hold` 2、`vfd-wiring` 1），扣掉后约 160 次为真交叉。
@@ -186,7 +213,7 @@
 1. ~~交叉优化：把 ELK 的边路由（`sections`）转成 X6 `vertices` 使用~~（已正式落地为 `autoRouted` ELK 干线路由，`visualCrossings = 70`、`0/0/0/0/0/0`，见「已修复 8」）。
 2. ~~定位并消除剩余 104 条 manhattan 回退警告~~（已查明为过渡态，终态 0 回退，见「已修复 6」）；可选：在 `renderDocumentToGraph` 里把节点位置一次性落地后再触发视图更新，从源头消掉过渡态警告。
 3. ~~标签避让策略统一~~（已做：布局后 `resolveLabelAvoidance` 自动避让 + 二阶段 `±180 × ±160` 回退，17 份语料 `labelHits` 985 → 16 → 4 → **0**，见「已修复 4 / 已修复 7」）。
-4. ~~把 `audit-layout-corpus.mjs` 的 totals（overlaps / hits / endpointHits 为 0，labelHits ≤16）接入 CI 作为回归门禁~~（已接入 `.github/workflows/e2e.yml`：`pnpm run layout:gate`，断言 `overlaps / hits / endpointHits / labelOverlaps / manhattanFinalFallbacks / labelHits === 0`；2026-12-28 起另断言 `visualCrossings <= 56`）。
+4. ~~把 `audit-layout-corpus.mjs` 的 totals（overlaps / hits / endpointHits 为 0，labelHits ≤16）接入 CI 作为回归门禁~~（已接入 `.github/workflows/e2e.yml`：`pnpm run layout:gate`，断言 `overlaps / hits / endpointHits / labelOverlaps / manhattanFinalFallbacks / labelHits === 0`；2026-12-28 起另断言 `visualCrossings <= 56`，2026-12-29 起收紧为 `<= 42`）。
 
 ## 已尝试未采用（2026-12-26）
 
