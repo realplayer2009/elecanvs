@@ -1305,27 +1305,19 @@ function EditorApp() {
     setStatusMsg(localize('已取消组合：{n} 个成员已保留', { n: count }))
   }, [baseDocRef, commitDoc, selectedCellIds])
 
-  const handleExportBookletPdf = () =>
-    exportBookletToPdf({
-      doc: effectiveDoc,
-      title: doc.title || doc.id,
-      routeMode,
-      lang,
-      resolveSymbol: (id) => symbolRegistryRef.current.resolve(id),
-      setStatusMsg,
-    })
+  const exportContext = {
+    doc: effectiveDoc,
+    title: doc.title || doc.id,
+    routeMode,
+    lang,
+    resolveSymbol: (id: string) => symbolRegistryRef.current.resolve(id),
+    setStatusMsg,
+  }
+
+  const handleExportBookletPdf = () => exportBookletToPdf(exportContext)
 
   const handleExportSheetGraphics = (format: 'svg' | 'pdf', sheetId: string) =>
-    exportSheetGraphics({
-      doc: effectiveDoc,
-      sheetId,
-      format,
-      title: doc.title || doc.id,
-      routeMode,
-      lang,
-      resolveSymbol: (id) => symbolRegistryRef.current.resolve(id),
-      setStatusMsg,
-    })
+    exportSheetGraphics({ ...exportContext, sheetId, format })
 
   const handleExportPagePdf = () => handleExportSheetGraphics('pdf', resolvedActiveSheetId)
 
