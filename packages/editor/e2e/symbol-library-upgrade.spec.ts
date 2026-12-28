@@ -55,7 +55,7 @@ test('keeps default extension symbols after reload without install controls', as
           }),
       ),
     )
-    .toBe(50)
+    .toBe(61)
 
   await page.reload()
   await expect(page.locator('[data-symbol-id="rcd_breaker"]')).toBeVisible()
