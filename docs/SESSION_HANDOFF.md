@@ -1,10 +1,20 @@
 # Session Handoff — elecanvs
 
-> 转移时间：2026-12-23 · 最近更新：2026-12-28（ELK 布局选项降交叉：visualCrossings 70 → 56）
+> 转移时间：2026-12-23 · 最近更新：2026-12-28（数字输入框草稿化：NumberField）
 > 原会话 ID：`532c41b8-8397-4376-a1a5-f8bb4f9176d4`
 > 目标工作区：`/Users/han24-m5air/gitw/elecanvs`
 
 本文件用于在切换到 `elecanvs` 作为独立工作区后，快速恢复完整上下文，无需回查旧会话或 `.gemini` 目录。
+
+
+## 2026-12-28：数字输入框草稿化（`NumberField`）
+
+- **背景**：用户反馈数字框输入时「会意外窜到其他数字」。根因是受控 `type="number"` 输入每次 `onChange` 立即 clamp/round 写回（间距 min 4 输入 `24` 的 `2` 被 clamp 成 `4` → `44`；安全距离输入 `40` 先变 `4` 再被 clamp `32`；字号 min 8 输入 `2` 变 `8` → `84`）。
+- **实现**：新增 `packages/editor/src/numberField.ts`（`finalizeNumberDraft` / `liveNumberDraft` / `stepNumberValue` / `formatNumberValue`）与 `packages/editor/src/components/NumberField.tsx`：输入期间保留原始草稿字符串（`type="text"` + `inputMode`），失焦/Enter 才 clamp/round 提交；Esc 丢弃草稿（live 字段恢复聚焦时的值）；↑/↓ 按 step 步进（浮点安全）。live 字段（走线安全距离/间距/默认线宽、端子排节距、线径粗细、分组字号）仍即时更新图纸，但提交值 clamp 到合法范围。
+- **替换范围**：TopBar（3 个走线设置）、PropsPanel（X/Y 坐标、旋转、说明点字号、文字注释字号、分组宽/高、分组字号、线径粗细）、TerminalPanel（数量、节距、字体大小、起始号、步长）。`Shell.css` 选择器改为 `input[data-number-field]`。`RelayStripPanel` 与 `GenericComponentPanel` 原本已是字符串草稿，未改。
+- **测试**：`numberField.test.ts`（6）、`e2e/number-input-draft.spec.ts`；editor 单测 474、全量 E2E 146 全过，覆盖率 79.37% statements / 81.83% lines。CHANGELOG Unreleased Fixed 已记。
+
+---
 
 ---
 
