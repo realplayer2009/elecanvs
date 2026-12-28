@@ -1,0 +1,102 @@
+# elecanvs v1.4 优化计划（切页与长任务收口 · 门禁收紧）
+
+> 基线：v1.3.0（`7fcfc09`，2026-12-28）
+> 依据：[PERFORMANCE.md](PERFORMANCE.md)、[LAYOUT_CORPUS.md](LAYOUT_CORPUS.md)、[ROADMAP.md](ROADMAP.md)、[SESSION_HANDOFF.md](SESSION_HANDOFF.md)
+> 主题：首屏已经快了（352/513/770 ms），但**切页仍是全站最慢交互（3.19 s @2000）**、首屏还有 332 ms 的长任务、性能门禁比实测松 3–11 倍。1.4 把这三件事收口到主流水平，并顺带把布局交叉再降一档。
+> 版本规则（用户 m19997）：加功能 / 性能改进升 minor（x.X），纯 bug 修复升 patch（最后一位），框架级重构升 major（第一位）。
+
+## 1. 起点（v1.3.0）
+
+| 指标                         | 值                                                                                      | 来源                             |
+| ---------------------------- | --------------------------------------------------------------------------------------- | -------------------------------- |
+| 单元测试                     | 1520 / 1520（138 个 vitest 文件 + create-elecanvs 5）                                   | `pnpm run test`                  |
+| Playwright E2E               | 146 / 146（61 文件）                                                                    | `env -u CI pnpm run test:e2e`    |
+| 发布 E2E 门禁                | 35 / 35                                                                                 | `pnpm run test:e2e:gate`         |
+| X6 首屏（500 / 1000 / 2000） | 352.2 / 513.0 / 770.0 ms；最长 long task 148 / 210 / 332 ms；heap 43.6 / 56.9 / 67.9 MB | `docs/benchmark-x6.json`         |
+| 增量编辑 2000 档（中位 ms）  | 微调 116 / 属性 168 / undo 131 / redo 136 / preview 237 / 取消 219 / 应用 155           | `docs/benchmark-edit.json`       |
+| 切页（500 / 1000 / 2000）    | 切到空页 195 / 576 / 1979 ms；切回 643 / 1161 / **3194 ms**                             | `docs/benchmark-edit.json`       |
+| 布局（17 份语料）            | `visualCrossings` 56、`crossings` 209、`overlapCrossings` 120；其余 0 指标全 0          | `docs/layout-corpus-report.json` |
+| 覆盖率（编辑器）             | 79.4 / 72.91 / 78.04 / 81.86%                                                           | `pnpm run test:coverage`         |
+| Lint                         | 0 error / 1 warning                                                                     | `pnpm run lint`                  |
+| 版本                         | 1.3.0                                                                                   | `package.json`                   |
+
+## 2. 已知短板（下一阶段要解决的）
+
+1. **切页是全站最慢交互**：2000 档切回要 3.19 s、切空页 1.98 s。`App.tsx:669-719` 的同步 effect 在 `sheetDoc` 变化时调 `renderDocumentToGraph`，换页后旧页 cell 全部被删、新页全部重建（`x6CellSync.ts` 的 `applyGraphCellUpdatePlan`），2000 档一次要重建 616 设备 + 1386 导线（`docs/PERFORMANCE.md:121`）。
+2. **首屏还有长任务**：中位 352/513/770 ms 已经不错，但最长 long task 仍有 148/210/332 ms。`x6Adapter.ts` 的 `renderDocumentToGraph` 在一次同步调用里 `addCells` 全部节点与导线（`withDeferredRender` 只是把 view 刷新推迟到末尾 `flushJobsSync`，并没有切分任务）。
+3. **性能门禁过松**：`scripts/performance-gate.mjs` 的 `EDIT_BUDGETS[2000]` 是 1300–11500 ms，而实测 116–3194 ms——松了 2.8–11 倍；`perf:gate` 也不检查 long task。切页预算（5500 / 11500 ms）从未按 1.3.0 后的实测收紧。
+4. **布局交叉集中在少数语料**：ELK 选项调优（`thoroughness 20`、`NETWORK_SIMPLEX`、`greedySwitch ONE_SIDED`）后 `visualCrossings` 70 → 56、`crossings` 573 → 209；已有 9 条修复记录与 5 组未采用实验（`docs/LAYOUT_CORPUS.md`）。
+5. **行预算逼近上限**：`App.tsx` 2371/2400、`x6Adapter.ts` 1147/1160、`engine.ts` 1599/1600、`dsh.ts` 1267/1300、`hierarchy.ts` 1513/1550、`domainTemplates.ts` 2256/2300——余量只有 1–44 行，下一次功能改动很容易撞线。
+6. **第二个 bug 窗口在途**：worktree `dsh-09d5dd35-b76d` 正在改 `x6CellSync.ts`（`CREATION_ONLY_PROPS`、`valuesMatch`、`previousCells` 深比较，消除无变化 X6 写入），属 1.3.1 patch 范畴，不混进 1.4 的主题。
+
+## 3. 任务表（按执行顺序）
+
+| 编号  | 任务                         | 优先级 | 完成标准                                                                                                     | 状态 |
+| ----- | ---------------------------- | ------ | ------------------------------------------------------------------------------------------------------------ | ---- |
+| V14-0 | v1.4 计划文档                | P0     | 本文件落库，ROADMAP 索引/基线更新                                                                            | 完成 |
+| V14-1 | 切页渲染优化（sheet switch） | P0     | 2000 档切回 ≤ 1000 ms、切空页 ≤ 500 ms；1000 档 ≤ 450 / 200 ms；500 档 ≤ 250 / 120 ms；`benchmark-edit` 重采 | 待办 |
+| V14-2 | 首屏长任务切片               | P0     | 2000 档最长 long task ≤ 100 ms；首屏中位 ≤ 600 ms @2000；`perf:gate` 增加 long task 预算                     | 待办 |
+| V14-3 | 性能门禁收紧                 | P1     | `EDIT_BUDGETS` 按实测 ×2 收紧；X6 预算保持 3×；重生成 `performance-gate-report.md`                           | 待办 |
+| V14-4 | 布局交叉再降                 | P1     | `visualCrossings` 56 → ≤ 40、`crossings` 209 → ≤ 150，其余 0 指标保持 0；`layout:gate` 阈值同步收紧          | 待办 |
+| V14-5 | 大图 LOD 与编辑延迟复核      | P2     | 1000 档（312 设备）fit 尺度下 LOD 策略复评；2000 档 preview / 属性 / undo / redo ≤ 100 ms                    | 待办 |
+| V14-6 | 行预算治理                   | P2     | 对逼近上限的 6 个文件做小步抽取（不升预算）；`arch:check` 通过                                               | 待办 |
+| V14-7 | 1.4.0 收口与发布             | P0     | 12 个 manifest 升 1.4.0；CHANGELOG `[1.4.0]`；文档/计数刷新；全部门禁；tag `v1.4.0` + Release 资产校验       | 待办 |
+
+## 4. 各项要点
+
+### V14-1 切页渲染优化（P0）
+
+- 现状：切页走 `App.tsx` 同步 effect → `renderDocumentToGraph` 全量 diff；换页后旧页 cell 全删、新页全建。2000 档一次切回 3.19 s、切空页 1.98 s。
+- 方向（按收益排序）：
+  1. **切页首帧按 overview LOD 渲染**，`fitView` 后再按 `viewportLod.ts` 阈值决定是否升级细节——2000 档 fit scale ≈ 0.46，本就应走 overview，别先 full 再降级。
+  2. **按页缓存 / 复用 X6 视图**：保留最近 N 页的 graph 快照或视图对象，切回时 O(1) 换图；至少先缓存当前页。
+  3. **空页快速路径**：批量 `removeCells`（一次事务、关事件风暴），避免逐 cell 的 `updateConnection`。
+  4. **非关键工作延后**：`applyHighlights`、ERC、草稿保存等从同步 effect 移到 rAF / idle。
+- 验收：`node packages/editor/scripts/benchmark-edit.mjs` 的 `sheetSwitchToEmptyMs` / `sheetSwitchBackMs` 达到目标；`interaction-performance.spec.ts` 通过；切页后选中态、fit、跨图跳转、撤销栈不回退。
+
+### V14-2 首屏长任务切片（P0）
+
+- 现状：`renderDocumentToGraph` 一次同步 `addCells` 全部节点与导线；`withDeferredRender` 只延迟 flush，不切分任务。
+- 方向：按 8–12 ms 时间预算分批 `addCells`（`requestAnimationFrame` / `scheduler.yield` / `setTimeout(0)` 让出主线程）；先设备后导线/标签；高亮、ERC、小地图首帧 fit 延后到 idle；保证可取消、可重入（切页/导入中途打断不留半成品）。
+- 验收：`docs/benchmark-x6.json` 记录 `maxLongTaskMs`（或同等字段）≤ 100 ms @2000、≤ 80 ms @500；首屏中位 ≤ 600 ms @2000；E2E 146 项不退化。
+
+### V14-3 性能门禁收紧（P1）
+
+- 现状：`EDIT_BUDGETS[2000]` 是实测的 2.8–11 倍；`perf:gate` 不检查 long task；切页预算从未收紧。
+- 方向：V14-1/2 落地后按实测 ×2 收紧 `EDIT_BUDGETS`（2000 档 move 1300 → ~250、property 1300 → ~340、preview 1500 → ~480、apply 550 → ~310、switchToEmpty 5500 → ~1000、switchBack 11500 → ~2000）；X6 首屏预算保持 1000/1600/2500；新增 long task 预算；重采 `benchmark-x6.json` / `benchmark-edit.json` 并重生成 `performance-gate-report.md`。
+- 验收：`pnpm run perf:gate` PASS；`docs/PERFORMANCE.md` 数字同步。
+
+### V14-4 布局交叉再降（P1）
+
+- 现状：`visualCrossings` 56、`crossings` 209、`overlapCrossings` 120；已有 5 组未采用实验（`docs/LAYOUT_CORPUS.md`「已尝试未采用」）。
+- 方向：① 每份语料自动择优（多组 ELK 选项在 worker 里快速跑分取最优，或按文档特征选档）；② ELK 输出后处理（共线重叠段合并、简化折点）；③ 继续把未采用实验记入 `docs/LAYOUT_CORPUS.md`，避免重复试错。
+- 验收：17 份语料 `visualCrossings` ≤ 40、`crossings` ≤ 150、`overlapCrossings` 下降；`overlaps / hits / endpointHits / labelHits / labelOverlaps / manhattanFinalFallbacks` 保持 0；`layout:gate` 阈值收紧到新基线。
+
+### V14-5 大图 LOD 与编辑延迟复核（P2）
+
+- 1000 档（312 设备）fit scale ≈ 0.73 → full 细节（`HUGE_DIAGRAM_OVERVIEW_DEVICE_THRESHOLD = 400`），复评是否值得调整阈值。
+- 2000 档 preview 237 / 属性 168 / undo 131 / redo 136 ms → 目标 ≤ 100 ms。
+- 验收：`benchmark-edit` 2000 档相应指标 ≤ 100 ms，或给出不改的实测依据。
+
+### V14-6 行预算治理（P2）
+
+- 逼近上限的文件：`App.tsx` 2371/2400、`x6Adapter.ts` 1147/1160、`engine.ts` 1599/1600、`dsh.ts` 1267/1300、`hierarchy.ts` 1513/1550、`domainTemplates.ts` 2256/2300。
+- 方向：把 `App.tsx` 的 sheet 同步 effect 抽成 hook、`x6Adapter.ts` 的标签/边构造拆模块、`engine.ts` 的端子排渲染拆出；`scripts/check-architecture.mjs` 的预算只降不升。
+- 注意：按版本规则，**只做小步抽取，不做框架级重构**（那属于 major）。
+
+### V14-7 1.4.0 收口与发布（P0）
+
+- 版本：1.3.0 → 1.4.0（性能优化 + 少量功能，属 minor）；纯 bug 修复仍走 1.3.x patch。
+- 流程：`node scripts/version.mjs 1.4.0`（12 manifests）→ CHANGELOG `[1.4.0] - YYYY-MM-DD` → README / AGENTS / SPRINT_METRICS / SESSION_HANDOFF / ROADMAP / LONG_TERM_PLAN 刷新 → `build / test / typecheck / lint / format:check / arch:check / docs:verify / test:e2e:gate / test:e2e / perf:gate / coverage / release:check` → commit + tag `v1.4.0` + push → 确认 Release 工作流与资产。
+
+## 5. 非目标（1.4 不做）
+
+- 不做框架级重构 / 换渲染引擎（按版本规则应升 major）；
+- 不做远程协作服务、在线符号市场下载、macOS 公证 / Windows 签名（依赖外部服务或凭据）；
+- 不引入新依赖，不降低现有门禁。
+
+## 6. 执行顺序
+
+V14-1 → V14-2 → V14-3 → V14-4 → V14-5 / V14-6 → V14-7。每项完成即更新本表状态与「进度」小节，并把实测数字写进 `docs/PERFORMANCE.md` / `docs/LAYOUT_CORPUS.md`。
+
+> 最后更新：2026-12-28（v1.3.0 发布后设定）
