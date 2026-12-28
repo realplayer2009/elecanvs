@@ -364,6 +364,7 @@ async function timed(fn) {
 
 async function runIncrementalSample(page, doc, timeoutMs) {
   const expectedNodes = doc.devices.length * 3
+  const expectedEdges = doc.wires.length
   const nodeSelector = '.canvas-host .x6-node[data-cell-id="r0_km1"]'
   const point = await clickablePoint(page, nodeSelector)
   await page.mouse.click(point.x, point.y)
@@ -382,19 +383,30 @@ async function runIncrementalSample(page, doc, timeoutMs) {
     )
   })
 
+  // The scale percentage is an editable number input since 1.3.x, so read its value.
+  const waitForScalePercent = (percent) =>
+    page.waitForFunction(
+      (expected) => {
+        const input = document.querySelector('[data-testid="device-scale-input"]')
+        return input instanceof HTMLInputElement && input.value === expected
+      },
+      String(percent),
+      { timeout: timeoutMs },
+    )
+
   const propertyEditMs = await timed(async () => {
     await page.getByTitle('等比例放大').click()
-    await page.locator('.scale-value').filter({ hasText: '120%' }).waitFor({ timeout: timeoutMs })
+    await waitForScalePercent(120)
   })
 
   const undoMs = await timed(async () => {
     await page.locator('.tb-btn[title="撤销"]').click()
-    await page.locator('.scale-value').filter({ hasText: '100%' }).waitFor({ timeout: timeoutMs })
+    await waitForScalePercent(100)
   })
 
   const redoMs = await timed(async () => {
     await page.locator('.tb-btn[title="重做"]').click()
-    await page.locator('.scale-value').filter({ hasText: '120%' }).waitFor({ timeout: timeoutMs })
+    await waitForScalePercent(120)
   })
 
   await page.locator('.tab-btn', { hasText: 'AI 补丁' }).click()
@@ -431,9 +443,13 @@ async function runIncrementalSample(page, doc, timeoutMs) {
   })
   const sheetSwitchBackMs = await timed(async () => {
     await s1.click()
+    // Wait for the full re-render (devices + wires), not just the device nodes:
+    // chunked rendering may still be drawing wires after the nodes appear.
     await page.waitForFunction(
-      (count) => document.querySelectorAll('.canvas-host .x6-node[data-cell-id]').length === count,
-      expectedNodes,
+      ({ nodes, edges }) =>
+        document.querySelectorAll('.canvas-host .x6-node[data-cell-id]').length === nodes &&
+        document.querySelectorAll('.canvas-host .x6-edge[data-cell-id]').length === edges,
+      { nodes: expectedNodes, edges: expectedEdges },
       { timeout: timeoutMs },
     )
   })
