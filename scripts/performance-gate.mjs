@@ -17,7 +17,10 @@ const TARGETS = [500, 1000, 2000]
 // Budgets are deliberately generous: this is a regression gate, not a hardware
 // ranking. Values are milliseconds and apply to the 500/1000/2000 fixture set.
 const CORE_BUDGETS = { validateMs: 150, summarizeMs: 100, ercMs: 250, elkMs: 1200 }
-const X6_BUDGETS = { 500: 6000, 1000: 11000, 2000: 10000 }
+// Tightened 2026-12-28 after the X6 load optimisations (was 6000/11000/10000):
+// current medians are 352 / 513 / 770 ms, so ~3x leaves headroom for slower CI
+// runners while still catching a regression towards the old 3–5 s loads.
+const X6_BUDGETS = { 500: 1000, 1000: 1600, 2000: 2500 }
 // Incremental editing budgets (median wall clock, ms) measured by
 // packages/editor/scripts/benchmark-edit.mjs. Roughly 2x the 2026-12-26 medians.
 const EDIT_METRICS = [

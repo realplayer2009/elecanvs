@@ -24,7 +24,8 @@ const IMPORT_SPECIFIER = /(?:from\s*|import\s*\(\s*)['"]([^'"]+)['"]/g
 const FILE_LINE_BUDGETS = new Map([
   ['packages/editor/src/App.tsx', 2400],
   ['packages/editor/src/i18n.tsx', 1150],
-  ['packages/editor/src/x6Adapter.ts', 1150],
+  // 2026-12-28: hidden wire-label gating in wireToX6Edge; reviewed.
+  ['packages/editor/src/x6Adapter.ts', 1160],
   ['packages/terminal-plugin/src/engine.ts', 1600],
   ['packages/terminal-plugin/src/dsh.ts', 1300],
   // v1.2.0: +ensureSubdiagramInterfaceDevices for subsheet_view (added ~240 lines); reviewed for 1.2.0.

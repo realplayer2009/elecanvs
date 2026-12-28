@@ -1,6 +1,16 @@
 import { useEffect } from 'react'
 import type { MutableRefObject } from 'react'
-import { Graph, Selection, Snapline, Keyboard, Export, MiniMap, Shape, Transform } from '@antv/x6'
+import {
+  CellView,
+  Graph,
+  Selection,
+  Snapline,
+  Keyboard,
+  Export,
+  MiniMap,
+  Shape,
+  Transform,
+} from '@antv/x6'
 import type { Node, NodeView } from '@antv/x6'
 import { createId } from '@elecanvs/ir'
 import type { Device, ElecanvsDocument, GroupBox, Wire } from '@elecanvs/ir'
@@ -47,6 +57,7 @@ import {
 } from '../snapping.js'
 import { CANVAS_SNAP_GRID_SIZE } from '../grid.js'
 import { refreshEdgesAfterNodeMove, type RectBox } from '../wireRedraw.js'
+import { installFastCellViewOptions } from '../x6ViewOptions.js'
 
 /** Canvas-space anchors of every port on an X6 node, optionally at a hypothetical origin. */
 function getNodePortAnchors(node: Node, origin?: { x: number; y: number }): PortAnchor[] {
@@ -172,6 +183,7 @@ export function useElecanvsGraph({
     }
     const initialCanvasTheme = readCanvasTheme()
     let stoppingDragOnBlur = false
+    installFastCellViewOptions(CellView)
     const graph = new Graph({
       container: containerRef.current,
       async: false,
@@ -395,6 +407,7 @@ export function useElecanvsGraph({
     graph.use(new Keyboard({ enabled: true }))
     graph.use(new Export())
     let stopMinimapDrag: (() => void) | undefined
+    let minimapFitTimer: number | undefined
     let lastPointerClientX = -1
     let lastPointerClientY = -1
     const trackPointerPosition = (event: PointerEvent) => {
@@ -417,6 +430,25 @@ export function useElecanvsGraph({
         ;(minimap as unknown as { stopAction?: () => void }).stopAction?.()
       }
       graph.use(minimap)
+      // X6 MiniMap refits its shared-model preview (`targetGraph.zoomToFit()`)
+      // on every `model:updated` event, i.e. once per added cell. Each fit walks
+      // every cell bbox (edge polyline → terminal points → port label layout
+      // deep merges), which costs ~1 s for 500 items and ~1.7 s for 2000.
+      // Coalesce those fits into one per macrotask instead.
+      const mini = minimap as unknown as {
+        targetGraph: { zoomToFit: () => void }
+        onModelUpdated: () => void
+      }
+      graph.off('model:updated', mini.onModelUpdated, minimap)
+      const fitMinimap = () => {
+        minimapFitTimer = undefined
+        mini.targetGraph.zoomToFit()
+      }
+      mini.onModelUpdated = () => {
+        if (minimapFitTimer !== undefined) return
+        minimapFitTimer = window.setTimeout(fitMinimap, 0)
+      }
+      graph.on('model:updated', mini.onModelUpdated, minimap)
     }
     // GraphView, Selection, Transform and the minimap all delegate drag events to
     // document and only finish them on mouseup/touchend. If the window loses
@@ -1732,6 +1764,10 @@ export function useElecanvsGraph({
       if (liveWireRefreshRaf !== null) {
         cancelAnimationFrame(liveWireRefreshRaf)
         liveWireRefreshRaf = null
+      }
+      if (minimapFitTimer !== undefined) {
+        window.clearTimeout(minimapFitTimer)
+        minimapFitTimer = undefined
       }
       window.removeEventListener('elecanvs-theme-change', applyCanvasTheme)
       window.removeEventListener('blur', stopDraggingOnBlur)

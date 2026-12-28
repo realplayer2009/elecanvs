@@ -762,36 +762,40 @@ export function wireToX6Edge(
       wrap: { strokeWidth: 10 },
       line: getWireLineAttrs(wire, options?.defaultStrokeWidth),
     },
-    labels: wire.label
-      ? [
-          {
-            position: labelPosition,
-            attrs: {
-              label: {
-                text: wire.label,
-                visibility: wire.labelVisible === true ? 'visible' : 'hidden',
-                fontSize: 10,
-                fontWeight: 600,
-                fill: '#0f172a',
-                fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
-              },
-              body: {
-                visibility: wire.labelVisible === true ? 'visible' : 'hidden',
-                fill: '#ffffff',
-                stroke: color,
-                strokeWidth: 0.8,
-                rx: 4,
-                ry: 4,
-                // Overview LOD skips the reference-sized pill so X6 never runs
-                // getBBox() on hundreds/thousands of tiny wire labels.
-                ...(options?.overview ? {} : { refWidth: 6, refHeight: 2 }),
-                refX: -3,
-                refY: -1,
+    // Wire numbers default to hidden. Emit the X6 label only while it is
+    // actually shown: a hidden label still costs a DOM group plus a getBBox()
+    // text measurement for every edge on every render (≈20% of a 2000-item load).
+    labels:
+      wire.label && wire.labelVisible === true
+        ? [
+            {
+              position: labelPosition,
+              attrs: {
+                label: {
+                  text: wire.label,
+                  visibility: 'visible',
+                  fontSize: 10,
+                  fontWeight: 600,
+                  fill: '#0f172a',
+                  fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
+                },
+                body: {
+                  visibility: 'visible',
+                  fill: '#ffffff',
+                  stroke: color,
+                  strokeWidth: 0.8,
+                  rx: 4,
+                  ry: 4,
+                  // Overview LOD skips the reference-sized pill so X6 never runs
+                  // getBBox() on hundreds/thousands of tiny wire labels.
+                  ...(options?.overview ? {} : { refWidth: 6, refHeight: 2 }),
+                  refX: -3,
+                  refY: -1,
+                },
               },
             },
-          },
-        ]
-      : [],
+          ]
+        : [],
     data: {
       kind: 'wire',
       label: wire.label,

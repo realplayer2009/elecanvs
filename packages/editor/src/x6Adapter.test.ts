@@ -507,6 +507,7 @@ describe('wireToX6Edge', () => {
   it('builds a manhattan edge with excludeNodes and labels', () => {
     const wire = simpleWire({
       label: '101',
+      labelVisible: true,
       shielded: true,
       labelPosition: { distance: 0.4, offset: 12, angle: -15, options: { keepGradient: true } },
       vertices: [
@@ -624,33 +625,22 @@ describe('wireToX6Edge', () => {
     expect(edge.labels).toEqual([])
   })
 
-  it('hides the wire label by default and shows it only when explicitly enabled', () => {
+  it('emits no X6 label for hidden wire labels (default) and one for visible labels', () => {
     const hidden = json(wireToX6Edge(simpleWire({ label: '101', labelVisible: false })))
     const visible = json(wireToX6Edge(simpleWire({ label: '101', labelVisible: true })))
     const legacy = json(wireToX6Edge(simpleWire({ label: '101' })))
 
-    const hiddenLabels = hidden.labels as JsonRecord[]
-    expect(hiddenLabels).toHaveLength(1)
-    expect(hiddenLabels[0].attrs).toMatchObject({
-      label: { visibility: 'hidden' },
-      body: { visibility: 'hidden' },
-    })
+    // Hidden labels cost an X6 label view + getBBox() on every render, so they
+    // are not emitted at all; the IR keeps the wire number.
+    expect(hidden.labels).toEqual([])
+    expect(legacy.labels).toEqual([])
     expect(hidden.data).toMatchObject({ label: '101' })
     expect(visible.labels).toHaveLength(1)
-    expect(legacy.labels).toHaveLength(1)
     expect(visible.labels).toEqual([
       expect.objectContaining({
         attrs: expect.objectContaining({
-          label: expect.objectContaining({ visibility: 'visible' }),
+          label: expect.objectContaining({ text: '101', visibility: 'visible' }),
           body: expect.objectContaining({ visibility: 'visible' }),
-        }),
-      }),
-    ])
-    expect(legacy.labels).toEqual([
-      expect.objectContaining({
-        attrs: expect.objectContaining({
-          label: expect.objectContaining({ visibility: 'hidden' }),
-          body: expect.objectContaining({ visibility: 'hidden' }),
         }),
       }),
     ])
@@ -715,8 +705,10 @@ describe('wireToX6Edge', () => {
   })
 
   it('omits the label pill refWidth/refHeight in overview LOD', () => {
-    const full = json(wireToX6Edge(simpleWire({ label: '101' })))
-    const overview = json(wireToX6Edge(simpleWire({ label: '101' }), { overview: true }))
+    const full = json(wireToX6Edge(simpleWire({ label: '101', labelVisible: true })))
+    const overview = json(
+      wireToX6Edge(simpleWire({ label: '101', labelVisible: true }), { overview: true }),
+    )
 
     const fullBody = json(json((full.labels as JsonRecord[])[0].attrs).body)
     expect(fullBody.refWidth).toBe(6)
@@ -993,6 +985,7 @@ function incrementalDoc(): ElecanvsDocument {
       {
         id: 'w1',
         label: '101',
+        labelVisible: true,
         source: { deviceId: 'd1', portId: 'A1' },
         target: { deviceId: 'd2', portId: '13' },
         signalType: 'dc_control',
@@ -1002,24 +995,27 @@ function incrementalDoc(): ElecanvsDocument {
 }
 
 describe('renderDocumentToGraph incremental updates', () => {
-  it('updates edge label visibility in place without duplicate views', () => {
+  it('drops and restores edge labels in place without duplicate views', () => {
     const { graph, fake } = fakeGraph()
     const doc = incrementalDoc()
     renderDocumentToGraph(graph, doc)
     const edge = fake.cells.get('w1')!
+    expect(edge.getLabels()).toHaveLength(1)
 
     fake.resetLog()
     renderDocumentToGraph(graph, {
       ...doc,
-      wires: [{ ...doc.wires[0], labelVisible: true }],
+      wires: [{ ...doc.wires[0], labelVisible: false }],
     })
 
     expect(fake.log.removed).toEqual([])
     expect(fake.log.added).toEqual([])
-    expect(edge.labelUpdates).toBe(0)
+    expect(edge.labelUpdates).toBe(1)
+    expect(edge.getLabels()).toHaveLength(0)
+
+    renderDocumentToGraph(graph, doc)
+    expect(edge.labelUpdates).toBe(2)
     expect(edge.getLabels()).toHaveLength(1)
-    expect(edge.propPaths).toContain('labels/0/attrs/label/visibility')
-    expect(edge.propPaths).toContain('labels/0/attrs/body/visibility')
   })
 
   it('renders the initial document once and treats an unchanged render as a no-op', () => {
@@ -1318,6 +1314,7 @@ function manyCoilDoc(deviceCount: number, wireCount: number): ElecanvsDocument {
   const wires = Array.from({ length: wireCount }, (_, i) => ({
     id: `ow${i}`,
     label: `${i}`,
+    labelVisible: true,
     source: { deviceId: `od${i % deviceCount}`, portId: 'A1' },
     target: { deviceId: `od${(i + 1) % deviceCount}`, portId: 'A2' },
     signalType: 'dc_control' as const,

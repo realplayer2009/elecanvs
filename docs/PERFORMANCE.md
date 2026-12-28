@@ -44,7 +44,7 @@
 
 ## X6 整图 DOM 渲染基准（无头 Chrome）
 
-"> 生成日期：2026-12-25 · 机器：MacBook Air M5 / 16 GB / macOS 26.6.2（Darwin 25.6.0）
+"> 生成日期：2026-12-28 · 机器：MacBook Air M5 / 16 GB / macOS 26.6.2（Darwin 25.6.0）
 > 环境：系统 Google Chrome **159.0.8154.113**（无头）· Playwright **1.66.1** · Node **v22.23.1** · 视口 **1440 × 900**
 > 脚本：[`packages/editor/scripts/benchmark-x6.mjs`](../packages/editor/scripts/benchmark-x6.mjs) · 原始数据：[`docs/benchmark-x6.json`](benchmark-x6.json)
 
@@ -66,17 +66,24 @@ node packages/editor/scripts/benchmark-x6.mjs --sizes 500,1000,2000 --runs 3
 
 | 目标图元 | 实际图元（设备 / 导线） | X6 节点 / 边 | 画布 DOM 节点 | 渲染中位数 | 最小 | 最大 | 最长 longtask 中位数 | 已用 JS heap 中位数 |
 | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 500 | 520（160 / 360） | 480 / 360 | 10,269 | **3,154.3 ms** | 3,141.3 ms | 3,169.5 ms | 2,969 ms | 57.96 MB |
-| 1000 | 1014（312 / 702） | 936 / 702 | 20,016 | **5,253.3 ms** | 5,225.0 ms | 5,261.4 ms | 4,934 ms | 55.11 MB |
-| 2000 | 2002（616 / 1386） | 1,848 / 1,386 | 24,495 | **4,797.2 ms** | 4,794.3 ms | 4,814.8 ms | 4,143 ms | 62.31 MB |
+| 500 | 520（160 / 360） | 480 / 360 | 8,469 | **352.2 ms** | 345.1 ms | 361.7 ms | 148 ms | 43.62 MB |
+| 1000 | 1014（312 / 702） | 936 / 702 | 16,506 | **513.0 ms** | 495.1 ms | 572.6 ms | 210 ms | 56.90 MB |
+| 2000 | 2002（616 / 1386） | 1,848 / 1,386 | 17,565 | **770.0 ms** | 746.9 ms | 773.2 ms | 332 ms | 67.86 MB |
 
 9/9 次运行全部成功，无超时、页面崩溃或控制台错误。500 / 1000 / 2000 档的长任务数量中位数分别为 **1 / 2 / 2**。
 
 ### 解读与边界
 
 - **动态 LOD 把 2000 档从 37.4 s 降到 4.8 s**：v0.4.2 的 overview LOD（>120 设备、缩放 <45%）、v0.5.0 的首屏 LOD 预判（`estimateFitScale` + `fitPending`）与 overview 端口标签 no-op 布局（跳过 X6 每端口 `defaultsDeep`，profile 中约 7 s）共同作用。
-- **1000 档仍走 full 细节**：312 设备未达 huge 阈值（>400），按 45% 规则在适配比例下渲染完整端口标签，5.25 s 高于 2000 档的 overview 4.8 s；属于按规模分级阈值的预期取舍。
-- **首屏仍是同步长任务**：500 / 1000 / 2000 档最长 longtask 约 3.0 / 4.9 / 4.1 s，导入期间主线程仍不可响应；后续可继续压缩 overview 路径（端口分组、标签节点数）。
+- **2026-12-28 再压一轮：2000 档 4.8 s → 0.77 s，500 档 3.15 s → 0.35 s**（同一套 Chrome 159 无头基准、同一合成图纸，3 次中位）：
+  1. **隐藏线号不再生成 X6 label**（`x6Adapter.ts` `wireToX6Edge` 只在 `labelVisible === true` 时下发 `labels`）：线号默认隐藏，但 X6 仍为每根导线的隐藏 label 建 DOM 组并 `getBBox()` 量文本；DOM 节点 24,495 → 17,565。
+  2. **小地图重拟合合并**（`useElecanvsGraph.ts`）：X6 `MiniMap` 的 `onModelUpdated` 对每个 `model:updated` 都 `targetGraph.zoomToFit()`，一次批量导入触发数百次全量 bbox 遍历（≈1.0 s/500 档、≈1.7 s/2000 档）；改为一个 macrotask 只拟合一次。
+  3. **批量加 cell 时挂起排序比较器**（`x6CellSync.ts`）：X6 `Collection` 每 add 一个 cell 就整表排序（2000 档 O(n² log n) ≈145 ms）；批量 `addCells` 期间 `comparator = null`，结束后 `sort({ silent: true })` 一次。
+  4. **新节点不再做移动后刷新**（`x6CellSync.ts`）：只对更新前已存在的节点 `refreshEdgesAfterNodeMove`，新建边在创建视图时已路由。
+  5. **高亮跳过写回 SVG 默认值**（`x6Highlights.ts` `setAttrIfChanged`）：`opacity: 1` / `filter: none` 与「属性缺省」等价，之前每次都写入，把干净 cell 标脏并触发重路由。
+  6. **X6 `CellView.getOptions({ graph })` 快速路径**（新增 `x6ViewOptions.ts`）：X6 为每个 cell view 深拷贝默认值后 lodash `merge(ret, { graph })`，把 Graph 实例的全部自有属性送进 `getRawTag`/`isPlainObject` 检查（2000 档 profile 自耗 16.4%）；热路径改为浅拷贝默认值 + 按引用赋 `graph`，其它调用形态回退 X6 原实现。
+- **1000 档仍走 full 细节**：312 设备未达 huge 阈值（>400），按 45% 规则在适配比例下渲染完整端口标签（16,506 个 DOM 节点），513 ms 与 2000 档 overview 的 770 ms 接近；属于按规模分级阈值的预期取舍。
+- **首屏仍是同步长任务**：500 / 1000 / 2000 档最长 longtask 148 / 210 / 332 ms（原 2,969 / 4,934 / 4,143 ms），导入期间主线程仍不可响应；后续可继续压缩 overview 路径（端口分组、标签节点数）。
 - **与 ELK/ERC 的关系**：2000 档 Node ERC 约 52.6 ms、ELK 布局约 312.4 ms，说明 IR 算法不是该路径的主要瓶颈；不能把 ELK worker 优化等同于整图渲染优化。
 - 已知限制：无头系统 Chrome、单机单视图口、合成重复样例；不同 GPU/浏览器/真实项目拓扑会有差异。计时包含 React 状态更新与 ERC，并非纯 X6 内部函数耗时；`performance.memory` 是 Chromium 非标准近似值，仅用于同机趋势观察。
 
@@ -123,7 +130,7 @@ node scripts/performance-gate.mjs --core-json /tmp/core.json --x6 /tmp/benchmark
 ```
 
 - 每次执行会用 `packages/editor/scripts/benchmark.mjs` 新跑 500/1000/2000 档 Node 核心基准；X6 首屏数据来自 `docs/benchmark-x6.json`，增量编辑墙钟来自 `docs/benchmark-edit.json`（超过 45 天都会提醒重新采集）。
-- 预算：validate ≤150ms、summarize ≤100ms、ERC ≤250ms、ELK ≤1200ms；X6 首屏中位 500/1000/2000 ≤ 6s / 11s / 10s（约 2× 当前中位）；增量编辑 9 项中位墙钟按 500/1000/2000 档分别 ≤ 200/500/1300ms（微调）、300/550/1300ms（属性编辑）、300/600/1400ms（undo）、300/550/1300ms（redo）、400/650/1500ms（preview）、350/600/1400ms（取消 preview）、250/300/550ms（应用 preview）、700/1500/5500ms（切到空页）、3500/4500/11500ms（切回），均约为 2026-12-26 中位数的 2 倍。阈值有意宽松，只用于发现明显退化，不作跨机器性能排名。
+- 预算：validate ≤150ms、summarize ≤100ms、ERC ≤250ms、ELK ≤1200ms；X6 首屏中位 500/1000/2000 ≤ 1.0s / 1.6s / 2.5s（2026-12-28 优化后收紧，约为当前中位的 3×，旧的 6s / 11s / 10s 已不能拦住回退）；增量编辑 9 项中位墙钟按 500/1000/2000 档分别 ≤ 200/500/1300ms（微调）、300/550/1300ms（属性编辑）、300/600/1400ms（undo）、300/550/1300ms（redo）、400/650/1500ms（preview）、350/600/1400ms（取消 preview）、250/300/550ms（应用 preview）、700/1500/5500ms（切到空页）、3500/4500/11500ms（切回），均约为 2026-12-26 中位数的 2 倍。阈值有意宽松，只用于发现明显退化，不作跨机器性能排名。
 - 任一项超预算、X6 或增量编辑报告 `success=false`、存在失败运行或缺少目标档，命令以退出码 1 失败，并在 `docs/performance-gate-report.md` 的「回归项」列出具体指标。
 - CI 的 `verify` job 已包含该步骤。
 - 当前覆盖：核心算法、X6 首屏导入渲染、增量编辑（微调 / 属性编辑 / undo / redo / preview / 取消 / 应用 / 切页）的浏览器墙钟中位数。`packages/editor/e2e/interaction-performance.spec.ts` 仍保留宽松的 E2E 墙钟断言。

@@ -24,8 +24,8 @@ test('wire number / circuit label defaults to hidden and can be shown persistent
   await expect(edge.locator('.x6-edge-label text')).toBeVisible()
 
   await visibilityToggle.uncheck()
-  await expect(edge.locator('.x6-edge-label')).toHaveCount(1)
-  await expect(edge.locator('.x6-edge-label text')).toBeHidden()
+  // Hidden labels are not emitted to X6 at all: no label view, no getBBox() cost.
+  await expect(edge.locator('.x6-edge-label')).toHaveCount(0)
 
   const downloadPromise = page.waitForEvent('download')
   await page.keyboard.press('Control+s')

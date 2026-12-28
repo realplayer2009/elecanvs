@@ -51,6 +51,15 @@ export function applyGraphCellUpdatePlan(
   const internals = graph as unknown as SyncGraphInternals
   const schedule = internals.renderer?.schedule
   schedule?.queue?.clearJobs()
+  // Nodes that are about to be added already route their edges when X6 creates
+  // the edge views; only nodes that existed before need the post-move refresh.
+  const existingNodeIds = new Set<string>()
+  if (typeof graph.getCells === 'function') {
+    for (const cell of graph.getCells()) {
+      if (typeof cell.isNode === 'function' && cell.isNode()) existingNodeIds.add(cell.id)
+    }
+  }
+  const movedExistingNodeIds = movedNodeIds.filter((id) => existingNodeIds.has(id))
 
   const resizedNodes: Array<{ id: string; view: SyncNodeView | null }> = []
   const attrUpdatedNodeIds = new Set<string>()
@@ -160,10 +169,27 @@ export function applyGraphCellUpdatePlan(
         // otherwise X6's id-deduped queue overwrites the removal callback.
         schedule?.queue?.flushJobsSync()
         const nextCells = Model.fromJSON({ cells: cellsToAdd })
-        if (typeof internals.addCells === 'function') {
-          internals.addCells(nextCells)
-        } else {
-          nextCells.forEach((cell) => graph.addCell(cell))
+        // X6's Collection sorts the whole cell list on every single add
+        // (O(n² log n) for a bulk load: ~145 ms for 2000 items). Suspend the
+        // comparator for the bulk add and sort the collection once afterwards.
+        const collection = (
+          graph.model as unknown as {
+            collection?: { comparator?: unknown; sort?: (options?: { silent?: boolean }) => void }
+          }
+        )?.collection
+        const comparator = collection?.comparator
+        if (collection && comparator) collection.comparator = null
+        try {
+          if (typeof internals.addCells === 'function') {
+            internals.addCells(nextCells)
+          } else {
+            nextCells.forEach((cell) => graph.addCell(cell))
+          }
+        } finally {
+          if (collection && comparator) {
+            collection.comparator = comparator
+            collection.sort?.({ silent: true })
+          }
         }
       }
     } finally {
@@ -175,8 +201,8 @@ export function applyGraphCellUpdatePlan(
     if (!attrUpdatedNodeIds.has(id)) view?.resize?.()
   }
 
-  if (movedNodeIds.length > 0) {
-    const movedSet = new Set(movedNodeIds)
+  if (movedExistingNodeIds.length > 0) {
+    const movedSet = new Set(movedExistingNodeIds)
     for (const edge of graph.getEdges?.() ?? []) {
       const sourceMoved = movedSet.has(edge.getSourceCellId?.() ?? '')
       const targetMoved = movedSet.has(edge.getTargetCellId?.() ?? '')
@@ -185,6 +211,6 @@ export function applyGraphCellUpdatePlan(
       if (sourceMoved) edgeView?.updateTerminalProperties?.('source')
       if (targetMoved) edgeView?.updateTerminalProperties?.('target')
     }
-    refreshEdgesAfterNodeMove(graph, movedNodeIds, previousNodeBBoxes)
+    refreshEdgesAfterNodeMove(graph, movedExistingNodeIds, previousNodeBBoxes)
   }
 }

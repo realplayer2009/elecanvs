@@ -12,7 +12,13 @@ interface AttrCell {
 // the value is identical. Highlights run over every device and wire on each
 // document change, so only write attributes that actually differ.
 function setAttrIfChanged(cell: AttrCell, path: string, value: unknown): void {
-  if (cell.attr(path) === value) return
+  const current = cell.attr(path)
+  if (current === value) return
+  // The highlight pass resets every cell to the SVG defaults (`opacity: 1`,
+  // `filter: none`). Those attributes are absent from freshly rendered cells;
+  // writing them would dirty every view and make X6 re-route every edge again
+  // for a result that looks identical, so treat "absent" as the default.
+  if (current === undefined && (value === 1 || value === 'none')) return
   cell.attr(path, value)
 }
 export interface OverlayHighlights {

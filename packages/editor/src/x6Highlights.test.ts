@@ -192,7 +192,8 @@ describe('applyHighlights device nodes', () => {
     const node = new FakeNode('d1')
     const graph = makeGraph([node])
     applyHighlights(graph, makeDoc({ devices: [device('d1')] }), { selectedId: 'd1' })
-    expect(node.attrs.get('image/opacity')).toBe(1)
+    // opacity 1 is the SVG default and is not written back (it would dirty every node).
+    expect(node.attrs.get('image/opacity')).toBeUndefined()
     expect(node.attrs.get('image/filter')).toBe('drop-shadow(0 0 5px #2563eb)')
     expect(node.attrs.get('label/fill')).toBe('#2563eb')
   })
@@ -201,7 +202,7 @@ describe('applyHighlights device nodes', () => {
     const node = new FakeNode('d1', { shape: 'rect' })
     const graph = makeGraph([node])
     applyHighlights(graph, makeDoc({ devices: [device('d1')] }), {})
-    expect(node.attrs.get('body/filter')).toBe('none')
+    expect(node.attrs.get('body/filter')).toBeUndefined()
     expect(node.attrs.get('label/fill')).toBe('#0f172a')
   })
 
@@ -242,7 +243,7 @@ describe('applyHighlights device nodes', () => {
     const graph = makeGraph([inTrace, outside])
     const doc = makeDoc({ devices: [device('d1'), device('d2')] })
     applyHighlights(graph, doc, { traceDeviceIds: new Set(['d1']) })
-    expect(inTrace.attrs.get('image/opacity')).toBe(1)
+    expect(inTrace.attrs.get('image/opacity')).toBeUndefined()
     expect(inTrace.attrs.get('image/filter')).toBe('drop-shadow(0 0 6px #0ea5e9)')
     expect(outside.attrs.get('image/opacity')).toBe(0.25)
   })
@@ -415,7 +416,7 @@ describe('applyHighlights wires', () => {
     applyHighlights(graph, doc, { traceWireIds: new Set(['w2']) })
     expect(outside.attrs.get('line/opacity')).toBe(0.18)
     expect(traced.attrs.get('line/stroke')).toBe('#0284c7')
-    expect(traced.attrs.get('line/opacity')).toBe(1)
+    expect(traced.attrs.get('line/opacity')).toBeUndefined()
   })
 
   it('marks ERC errors and warnings on wires', () => {
@@ -444,9 +445,9 @@ describe('applyHighlights wires', () => {
     applyHighlights(graph, doc, {})
     expect(edge.attrs.get('line/strokeWidth')).toBe(2.4)
     expect(edge.attrs.get('line/sourceMarker/fill')).toBe('#0f172a')
-    expect(edge.attrs.get('line/sourceMarker/opacity')).toBe(1)
+    expect(edge.attrs.get('line/sourceMarker/opacity')).toBeUndefined()
     expect(edge.attrs.get('line/targetMarker/fill')).toBe('#0f172a')
-    expect(edge.attrs.get('line/targetMarker/opacity')).toBe(1)
+    expect(edge.attrs.get('line/targetMarker/opacity')).toBeUndefined()
   })
 
   it('skips missing or non-edge wire cells', () => {
@@ -461,7 +462,26 @@ describe('applyHighlights wires', () => {
     const graph = makeGraph([node])
     const hl: OverlayHighlights = {}
     applyHighlights(graph, makeDoc({ devices: [device('d1')] }), hl)
-    expect(node.attrs.get('image/filter')).toBe('none')
+    expect(node.attrs.get('image/filter')).toBeUndefined()
+    expect(node.attrs.get('label/fill')).toBe('#0f172a')
+  })
+
+  it('skips default-valued resets so highlight passes do not dirty clean cells', () => {
+    const node = new FakeNode('d1')
+    const edge = new FakeEdge('w1')
+    const graph = makeGraph([node, edge])
+    applyHighlights(graph, makeDoc({ devices: [device('d1')], wires: [wire('w1')] }), {})
+    const nodeWrites = node.attrWrites
+    const edgeWrites = edge.attrWrites
+    // Filter/stroke still written once, opacity 1 / filter none skipped.
+    expect(node.attrs.get('image/filter')).toBeUndefined()
+    expect(edge.attrs.get('line/opacity')).toBeUndefined()
+    applyHighlights(graph, makeDoc({ devices: [device('d1')], wires: [wire('w1')] }), {
+      selectedId: 'd1',
+      traceWireIds: new Set(['w1']),
+    })
+    expect(node.attrWrites).toBeGreaterThan(nodeWrites)
+    expect(edge.attrWrites).toBeGreaterThan(edgeWrites)
   })
 })
 
