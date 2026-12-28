@@ -31,6 +31,64 @@ interface SyncGraphInternals {
 }
 
 /**
+ * X6 consumes these props in shape `propHooks` when a cell is created (image
+ * URLs are copied into `attrs.image`, the legacy top-level `label` into
+ * `attrs.text`). Writing them onto an existing cell stores an inert value that
+ * no view reads, but still clones the cell store and dispatches change events.
+ */
+const CREATION_ONLY_PROPS = new Set(['imageUrl', 'imageWidth', 'imageHeight', 'label'])
+
+/** Structural equality for plain JSON-like cell props (order-insensitive). */
+function deepEqual(a: unknown, b: unknown): boolean {
+  if (Object.is(a, b)) return true
+  if (a === null || b === null || typeof a !== 'object' || typeof b !== 'object') return false
+  if (Array.isArray(a) || Array.isArray(b)) {
+    if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length) return false
+    for (let i = 0; i < a.length; i += 1) {
+      if (!deepEqual(a[i], b[i])) return false
+    }
+    return true
+  }
+  const aKeys = Object.keys(a)
+  const bKeys = Object.keys(b)
+  if (aKeys.length !== bKeys.length) return false
+  for (const key of aKeys) {
+    if (!Object.prototype.hasOwnProperty.call(b, key)) return false
+    if (!deepEqual((a as Record<string, unknown>)[key], (b as Record<string, unknown>)[key])) {
+      return false
+    }
+  }
+  return true
+}
+
+/**
+ * True when every value described by `desired` is already present in
+ * `current`. X6 normalizes props at creation (shape defaults are merged in and
+ * port-group attrs are copied into each port item), so `current` may carry
+ * extra keys or fields our desired JSON never mentions. Those extras are
+ * harmless; a missing or differing leaf means the prop is out of sync.
+ */
+function valuesMatch(current: unknown, desired: unknown): boolean {
+  if (Object.is(current, desired)) return true
+  if (desired === null || typeof desired !== 'object') return false
+  if (current === null || typeof current !== 'object') return false
+  if (Array.isArray(desired)) {
+    if (!Array.isArray(current) || current.length !== desired.length) return false
+    for (let i = 0; i < desired.length; i += 1) {
+      if (!valuesMatch(current[i], desired[i])) return false
+    }
+    return true
+  }
+  if (Array.isArray(current)) return false
+  const currentRecord = current as Record<string, unknown>
+  const desiredRecord = desired as Record<string, unknown>
+  for (const key of Object.keys(desiredRecord)) {
+    if (!valuesMatch(currentRecord[key], desiredRecord[key])) return false
+  }
+  return true
+}
+
+/**
  * Apply a planned incremental cell diff to an X6 Graph without triggering
  * intermediate synchronous edge routes against half-moved node positions.
  *
@@ -46,6 +104,7 @@ export function applyGraphCellUpdatePlan(
   graph: Graph,
   plan: GraphCellUpdatePlan,
   movedNodeIds: string[],
+  previousCells?: ReadonlyMap<string, GraphCellJson>,
 ): void {
   const previousNodeBBoxes = captureNodeBBoxes(graph, movedNodeIds)
   const internals = graph as unknown as SyncGraphInternals
@@ -129,6 +188,7 @@ export function applyGraphCellUpdatePlan(
 
       for (const { existing, desired } of cellsToUpdate) {
         if (!existing) continue
+        const previousDesired = previousCells?.get(existing.id)
         const readProp =
           typeof (existing as { prop?: unknown }).prop === 'function'
             ? (key: string) => (existing as { prop: (key: string) => unknown }).prop(key)
@@ -146,16 +206,19 @@ export function applyGraphCellUpdatePlan(
           // A nudged device drags its connected edges into the changed-cell
           // list too, so most keys are identical; skip them instead of paying
           // for a clone + merge + change event each.
+          if (CREATION_ONLY_PROPS.has(key)) continue
           if (readProp) {
             const current = readProp(key)
             if (current === value) continue
-            if (
-              value !== null &&
-              typeof value === 'object' &&
-              JSON.stringify(current) === JSON.stringify(value)
-            ) {
-              continue
-            }
+            const previousSame =
+              previousDesired !== undefined &&
+              Object.prototype.hasOwnProperty.call(previousDesired, key) &&
+              deepEqual(previousDesired[key], value)
+            // When our desired value did not change since the previous sync,
+            // the store only needs to be checked against the normalized
+            // current value. When it did change, require an exact match so
+            // removed keys (e.g. a dropped sub-diagram frame) are cleared.
+            if (previousSame ? valuesMatch(current, value) : deepEqual(current, value)) continue
           }
           if (existing.isNode() && (key === 'attrs' || key === 'ports')) {
             attrUpdatedNodeIds.add(existing.id)

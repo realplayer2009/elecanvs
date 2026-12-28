@@ -95,6 +95,10 @@ export {
 } from './edgeRenderOptions.js'
 export type { RenderLodLevel } from './viewportLod.js'
 const renderedCellSignatures = new WeakMap<Graph, Map<string, string>>()
+/** Desired cell JSON from the previous sync, used to tell whether a prop we
+ * write is unchanged since the last render (so X6-normalized store values can
+ * be compared as a subset instead of a strict deep-equal). */
+const renderedCellJson = new WeakMap<Graph, Map<string, GraphCellJson>>()
 const DEVICE_SVG_CACHE_LIMIT = 256
 const deviceSvgDataUrlCache = new Map<string, string>()
 /**
@@ -926,13 +930,14 @@ export function renderDocumentToGraph(
       return kind !== 'device_label' && kind !== 'group_label' && kind !== 'group'
     })
     .map((cell) => cell.id)
-  applyGraphCellUpdatePlan(graph, plan, movedNodeIds)
+  applyGraphCellUpdatePlan(graph, plan, movedNodeIds, renderedCellJson.get(graph))
   // Preserve the previous full-render behavior: document updates end the graph
   // selection so X6's selection box does not cover freshly updated cells.
   if (!options?.preserveSelection && (plan.changedIds.length > 0 || plan.removedIds.length > 0)) {
     graph.cleanSelection()
   }
   renderedCellSignatures.set(graph, nextSignatures)
+  renderedCellJson.set(graph, new Map(desiredCells.map((cell) => [cell.id, cell])))
   for (const group of doc.groups ?? []) {
     const label = graph.getCellById(getGroupLabelId(group.id))
     if (label && typeof label.toFront === 'function') label.toFront()

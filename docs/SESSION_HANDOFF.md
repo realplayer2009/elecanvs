@@ -1,6 +1,6 @@
 # Session Handoff — elecanvs
 
-> 转移时间：2026-12-23 · 最近更新：2026-12-28（v1.3.0 发布）
+> 转移时间：2026-12-23 · 最近更新：2026-12-28（v1.3.0 发布；多选拖拽与方向键微调卡顿修复）
 > 原会话 ID：`532c41b8-8397-4376-a1a5-f8bb4f9176d4`
 > 目标工作区：`/Users/han24-m5air/gitw/elecanvs`
 
@@ -17,6 +17,17 @@
 - **验证**：build PASS、test 1520/1520、typecheck / lint（0 error 1 warning）/ format:check / arch:check / docs:verify PASS、test:e2e:gate 35/35、test:e2e 146/146、perf:gate PASS。
 
 ---
+
+## 2026-12-28：多选拖拽与方向键微调卡顿修复
+
+- **背景**：用户反馈「多个目标组成集合移动时渲染假死，此时键盘移动停不下来」。500 图元复现（160 设备 / 360 导线，Ctrl+A 后）：方向键单步 205–246 ms，按住自动重复会在松键后继续排队执行；多选拖拽每步约 154 ms。
+- **方向键**：`packages/editor/src/nudgeCoalescer.ts` 把按住方向键的重复事件合并为每动画帧一次（帧内累加位移，松键后至多一帧残留）；`App.tsx` 键盘处理改用它。实测单步 52–58 ms，松键 120 ms 内停止。
+- **增量同步**：`packages/editor/src/x6CellSync.ts` 增加 `valuesMatch` / `deepEqual` 与 `CREATION_ONLY_PROPS`（`imageUrl` / `imageWidth` / `imageHeight` / `label`）：X6 创建时已消费的 prop 不再每次重写；与上次期望 JSON 相同且 store 规范化值覆盖期望值时跳过 `setProp`（避免每次克隆 store 并触发全图 `attrs` 变更）。`x6Adapter.ts` 记录上次期望 cell JSON（`renderedCellJson`）传入。
+- **多选拖拽**：`packages/editor/src/selectionDragJumpovers.ts` 在 `move-selection` 批次期间、当 边数 × 受影响边数 > 20,000 时把 `jumpover` connector 临时换成 `normal`，批次结束恢复弧线与视图更新（小图保留弧线）。实测 500 图元多选拖拽帧间隔 max 147 → 104 ms、avg 50 → 23 ms。
+- **测试**：`nudgeCoalescer.test.ts`（3）、`selectionDragJumpovers.test.ts`（4）、`x6CellSync.test.ts` 扩充；editor 单测 482 全过，`CI=1` 全量 E2E 145 passed + 1 flaky（`generic-port-layout` reload 时序，重试通过），`arch:check` 通过，CHANGELOG Unreleased Fixed 已记。
+
+---
+
 
 ## 2026-12-28：数字输入框草稿化（`NumberField`）
 

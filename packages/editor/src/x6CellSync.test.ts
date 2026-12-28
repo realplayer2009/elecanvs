@@ -259,4 +259,106 @@ describe('applyGraphCellUpdatePlan', () => {
 
     expect(events).toEqual(['prop:markup', 'flush'])
   })
+
+  it('skips unchanged props when X6 has normalized the store (defaults, port-group attrs, key order)', () => {
+    const events: string[] = []
+    const desiredAttrs = {
+      body: { fill: 'transparent', stroke: 'none' },
+      label: { text: 'KM1', refX: 50, refY: 50, fontSize: 14 },
+    }
+    const desiredPorts = {
+      groups: { top: { position: 'top', attrs: { circle: { r: 4, magnet: true } } } },
+      items: [{ id: 'p1', group: 'top', args: { x: 30, y: 0 } }],
+    }
+    const desiredCell = {
+      id: 'n1',
+      shape: 'rect',
+      x: 0,
+      y: 0,
+      width: 60,
+      height: 40,
+      attrs: desiredAttrs,
+      ports: desiredPorts,
+      label: { position: { name: 'center' } },
+      imageUrl: 'data:image/svg+xml;base64,AAA',
+    }
+    // X6 merges shape defaults into attrs, copies port-group attrs into each
+    // port item and stores object keys in a different order.
+    const storedAttrs = {
+      label: { fontSize: 14, refY: 50, refX: 50, text: 'KM1', fill: '#000000' },
+      body: { strokeWidth: 2, stroke: 'none', fill: 'transparent', refWidth: '100%' },
+      text: { text: { position: { name: 'center' } } },
+    }
+    const storedPorts = {
+      items: [
+        {
+          id: 'p1',
+          group: 'top',
+          args: { y: 0, x: 30 },
+          attrs: { circle: { r: 4, magnet: true, stroke: '#333', strokeWidth: 1 } },
+        },
+      ],
+      groups: { top: { attrs: { circle: { r: 4, magnet: true } }, position: 'top' } },
+    }
+    const node = {
+      id: 'n1',
+      shape: 'rect',
+      isNode: () => true,
+      isEdge: () => false,
+      getPosition: () => ({ x: 0, y: 0 }),
+      getSize: () => ({ width: 60, height: 40 }),
+      getBBox: () => ({ x: 0, y: 0, width: 60, height: 40 }),
+      setPosition: () => {},
+      setSize: () => {},
+      prop: (key: string) => {
+        if (key === 'attrs') return storedAttrs
+        if (key === 'ports') return storedPorts
+        return undefined
+      },
+      setProp: (key: string) => events.push(`prop:${key}`),
+    }
+    const graph = {
+      options: { async: false },
+      renderer: {
+        schedule: {
+          queue: {
+            clearJobs: () => {},
+            flushJobsSync: () => events.push('flush'),
+            cancelScheduleJob: () => {},
+          },
+        },
+      },
+      getCells: () => [node],
+      getNodes: () => [node],
+      getEdges: () => [],
+      getCellById: (id: string) => (id === 'n1' ? node : null),
+      findViewByCell: () => null,
+      startBatch: () => {},
+      stopBatch: () => {},
+    } as unknown as Graph
+    const previousCells = new Map([[desiredCell.id, desiredCell]])
+    const plan = {
+      changedIds: ['n1'],
+      removedIds: [],
+      changedCells: [{ ...desiredCell, x: 1 }],
+    }
+
+    applyGraphCellUpdatePlan(graph, plan, ['n1'], previousCells)
+    expect(events).toEqual(['flush'])
+
+    // Once the desired value changes (e.g. a style key is removed), the
+    // normalized store must still be rewritten so stale values are cleared.
+    events.length = 0
+    const changedCell = {
+      ...desiredCell,
+      attrs: { body: { fill: 'transparent' }, label: desiredAttrs.label },
+    }
+    applyGraphCellUpdatePlan(
+      graph,
+      { changedIds: ['n1'], removedIds: [], changedCells: [changedCell] },
+      ['n1'],
+      previousCells,
+    )
+    expect(events).toContain('prop:attrs')
+  })
 })

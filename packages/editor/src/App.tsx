@@ -112,6 +112,7 @@ import {
 import type { WireSettingsPatch } from './wireStyle.js'
 import { Inspector } from './components/Inspector.js'
 import { useElecanvsGraph } from './hooks/useElecanvsGraph.js'
+import { createNudgeCoalescer } from './nudgeCoalescer.js'
 import { useDocumentDerivedState } from './hooks/useDocumentDerivedState.js'
 import { useCanvasNavigation } from './hooks/useCanvasNavigation.js'
 import { useFitViewRequest } from './hooks/useFitViewRequest.js'
@@ -838,6 +839,7 @@ function EditorApp() {
 
   // Keyboard shortcuts: undo/redo, zoom, nudge, align, grid, help
   useEffect(() => {
+    const nudgeCoalescer = createNudgeCoalescer((dx, dy) => nudgeSelectedRef.current?.(dx, dy))
     const onKeyDown = (e: KeyboardEvent) => {
       const mod = e.metaKey || e.ctrlKey
       const key = e.key.toLowerCase()
@@ -955,7 +957,7 @@ function EditorApp() {
         e.preventDefault()
         const dx = e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0
         const dy = e.key === 'ArrowUp' ? -1 : e.key === 'ArrowDown' ? 1 : 0
-        nudgeSelectedRef.current?.(dx, dy)
+        nudgeCoalescer.enqueue(dx, dy)
       } else if (!mod && !e.altKey && e.key === '?') {
         e.preventDefault()
         setShortcutsOpen((v) => !v)
@@ -979,7 +981,10 @@ function EditorApp() {
       }
     }
     window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
+    return () => {
+      window.removeEventListener('keydown', onKeyDown)
+      nudgeCoalescer.cancel()
+    }
   }, [
     baseDocRef,
     saveProjectRef,

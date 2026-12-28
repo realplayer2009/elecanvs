@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **Large multi-selection drags and held arrow keys stay responsive**: a multi-selection drag translates every selected node once per animation frame and X6 re-routes every connected edge each time, and its `jumpover` connector scans all other edges for intersections on every update (O(E²)); dragging 160 devices / 360 wires took ~150 ms per frame. `packages/editor/src/selectionDragJumpovers.ts` now swaps the jumpover connector for the plain `normal` connector while a `move-selection` batch is active whenever edges × affected edges exceed 20,000 and restores the arcs (and their view updates) when the batch ends; small diagrams keep their arcs. Arrow-key nudges are coalesced into one nudge per animation frame (`packages/editor/src/nudgeCoalescer.ts`) so held-key auto-repeat no longer queues behind slow renders and keeps moving after the key is released. Incremental document sync compares normalized props before calling `setProp` (`packages/editor/src/x6CellSync.ts`), so re-rendering after a move no longer rewrites every device's `attrs` / `label` / `imageUrl` and every edge's connector. In the 500-item repro, keyboard nudges dropped 205–246 → 52–58 ms and stop within 120 ms of release; multi-selection drag frame gaps dropped max 147 → 104 ms, avg 50 → 23 ms. Covered by `nudgeCoalescer.test.ts`, `selectionDragJumpovers.test.ts` and `x6CellSync.test.ts`.
+
 ## [1.3.0] - 2026-12-28
 
 ### Added

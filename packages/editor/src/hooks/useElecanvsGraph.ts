@@ -58,6 +58,7 @@ import {
 import { CANVAS_SNAP_GRID_SIZE } from '../grid.js'
 import { refreshEdgesAfterNodeMove, type RectBox } from '../wireRedraw.js'
 import { installFastCellViewOptions } from '../x6ViewOptions.js'
+import { installSelectionDragJumpoverDegrade } from '../selectionDragJumpovers.js'
 
 /** Canvas-space anchors of every port on an X6 node, optionally at a hypothetical origin. */
 function getNodePortAnchors(node: Node, origin?: { x: number; y: number }): PortAnchor[] {
@@ -1414,6 +1415,9 @@ export function useElecanvsGraph({
       if (alignedPorts) setStatusMsg(localize('已吸附对齐端口，连线保持平直'))
     })
 
+    // Drop jumpover arcs while a large multi-selection is dragged (see
+    // selectionDragJumpovers.ts) so the per-frame re-routing stays smooth.
+    installSelectionDragJumpoverDegrade(graph)
     // Multi-selection dragging is handled inside X6's Selection plugin, which
     // translates the selected cells directly and never emits node:moving /
     // node:moved. Commit the final geometry when its `move-selection` batch
