@@ -144,7 +144,7 @@ node scripts/performance-gate.mjs --core-json /tmp/core.json --x6 /tmp/benchmark
 ```
 
 - 每次执行会用 `packages/editor/scripts/benchmark.mjs` 新跑 500/1000/2000 档 Node 核心基准；X6 首屏数据来自 `docs/benchmark-x6.json`，增量编辑墙钟来自 `docs/benchmark-edit.json`（超过 45 天都会提醒重新采集）。
-- 预算：validate ≤150ms、summarize ≤100ms、ERC ≤250ms、ELK ≤1200ms；X6 首屏中位 500/1000/2000 ≤ 1.0s / 1.6s / 2.5s（2026-12-28 优化后收紧，约为当前中位的 3×，旧的 6s / 11s / 10s 已不能拦住回退）；增量编辑 9 项中位墙钟按 500/1000/2000 档分别 ≤ 200/500/1300ms（微调）、300/550/1300ms（属性编辑）、300/600/1400ms（undo）、300/550/1300ms（redo）、400/650/1500ms（preview）、350/600/1400ms（取消 preview）、250/300/550ms（应用 preview）、700/1500/5500ms（切到空页）、3500/4500/11500ms（切回），均约为 2026-12-26 中位数的 2 倍。阈值有意宽松，只用于发现明显退化，不作跨机器性能排名。
+- 预算：validate ≤150ms、summarize ≤100ms、ERC ≤250ms、ELK ≤1200ms；X6 首屏中位 500/1000/2000 ≤ 1.0s / 1.6s / 2.5s（约为当前中位的 3×），最长 long task 中位 ≤ 80 / 80 / 100ms（v1.4 新增）；增量编辑 9 项中位墙钟按 500/1000/2000 档分别 ≤ 80/120/180ms（微调）、150/300/520ms（属性编辑）、130/160/240ms（undo）、150/180/250ms（redo）、190/260/410ms（preview）、170/240/400ms（取消 preview）、140/210/290ms（应用 preview）、130/150/200ms（切到空页）、430/580/1000ms（切回），均约为 2026-12-28 实测中位数的 2 倍（v1.4 收紧，旧值为 2026-12-26 中位数的 2 倍）。阈值有意宽松，只用于发现明显退化，不作跨机器性能排名。
 - 任一项超预算、X6 或增量编辑报告 `success=false`、存在失败运行或缺少目标档，命令以退出码 1 失败，并在 `docs/performance-gate-report.md` 的「回归项」列出具体指标。
 - CI 的 `verify` job 已包含该步骤。
 - 当前覆盖：核心算法、X6 首屏导入渲染、增量编辑（微调 / 属性编辑 / undo / redo / preview / 取消 / 应用 / 切页）的浏览器墙钟中位数。`packages/editor/e2e/interaction-performance.spec.ts` 仍保留宽松的 E2E 墙钟断言。

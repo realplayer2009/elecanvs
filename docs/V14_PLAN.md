@@ -36,7 +36,7 @@
 | V14-0 | v1.4 计划文档                | P0     | 本文件落库，ROADMAP 索引/基线更新                                                                            | 完成 |
 | V14-1 | 切页渲染优化（sheet switch） | P0     | 2000 档切回 ≤ 1000 ms、切空页 ≤ 500 ms；1000 档 ≤ 450 / 200 ms；500 档 ≤ 250 / 120 ms；`benchmark-edit` 重采 | 完成（中位 切空页 60/71/94 ms、切回 208/277/485 ms） |
 | V14-2 | 首屏长任务切片               | P0     | 2000 档最长 long task ≤ 100 ms；首屏中位 ≤ 600 ms @2000；`perf:gate` 增加 long task 预算                     | 进行中（长任务 ≤72 ms 达标；中位 734 ms 未达 ≤600） |
-| V14-3 | 性能门禁收紧                 | P1     | `EDIT_BUDGETS` 按实测 ×2 收紧；X6 预算保持 3×；重生成 `performance-gate-report.md`                           | 待办 |
+| V14-3 | 性能门禁收紧                 | P1     | `EDIT_BUDGETS` 按实测 ×2 收紧；X6 预算保持 3×；重生成 `performance-gate-report.md`                           | 完成（EDIT_BUDGETS 全部 ×2 收紧 + long task 预算 80/80/100 ms） |
 | V14-4 | 布局交叉再降                 | P1     | `visualCrossings` 56 → ≤ 40、`crossings` 209 → ≤ 150，其余 0 指标保持 0；`layout:gate` 阈值同步收紧          | 待办 |
 | V14-5 | 大图 LOD 与编辑延迟复核      | P2     | 1000 档（312 设备）fit 尺度下 LOD 策略复评；2000 档 preview / 属性 / undo / redo ≤ 100 ms                    | 待办 |
 | V14-6 | 行预算治理                   | P2     | 对逼近上限的 6 个文件做小步抽取（不升预算）；`arch:check` 通过                                               | 待办 |
@@ -99,9 +99,10 @@
 
 V14-1 → V14-2 → V14-3 → V14-4 → V14-5 / V14-6 → V14-7。每项完成即更新本表状态与「进度」小节，并把实测数字写进 `docs/PERFORMANCE.md` / `docs/LAYOUT_CORPUS.md`。
 
-> 最后更新：2026-12-28（V14-1 完成）
+> 最后更新：2026-12-28（V14-1 / V14-3 完成）
 
 ## 7. 进度
 
 - **V14-1（完成）**：v1.4 首批分批渲染（`chunkedRender.ts` 的 `shouldChunkDocumentRender`）已让整页替换（切页）走分批路径：切到空页 **60 / 71 / 94 ms**、切回完整页 **208 / 277 / 485 ms**（500 / 1000 / 2000 中位，原 195 / 576 / 1979 与 643 / 1161 / 3194 ms），切页期间无 ≥ 50 ms 长任务；四档预算（≤ 250 / 120、≤ 450 / 200、≤ 1000 / 500 ms）全部达成。顺带修正 `benchmark-edit.mjs` 两处过期等待：缩放百分比改为等 `[data-testid=device-scale-input]` 的 `value`（1.3.x 起为数字输入框），切回 S1 同时等节点数与导线数（分批渲染全部完成）；已重采 `docs/benchmark-edit.json`、`docs/performance-gate-report.md`、`docs/PERFORMANCE.md`。
+- **V14-3（完成）**：`scripts/performance-gate.mjs` 的 `EDIT_BUDGETS` 按 2026-12-28 实测中位数 ×2 全部收紧（500 档 80/150/130/150/190/170/140/130/430 ms；1000 档 120/300/160/180/260/240/210/150/580 ms；2000 档 180/520/240/250/410/400/290/200/1000 ms，依次为 微调/属性编辑/undo/redo/preview/取消 preview/应用 preview/切到空页/切回），X6 首屏预算保持 1000/1600/2500；新增 `X6_LONG_TASK_BUDGETS`（500/1000/2000 ≤ 80/80/100 ms）并对 `longestLongTaskMedianMs` 缺失或超限判 FAIL；负向测试（改大 edit move / x6 long task）均返回退出码 1。`pnpm run perf:gate` PASS，`docs/performance-gate-report.md`、`docs/PERFORMANCE.md` 已同步。
 - **V14-2（进行中）**：已落地分批首屏渲染（`chunkedRender.ts`，设备 120/批 → 导线 400/批，`scheduler.yield`）、`DocumentRenderSlice` 按片重建、`idleSchedule.ts` 延后高亮、`pendingLabelAvoid.ts`。实测 500 / 1000 / 2000 首屏中位 369.7 / 543.5 / 733.6 ms，最长 long task 70 / 72 / 无（≥50 ms）。**长任务目标达成；中位 ≤600 ms @2000 未达**，`perf:gate` 的 long task 预算尚未加入（待 V14-3 一并做）。

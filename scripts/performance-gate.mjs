@@ -21,8 +21,13 @@ const CORE_BUDGETS = { validateMs: 150, summarizeMs: 100, ercMs: 250, elkMs: 120
 // current medians are 352 / 513 / 770 ms, so ~3x leaves headroom for slower CI
 // runners while still catching a regression towards the old 3–5 s loads.
 const X6_BUDGETS = { 500: 1000, 1000: 1600, 2000: 2500 }
+// Longest long-task (median across runs, ms) allowed during the first render.
+// Chunked rendering (v1.4) brought the medians to 70 / 72 / 0 ms, so these
+// budgets keep a small headroom while catching a return to the old 148–332 ms.
+const X6_LONG_TASK_BUDGETS = { 500: 80, 1000: 80, 2000: 100 }
 // Incremental editing budgets (median wall clock, ms) measured by
-// packages/editor/scripts/benchmark-edit.mjs. Roughly 2x the 2026-12-26 medians.
+// packages/editor/scripts/benchmark-edit.mjs. Roughly 2x the 2026-12-28
+// medians after the v1.4 chunked-render / sheet-switch work (was 2x 2026-12-26).
 const EDIT_METRICS = [
   ['moveDeviceMs', '移动设备'],
   ['propertyEditMs', '属性编辑'],
@@ -36,37 +41,37 @@ const EDIT_METRICS = [
 ]
 const EDIT_BUDGETS = {
   500: {
-    moveDeviceMs: 200,
-    propertyEditMs: 300,
-    undoMs: 300,
-    redoMs: 300,
-    previewMs: 400,
-    cancelPreviewMs: 350,
-    applyPreviewMs: 250,
-    sheetSwitchToEmptyMs: 700,
-    sheetSwitchBackMs: 3500,
+    moveDeviceMs: 80,
+    propertyEditMs: 150,
+    undoMs: 130,
+    redoMs: 150,
+    previewMs: 190,
+    cancelPreviewMs: 170,
+    applyPreviewMs: 140,
+    sheetSwitchToEmptyMs: 130,
+    sheetSwitchBackMs: 430,
   },
   1000: {
-    moveDeviceMs: 500,
-    propertyEditMs: 550,
-    undoMs: 600,
-    redoMs: 550,
-    previewMs: 650,
-    cancelPreviewMs: 600,
-    applyPreviewMs: 300,
-    sheetSwitchToEmptyMs: 1500,
-    sheetSwitchBackMs: 4500,
+    moveDeviceMs: 120,
+    propertyEditMs: 300,
+    undoMs: 160,
+    redoMs: 180,
+    previewMs: 260,
+    cancelPreviewMs: 240,
+    applyPreviewMs: 210,
+    sheetSwitchToEmptyMs: 150,
+    sheetSwitchBackMs: 580,
   },
   2000: {
-    moveDeviceMs: 1300,
-    propertyEditMs: 1300,
-    undoMs: 1400,
-    redoMs: 1300,
-    previewMs: 1500,
-    cancelPreviewMs: 1400,
-    applyPreviewMs: 550,
-    sheetSwitchToEmptyMs: 5500,
-    sheetSwitchBackMs: 11500,
+    moveDeviceMs: 180,
+    propertyEditMs: 520,
+    undoMs: 240,
+    redoMs: 250,
+    previewMs: 410,
+    cancelPreviewMs: 400,
+    applyPreviewMs: 290,
+    sheetSwitchToEmptyMs: 200,
+    sheetSwitchBackMs: 1000,
   },
 }
 
@@ -194,8 +199,15 @@ function main() {
           `X6 ${target}: renderMedianMs ${s.renderMedianMs}ms exceeds budget ${X6_BUDGETS[target]}ms`,
         )
       }
+      if (typeof s.longestLongTaskMedianMs !== 'number') {
+        issues.push(`X6 ${target}: longestLongTaskMedianMs missing`)
+      } else if (s.longestLongTaskMedianMs > X6_LONG_TASK_BUDGETS[target]) {
+        issues.push(
+          `X6 ${target}: longestLongTaskMedianMs ${s.longestLongTaskMedianMs}ms exceeds budget ${X6_LONG_TASK_BUDGETS[target]}ms`,
+        )
+      }
       x6Lines.push(
-        `| ${target} | ${row.items ?? '-'} | ${s.renderMedianMs ?? '-'} | ${s.domNodesMedian ?? '-'} | ${s.longestLongTaskMedianMs ?? '-'} | ${s.usedJSHeapMedianMB ?? '-'} | ${X6_BUDGETS[target]} |`,
+        `| ${target} | ${row.items ?? '-'} | ${s.renderMedianMs ?? '-'} | ${s.domNodesMedian ?? '-'} | ${s.longestLongTaskMedianMs ?? '-'} | ${s.usedJSHeapMedianMB ?? '-'} | ${X6_BUDGETS[target]} | ${X6_LONG_TASK_BUDGETS[target]} |`,
       )
     }
   }
@@ -259,7 +271,7 @@ function main() {
     '## 预算',
     '',
     `- 核心（500/1000/2000 目标档）：validate ≤ ${CORE_BUDGETS.validateMs}ms、summarize ≤ ${CORE_BUDGETS.summarizeMs}ms、ERC ≤ ${CORE_BUDGETS.ercMs}ms、ELK 布局 ≤ ${CORE_BUDGETS.elkMs}ms。`,
-    `- X6 首屏导入渲染中位：${TARGETS.map((t) => `${t} ≤ ${X6_BUDGETS[t]}ms`).join('、')}。`,
+    `- X6 首屏导入渲染中位：${TARGETS.map((t) => `${t} ≤ ${X6_BUDGETS[t]}ms`).join('、')}；最长 long task 中位：${TARGETS.map((t) => `${t} ≤ ${X6_LONG_TASK_BUDGETS[t]}ms`).join('、')}。`,
     '- 阈值有意留出机器差异余量；这是回归门禁，不用于跨机器性能排名。',
     '',
     '## 核心算法（本次实测，ms）',
@@ -270,8 +282,8 @@ function main() {
     '',
     '## X6 首屏渲染（基线报告，ms）',
     '',
-    '| 目标 | 图元 | 渲染中位 | DOM 节点 | 最长长任务中位 | JS 堆 MB | 预算 |',
-    '| ---: | ---: | ---: | ---: | ---: | ---: | ---: |',
+    '| 目标 | 图元 | 渲染中位 | DOM 节点 | 最长长任务中位 | JS 堆 MB | 渲染预算 | 长任务预算 |',
+    '| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |',
     ...x6Lines,
     '',
     '## 增量编辑（基线报告，中位数 ms）',
@@ -282,7 +294,7 @@ function main() {
     '',
     `- 指标来源：\`${path.relative(ROOT, options.edit)}\`（生成于 ${edit.generatedAt ?? '未知'}，约 ${Number.isFinite(editAgeDays) ? editAgeDays.toFixed(1) : '未知'} 天前）；p95 与逐次样本见原始 JSON。`,
     '- 场景：真实编辑器 UI 的 500/1000/2000 图元文档 —— 方向键微调设备、属性面板缩放、undo / redo、AI 补丁预览 / 取消 / 应用、切换到空页并切回。',
-    `- 预算（中位，ms）：${TARGETS.map((t) => `${t} 档 ${Object.keys(EDIT_BUDGETS[t]).length} 项 ≤ ${Math.max(...Object.values(EDIT_BUDGETS[t]))}ms`).join('；')}；阈值约为 2026-12-26 中位数的 2 倍，仅用于回归提示。`,
+    `- 预算（中位，ms）：${TARGETS.map((t) => `${t} 档 ${Object.keys(EDIT_BUDGETS[t]).length} 项 ≤ ${Math.max(...Object.values(EDIT_BUDGETS[t]))}ms`).join('；')}；阈值约为 2026-12-28 实测中位数的 2 倍（v1.4 收紧），仅用于回归提示。`,
     '',
     '## 回归项',
     '',
