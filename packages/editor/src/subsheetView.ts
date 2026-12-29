@@ -668,7 +668,7 @@ function pointAlongPolyline(points: Point[], ratio: number): Point {
 /** SVG markup for a text annotation (canvas preview and sheet export share the same layout). */
 export function renderTextAnnotation(device: Device): string {
   const layout = getTextAnnotationLayout(device)
-  const { lines, fontSize, lineHeight, color, showBackground, width, height } = layout
+  const { lines, fontSize, color, showBackground, width, height } = layout
   const cx = device.x + width / 2
   const out: string[] = []
   if (showBackground) {
