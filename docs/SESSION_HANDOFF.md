@@ -2,6 +2,13 @@
 
 > 转移时间：2026-12-23 · 最近更新：2026-12-29（v1.4.1 补丁发布：文字注释外框自动贴合 + ELK 候选补完 visualCrossings 40）
 
+## 2026-12-29：旧构建标签页检测 + 导出失败可操作提示
+
+- **用户反馈**（m07678）：「单独的pdf当页的导出没有，而且导出失败」。排查结论：用户 Safari 标签页停留在旧构建（顶栏显示 v1.3.0，为 v1.4.0 发布前的中间构建），13:30 重新构建 dist 后旧入口引用的懒加载 chunk（jsPDF/svg2pdf 等）已被替换 → 点击导出时 Safari 报 `Importing a module script failed.`（另一 DSH 会话日志中 AX 树可见「导出 PDF 图册失败：Importing a module script failed.」）；该旧页面没有 v1.4.x 的「导出当页 PDF」菜单项。新开标签页加载 v1.4.1 后功能正常（Chromium/WebKit/WKWebView 实测 165–224 KB jsPDF 输出）。
+- **实现**：新增 `packages/editor/src/staleBuild.ts`（`extractModuleScriptSrcs`、`hasNewBuild`、`isStaleBuildError`、`describeExportFailure`、`startStaleBuildWatch`：比较运行中入口 `<script type="module" src>` 与重新拉取的页面 HTML，挂载时、focus/visibilitychange、每 60 s 检查一次）；新增 `components/StaleBuildBanner.tsx`（浮层提示「检测到应用已更新，请刷新页面以使用最新功能。」+「刷新页面」按钮，同时监听 Vite `vite:preloadError`）；`App.tsx` 挂载 `<StaleBuildBanner />`；`exportImage.ts` / `exportBooklet.ts` / `exportBookletPdf.ts` / `exportWorkbook.ts` / `exportSheetGraphics.ts` 的导出失败信息改用 `describeExportFailure`，chunk 加载失败显示「页面已更新，请刷新页面后重试。」；`i18nEnPhrases.ts` 加 3 条英文；`Shell.css` 加横幅样式（含暗色主题）。
+- **测试**：`staleBuild.test.ts`（6 项）、`e2e/stale-build.spec.ts`（2 项：模拟部署新入口 → 提示条 → 点击刷新恢复；`vite:preloadError` → 提示条）；editor 单测 556 通过、build 通过、`arch:check` 通过（App.tsx 2327 行 ≤ 2350 预算，横幅逻辑拆成组件）；`sheet-graphics-export.spec.ts` 4 项 + stale-build 2 项 E2E 通过。
+- **注意**：本次重新构建了 `packages/editor/dist`（入口 `main-kOL0kljY.js`），此前已打开的旧标签页（如 Safari 5190）需手动刷新一次才能加载新构建并启用提示条。
+
 ## 2026-12-29：文字注释外框自动贴合文字
 
 - **用户需求**：「文字注释的外框太大」——原文字注释固定 240×60，短文本周围留出大片空白。

@@ -1412,3 +1412,45 @@
   line-height: 1.5;
   color: var(--shell-faint);
 }
+
+/* Stale-build refresh banner (a newer build was deployed while this tab stayed open). */
+.app-shell .stale-build-banner {
+  position: fixed;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 2000;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 10px 8px 16px;
+  border: 1px solid #f59e0b;
+  border-radius: var(--shell-radius, 8px);
+  background: #fffbeb;
+  color: #78350f;
+  font-size: 13px;
+  box-shadow: var(--shell-shadow);
+}
+
+.app-shell .stale-build-banner button {
+  padding: 4px 12px;
+  border: 1px solid #d97706;
+  border-radius: 6px;
+  background: #d97706;
+  color: #ffffff;
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.app-shell .stale-build-banner button:hover {
+  background: #b45309;
+}
+
+[data-theme='dark'] .app-shell .stale-build-banner {
+  border-color: #b45309;
+  background: #451a03;
+  color: #fde68a;
+}

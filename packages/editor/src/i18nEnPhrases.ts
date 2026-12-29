@@ -619,4 +619,9 @@ export const EN_PHRASES: Record<string, string> = {
   '组合「{label}」中有锁定元件，整体移动已取消。':
     'Combo "{label}" contains a locked component — the whole move was cancelled.',
   '已删除组合「{label}」及其全部成员。': 'Deleted combo "{label}" and all of its members.',
+  '检测到应用已更新，请刷新页面以使用最新功能。':
+    'A new version is available — refresh the page to use the latest features.',
+  刷新页面: 'Refresh page',
+  '页面已更新，请刷新页面后重试。':
+    'The app has been updated. Please refresh the page and try again.',
 }

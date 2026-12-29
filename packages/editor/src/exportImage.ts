@@ -1,5 +1,6 @@
 import type { Graph } from '@antv/x6'
 import { localize } from './i18n.js'
+import { describeExportFailure } from './staleBuild.js'
 import fontUrl from './assets/NotoSansSC-Regular.ttf?url'
 import boldFontUrl from './assets/NotoSansSC-Bold.ttf?url'
 
@@ -173,7 +174,7 @@ export async function exportGraphSvg(
     return {
       ok: false,
       message: localize('导出 SVG 失败：{msg}', {
-        msg: err instanceof Error ? err.message : String(err),
+        msg: describeExportFailure(err),
       }),
     }
   }
@@ -259,7 +260,7 @@ export async function exportGraphPng(
     return {
       ok: false,
       message: localize('导出 PNG 失败：{msg}', {
-        msg: err instanceof Error ? err.message : String(err),
+        msg: describeExportFailure(err),
       }),
     }
   } finally {
@@ -453,7 +454,7 @@ export async function exportGraphPdf(
     return {
       ok: false,
       message: localize('导出 PDF 失败：{msg}', {
-        msg: err instanceof Error ? err.message : String(err),
+        msg: describeExportFailure(err),
       }),
     }
   }

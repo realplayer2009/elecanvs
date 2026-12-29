@@ -13,6 +13,7 @@ import {
   type ImageExportResult,
 } from './exportImage.js'
 import { localize } from './i18n.js'
+import { describeExportFailure } from './staleBuild.js'
 
 const A4_LANDSCAPE_W = 841.89
 const A4_LANDSCAPE_H = 595.28
@@ -542,7 +543,7 @@ export async function exportBookletPdf(
     return {
       ok: false,
       message: localize('导出 PDF 图册失败：{msg}', {
-        msg: err instanceof Error ? err.message : String(err),
+        msg: describeExportFailure(err),
       }),
     }
   }

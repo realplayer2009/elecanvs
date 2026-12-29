@@ -5,6 +5,7 @@ import type { SymbolDefinition } from '@elecanvs/symbols'
 import type { RouteMode } from './constants.js'
 import type { Lang } from './i18n.js'
 import { localize } from './i18n.js'
+import { describeExportFailure } from './staleBuild.js'
 import {
   buildVectorPdfFromSvg,
   downloadBlob,
@@ -194,7 +195,7 @@ export async function exportSheetGraphics(options: ExportSheetGraphicsOptions): 
     setStatusMsg(
       localize('导出逐页 {format} 失败：{msg}', {
         format: label,
-        msg: err instanceof Error ? err.message : String(err),
+        msg: describeExportFailure(err),
       }),
     )
   } finally {

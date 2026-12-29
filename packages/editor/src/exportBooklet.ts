@@ -5,6 +5,7 @@ import type { SymbolDefinition } from '@elecanvs/symbols'
 import type { RouteMode } from './constants.js'
 import type { Lang } from './i18n.js'
 import { localize } from './i18n.js'
+import { describeExportFailure } from './staleBuild.js'
 import { exportBookletPdf } from './exportBookletPdf.js'
 import { generateGraphSvg } from './exportImage.js'
 import { renderDocumentToGraph } from './x6Adapter.js'
@@ -85,7 +86,7 @@ export async function exportBookletToPdf({
   } catch (err) {
     setStatusMsg(
       localize('导出 PDF 失败：{msg}', {
-        msg: err instanceof Error ? err.message : String(err),
+        msg: describeExportFailure(err),
       }),
     )
   } finally {

@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **Stale tabs no longer fail silently when exporting PDF/XLSX after a rebuild**: a browser tab left open across an app rebuild kept the old entry bundle while its lazy chunks (jsPDF, svg2pdf, exceljs, elkjs) were replaced, so dynamic `import()` failed with Safari's `Importing a module script failed.` (or `Failed to fetch dynamically imported module`). New `packages/editor/src/staleBuild.ts` compares the running module entry script against the freshly served HTML (on mount, on focus/visibility and every 60 s) and `StaleBuildBanner.tsx` shows a floating "检测到应用已更新，请刷新页面以使用最新功能。" banner with a one-click **刷新页面** button; Vite's `vite:preloadError` event triggers the same banner. Export failure messages for SVG/PNG/PDF/page PDF/booklet PDF/XLSX/per-sheet export now map chunk-load errors to "页面已更新，请刷新页面后重试。" instead of the raw browser error. Covered by `staleBuild.test.ts` (6 cases) and `e2e/stale-build.spec.ts` (2 cases); English phrases added.
+
 ## [1.4.1] - 2026-12-29
 
 ### Changed

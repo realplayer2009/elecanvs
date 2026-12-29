@@ -3,6 +3,7 @@ import type { ElecanvsDocument } from '@elecanvs/ir'
 import { buildTerminalSchedule } from '@elecanvs/terminal-plugin'
 import { downloadBlob, sanitizeFileName } from './exportImage.js'
 import { localize } from './i18n.js'
+import { describeExportFailure } from './staleBuild.js'
 import { buildTerminalScheduleSheet } from './terminalScheduleSheet.js'
 
 export interface WorkbookExportResult {
@@ -183,7 +184,7 @@ export async function exportWorkbookXlsx(
     return {
       ok: false,
       message: localize('导出 XLSX 失败：{msg}', {
-        msg: err instanceof Error ? err.message : String(err),
+        msg: describeExportFailure(err),
       }),
     }
   }

@@ -90,6 +90,7 @@ import { exportGraphPdf, exportGraphPng, exportGraphSvg } from './exportImage.js
 import { HistoryDrawer } from './components/HistoryDrawer.js'
 import { exportBookletToPdf } from './exportBooklet.js'
 import { exportSheetGraphics } from './exportSheetGraphics.js'
+import { StaleBuildBanner } from './components/StaleBuildBanner.js'
 import { SymbolPalette } from './components/SymbolPalette.js'
 import { SheetTabs } from './components/SheetTabs.js'
 import { SheetTree } from './components/SheetTree.js'
@@ -1735,6 +1736,7 @@ function EditorApp() {
         } as CSSProperties
       }
     >
+      <StaleBuildBanner />
       <input
         ref={projectFileInputRef}
         id="project-file-input"
