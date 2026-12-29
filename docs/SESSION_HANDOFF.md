@@ -67,6 +67,7 @@
   - 优化：ELK 候选择优新增第 5 组 `elk.layered.layering.strategy: STRETCH_WIDTH`（ab79857，`packages/editor/src/elkLayout.ts`）→ 17 份语料 `visualCrossings` 42 → **40**、`crossings` 149 → **143**、`overlapCrossings` 96 → **94**（`delayed-sequence-start` 9 → 7）；`audit-layout-corpus.mjs` 门禁 42 → **40**（V14-4 完成，见 `docs/LAYOUT_CORPUS.md`「已修复 11」）。
 - **收口**：`node scripts/version.mjs 1.4.1`（12 manifests）；CHANGELOG `[1.4.1] - 2026-12-29`；README badge / docker tag / 能力清单 → 1.4.1；SPRINT_METRICS 新增 1.4.1 行。
 - **验证**：build PASS、test **1603/1603**（153 vitest 文件 + create-elecanvs 5）、coverage 门禁 PASS（编辑器 81.05 / 74.29 / 79.85 / 83.56%）、lint（0 error 2 warning）/ format:check / arch:check / arch:test / docs:verify / release:check PASS、test:e2e:gate **35/35**、perf:gate PASS、layout:gate PASS（40/143/94）；全量 E2E 未重采（沿用 1.4.0 的 160/160）。
+- **CI**：CI / E2E / Release / pages 全绿；GitHub Release `v1.4.1` 9 个资产（desktop-manifest.json、macos-arm64 / windows-x64 zip + sha256、editor tar.gz + sha256、update-manifest.json + sha256）。
 
 ## v1.4.0 发布（2026-12-29）
 
