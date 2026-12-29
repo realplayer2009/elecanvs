@@ -4,6 +4,7 @@ import { getDefaultSheetId, getDocumentSheets } from '@elecanvs/ir'
 import type { DocumentDiff, ElecanvsDocument } from '@elecanvs/ir'
 import { collectEditorCellIds } from './editorStateReconcile.js'
 import { normalizeRelayStripDocument } from './relayStrip.js'
+import { normalizeTextAnnotationDocument } from './textAnnotation.js'
 
 /**
  * Maximum number of undo steps kept for the active document.
@@ -34,9 +35,14 @@ export type EditorDocumentAction =
   | { type: 'undo' }
   | { type: 'redo' }
 
+/** Normalize derived device geometry (relay strip ports, text annotation boxes). */
+function normalizeEditorDocument(doc: ElecanvsDocument): ElecanvsDocument {
+  return normalizeTextAnnotationDocument(normalizeRelayStripDocument(doc))
+}
+
 export function createEditorDocumentState(doc: ElecanvsDocument): EditorDocumentState {
   return {
-    doc: normalizeRelayStripDocument(structuredClone(doc)),
+    doc: normalizeEditorDocument(structuredClone(doc)),
     past: [],
     future: [],
     previewDoc: null,
@@ -60,7 +66,7 @@ export function editorDocumentReducer(
         : state.past
       return {
         ...state,
-        doc: normalizeRelayStripDocument(action.next),
+        doc: normalizeEditorDocument(action.next),
         past,
         future: action.recordHistory ? [] : state.future,
         previewDoc: null,
@@ -71,7 +77,7 @@ export function editorDocumentReducer(
     case 'replace':
       return {
         ...state,
-        doc: normalizeRelayStripDocument(action.next),
+        doc: normalizeEditorDocument(action.next),
         past: [],
         future: [],
         previewDoc: null,
@@ -81,7 +87,7 @@ export function editorDocumentReducer(
     case 'preview':
       return {
         ...state,
-        previewDoc: normalizeRelayStripDocument(action.next),
+        previewDoc: normalizeEditorDocument(action.next),
         previewDiff: action.diff,
       }
     case 'clear-preview':

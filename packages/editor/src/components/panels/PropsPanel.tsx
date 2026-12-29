@@ -94,6 +94,10 @@ import {
   normalizeNotePointDotStyle,
 } from '../../notePoint.js'
 import { WIRE_COLOR_PRESETS, isWireColorActive, swatchForeground } from '../../wireStyle.js'
+import {
+  TEXT_ANNOTATION_FONT_SIZE_PRESETS,
+  getTextAnnotationFontSize,
+} from '../../textAnnotation.js'
 import type { EditorDocumentCommand } from '../../editorCommands.js'
 import { NumberField } from '../NumberField.js'
 import { GenericComponentPanel } from './GenericComponentPanel.js'
@@ -101,7 +105,6 @@ import { SheetPropsCard } from './SheetPropsCard.js'
 import { SubsheetViewPanel } from './SubsheetViewPanel.js'
 
 /** Quick-pick font sizes offered for text annotations (px). */
-const TEXT_FONT_SIZE_PRESETS = [12, 14, 18, 24, 32] as const
 /** Quick-pick sizes offered for per-device text overrides (px). */
 const DEVICE_FONT_SIZE_PRESETS = [10, 12, 14, 18, 24] as const
 
@@ -969,21 +972,21 @@ export function PropsPanel({
                   min={8}
                   max={72}
                   step={1}
-                  value={Number(selectedDevice.meta?.fontSize ?? 14)}
+                  value={getTextAnnotationFontSize(selectedDevice)}
                   onCommit={(value) => {
                     if (value !== null) updateSelectedDeviceMeta({ fontSize: value })
                   }}
                 />
                 <div className="btn-row text-annotation-presets">
-                  {TEXT_FONT_SIZE_PRESETS.map((size) => (
+                  {TEXT_ANNOTATION_FONT_SIZE_PRESETS.map((size) => (
                     <button
                       key={size}
                       type="button"
                       className={`btn ${
-                        Number(selectedDevice.meta?.fontSize ?? 14) === size ? 'primary' : 'ghost'
+                        getTextAnnotationFontSize(selectedDevice) === size ? 'primary' : 'ghost'
                       }`}
                       data-testid={`text-annotation-font-size-preset-${size}`}
-                      aria-pressed={Number(selectedDevice.meta?.fontSize ?? 14) === size}
+                      aria-pressed={getTextAnnotationFontSize(selectedDevice) === size}
                       onClick={() => updateSelectedDeviceMeta({ fontSize: size })}
                     >
                       {size}

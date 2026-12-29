@@ -2,6 +2,14 @@
 
 > 转移时间：2026-12-23 · 最近更新：2026-12-29（v1.4.0 发布：大图分批首屏渲染、ELK 每文档候选择优、切页与编辑延迟优化、行预算治理）
 
+## 2026-12-29：文字注释外框自动贴合文字
+
+- **用户需求**：「文字注释的外框太大」——原文字注释固定 240×60，短文本周围留出大片空白。
+- **实现**：新增 `packages/editor/src/textAnnotation.ts`（`getTextAnnotationFontSize` / `getTextAnnotationStyle` / `getTextAnnotationLayout` / `getTextAnnotationLineBaseline` / `resizeTextAnnotationDevice` / `normalizeTextAnnotationDocument` / `isTextAnnotationDevice`）：宽度 = 最长折行 + 左右 8 px（文本区上限 320 px，超出用 `wrapNoteText` 折行）、高度 = 行数 × ceil(字号 × 1.35) + 上下 8 px、最小 40×20；字号仍为 `meta.fontSize` 8–72。
+- **同步**：`x6Adapter.ts` `textAnnotationToX6Node` 用布局宽高、预折行文本与显式 `lineHeight`（去掉 `textWrap` 防二次折行截断）；`subsheetView.ts` 导出 `renderTextAnnotation` 复用同一布局与基线；`editorCommands.ts` 四条命令、`useCanvasCommands.ts` 新建、`editorStore.ts` `normalizeEditorDocument` 载入/导入统一收紧；`PropsPanel.tsx` 预设复用 `TEXT_ANNOTATION_FONT_SIZE_PRESETS`。
+- **测试**：`textAnnotation.test.ts` 9 项；`text-annotation-routing.spec.ts` 夹具注释改为 3 行（65 px 高）继续跨过 y=290 导线；editor 单测 550 通过、typecheck/build 通过、相关 E2E 5 项通过。
+- **文档**：`docs/USER_GUIDE.md` 4.2、`docs/USER_GUIDE.en.md` 5.7、`CHANGELOG.md` Unreleased Fixed、`AGENTS.md`。
+
 ## 2026-12-28：逐页导出 SVG / PDF（导入导出面板）
 
 - **用户需求**：导出要能出 SVG，也能出 PDF；PDF 每张图纸单独一页（不合并整本）。

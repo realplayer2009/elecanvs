@@ -18,6 +18,7 @@ import { alignRects, distributeRects } from '../canvasOps.js'
 import { applyEditorDocumentCommand } from '../editorCommands.js'
 import type { AlignMode, DistributeAxis, RectLike } from '../canvasOps.js'
 import { CANVAS_SNAP_GRID_SIZE } from '../grid.js'
+import { resizeTextAnnotationDevice } from '../textAnnotation.js'
 import {
   NOTE_POINT_DEFAULT_COLOR,
   NOTE_POINT_DEFAULT_FONT_SIZE,
@@ -290,7 +291,7 @@ export function useCanvasCommands({
     if (blockPreviewMutation()) return
     const textCount =
       doc.devices.filter((device) => device.symbolId === 'text_annotation').length + 1
-    const device: Device = {
+    const device = resizeTextAnnotationDevice({
       id: createId('txt'),
       tag: `TXT${textCount}`,
       symbolId: 'text_annotation',
@@ -306,7 +307,7 @@ export function useCanvasCommands({
       itemKind: 'annotation',
       meta: { fontSize: 14, color: '#334155' },
       sheetId: resolvedActiveSheetId,
-    }
+    })
     commitDoc(applyEditorDocumentCommand(doc, { type: 'add-device', device }))
     setSelectedId(device.id)
     setActiveTab('props')

@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **Text annotation box auto-fits its text**: a text annotation no longer keeps the fixed 240×60 frame that left a large empty box around short notes. New `packages/editor/src/textAnnotation.ts` computes the box from the content — width = longest wrapped line + 16 px padding (text area capped at 320 px; longer lines wrap with the existing CJK-aware `wrapNoteText`), height = lines × ceil(font size × 1.35) + 8 px — clamped to 40×20 minimum. The canvas node (`textAnnotationToX6Node`), embedded sub-sheet render (`renderTextAnnotation`), properties panel presets and SVG/PNG exports all share the same layout and line baselines; long text is pre-wrapped and rendered with an explicit `lineHeight` so X6 never re-wraps it into a clipped line. Every command path (`add-device`, `update-device`, `patch-device`, `patch-device-meta`), canvas creation and document load/import (`normalizeEditorDocument` in `editorStore.ts`) re-fits the box, so existing documents tighten automatically. Covered by `textAnnotation.test.ts` (9 cases) and the updated `e2e/text-annotation-routing.spec.ts`; both user guides updated.
+
 ## [1.4.0] - 2026-12-29
 
 ### Added

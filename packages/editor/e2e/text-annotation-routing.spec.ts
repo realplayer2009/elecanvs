@@ -125,7 +125,9 @@ function annotationDoc(annotationY: number) {
         id: 'txt1',
         tag: 'TXT1',
         symbolId: 'text_annotation',
-        name: '说明文字',
+        // Auto-fitted annotation: 3 lines × 19 px + 8 px padding = 65 px tall,
+        // so the y=250 box still spans the y=290 wire.
+        name: '说明文字\n第二行\n第三行',
         category: '文字标注',
         x: 260,
         y: annotationY,

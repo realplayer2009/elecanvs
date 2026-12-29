@@ -26,6 +26,7 @@ import type {
 import { configureRelayStrip } from './relayStrip.js'
 import type { RelayStripSpec } from './relayStrip.js'
 import { resizeNotePointDevice } from './notePoint.js'
+import { resizeTextAnnotationDevice } from './textAnnotation.js'
 
 export type DevicePatch = Partial<Omit<Device, 'id'>>
 export type GroupPatch = Partial<Omit<GroupBox, 'id'>>
@@ -127,7 +128,7 @@ export function applyEditorDocumentCommand(
 ): ElecanvsDocument {
   switch (command.type) {
     case 'add-device':
-      return { ...doc, devices: [...doc.devices, command.device] }
+      return { ...doc, devices: [...doc.devices, resizeTextAnnotationDevice(command.device)] }
     case 'add-group':
       return { ...doc, groups: [...(doc.groups ?? []), command.group] }
     case 'add-reference':
@@ -139,9 +140,11 @@ export function applyEditorDocumentCommand(
       const current = doc.devices.find((device) => device.id === command.device.id)!
       const devices = doc.devices.map((device) =>
         device.id === command.device.id
-          ? isDeviceTagLocked(current)
-            ? applyDeviceChanges(current, command.device)
-            : command.device
+          ? resizeTextAnnotationDevice(
+              isDeviceTagLocked(current)
+                ? applyDeviceChanges(current, command.device)
+                : command.device,
+            )
           : device,
       )
       return { ...doc, devices, wires: pruneWiresForDevice({ ...doc, devices }, command.device.id) }
@@ -151,7 +154,9 @@ export function applyEditorDocumentCommand(
       if (!current) return doc
       // Note points re-measure their height from the text they carry, so any
       // name/size/meta change keeps the box in sync with its content.
-      const next = resizeNotePointDevice(applyDeviceChanges(current, command.patch))
+      const next = resizeTextAnnotationDevice(
+        resizeNotePointDevice(applyDeviceChanges(current, command.patch)),
+      )
       const devices = doc.devices.map((device) => (device.id === command.id ? next : device))
       return {
         ...doc,
@@ -169,7 +174,7 @@ export function applyEditorDocumentCommand(
         if (value === undefined) delete meta[key]
         else meta[key] = value
       }
-      const next = resizeNotePointDevice({ ...current, meta })
+      const next = resizeTextAnnotationDevice(resizeNotePointDevice({ ...current, meta }))
       return {
         ...doc,
         devices: doc.devices.map((device) => (device.id === command.id ? next : device)),

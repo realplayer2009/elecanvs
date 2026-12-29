@@ -40,6 +40,7 @@ import { renderRelayStripSvg, isRelayStripDevice } from './relayStrip.js'
 import { buildVerticalBusbarSvgBody, isRailBusbarDevice } from './railBusbar.js'
 import { getDefaultWireStrokeWidth, getWireColor, getWireStrokeWidth } from './wireStyle.js'
 import { wrapNoteText } from './notePoint.js'
+import { getTextAnnotationLayout, getTextAnnotationLineBaseline } from './textAnnotation.js'
 import { getVisibleDeviceLabelKinds, isDevicePortLabelsHidden } from './deviceLabelVisibility.js'
 
 /** Built-in annotation device that embeds a live, read-only view of another sheet. */
@@ -664,28 +665,21 @@ function pointAlongPolyline(points: Point[], ratio: number): Point {
   return points[points.length - 1]
 }
 
-function renderTextAnnotation(device: Device): string {
-  const fontSize = Number.isFinite(Number(device.meta?.fontSize))
-    ? clamp(Number(device.meta?.fontSize), 6, 48)
-    : 14
-  const color = typeof device.meta?.color === 'string' ? device.meta.color : '#334155'
-  const showBackground = device.meta?.showBackground === true
-  const maxWidth = Math.max(40, device.width - 16)
-  const lines = wrapNoteText(device.name || device.tag || '', maxWidth, fontSize)
-  const lineHeight = fontSize * 1.35
-  const totalHeight = Math.max(1, lines.length) * lineHeight
-  const startY = device.y + Math.max(8, (device.height - totalHeight) / 2)
-  const cx = device.x + device.width / 2
+/** SVG markup for a text annotation (canvas preview and sheet export share the same layout). */
+export function renderTextAnnotation(device: Device): string {
+  const layout = getTextAnnotationLayout(device)
+  const { lines, fontSize, lineHeight, color, showBackground, width, height } = layout
+  const cx = device.x + width / 2
   const out: string[] = []
   if (showBackground) {
     out.push(
-      `<rect x="${device.x}" y="${device.y}" width="${device.width}" height="${device.height}" rx="6" fill="#ffffff" fill-opacity="0.96" stroke="#cbd5e1" stroke-width="1"/>`,
+      `<rect x="${device.x}" y="${device.y}" width="${width}" height="${height}" rx="6" fill="#ffffff" fill-opacity="0.96" stroke="#cbd5e1" stroke-width="1"/>`,
     )
   }
   lines.forEach((line, index) => {
     if (!line) return
     out.push(
-      `<text x="${cx.toFixed(2)}" y="${(startY + index * lineHeight + fontSize * 0.78).toFixed(2)}" text-anchor="middle" font-size="${fontSize}" font-weight="500" fill="${esc(color)}" font-family="${FONT_FAMILY}" xml:space="preserve">${esc(line)}</text>`,
+      `<text x="${cx.toFixed(2)}" y="${getTextAnnotationLineBaseline(layout, device.y, index).toFixed(2)}" text-anchor="middle" font-size="${fontSize}" font-weight="500" fill="${esc(color)}" font-family="${FONT_FAMILY}" xml:space="preserve">${esc(line)}</text>`,
     )
   })
   return out.join('')

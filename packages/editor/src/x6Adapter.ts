@@ -68,6 +68,7 @@ import {
 } from './portLabelLayout.js'
 import { ensureElecanvsManhattanRouter } from './wireRouter.js'
 import { buildVerticalBusbarSvgDataUrl, isRailBusbarDevice } from './railBusbar.js'
+import { getTextAnnotationLayout } from './textAnnotation.js'
 
 // The stock manhattan router gives up (and falls back to the obstacle-blind
 // `orth` router) when two ports are nearly aligned. Route those rare edges
@@ -574,19 +575,17 @@ export function subsheetViewToX6Node(
 }
 
 export function textAnnotationToX6Node(device: Device): Record<string, unknown> {
-  const fontSize = Number(device.meta?.fontSize ?? 14)
-  const color = String(device.meta?.color ?? '#334155')
-  const showBackground = device.meta?.showBackground === true
+  const layout = getTextAnnotationLayout(device)
   return {
     id: device.id,
     shape: 'rect',
     x: device.x,
     y: device.y,
-    width: device.width,
-    height: device.height,
+    width: layout.width,
+    height: layout.height,
     zIndex: 3,
     attrs: {
-      body: showBackground
+      body: layout.showBackground
         ? {
             fill: '#ffffff',
             fillOpacity: 0.96,
@@ -604,20 +603,16 @@ export function textAnnotationToX6Node(device: Device): Record<string, unknown> 
             refHeight: '100%',
           },
       label: {
-        text: device.name,
+        text: layout.lines.join('\n'),
         refX: '50%',
         refY: '50%',
-        fill: color,
-        fontSize: Number.isFinite(fontSize) ? fontSize : 14,
+        fill: layout.color,
+        fontSize: layout.fontSize,
         fontWeight: 500,
+        lineHeight: layout.lineHeight,
         textAnchor: 'middle',
         textVerticalAnchor: 'middle',
         fontFamily: 'Inter, system-ui, sans-serif',
-        textWrap: {
-          width: Math.max(40, device.width - 16),
-          height: Math.max(20, device.height - 8),
-          ellipsis: false,
-        },
       },
     },
     label: { position: { name: 'center' } },
