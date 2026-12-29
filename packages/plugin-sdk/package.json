@@ -1,6 +1,6 @@
 {
   "name": "@elecanvs/plugin-sdk",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "description": "Zero-dependency browser/Node plugin SDK for elecanvs extension packs and exporters",
   "license": "MIT",
   "repository": {

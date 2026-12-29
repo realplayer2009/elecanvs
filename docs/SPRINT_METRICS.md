@@ -59,6 +59,8 @@
 
 | 2026-12-29 | v1.4.0 性能波与发布 | **1594/1594**（152 文件，11 包） | **160/160**（62 文件）；门禁 **35/35**（12 文件） | 门禁通过（编辑器 80.63 / 74.02 / 79.4 / 83.1%） | `perf:gate` PASS：X6 中位 352 / 513 / 770 ms；增量编辑 2000 档 属性编辑 152.9 / undo 114.6 / redo 129.9 / preview 197.4 ms | 全绿（PASS / PASS / PASS） | 0 / 0 | 12 个 manifest 1.4.0；CHANGELOG `[1.4.0] - 2026-12-29`；tag `v1.4.0`；V14-1 切页 / V14-2 分批首屏 / V14-3 门禁收紧 / V14-4 ELK 候选择优 / V14-5 编辑延迟 / V14-6 行预算治理 |
 
+| 2026-12-29 | v1.4.1 补丁发布（文字注释外框 + ELK 候选补完） | **1603/1603**（153 vitest 文件 + create-elecanvs 5，11 包） | 未重采（沿用 160/160）；门禁 **35/35**（12 文件） | 门禁通过（编辑器 81.05 / 74.29 / 79.85 / 83.56%） | `perf:gate` PASS；`layout:gate` PASS：visualCrossings **40** / crossings 143 / overlapCrossings 94 | 全绿（arch:check / arch:test / format:check / docs:verify / release:check PASS） | 0 / 2 | 12 个 manifest 1.4.1；CHANGELOG `[1.4.1] - 2026-12-29`；tag `v1.4.1`；V14-4 完成 |
+
 ## 复采命令
 
 ```bash

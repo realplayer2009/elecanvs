@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.4.1] - 2026-12-29
+
 ### Changed
 
 - **ELK auto-pick adds a `STRETCH_WIDTH` layering candidate** (`packages/editor/src/elkLayout.ts`): with the fifth candidate (still only for documents of ≤60 devices) the 17-circuit layout corpus reaches `visualCrossings` 42 → **40**, `crossings` 149 → **143**, `overlapCrossings` 96 → **94** (`delayed-sequence-start` 9 → 7, `npn-common-emitter` crossings 4 → 2, `plc-io-wiring` crossings 7 → 5), with `overlaps / hits / endpointHits / labelHits / labelOverlaps / manhattanFinalFallbacks` still 0. `audit-layout-corpus.mjs` gate threshold tightened to `visualCrossings ≤ 40` (see `docs/LAYOUT_CORPUS.md` 已修复 11).
