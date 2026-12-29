@@ -200,9 +200,12 @@ function simplifyOrthVertices(
  * Candidate layered-layout option sets tried for small/medium documents.
  * The first entry is the default; the rest are single-purpose variations that
  * measured well across the 17-document corpus (2026-12-29): horizontal reading
- * direction, INTERACTIVE node placement and COFFMAN_GRAHAM layering. SIMPLE
- * placement, DOWN direction, LONGEST_PATH/NETWORK_SIMPLEX layering and the
- * edge-spacing candidates were dropped — they reduced the raw ELK crossing
+ * direction, INTERACTIVE node placement, COFFMAN_GRAHAM layering and
+ * STRETCH_WIDTH layering (2026-12-29 second sweep: visualCrossings 42 → 40,
+ * crossings 149 → 143, overlapCrossings 96 → 94). SIMPLE placement, DOWN
+ * direction, LONGEST_PATH/NETWORK_SIMPLEX layering, TWO_SIDED greedy switch,
+ * thoroughness 40, NODES_AND_EDGES model order, BRANDES_KOEPF placement and
+ * the edge-spacing candidates were dropped — they reduced the raw ELK crossing
  * count but made the rendered audit worse (stacked parallel wires inflate
  * `overlapCrossings`). Each candidate is scored on ELK's own edge sections
  * and the best one wins.
@@ -212,6 +215,7 @@ const ELK_LAYOUT_CANDIDATES: readonly Record<string, string>[] = [
   { 'elk.direction': 'RIGHT' },
   { 'elk.layered.nodePlacement.strategy': 'INTERACTIVE' },
   { 'elk.layered.layering.strategy': 'COFFMAN_GRAHAM' },
+  { 'elk.layered.layering.strategy': 'STRETCH_WIDTH' },
 ]
 
 /** Above this device count only the default options run (ELK time grows fast). */
