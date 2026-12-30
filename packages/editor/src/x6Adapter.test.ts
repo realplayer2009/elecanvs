@@ -15,6 +15,7 @@ import {
   getLargeDiagramEdgeOptions,
   getManhattanExcludeNodes,
   getGroupLabelId,
+  groupBoxToX6Node,
   groupLabelToX6Node,
   hashStringList,
   isRoutingNeutralDevice,
@@ -330,6 +331,23 @@ describe('deviceToX6Node', () => {
     expect(groupAttrs(node, 'body').stroke).toBe('#2563eb')
   })
 
+  it('uses SVG 1.1 compatible transparency for group box fills', () => {
+    const group: GroupBox = {
+      id: 'g-transparent',
+      label: 'Transparent group',
+      x: 0,
+      y: 0,
+      width: 300,
+      height: 200,
+      color: '#2563eb',
+    }
+    const node = json(groupBoxToX6Node(group))
+    const body = groupAttrs(node, 'body')
+
+    expect(body.fill).toBe('#2563eb')
+    expect(body.fillOpacity).toBe(0.05)
+  })
+
   it('renders a group label as an independent draggable node', () => {
     const group: GroupBox = {
       id: 'g1',
@@ -415,6 +433,31 @@ describe('deviceToX6Node', () => {
     expect(node.data).toMatchObject({ kind: 'reference', signal: 'A411', targetSheetId: 'S2' })
     expect(String(groupAttrs(node, 'label').text)).toContain('A411')
     expect(String(groupAttrs(node, 'label').text)).toContain('S2')
+  })
+
+  it('uses SVG 1.1 compatible transparency for cross-sheet reference fills', () => {
+    const device: Device = {
+      id: 'ref-transparent',
+      tag: '',
+      symbolId: 'cross_sheet_reference',
+      name: 'A411',
+      category: '标注',
+      width: 150,
+      height: 54,
+      x: 80,
+      y: 520,
+      ports: [],
+      meta: {
+        targetSheetId: 'S2',
+        signal: 'A411',
+        color: '#0284c7',
+      },
+    }
+    const node = json(deviceToX6Node(device))
+    const body = groupAttrs(node, 'body')
+
+    expect(body.fill).toBe('#0284c7')
+    expect(body.fillOpacity).toBe(0.08)
   })
 
   it('renders a power bus with its conductors and ports', () => {

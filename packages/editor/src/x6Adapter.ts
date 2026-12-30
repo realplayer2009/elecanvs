@@ -992,7 +992,8 @@ export function groupBoxToX6Node(group: GroupBox): Record<string, unknown> {
     zIndex: -1,
     attrs: {
       body: {
-        fill: `${group.color ?? '#2563eb'}0d`,
+        fill: group.color ?? '#2563eb',
+        fillOpacity: 0.05,
         stroke: group.color ?? '#2563eb',
         strokeWidth: 1.4,
         strokeDasharray: '7 5',
@@ -1061,7 +1062,8 @@ export function crossSheetReferenceToX6Node(ref: CrossSheetReference): Record<st
     path: points,
     attrs: {
       body: {
-        fill: ref.color ? `${ref.color}14` : '#f0f9ff',
+        fill: ref.color ?? '#f0f9ff',
+        fillOpacity: ref.color ? 0.08 : 1,
         stroke: ref.color ?? '#0284c7',
         strokeWidth: 1.6,
       },

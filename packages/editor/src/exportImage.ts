@@ -290,6 +290,138 @@ export async function loadPdfFontBase64(url: string): Promise<string> {
   return dataUrl.slice(dataUrl.indexOf(',') + 1)
 }
 
+function parseHexWithAlpha(color: string): { hex: string; alpha: number } | null {
+  const value = color.trim()
+  const match8 = /^#([0-9a-f]{6})([0-9a-f]{2})$/i.exec(value)
+  if (match8) {
+    return {
+      hex: `#${match8[1].toLowerCase()}`,
+      alpha: parseInt(match8[2], 16) / 255,
+    }
+  }
+  const match4 = /^#([0-9a-f])([0-9a-f])([0-9a-f])([0-9a-f])$/i.exec(value)
+  if (match4) {
+    const [, r, g, b, a] = match4
+    return {
+      hex: `#${r}${r}${g}${g}${b}${b}`.toLowerCase(),
+      alpha: parseInt(`${a}${a}`, 16) / 255,
+    }
+  }
+  return null
+}
+
+function formatOpacity(value: number): string {
+  return String(Number(Math.max(0, Math.min(1, value)).toFixed(4)))
+}
+
+function parseStyleDeclarations(style: string): Map<string, string> {
+  const map = new Map<string, string>()
+  for (const part of style.split(';')) {
+    const colon = part.indexOf(':')
+    if (colon < 0) continue
+    const key = part.slice(0, colon).trim().toLowerCase()
+    const value = part.slice(colon + 1).trim()
+    if (key) map.set(key, value)
+  }
+  return map
+}
+
+function serializeStyleDeclarations(map: Map<string, string>): string {
+  return Array.from(map.entries())
+    .map(([key, value]) => `${key}: ${value}`)
+    .join('; ')
+}
+
+function shouldStripTextHaloStroke(paintOrder: string | undefined): boolean {
+  if (!paintOrder) return false
+  const tokens = paintOrder
+    .trim()
+    .toLowerCase()
+    .split(/\s+/)
+    .filter((token) => token === 'stroke' || token === 'fill')
+  return tokens[0] === 'stroke'
+}
+
+/**
+ * Normalize SVG features that `svg2pdf.js` renders inaccurately:
+ * - convert 4/8-digit hex colors (`#rgba` / `#rrggbbaa`) to `#rrggbb` + `fill-opacity` / `stroke-opacity`
+ *   (svg2pdf's RGBColor parser drops alpha bytes and draws opaque boxes);
+ * - strip halo strokes on `<text>` / `<tspan>` with `paint-order="stroke"`
+ *   (svg2pdf ignores paint-order and draws the thick white stroke on top of the text);
+ * - mirror `dominant-baseline` to `alignment-baseline` (svg2pdf only reads alignment-baseline).
+ */
+export function normalizeSvgForPdf(root: SVGElement): void {
+  const elements: Element[] = [root, ...Array.from(root.querySelectorAll('*'))]
+  for (const el of elements) {
+    const rawStyle = el.getAttribute('style')
+    const styleMap = rawStyle ? parseStyleDeclarations(rawStyle) : null
+    let styleChanged = false
+
+    for (const prop of ['fill', 'stroke'] as const) {
+      const opacityProp = `${prop}-opacity` as const
+      const attrValue = el.getAttribute(prop)
+      if (attrValue) {
+        const parsed = parseHexWithAlpha(attrValue)
+        if (parsed) {
+          el.setAttribute(prop, parsed.hex)
+          const existing = Number.parseFloat(el.getAttribute(opacityProp) ?? '1')
+          el.setAttribute(
+            opacityProp,
+            formatOpacity((Number.isFinite(existing) ? existing : 1) * parsed.alpha),
+          )
+        }
+      }
+      if (styleMap?.has(prop)) {
+        const parsed = parseHexWithAlpha(styleMap.get(prop)!)
+        if (parsed) {
+          styleMap.set(prop, parsed.hex)
+          const existing = Number.parseFloat(styleMap.get(opacityProp) ?? '1')
+          styleMap.set(
+            opacityProp,
+            formatOpacity((Number.isFinite(existing) ? existing : 1) * parsed.alpha),
+          )
+          styleChanged = true
+        }
+      }
+    }
+
+    const tag = el.tagName.toLowerCase()
+    if (tag === 'text' || tag === 'tspan') {
+      const paintOrder = styleMap?.get('paint-order') ?? el.getAttribute('paint-order') ?? undefined
+      if (shouldStripTextHaloStroke(paintOrder)) {
+        for (const prop of [
+          'stroke',
+          'stroke-width',
+          'stroke-linejoin',
+          'stroke-opacity',
+          'paint-order',
+        ]) {
+          el.removeAttribute(prop)
+          if (styleMap?.delete(prop)) {
+            styleChanged = true
+          }
+        }
+      }
+
+      const dominantBaseline =
+        styleMap?.get('dominant-baseline') ?? el.getAttribute('dominant-baseline')
+      const hasAlignmentBaseline =
+        styleMap?.has('alignment-baseline') || el.hasAttribute('alignment-baseline')
+      if (dominantBaseline && !hasAlignmentBaseline) {
+        el.setAttribute('alignment-baseline', dominantBaseline)
+      }
+    }
+
+    if (styleChanged && styleMap) {
+      if (styleMap.size > 0) {
+        el.setAttribute('style', serializeStyleDeclarations(styleMap))
+      } else {
+        el.removeAttribute('style')
+      }
+    }
+  }
+}
+
 /** Keep embedded symbol SVGs vector while making their text use the embedded CJK font. */
 export function normalizeEmbeddedSvgImages(svg: SVGSVGElement): void {
   for (const image of Array.from(svg.querySelectorAll('image'))) {
@@ -310,6 +442,7 @@ export function normalizeEmbeddedSvgImages(svg: SVGSVGElement): void {
     embedded.querySelectorAll('text, tspan').forEach((text) => {
       text.setAttribute('font-family', 'NotoSansSC')
     })
+    normalizeSvgForPdf(embedded.documentElement as unknown as SVGElement)
     const normalized = new XMLSerializer().serializeToString(embedded.documentElement)
     image.setAttribute('href', `data:image/svg+xml;charset=utf-8,${encodeURIComponent(normalized)}`)
     image.removeAttribute('xlink:href')
@@ -407,6 +540,7 @@ export async function buildVectorPdfFromSvg(
   svg.querySelectorAll('text').forEach((text) => {
     text.setAttribute('font-family', 'NotoSansSC')
   })
+  normalizeSvgForPdf(svg as unknown as SVGElement)
   normalizeEmbeddedSvgImages(svg as unknown as SVGSVGElement)
   await validateRasterImages(svg as unknown as SVGSVGElement)
   await svg2pdf(svg, pdf, {

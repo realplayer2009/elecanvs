@@ -7,6 +7,7 @@ import {
   formatSize,
   loadPdfFontBase64,
   normalizeEmbeddedSvgImages,
+  normalizeSvgForPdf,
   sanitizeFileName,
   validateRasterImages,
   type GeneratedGraphSvg,
@@ -501,6 +502,7 @@ export async function exportBookletPdf(
         svg.querySelectorAll('text').forEach((text) => {
           text.setAttribute('font-family', 'NotoSansSC')
         })
+        normalizeSvgForPdf(svg as unknown as SVGElement)
         normalizeEmbeddedSvgImages(svg as unknown as SVGSVGElement)
         await validateRasterImages(svg as unknown as SVGSVGElement)
 
