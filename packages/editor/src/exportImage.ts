@@ -1,6 +1,7 @@
 import type { Graph } from '@antv/x6'
 import { localize } from './i18n.js'
 import { describeExportFailure } from './staleBuild.js'
+import { hoistRotatedSvgImages } from './svgImageTransform.js'
 import fontUrl from './assets/NotoSansSC-Regular.ttf?url'
 import boldFontUrl from './assets/NotoSansSC-Bold.ttf?url'
 
@@ -104,6 +105,9 @@ export async function generateGraphSvg(
           // AntV X6 v3 applies pan/zoom transforms to `.x6-graph-svg-viewport`, while toSVG only
           // strips `.x6-graph-svg-stage`. Remove viewport transform so viewBox matches local coords.
           svg.querySelector('.x6-graph-svg-viewport')?.removeAttribute('transform')
+          // librsvg shrinks SVG data-URL <image> nodes when the rotation sits on an ancestor <g>;
+          // put the accumulated transform on the <image> itself so external converters agree with browsers.
+          hoistRotatedSvgImages(svg as unknown as Element)
           svg
             .querySelectorAll('.x6-edge-tool, .x6-edge-tools, .x6-widget-selection')
             .forEach((el) => el.remove())
