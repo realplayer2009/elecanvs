@@ -1,7 +1,7 @@
 {
   "name": "elecanvs",
   "private": true,
-  "version": "1.4.1",
+  "version": "1.4.2",
   "description": "Open-source AI electrical wiring diagram editor and dsh plugin (10kV secondary & robotics harness)",
   "license": "MIT",
   "type": "module",

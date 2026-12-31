@@ -1,6 +1,15 @@
 # Session Handoff — elecanvs
 
-> 转移时间：2026-12-23 · 最近更新：2026-12-29（v1.4.1 补丁发布：文字注释外框自动贴合 + ELK 候选补完 visualCrossings 40）
+> 转移时间：2026-12-23 · 最近更新：2026-12-31（v1.4.2 补丁发布：旧构建标签页提示、SVG→PDF 透明度/光晕/基线修复、旋转 SVG 图像提升）
+
+## v1.4.2 补丁发布（2026-12-31）
+
+- **发布内容**（v1.4.1..v1.4.2）：
+  - `2b91d44`：旧构建标签页检测 + 导出 chunk 加载失败提示横幅（`staleBuild.ts`、`StaleBuildBanner.tsx`）。
+  - `e41c6c7`：SVG → PDF 导出修复（`x6Adapter.ts` 改 SVG 1.1 `fill` + `fillOpacity`；`normalizeSvgForPdf` 转换 4/8 位 hex、移除 `paint-order="stroke"` 遮字白边、镜像 `dominant-baseline` 到 `alignment-baseline`）。
+  - `8b1ec5c`：旋转符号与自定义元件的 `<image>` 变换提升（`svgImageTransform.ts`），修复 librsvg / `rsvg-convert` 压缩变形。
+- **清理**：移除已被 `e41c6c7` 覆盖的旧工作树与分支 `dsh-c3490efb-27ce`。
+- **验证**：build PASS、test **1626/1626**（156 vitest 文件 + `create-elecanvs` 5）、typecheck / arch:check / format:check / docs:verify / release:check PASS、lint 0 error / 2 既有 warning、E2E 门禁 + 新用例 **38/38**。
 
 ## 2026-12-29：旧构建标签页检测 + 导出失败可操作提示
 

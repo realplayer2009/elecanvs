@@ -61,6 +61,8 @@
 
 | 2026-12-29 | v1.4.1 补丁发布（文字注释外框 + ELK 候选补完） | **1603/1603**（153 vitest 文件 + create-elecanvs 5，11 包） | 未重采（沿用 160/160）；门禁 **35/35**（12 文件） | 门禁通过（编辑器 81.05 / 74.29 / 79.85 / 83.56%） | `perf:gate` PASS；`layout:gate` PASS：visualCrossings **40** / crossings 143 / overlapCrossings 94 | 全绿（arch:check / arch:test / format:check / docs:verify / release:check PASS） | 0 / 2 | 12 个 manifest 1.4.1；CHANGELOG `[1.4.1] - 2026-12-29`；tag `v1.4.1`；V14-4 完成 |
 
+| 2026-12-31 | v1.4.2 补丁发布（SVG→PDF / 旋转提升 / 旧构建提示） | **1626/1626**（156 vitest 文件 + create-elecanvs 5，11 包） | 门禁+新用例 **38/38**（14 文件；全量未重采） | 未重采（沿用 1.4.1） | 未重采（沿用 1.4.1） | 全绿（build / typecheck / arch:check / format:check / docs:verify / release:check PASS） | 0 / 2 | 12 个 manifest 1.4.2；CHANGELOG `[1.4.2] - 2026-12-31`；tag `v1.4.2`；含 `2b91d44`、`e41c6c7`、`8b1ec5c`；清理旧工作树 `dsh-c3490efb-27ce` |
+
 ## 复采命令
 
 ```bash

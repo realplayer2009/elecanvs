@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.4.2] - 2026-12-31
+
 ### Fixed
 
 - **Rotated symbols and custom components render correctly after SVG → PDF conversion**: external converters based on librsvg (e.g. `rsvg-convert`, verified with 2.63.3 / cairo 1.18.6) drew an SVG data-URL `<image>` shrunk with squashed text when its rotation came from an ancestor `<g>` — the rotated generic component `6路PT100 / 转485RTU` collapsed into a narrow vertical box in `厂变-8.pdf`, and rotated power flags / lamps / coils shrank the same way, while browsers rendered the same SVG correctly. `generateGraphSvg` (`packages/editor/src/exportImage.ts`) now calls `hoistRotatedSvgImages` (`packages/editor/src/svgImageTransform.ts`) before serializing: every SVG `<image>` under a rotated ancestor has the accumulated transform written directly on the `<image>` and is moved next to the outermost transformed ancestor (paint order preserved; 180° turns left as-is). Covers single-sheet SVG/PNG/PDF, booklet PDF and per-sheet exports. Covered by `svgImageTransform.test.ts` (7 cases) and `e2e/svg-export-rotation.spec.ts`.

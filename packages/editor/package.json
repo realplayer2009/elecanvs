@@ -1,6 +1,6 @@
 {
   "name": "@elecanvs/editor",
-  "version": "1.4.1",
+  "version": "1.4.2",
   "private": true,
   "description": "Interactive Visio-like electrical wiring diagram editor built on AntV X6 + ELK + React",
   "license": "MIT",
