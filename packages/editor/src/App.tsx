@@ -660,6 +660,7 @@ function EditorApp() {
     canvasRefreshToken,
     renderLod,
     baseDocRef,
+    commitDoc,
     requestFitView,
   ])
   useEffect(() => () => chunkedRenderRef.current?.cancel(), [])

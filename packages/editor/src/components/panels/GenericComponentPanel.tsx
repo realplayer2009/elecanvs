@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { ChevronDown, Plus, Save, Trash2 } from 'lucide-react'
 import type { Device, DevicePort, ElectricalType, PortSide } from '@elecanvs/ir'
 import { isDeviceLocked } from '../../deviceLock.js'
@@ -169,10 +169,12 @@ export function GenericComponentPanel({
     SIDE_ORDER.map((side) => [side, device.ports.filter((port) => port.side === side).length]),
   ) as Record<PortSide, number>
 
-  useEffect(() => {
+  const [prevDeviceId, setPrevDeviceId] = useState(device.id)
+  if (prevDeviceId !== device.id) {
+    setPrevDeviceId(device.id)
     setActiveSide('left')
     setOpenTypePortId(null)
-  }, [device.id])
+  }
 
   const commitSize = (axis: 'width' | 'height', raw: string) => {
     if (deviceLocked) {
