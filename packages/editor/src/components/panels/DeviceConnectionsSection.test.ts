@@ -198,6 +198,44 @@ describe('DeviceConnectionsSection', () => {
     expect(onSelectNode).toHaveBeenCalledWith('d4')
   })
 
+  it('shows sheet zone badge and clickable cross-reference partner chips', () => {
+    const doc = makeDoc()
+    doc.devices[0].crossRefGroup = 'GRP-QF1'
+    doc.devices.push({
+      id: 'd5',
+      tag: 'QF1',
+      name: 'Breaker Aux Contact',
+      symbolId: 'aux_contact',
+      category: 'switchgear',
+      crossRefGroup: 'GRP-QF1',
+      sheetId: 'S2',
+      x: 400,
+      y: 300,
+      width: 40,
+      height: 40,
+      ports: [{ id: '13', label: '13', side: 'top', offset: 0.5, electricalType: 'generic' }],
+    })
+    const onSelectNode = vi.fn()
+    const onJumpToSheet = vi.fn(() => true)
+    const tree = renderSection({
+      doc,
+      entityId: 'd1',
+      sheets: doc.sheets ?? [],
+      activeSheetId: 'S1',
+      onSelectNode,
+      onJumpToSheet,
+    })
+
+    const zoneBadge = collectElements(tree, (p) => p['data-testid'] === 'device-zone-badge')[0]
+    expect(zoneBadge).toBeDefined()
+    expect(zoneBadge?.props.children).toMatch(/^\/S1\.[A-Z]\d+$/)
+
+    const partnerChip = collectElements(tree, (p) => p['data-testid'] === 'crossref-partner-d5')[0]
+    expect(partnerChip).toBeDefined()
+    ;(partnerChip?.props.onClick as () => void)()
+    expect(onJumpToSheet).toHaveBeenCalledWith('S2', expect.objectContaining({ focusCellId: 'd5' }))
+  })
+
   it('returns null for unknown entity', () => {
     const doc = makeDoc()
     const tree = renderSection({

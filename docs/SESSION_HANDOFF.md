@@ -1,6 +1,21 @@
 # Session Handoff — elecanvs
 
-> 转移时间：2026-12-23 · 最近更新：2027-01-01（v1.5.0 发布：布局参数 / 连接去向 / 性能收口 / 6 大模块瘦身）
+> 转移时间：2026-12-23 · 最近更新：2027-01-01（v1.5.0 发布；v1.6 优先项已落地 `main`：图框分区 / 自动编线号 / 跨页互引 / 现场 SOP 清单导出）
+
+## 2027-01-01：v1.6 优先项（机器人/电场与现场 SOP 工作流，未发版）
+
+- **定位调整**：PLC I/O 表格批生成按用户要求延后；优先补齐中小规模机器人、变电站/电场二次与现场施工 SOP 最需要的图面可读性、坐标定位、线号规范与打印核对清单。
+- **`@elecanvs/ir`**：
+  - `sheetFrame.ts`：IEC 61082 / GB/T 6988 `A–F / 1–8` 分区坐标与 `renderSvgZoneFrame()`；`schematicSvg.ts` 全部图纸页自动渲染分区图框。
+  - `autoNumber.ts`：`planWireAutoNumbering()`（`signal-prefix` / `sheet-seq` / `potential`，默认保留已有非占位线号且同电位一致）与 `buildCrossReferenceIndex()`（`/S1.B4` 分区坐标 + 同位号/`crossRefGroup` 互引）。
+  - `sopExport.ts`：`exportWiringSopMarkdown()` / `exportWiringSopCsv()`；`deliveryPackage.ts` 同步打包 `sop/wiring-sop.md` 与 `sop/wiring-sop.csv`。
+- **`@elecanvs/editor`**：
+  - `exportBookletPdf.ts`：多页 PDF 图册每页绘制分区图框（`drawSheetZoneFrame`）。
+  - `DeviceConnectionsSection.tsx`：显示当前元件图区角标（`device-zone-badge`）与可点击的跨页/同页互引芯片（`crossref-partner-*`），补齐单测。
+  - `IoPanel.tsx` / `constants.ts`：新增 `SOP 清单 MD`（`.sop.md`）与 `SOP 接线表 CSV`（`.sop.csv`）预览与下载。
+  - `commandItems.tsx` / `App.tsx`：命令面板新增 `auto-number-wires`（「自动编线号（保留已有）」，走 `commitDoc` 支持 Undo）。
+- **验证**：`build` / `typecheck` / `arch:check` / `arch:test` (9/9) / `lint` (0 error / 0 warning) / `format:check` / `docs:verify` / 全仓单测 **1738/1738**（170 vitest 文件 1733 + `create-elecanvs` 5）；E2E `device-connections.spec.ts` (2/2)、`editor.spec.ts` (14/14)、`sheet-graphics-export.spec.ts` (4/4)。
+- **备注**：`App.tsx` 1967/2000 行、`PropsPanel.tsx` 985/1020 行，预算未上调。尚未 bump 版本或打 `v1.6.0` tag。
 
 ## v1.5.0 发布（2027-01-01）
 
@@ -88,6 +103,7 @@
 - **缩放百分比整数输入**：`device-scale-input` 为可编辑数字框（25–400，回车/失焦生效，越界收拢，非数字/清空恢复，↑↓ 每次 1%，Esc 取消）；`deviceScale.ts` 新增 `setDeviceScale(device, scale)`。
 - **验证**：IR 463、symbols 134、editor 517 单测通过；新 E2E `e2e/device-font-size.spec.ts` 3 项 + 相关既有 18 个 E2E 文件 42 项通过；`editor build` 成功。
 - **文档**：`docs/USER_GUIDE.md` 4.4/4.10、`docs/USER_GUIDE.en.md` 5.4/缩放、`CHANGELOG.md` Unreleased 已更新。
+
 > 原会话 ID：`532c41b8-8397-4376-a1a5-f8bb4f9176d4`
 > 目标工作区：`/Users/han24-m5air/gitw/elecanvs`
 
@@ -109,7 +125,6 @@
 - **同步**：`extensionPacks.test.ts` 计数 [28,22] → [39,22]；E2E 计数 156 → 167（editor / power-flag / symbol-library-management / single-endpoint / all-port-labels）；`docs/symbol-catalog.md` 新增 11 行并改总览；USER_GUIDE 中英、SYMBOL_IMPORT 中英、README、AGENTS、ROADMAP、LONG_TERM_PLAN 的 156/50/28 计数；CHANGELOG Unreleased Added。
 - **验证**：symbols 单测 130 通过；typecheck 通过；symbols + editor build 通过；`all-port-labels.spec.ts` 通过（167 符号端口标签可读、不压字）；已用 2× 预览截图核对 11 个新符号外观。
 
-
 ## 2026-12-28：竖直 L/N 母线元件（`bus_ln_vertical`）
 
 - **背景**：用户发来「左右岸厂高变现场接线图」照片，要求把一根到底的 L/N 母线表达做成一个元件。
@@ -118,7 +133,6 @@
 - **编辑器**：`packages/editor/src/railBusbar.ts`（`buildVerticalBusbarSvgBody` / `buildVerticalBusbarSvgDataUrl`，按端口位置推导轨道 x，数据 URL 缓存 64）；`x6Adapter.ts` 与 `subsheetView.ts` 渲染该符号为动态 SVG；`SymbolPalette.tsx` 卡片用紧凑裁剪预览（`VERTICAL_BUSBAR_CARD_SVG`，含 N / L1 与 4 根抽头线）。
 - **文档/计数**：内置 107、扩展 61（通用电气 39 + 工业控制 22）、合计 168（`docs/symbol-catalog.md`、`README.md`、`docs/USER_GUIDE*.md`、`docs/SYMBOL_IMPORT*.md`、`AGENTS.md`、`docs/ROADMAP.md`、`docs/LONG_TERM_PLAN.md`）；E2E 计数断言 167→168（`editor.spec.ts`、`power-flag.spec.ts`、`single-endpoint.spec.ts`、`symbol-library-management.spec.ts`、`all-port-labels.spec.ts`）。
 - **测试**：`packages/ir/src/railBusbar.test.ts`（4）、`packages/editor/src/railBusbar.test.ts`（6）、`packages/symbols` 130 项、IR 458 项、editor 494 项全过；新增 `packages/editor/e2e/rail-busbar.spec.ts`（2 项：卡片预览/画布渲染 12 端口与 8 节点；母线 + 2 台 `heater` 拖线到 `L1`/`L3` 后从 `BUS1` 追踪得到 3 设备 / 2 导线）；`pnpm --filter @elecanvs/editor build`、typecheck、arch:check、arch:test、docs:verify 通过；CHANGELOG Unreleased Added 已记。
-
 
 ---
 
@@ -170,7 +184,6 @@
 - **测试**：`clipboardOps.test.ts`（4）、`e2e/clipboard-paste.spec.ts`（2）；CHANGELOG Unreleased Fixed 已记。
 
 ---
-
 
 ## 2026-12-28：数字输入框草稿化（`NumberField`）
 

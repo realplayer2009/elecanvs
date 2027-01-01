@@ -7,10 +7,11 @@ test('shows port-by-port next-hop connections in properties and navigates on cli
   const km1 = page.locator('.canvas-host .x6-node[data-cell-id="km1"]')
   await km1.waitFor()
 
-  // Click KM1 on the canvas and verify its Properties panel lists its next hops.
+  // Click KM1 on the canvas and verify its Properties panel lists its zone badge and next hops.
   await km1.click()
   const section = page.getByTestId('device-connections-section')
   await expect(section).toBeVisible()
+  await expect(page.getByTestId('device-zone-badge')).toHaveText(/^\/[A-Za-z0-9_-]+\.[A-Z]\d+$/)
   await expect(section.locator('.device-connection-row').first()).toBeVisible()
 
   // Click the first connected target device to hop directly to it in Properties.
@@ -31,4 +32,27 @@ test('shows port-by-port next-hop connections in properties and navigates on cli
   expect(wireTestId).toMatch(/^connection-wire-/)
   await firstWireBtn.click()
   await expect(page.getByRole('button', { name: '删除导线' })).toBeVisible()
+})
+
+test('exposes SOP checklist exports and auto-number wires command', async ({ page }) => {
+  await page.goto('/')
+  await page.locator('.tab-btn', { hasText: '导入导出' }).click()
+
+  const sopMdBtn = page.getByRole('button', { name: 'SOP 清单 MD' })
+  const sopCsvBtn = page.getByRole('button', { name: 'SOP 接线表 CSV' })
+  await expect(sopMdBtn).toBeVisible()
+  await expect(sopCsvBtn).toBeVisible()
+
+  await sopMdBtn.click()
+  const preview = page.locator('.io-code-preview')
+  await expect(preview).toContainText('现场接线与核对 SOP')
+  await expect(preview).toContainText('| [ ] |')
+
+  await sopCsvBtn.click()
+  await expect(preview).toContainText('checked,wireLabel,signalType')
+
+  await page.keyboard.press('Control+k')
+  const palette = page.locator('.command-palette')
+  await expect(palette).toBeVisible()
+  await expect(page.locator('#command-palette-option-auto-number-wires')).toBeVisible()
 })

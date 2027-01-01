@@ -5,6 +5,7 @@ import { exportKicadNetlist } from './kicadNetlist.js'
 import { buildNetlist } from './netlist.js'
 import { canonicalJson } from './project.js'
 import { renderSchematicSheetSvg } from './schematicSvg.js'
+import { exportWiringSopCsv, exportWiringSopMarkdown } from './sopExport.js'
 import { getDocumentSheets } from './sheets.js'
 import { sha256Hex } from './sha256.js'
 import {
@@ -275,6 +276,8 @@ export function buildDeliveryPackage(
   add('bom.csv', exportBomCsv(doc))
   if (options.bomXlsx) add('bom.xlsx', '', exportBomXlsx(doc))
   add('wirelist.csv', exportWireListCsv(doc))
+  add('sop/wiring-sop.csv', exportWiringSopCsv(doc))
+  add('sop/wiring-sop.md', exportWiringSopMarkdown(doc, { date }))
   add('terminal-cards.csv', renderTerminalCardsCsv(doc, options.terminalCardTemplate))
   add('terminal-cards.md', renderTerminalCardsMarkdown(doc, options.terminalCardTemplate, date))
   add('netlist.net', exportKicadNetlist(doc, { date }))

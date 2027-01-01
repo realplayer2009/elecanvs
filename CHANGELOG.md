@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **IEC 61082 / GB/T 6988 图纸分区网格图框（`sheetFrame.ts`）**: `@elecanvs/ir` 新增 `sheetFrame.ts`（`DEFAULT_ZONE_COLS = 8`、`DEFAULT_ZONE_ROWS = 6`、`zoneRowLabel`、`getSheetContentBounds`、`resolveSheetZone`、`renderSvgZoneFrame`）；`schematicSvg.ts` 导出 SVG 与编辑器 `exportBookletPdf.ts` 多页矢量 PDF 图册均自动绘制带 `A–F / 1–8` 分区坐标的图框。
+- **确定性线号自动编号与跨页互引索引（`autoNumber.ts`）**: `@elecanvs/ir` 新增 `planWireAutoNumbering()`（支持 `signal-prefix` / `sheet-seq` / `potential` 三种方案，默认保留已有非占位线号，同电位一致）与 `buildCrossReferenceIndex()`（按 `crossRefGroup` 或同位号生成 `/S1.B4` 分区互引）。编辑器命令面板新增 `auto-number-wires`（「自动编线号（保留已有）」，经 `commitDoc` 支持撤销）；属性面板 `DeviceConnectionsSection` 新增当前图区角标（`device-zone-badge`）与可点击的跨页/同页互引芯片。
+- **现场 SOP 接线与核对清单导出（`sopExport.ts`）**: `@elecanvs/ir` 新增 `exportWiringSopMarkdown()` 与 `exportWiringSopCsv()`（含图纸索引、器件定位与互引表、逐线施工与导通核对清单、签收栏，附 `/S1.B4` 分区坐标），并自动打入 `deliveryPackage.ts`（`sop/wiring-sop.md`、`sop/wiring-sop.csv`）。编辑器「导入导出」面板新增 `SOP 清单 MD` 与 `SOP 接线表 CSV` 预览与下载（`.sop.md` / `.sop.csv`）。
+
 ## [1.5.0] - 2027-01-01
 
 ### Added

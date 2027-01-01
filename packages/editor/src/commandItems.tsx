@@ -55,6 +55,7 @@ export interface BuildCommandPaletteItemsOptions {
   onAutoLayout: () => void
   onOpenLayoutSettings: () => void
   onTidyWires: () => void
+  onAutoNumberWires: () => void
   onToggleGrid: () => void
   onToggleMinimap: () => void
   onShowLeftSidebar: (tab: 'symbols' | 'sheets') => void
@@ -223,6 +224,14 @@ export function buildCommandPaletteItems(
       keywords: '整理 导线 分轨 重叠 tidy wires track',
       icon: <GitCompareArrows size={15} aria-hidden="true" />,
       onSelect: options.onTidyWires,
+    },
+    {
+      id: 'auto-number-wires',
+      label: lang === 'zh' ? '自动编线号（保留已有）' : 'Auto-number wires (keep existing)',
+      group: 'view',
+      keywords: '自动 编号 线号 电位 auto number wire label sop',
+      icon: <GitCompareArrows size={15} aria-hidden="true" />,
+      onSelect: options.onAutoNumberWires,
     },
     {
       id: 'toggle-grid',

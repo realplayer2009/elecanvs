@@ -1,5 +1,10 @@
 import { useMemo } from 'react'
-import { buildConnectivityGraph, getEntityPortConnections, tracePortNextHops } from '@elecanvs/ir'
+import {
+  buildConnectivityGraph,
+  buildCrossReferenceIndex,
+  getEntityPortConnections,
+  tracePortNextHops,
+} from '@elecanvs/ir'
 import type { ElecanvsDocument, PortConnectionTarget, Sheet } from '@elecanvs/ir'
 import { ArrowRight, ExternalLink } from 'lucide-react'
 import { useI18n } from '../../i18n.js'
@@ -35,6 +40,9 @@ export function DeviceConnectionsSection({
     () => getEntityPortConnections(doc, entityId, graph),
     [doc, entityId, graph],
   )
+  const crossRef = useMemo(() => buildCrossReferenceIndex(doc), [doc])
+  const selfZone = crossRef.zoneByDeviceId.get(entityId)
+  const crossRefPartners = crossRef.byDeviceId.get(entityId) ?? []
   const sheetNameById = useMemo(
     () => new Map(sheets.map((sheet) => [sheet.id, sheet.name || sheet.id])),
     [sheets],
@@ -72,10 +80,72 @@ export function DeviceConnectionsSection({
     <details className="field device-connections" open data-testid="device-connections-section">
       <summary className="panel-section-summary">
         <span>{lang === 'en' ? 'Connections' : '连接去向'}</span>
-        <span className="device-connections-count" data-testid="device-connections-count">
-          {connectedPorts.length}/{model.ports.length}
+        <span className="device-connections-meta">
+          {selfZone && (
+            <span
+              className="device-connections-zone"
+              data-testid="device-zone-badge"
+              title={
+                lang === 'en' ? `Sheet zone ${selfZone.refText}` : `图纸分区 ${selfZone.refText}`
+              }
+            >
+              {selfZone.refText}
+            </span>
+          )}
+          <span className="device-connections-count" data-testid="device-connections-count">
+            {connectedPorts.length}/{model.ports.length}
+          </span>
         </span>
       </summary>
+      {crossRefPartners.length > 0 && (
+        <div className="device-crossref-bar" data-testid="device-crossref-bar">
+          <span className="device-crossref-label">
+            {lang === 'en' ? 'Cross-ref: ' : '关联互引：'}
+          </span>
+          {crossRefPartners.map((partner) => {
+            const isCrossSheet = partner.sheetId !== activeSheetId
+            const clickable = Boolean(isCrossSheet ? onJumpToSheet : onSelectNode)
+            const handleClick = () => {
+              if (isCrossSheet && onJumpToSheet) {
+                onJumpToSheet(partner.sheetId, {
+                  focusCellId: partner.deviceId,
+                  status:
+                    lang === 'en'
+                      ? `Jumped to ${partner.tag} (${partner.refText})`
+                      : `已跳转到 ${partner.tag}（${partner.refText}）`,
+                })
+                return
+              }
+              onSelectNode?.(partner.deviceId)
+            }
+            return clickable ? (
+              <button
+                key={partner.deviceId}
+                type="button"
+                className="device-connection-link device-crossref-chip"
+                data-testid={`crossref-partner-${partner.deviceId}`}
+                title={
+                  partner.name
+                    ? `${partner.tag} — ${partner.name} (${partner.refText})`
+                    : `${partner.tag} (${partner.refText})`
+                }
+                onClick={handleClick}
+              >
+                {partner.tag} {partner.refText}
+                {isCrossSheet && <ExternalLink size={10} aria-hidden="true" />}
+              </button>
+            ) : (
+              <span
+                key={partner.deviceId}
+                className="device-crossref-chip"
+                data-testid={`crossref-partner-${partner.deviceId}`}
+              >
+                {partner.tag} {partner.refText}
+              </span>
+            )
+          })}
+        </div>
+      )}
       {connectedPorts.length === 0 ? (
         <div className="device-connections-empty">
           {lang === 'en' ? 'No wired connections yet.' : '当前元件暂无导线连接。'}

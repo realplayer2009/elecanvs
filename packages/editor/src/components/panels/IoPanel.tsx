@@ -10,6 +10,8 @@ import {
   exportKicadNetlist,
   exportWireListCsv,
   exportWireVizYaml,
+  exportWiringSopCsv,
+  exportWiringSopMarkdown,
   filterDocumentBySheet,
   getDocumentSheets,
   parseProjectPackage,
@@ -51,6 +53,8 @@ const FORMAT_LABELS: Array<{ key: IoFormat; label: string }> = [
   { key: 'wireviz', label: 'WireViz YAML' },
   { key: 'bom', label: 'BOM CSV' },
   { key: 'wirelist', label: '接线表 CSV' },
+  { key: 'sop-md', label: 'SOP 清单 MD' },
+  { key: 'sop-csv', label: 'SOP 接线表 CSV' },
   { key: 'terminal', label: '端子排 CSV' },
   { key: 'dxf', label: 'DXF R12' },
   { key: 'kicad-net', label: 'KiCad 网表 (.net)' },
@@ -99,6 +103,8 @@ export function IoPanel({
 
   const exportContent = useMemo(() => {
     if (ioFormat === 'wirelist') return exportWireListCsv(exportDoc)
+    if (ioFormat === 'sop-md') return exportWiringSopMarkdown(exportDoc)
+    if (ioFormat === 'sop-csv') return exportWiringSopCsv(exportDoc)
     if (ioFormat === 'bom') return exportBomCsv(exportDoc)
     if (ioFormat === 'terminal') {
       return buildTerminalScheduleCsv(exportDoc, lang)
@@ -306,7 +312,11 @@ export function IoPanel({
                     ? 'dxf'
                     : ioFormat === 'kicad-net'
                       ? 'net'
-                      : 'csv'
+                      : ioFormat === 'sop-md'
+                        ? 'sop.md'
+                        : ioFormat === 'sop-csv'
+                          ? 'sop.csv'
+                          : 'csv'
             downloadText(`${doc.id}${fileSuffix}.${ext}`, exportContent)
           }}
         >

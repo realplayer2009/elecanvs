@@ -1,4 +1,4 @@
-import { flattenSheetTree } from '@elecanvs/ir'
+import { DEFAULT_ZONE_COLS, DEFAULT_ZONE_ROWS, flattenSheetTree, zoneRowLabel } from '@elecanvs/ir'
 import type { ElecanvsDocument, SheetKind, SheetTreeNode } from '@elecanvs/ir'
 import type { jsPDF as JsPdfInstance } from 'jspdf'
 import {
@@ -413,6 +413,49 @@ function drawSheetHeader(
   pdf.line(SHEET_MARGIN_X, headerBottomY, pageW - SHEET_MARGIN_X, headerBottomY)
 }
 
+function drawSheetZoneFrame(
+  pdf: JsPdfInstance,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  band = 11,
+): void {
+  const innerX = x + band
+  const innerY = y + band
+  const innerW = Math.max(10, w - band * 2)
+  const innerH = Math.max(10, h - band * 2)
+  pdf.setDrawColor(100, 116, 139)
+  pdf.setLineWidth(0.6)
+  pdf.rect(x, y, w, h)
+  pdf.setLineWidth(0.35)
+  pdf.rect(innerX, innerY, innerW, innerH)
+  pdf.setFont('NotoSansSC', 'normal')
+  pdf.setFontSize(6.5)
+  pdf.setTextColor(71, 85, 105)
+  for (let c = 0; c < DEFAULT_ZONE_COLS; c += 1) {
+    const x0 = innerX + (innerW * c) / DEFAULT_ZONE_COLS
+    const cx = innerX + (innerW * (c + 0.5)) / DEFAULT_ZONE_COLS
+    if (c > 0) {
+      pdf.line(x0, y, x0, innerY)
+      pdf.line(x0, innerY + innerH, x0, y + h)
+    }
+    pdf.text(String(c + 1), cx, y + band * 0.72, { align: 'center' })
+    pdf.text(String(c + 1), cx, innerY + innerH + band * 0.72, { align: 'center' })
+  }
+  for (let r = 0; r < DEFAULT_ZONE_ROWS; r += 1) {
+    const y0 = innerY + (innerH * r) / DEFAULT_ZONE_ROWS
+    const cy = innerY + (innerH * (r + 0.5)) / DEFAULT_ZONE_ROWS
+    const label = zoneRowLabel(r)
+    if (r > 0) {
+      pdf.line(x, y0, innerX, y0)
+      pdf.line(innerX + innerW, y0, x + w, y0)
+    }
+    pdf.text(label, x + band / 2, cy + 2, { align: 'center' })
+    pdf.text(label, innerX + innerW + band / 2, cy + 2, { align: 'center' })
+  }
+}
+
 /**
  * Export the entire multi-layer sheet hierarchy as a vector PDF booklet:
  * - Page 1 (or more if large): Directory / Table of Contents with indentation, folio, kind badge, and item counts
@@ -506,7 +549,9 @@ export async function exportBookletPdf(
         normalizeEmbeddedSvgImages(svg as unknown as SVGSVGElement)
         await validateRasterImages(svg as unknown as SVGSVGElement)
 
-        const innerPad = 6
+        const zoneBand = 11
+        drawSheetZoneFrame(pdf, contentX, contentY, contentW, contentH, zoneBand)
+        const innerPad = zoneBand + 4
         const availW = Math.max(10, contentW - innerPad * 2)
         const availH = Math.max(10, contentH - innerPad * 2)
         const scale = Math.min(availW / generated.width, availH / generated.height)

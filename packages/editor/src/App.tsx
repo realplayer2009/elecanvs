@@ -4,6 +4,7 @@ import {
   SAMPLE_CABINET_WIRING,
   applyPatchAtomic,
   getDefaultSheetId,
+  planWireAutoNumbering,
   summarizeDocument,
   traceConnectedComponent,
   tracePath,
@@ -1168,6 +1169,25 @@ function EditorApp() {
     commitDoc,
   })
 
+  const handleAutoNumberWires = () => {
+    const result = planWireAutoNumbering(baseDocRef.current, {
+      scheme: 'signal-prefix',
+      preserveExisting: true,
+    })
+    if (result.changes.length === 0) {
+      setStatusMsg(localize('全部导线已有正式线号，无需更新。'))
+      return
+    }
+    if (!commitDoc(result.document)) return
+    setStatusMsg(
+      localize('已自动编线号：{changed} 条更新，{kept} 条保留（共 {nets} 个电位）。', {
+        changed: result.changes.length,
+        kept: result.unchangedCount,
+        nets: result.netCount,
+      }),
+    )
+  }
+
   const handleExportSvg = async () => {
     const graph = graphRef.current
     if (!graph) return
@@ -1869,6 +1889,7 @@ function EditorApp() {
           onAutoLayout={() => void handleAutoLayout()}
           onOpenLayoutSettings={handleOpenLayoutSettings}
           onTidyWires={() => void handleTidyWires()}
+          onAutoNumberWires={handleAutoNumberWires}
           onToggleGrid={handleToggleGrid}
           onToggleMinimap={() => setMinimapOpen((open) => !open)}
           onShowLeftSidebar={showLeftSidebar}
