@@ -12,6 +12,140 @@ import {
   type ConnectivityGraph,
 } from './connectivity.js'
 import { buildNetlist } from './netlist.js'
+import { getDefaultSheetId, resolveItemSheetId } from './sheets.js'
+
+export interface PortConnectionTarget {
+  edgeId: string
+  kind: 'wire' | 'terminal_unit' | 'bridge' | 'hierarchy'
+  wireId?: string
+  wireLabel?: string
+  signalType?: string
+  gauge?: string
+  color?: string
+  bridgeLabel?: string
+  targetEntityId?: string
+  targetKind?: DiagramEntity['kind']
+  targetTag: string
+  targetName: string
+  targetPortId: string
+  targetPortLabel?: string
+  targetSheetId?: string
+}
+
+export interface PortConnectionEntry {
+  portId: string
+  portLabel: string
+  electricalType: string
+  connections: PortConnectionTarget[]
+}
+
+export interface EntityPortConnections {
+  entityId: string
+  entityKind: DiagramEntity['kind']
+  tag: string
+  name: string
+  ports: PortConnectionEntry[]
+}
+
+/**
+ * Return structured per-port connections for a device or power bus, resolving
+ * wire, terminal-unit, bridge and hierarchy edges into clickable next hops.
+ */
+export function getEntityPortConnections(
+  doc: ElecanvsDocument,
+  idOrTag: string,
+  graph: ConnectivityGraph = buildConnectivityGraph(doc),
+): EntityPortConnections | null {
+  const entity = findDiagramEntity(doc, idOrTag)
+  if (!entity) return null
+  const defaultSheetId = getDefaultSheetId(doc)
+  const ports: PortConnectionEntry[] = entity.ports.map((port) => {
+    const key = `${entity.id}:${port.id}`
+    const edges = graph.edgesByPort.get(key) ?? []
+    const connections: PortConnectionTarget[] = edges.map((edge) => {
+      const otherKey = otherPortOfEdge(edge, key)
+      const otherPort = otherKey ? graph.ports[otherKey] : undefined
+      if (edge.kind === 'terminal_unit' || edge.kind === 'bridge' || edge.kind === 'hierarchy') {
+        const targetEntity = otherPort?.entityId
+          ? findDiagramEntity(doc, otherPort.entityId)
+          : undefined
+        const targetPortLabel = targetEntity?.ports.find((p) => p.id === otherPort?.portId)?.label
+        return {
+          edgeId: edge.id,
+          kind: edge.kind,
+          ...(edge.kind === 'bridge' && edge.label ? { bridgeLabel: edge.label } : {}),
+          ...(targetEntity
+            ? {
+                targetEntityId: targetEntity.id,
+                targetKind: targetEntity.kind,
+                targetSheetId: resolveItemSheetId(targetEntity.source.sheetId, defaultSheetId),
+              }
+            : otherPort?.entityId
+              ? {
+                  targetEntityId: otherPort.entityId,
+                  ...(otherPort.sheetId ? { targetSheetId: otherPort.sheetId } : {}),
+                }
+              : {}),
+          targetTag: otherPort?.tag ?? targetEntity?.tag ?? '?',
+          targetName: targetEntity?.name ?? '',
+          targetPortId: otherPort?.portId ?? '?',
+          ...(targetPortLabel ? { targetPortLabel } : {}),
+        }
+      }
+      const wire = edge.wireId ? graph.wireById.get(edge.wireId) : undefined
+      if (!wire) {
+        return {
+          edgeId: edge.id,
+          kind: 'wire',
+          targetTag: '?',
+          targetName: '',
+          targetPortId: '?',
+        }
+      }
+      const other =
+        wire.source.deviceId === entity.id && wire.source.portId === port.id
+          ? wire.target
+          : wire.source
+      const resolvedOther = resolveWireEndpoint(doc, other)
+      const targetEntity = resolvedOther
+        ? findDiagramEntity(doc, resolvedOther.id)
+        : findDiagramEntity(doc, other.deviceId)
+      return {
+        edgeId: edge.id,
+        kind: 'wire',
+        wireId: wire.id,
+        ...(wire.label ? { wireLabel: wire.label } : {}),
+        signalType: wire.signalType,
+        ...(wire.gauge ? { gauge: wire.gauge } : {}),
+        ...(wire.color ? { color: wire.color } : {}),
+        ...(targetEntity
+          ? {
+              targetEntityId: targetEntity.id,
+              targetKind: targetEntity.kind,
+              targetSheetId: resolveItemSheetId(targetEntity.source.sheetId, defaultSheetId),
+            }
+          : { targetEntityId: other.deviceId }),
+        targetTag: resolvedOther?.tag ?? targetEntity?.tag ?? other.deviceId,
+        targetName: resolvedOther?.name ?? targetEntity?.name ?? '',
+        targetPortId: other.portId,
+        ...(resolvedOther?.port.label ? { targetPortLabel: resolvedOther.port.label } : {}),
+      }
+    })
+    return {
+      portId: port.id,
+      portLabel: port.label,
+      electricalType: port.electricalType,
+      connections,
+    }
+  })
+  return {
+    entityId: entity.id,
+    entityKind: entity.kind,
+    tag: entity.tag,
+    name: entity.name,
+    ports,
+  }
+}
 
 export function buildPortConnectionMap(
   doc: ElecanvsDocument,
@@ -110,37 +244,28 @@ export function explainDevice(doc: ElecanvsDocument, idOrTag: string): string {
   }
   lines.push('引脚连接:')
 
-  for (const port of entity.ports) {
-    const key = `${entity.id}:${port.id}`
-    const edges = graph.edgesByPort.get(key) ?? []
-    if (edges.length === 0) {
-      lines.push(`  - ${port.id} (${port.label}, ${port.electricalType}): [未连接]`)
+  const portConnections = getEntityPortConnections(doc, entity.id, graph)
+  for (const port of portConnections?.ports ?? []) {
+    if (port.connections.length === 0) {
+      lines.push(`  - ${port.portId} (${port.portLabel}, ${port.electricalType}): [未连接]`)
       continue
     }
-    const targets = edges.map((edge) => {
-      const otherKey = otherPortOfEdge(edge, key)
-      const otherPort = otherKey ? graph.ports[otherKey] : undefined
-      if (edge.kind === 'terminal_unit') {
-        return `端子同片 ↔ ${otherPort?.tag ?? '?'}.${otherPort?.portId ?? '?'}`
+    const targets = port.connections.map((conn) => {
+      if (conn.kind === 'terminal_unit') {
+        return `端子同片 ↔ ${conn.targetTag}.${conn.targetPortId}`
       }
-      if (edge.kind === 'bridge') {
-        return `短接[${edge.label ?? '短接'}] ↔ ${otherPort?.tag ?? '?'}.${otherPort?.portId ?? '?'}`
+      if (conn.kind === 'bridge') {
+        return `短接[${conn.bridgeLabel ?? '短接'}] ↔ ${conn.targetTag}.${conn.targetPortId}`
       }
-      if (edge.kind === 'hierarchy') {
-        return `跨页 → ${otherPort?.tag ?? '?'}.${otherPort?.portId ?? '?'}`
+      if (conn.kind === 'hierarchy') {
+        return `跨页 → ${conn.targetTag}.${conn.targetPortId}`
       }
-      const wire = edge.wireId ? graph.wireById.get(edge.wireId) : undefined
-      if (!wire) return `线[${edge.id}] → ?`
-      const other =
-        wire.source.deviceId === entity.id && wire.source.portId === port.id
-          ? wire.target
-          : wire.source
-      const resolvedOther = resolveWireEndpoint(doc, other)
-      const otherTag =
-        resolvedOther?.tag ?? findDiagramEntity(doc, other.deviceId)?.tag ?? other.deviceId
-      return `线[${wire.label || wire.id}] → ${otherTag}.${other.portId}${wire.gauge ? ` (${wire.gauge})` : ''}`
+      if (!conn.wireId) return `线[${conn.edgeId}] → ?`
+      return `线[${conn.wireLabel || conn.wireId}] → ${conn.targetTag}.${conn.targetPortId}${conn.gauge ? ` (${conn.gauge})` : ''}`
     })
-    lines.push(`  - ${port.id} (${port.label}, ${port.electricalType}): ${targets.join(' ; ')}`)
+    lines.push(
+      `  - ${port.portId} (${port.portLabel}, ${port.electricalType}): ${targets.join(' ; ')}`,
+    )
   }
   return lines.join('\n')
 }

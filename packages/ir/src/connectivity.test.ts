@@ -2,7 +2,12 @@ import { describe, expect, it } from 'vitest'
 import type { Device, DevicePort, ElecanvsDocument, Wire } from './types.js'
 import { arePortsEquipotential, buildConnectivityGraph, isPortConnected } from './connectivity.js'
 import { buildNetlist, findNetIdConflicts } from './netlist.js'
-import { buildPortConnectionMap, explainDevice, traceConnectedComponent } from './query.js'
+import {
+  buildPortConnectionMap,
+  explainDevice,
+  getEntityPortConnections,
+  traceConnectedComponent,
+} from './query.js'
 import { runErc } from './erc.js'
 
 function port(
@@ -246,6 +251,61 @@ describe('ERC and trace consume the canonical connectivity', () => {
     expect(trace.netIds).toEqual([buildNetlist(doc).wireToNetId['w1']])
     expect(trace.hops.some((hop) => hop.wireLabel === '短接' || hop.wireLabel === 'jumper')).toBe(
       true,
+    )
+  })
+
+  it('returns structured per-port connections including wire metadata, bridges and target sheetId', () => {
+    const doc = makeDoc(
+      [
+        device('a', [port('1'), port('2')], { sheetId: 'S1', name: 'Source' }),
+        device('b', [port('L1')], { sheetId: 'S2', name: 'NextLoad' }),
+        device('x', [port('1L', 'terminal'), port('1R', 'terminal')], {
+          sheetId: 'S1',
+          bridges: [{ fromPortId: '1L', toPortId: '1R', kind: 'jumper', label: 'SB1' }],
+        }),
+      ],
+      [
+        wire('w1', ['a', '1'], ['b', 'L1'], {
+          label: 'L101',
+          gauge: '2.5mm²',
+          signalType: 'ac_phase',
+        }),
+      ],
+    )
+    doc.sheets = [
+      { id: 'S1', name: 'Sheet 1' },
+      { id: 'S2', name: 'Sheet 2' },
+    ]
+
+    expect(getEntityPortConnections(doc, 'missing')).toBeNull()
+
+    const aConns = getEntityPortConnections(doc, 'a')!
+    expect(aConns.ports).toHaveLength(2)
+    expect(aConns.ports[0].connections).toEqual([
+      expect.objectContaining({
+        kind: 'wire',
+        wireId: 'w1',
+        wireLabel: 'L101',
+        gauge: '2.5mm²',
+        signalType: 'ac_phase',
+        targetEntityId: 'b',
+        targetTag: 'B',
+        targetName: 'NextLoad',
+        targetPortId: 'L1',
+        targetSheetId: 'S2',
+      }),
+    ])
+    expect(aConns.ports[1].connections).toEqual([])
+    expect(explainDevice(doc, 'a')).toContain('线[L101] → B.L1 (2.5mm²)')
+
+    const xConns = getEntityPortConnections(doc, 'x')!
+    expect(xConns.ports[0].connections[0]).toEqual(
+      expect.objectContaining({
+        kind: 'bridge',
+        bridgeLabel: 'SB1',
+        targetEntityId: 'x',
+        targetPortId: '1R',
+      }),
     )
   })
 })

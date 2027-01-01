@@ -233,6 +233,7 @@ export function Inspector(props: InspectorProps) {
               onReorderSheet={props.onReorderSheet}
               onStatusMsg={props.onStatusMsg}
               onSaveGenericComponent={props.onSaveGenericComponent}
+              onSelectNode={props.onSelectNode}
               onEnterSubdiagram={props.onEnterSubdiagram}
               onWrapAsSubdiagram={props.onWrapAsSubdiagram}
               onCreateSubsheetView={props.onCreateSubsheetView}

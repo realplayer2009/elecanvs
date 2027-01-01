@@ -98,6 +98,7 @@ import {
   ReferencePropsSection,
   WirePropsSection,
 } from './EntityPropsSections.js'
+import { DeviceConnectionsSection } from './DeviceConnectionsSection.js'
 
 /** Quick-pick font sizes offered for text annotations (px). */
 /** Quick-pick sizes offered for per-device text overrides (px). */
@@ -175,6 +176,7 @@ interface PropsPanelProps {
   onReorderSheet: (sheetId: string, toIndex: number) => void
   onStatusMsg: (msg: string) => void
   onSaveGenericComponent: (device: Device) => void
+  onSelectNode?: (nodeId: string) => void
   onEnterSubdiagram?: (sheetId: string) => void
   onWrapAsSubdiagram?: (deviceId: string) => void
   onCreateSubsheetView?: (deviceId: string) => void
@@ -204,6 +206,7 @@ export function PropsPanel({
   onReorderSheet,
   onStatusMsg,
   onSaveGenericComponent,
+  onSelectNode,
   onEnterSubdiagram,
   onWrapAsSubdiagram,
   onCreateSubsheetView,
@@ -1218,10 +1221,18 @@ export function PropsPanel({
                   )}
                 </details>
               )}
-              <div className="field">
-                <label>{lt('AI 语义解读（引脚连接）')}</label>
+              <DeviceConnectionsSection
+                doc={effectiveDoc}
+                entityId={selectedDevice.id}
+                sheets={sheets}
+                activeSheetId={activeSheetId}
+                onSelectNode={onSelectNode}
+                onJumpToSheet={onJumpToSheet}
+              />
+              <details className="field" open>
+                <summary className="panel-section-summary">{lt('AI 语义解读（引脚连接）')}</summary>
                 <div className="code-preview">{explainDevice(effectiveDoc, selectedDevice.id)}</div>
-              </div>
+              </details>
             </>
           )}
           <div className="btn-row">
