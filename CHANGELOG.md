@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.6.0] - 2027-01-01
+
 ### Added
 
 - **IEC 61082 / GB/T 6988 图纸分区网格图框（`sheetFrame.ts`）**: `@elecanvs/ir` 新增 `sheetFrame.ts`（`DEFAULT_ZONE_COLS = 8`、`DEFAULT_ZONE_ROWS = 6`、`zoneRowLabel`、`getSheetContentBounds`、`resolveSheetZone`、`renderSvgZoneFrame`）；`schematicSvg.ts` 导出 SVG 与编辑器 `exportBookletPdf.ts` 多页矢量 PDF 图册均自动绘制带 `A–F / 1–8` 分区坐标的图框。

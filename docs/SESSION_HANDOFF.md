@@ -1,8 +1,8 @@
 # Session Handoff — elecanvs
 
-> 转移时间：2026-12-23 · 最近更新：2027-01-01（v1.5.0 发布；v1.6 优先项已落地 `main`：图框分区 / 自动编线号 / 跨页互引 / 现场 SOP 清单导出）
+> 转移时间：2026-12-23 · 最近更新：2027-01-01（v1.6.0 发布：图框分区 / 自动编线号 / 跨页互引 / 现场 SOP 清单导出）
 
-## 2027-01-01：v1.6 优先项（机器人/电场与现场 SOP 工作流，未发版）
+## 2027-01-01：v1.6.0 发布（机器人/电场与现场 SOP 工作流）
 
 - **定位调整**：PLC I/O 表格批生成按用户要求延后；优先补齐中小规模机器人、变电站/电场二次与现场施工 SOP 最需要的图面可读性、坐标定位、线号规范与打印核对清单。
 - **`@elecanvs/ir`**：
@@ -15,7 +15,7 @@
   - `IoPanel.tsx` / `constants.ts`：新增 `SOP 清单 MD`（`.sop.md`）与 `SOP 接线表 CSV`（`.sop.csv`）预览与下载。
   - `commandItems.tsx` / `App.tsx`：命令面板新增 `auto-number-wires`（「自动编线号（保留已有）」，走 `commitDoc` 支持 Undo）。
 - **验证**：`build` / `typecheck` / `arch:check` / `arch:test` (9/9) / `lint` (0 error / 0 warning) / `format:check` / `docs:verify` / 全仓单测 **1738/1738**（170 vitest 文件 1733 + `create-elecanvs` 5）；E2E `device-connections.spec.ts` (2/2)、`editor.spec.ts` (14/14)、`sheet-graphics-export.spec.ts` (4/4)。
-- **备注**：`App.tsx` 1967/2000 行、`PropsPanel.tsx` 985/1020 行，预算未上调。尚未 bump 版本或打 `v1.6.0` tag。
+- **备注**：`App.tsx` 1967/2000 行、`PropsPanel.tsx` 985/1020 行，预算未上调。12 个 manifest 已升 **1.6.0**，CHANGELOG `[1.6.0] - 2027-01-01`，tag `v1.6.0` 已推送并触发 Release。
 
 ## v1.5.0 发布（2027-01-01）
 
