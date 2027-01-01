@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { ChangeEvent, MutableRefObject } from 'react'
 import type { Graph } from '@antv/x6'
 import {
@@ -15,7 +15,6 @@ import {
   validateDocumentIntegrity,
 } from '@elecanvs/ir'
 import type {
-  Device,
   ElecanvsDocument,
   ElecanvsProjectPackage,
   TraceResult,
@@ -26,8 +25,6 @@ import type {
   BridgeLocalProjectResultPayload,
 } from '@elecanvs/bridge-protocol'
 import { LocalProjectNotFoundError } from '@elecanvs/bridge-protocol/local-project'
-import { createSymbolRegistry } from '@elecanvs/symbols'
-import type { SymbolDefinition, SymbolRegistry } from '@elecanvs/symbols'
 import packageJson from '../../package.json'
 import { downloadText } from '../constants.js'
 import type { DocumentSourceKey, HighlightedTerminalUnit } from '../constants.js'
@@ -55,45 +52,13 @@ import { listSnapshots, putSnapshot } from '../historyStore.js'
 import { clearDraft, isMeaningfulDraft, listDrafts, saveDraft } from '../draftStore.js'
 import type { SavedDraft } from '../draftStore.js'
 import { loadCustomSymbolsFromDB, saveCustomSymbolsToDB } from '../customSymbolStore.js'
-import { createSymbolFromGenericComponent } from '../genericComponent.js'
-import { installMissingExtensionSymbols } from '../extensionPackInstall.js'
 import { isExtensionSymbolId } from '../symbolLibraryState.js'
 import type { LocalizeFn, TranslateFn } from '../i18n.js'
-
-const CUSTOM_SYMBOLS_KEY = 'elecanvs.customSymbols'
+import { useCustomSymbols } from './useCustomSymbols.js'
 
 interface PendingReplacement {
   label: string
   run: () => void | Promise<void>
-}
-
-function loadCustomSymbols(registry: SymbolRegistry): SymbolDefinition[] {
-  try {
-    const raw = window.localStorage.getItem(CUSTOM_SYMBOLS_KEY)
-    const parsed = raw ? (JSON.parse(raw) as unknown) : []
-    if (Array.isArray(parsed)) {
-      registry.replace(parsed)
-    }
-    return registry.getCustomSymbols()
-  } catch {
-    return []
-  }
-}
-
-async function persistCustomSymbols(symbols: SymbolDefinition[]): Promise<boolean> {
-  // Mirror synchronously so reloads and legacy readers never depend on IndexedDB timing.
-  try {
-    window.localStorage.setItem(CUSTOM_SYMBOLS_KEY, JSON.stringify(symbols))
-  } catch {
-    // IndexedDB remains the source of truth; failure is reported by the return value.
-  }
-  let savedToIndexedDb: boolean
-  try {
-    savedToIndexedDb = await saveCustomSymbolsToDB(symbols)
-  } catch {
-    savedToIndexedDb = false
-  }
-  return savedToIndexedDb
 }
 
 export interface UseProjectIOOptions {
@@ -161,11 +126,18 @@ export function useProjectIO({
   const localProjectBindingRef = useRef<LocalProjectBinding | null>(null)
   const projectIdentityRef = useRef<{ id?: string; createdAt?: string }>({})
 
-  const [symbolRegistry] = useState<SymbolRegistry>(() => createSymbolRegistry())
-  const symbolRegistryRef = useRef(symbolRegistry)
-  const [customSymbols, setCustomSymbols] = useState<SymbolDefinition[]>(() =>
-    loadCustomSymbols(symbolRegistry),
-  )
+  const {
+    symbolRegistryRef,
+    customSymbols,
+    setCustomSymbols,
+    persistenceWarning,
+    setPersistenceWarning,
+    persistSymbols,
+    ensureDefaultExtensionPacks,
+    handleImportCustomSymbols,
+    handleRemoveCustomSymbol,
+    handleSaveGenericComponent,
+  } = useCustomSymbols({ docRef, setStatusMsg, t, localize })
   const [localProjectDirName, setLocalProjectDirName] = useState('')
   const [localProjectDirDocumentId, setLocalProjectDirDocumentId] = useState('')
   const [localProjectBusy, setLocalProjectBusy] = useState(false)
@@ -173,7 +145,6 @@ export function useProjectIO({
     () => hostLocalProjectSupported || isLocalFolderAccessSupported(),
   )
   const [pendingDraft, setPendingDraft] = useState<SavedDraft | null>(null)
-  const [persistenceWarning, setPersistenceWarning] = useState(false)
   const [pendingReplacement, setPendingReplacement] = useState<PendingReplacement | null>(null)
   const [replacementBusy, setReplacementBusy] = useState(false)
   const [historyRefreshToken, setHistoryRefreshToken] = useState(0)
@@ -192,19 +163,6 @@ export function useProjectIO({
     }
   }, [])
 
-  const persistSymbols = () => {
-    void persistCustomSymbols(symbolRegistryRef.current.getCustomSymbols()).then((ok) => {
-      if (!ok) setPersistenceWarning(true)
-    })
-  }
-  const ensureDefaultExtensionPacks = useCallback(() => {
-    const added = installMissingExtensionSymbols(symbolRegistryRef.current)
-    if (added === 0) return
-    void persistCustomSymbols(symbolRegistryRef.current.getCustomSymbols()).then((ok) => {
-      if (!ok) setPersistenceWarning(true)
-    })
-    setCustomSymbols(symbolRegistryRef.current.getCustomSymbols())
-  }, [])
   const clearLocalProjectBinding = (clearHost = true) => {
     localProjectBindingRef.current = null
     setLocalProjectDirName('')
@@ -213,59 +171,6 @@ export function useProjectIO({
       const request = requestHostLocalProject({ operation: 'clear' })
       if (request) void request.catch(() => undefined)
     }
-  }
-
-  const handleImportCustomSymbols = (inputs: unknown[]) => {
-    const added: string[] = []
-    const errors: string[] = []
-    for (const input of inputs) {
-      const res = symbolRegistryRef.current.register(input)
-      if (res.valid && res.symbol) added.push(res.symbol.name)
-      else
-        errors.push(res.issues.map((i) => `${i.path}: ${i.message}`).join('; ') || 'invalid symbol')
-    }
-    if (added.length > 0) {
-      persistSymbols()
-      setCustomSymbols(symbolRegistryRef.current.getCustomSymbols())
-    }
-    if (added.length === 1 && errors.length === 0) {
-      setStatusMsg(t('palette.importOk', { name: added[0] }))
-    } else if (added.length > 0) {
-      setStatusMsg(t('palette.importMany', { n: added.length }))
-    }
-    if (errors.length > 0) {
-      setStatusMsg(t('palette.importError', { reason: errors.join(' | ') }))
-    }
-  }
-
-  const handleRemoveCustomSymbol = (id: string) => {
-    const inUseCount = docRef.current.devices.filter((device) => device.symbolId === id).length
-    if (inUseCount > 0) {
-      setStatusMsg(t('palette.removeCustomInUse', { n: inUseCount }))
-      return
-    }
-    if (!symbolRegistryRef.current.unregister(id)) return
-    persistSymbols()
-    setCustomSymbols(symbolRegistryRef.current.getCustomSymbols())
-    setStatusMsg(localize('已移除自定义符号：{id}', { id }))
-  }
-
-  const handleSaveGenericComponent = (device: Device) => {
-    if (device.ports.length === 0) {
-      setStatusMsg(t('generic.saveNeedsPort'))
-      return
-    }
-    const result = symbolRegistryRef.current.register(createSymbolFromGenericComponent(device))
-    if (!result.valid || !result.symbol) {
-      const reason =
-        result.issues.map((issue) => `${issue.path}: ${issue.message}`).join('; ') ||
-        'invalid symbol'
-      setStatusMsg(t('generic.saveToLibraryFailed', { reason }))
-      return
-    }
-    persistSymbols()
-    setCustomSymbols(symbolRegistryRef.current.getCustomSymbols())
-    setStatusMsg(t('generic.savedToLibrary', { name: result.symbol.name }))
   }
 
   const isDocumentDirty = () => {
@@ -375,7 +280,7 @@ export function useProjectIO({
     return () => {
       active = false
     }
-  }, [ensureDefaultExtensionPacks])
+  }, [ensureDefaultExtensionPacks, setCustomSymbols, setPersistenceWarning, symbolRegistryRef])
 
   // Debounced IndexedDB auto-save after user edits (custom symbols travel with the draft, 6.1)
   useEffect(() => {
@@ -384,7 +289,7 @@ export function useProjectIO({
       void saveDraft({ doc, sampleKey, customSymbols }).then((ok) => setPersistenceWarning(!ok))
     }, 1200)
     return () => window.clearTimeout(timer)
-  }, [doc, hasUserEditedRef, sampleKey, customSymbols])
+  }, [doc, hasUserEditedRef, sampleKey, customSymbols, setPersistenceWarning])
 
   // Best-effort final flush when the tab is hidden or unloaded (covers closing inside the 1.2 s debounce).
   useEffect(() => {
@@ -403,7 +308,7 @@ export function useProjectIO({
       window.removeEventListener('pagehide', flush)
       document.removeEventListener('visibilitychange', onVisibilityChange)
     }
-  }, [baseDocRef, hasUserEditedRef, sampleKey, customSymbols])
+  }, [baseDocRef, hasUserEditedRef, sampleKey, customSymbols, setPersistenceWarning])
 
   // Idle auto snapshot (6.2): after ~20 s without edits, store a version snapshot (max 30 per doc)
   useEffect(() => {
