@@ -126,6 +126,7 @@ import { CanvasToolbar } from './components/CanvasToolbar.js'
 import { ShortcutsDialog } from './components/ShortcutsDialog.js'
 import { LayoutSettingsDialog } from './components/LayoutSettingsDialog.js'
 import { CommandPalette, type CommandPaletteItem } from './components/CommandPalette.js'
+import { formatCanvasJumpItems } from './canvasSearch.js'
 import { useTheme } from './theme.js'
 import { sameStringList, useEditorWorkspaceStore } from './editorStore.js'
 import './Shell.css'
@@ -1445,6 +1446,8 @@ function EditorApp() {
     selectedDeviceWireIds.length === selectedCellIds.length &&
     selectedDeviceWireIds.every((id) => !groupedMemberIds.has(id))
 
+  const searchCanvasPaletteItems = (query: string) =>
+    formatCanvasJumpItems(effectiveDoc, query, { jumpToSheet, focusEntity: focusIssue })
   const commandItems: CommandPaletteItem[] = [
     {
       id: 'new-drawing',
@@ -1577,6 +1580,22 @@ function EditorApp() {
       keywords: '布局 layout elk 正交 orthogonal',
       icon: <LayoutGrid size={15} aria-hidden="true" />,
       onSelect: () => void handleAutoLayout(),
+    },
+    {
+      id: 'layout-settings',
+      label: t('topbar.layoutSettings'),
+      group: 'view',
+      keywords: '布局 设置 预设 layout settings preset elk',
+      icon: <LayoutGrid size={15} aria-hidden="true" />,
+      onSelect: handleOpenLayoutSettings,
+    },
+    {
+      id: 'tidy-wires',
+      label: t('topbar.tidyWiresTitle'),
+      group: 'view',
+      keywords: '整理 导线 分轨 重叠 tidy wires track',
+      icon: <GitCompareArrows size={15} aria-hidden="true" />,
+      onSelect: () => void handleTidyWires(),
     },
     {
       id: 'toggle-grid',
@@ -2262,7 +2281,11 @@ function EditorApp() {
         />
       )}
       {commandPaletteOpen && (
-        <CommandPalette items={commandItems} onClose={() => setCommandPaletteOpen(false)} />
+        <CommandPalette
+          items={commandItems}
+          searchItems={searchCanvasPaletteItems}
+          onClose={() => setCommandPaletteOpen(false)}
+        />
       )}
       <CanvasContextMenu
         menu={contextMenu}

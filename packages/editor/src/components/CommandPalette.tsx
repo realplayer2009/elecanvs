@@ -4,7 +4,14 @@ import { useI18n } from '../i18n.js'
 import { useModalFocusTrap } from '../hooks/useModalFocusTrap.js'
 import './CommandPalette.css'
 
-export type CommandPaletteGroup = 'file' | 'examples' | 'view' | 'panels' | 'history' | 'settings'
+export type CommandPaletteGroup =
+  | 'jump'
+  | 'file'
+  | 'examples'
+  | 'view'
+  | 'panels'
+  | 'history'
+  | 'settings'
 
 export interface CommandPaletteItem {
   id: string
@@ -20,10 +27,13 @@ export interface CommandPaletteItem {
 
 interface CommandPaletteProps {
   items: CommandPaletteItem[]
+  /** Dynamic hits (e.g. sheets, devices, wires) computed for the live query. */
+  searchItems?: (query: string) => CommandPaletteItem[]
   onClose: () => void
 }
 
 const GROUP_ORDER: CommandPaletteGroup[] = [
+  'jump',
   'file',
   'examples',
   'view',
@@ -32,7 +42,7 @@ const GROUP_ORDER: CommandPaletteGroup[] = [
   'settings',
 ]
 
-export function CommandPalette({ items, onClose }: CommandPaletteProps) {
+export function CommandPalette({ items, searchItems, onClose }: CommandPaletteProps) {
   const { t } = useI18n()
   const [query, setQuery] = useState('')
   const [activeIndex, setActiveIndex] = useState(0)
@@ -43,15 +53,18 @@ export function CommandPalette({ items, onClose }: CommandPaletteProps) {
 
   const filteredItems = useMemo(() => {
     const needle = query.trim().toLocaleLowerCase()
-    if (!needle) return items
-    return items.filter((item) =>
-      [item.label, item.description, item.shortcut, item.keywords, item.group]
-        .filter(Boolean)
-        .join(' ')
-        .toLocaleLowerCase()
-        .includes(needle),
-    )
-  }, [items, query])
+    const base = !needle
+      ? items
+      : items.filter((item) =>
+          [item.label, item.description, item.shortcut, item.keywords, item.group]
+            .filter(Boolean)
+            .join(' ')
+            .toLocaleLowerCase()
+            .includes(needle),
+        )
+    const dynamic = searchItems ? searchItems(query) : []
+    return dynamic.length > 0 ? [...dynamic, ...base] : base
+  }, [items, searchItems, query])
 
   useEffect(() => {
     const item = filteredItems[activeIndex]
