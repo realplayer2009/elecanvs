@@ -10,8 +10,8 @@ import {
 export const CHUNKED_RENDER_MIN_ENTITIES = 300
 /** 每批最多渲染的设备数（每台设备还会带 位号 / 名称 两个标签节点）。 */
 export const CHUNKED_RENDER_DEVICES_PER_BATCH = 120
-/** 每批最多渲染的导线数。 */
-export const CHUNKED_RENDER_WIRES_PER_BATCH = 400
+/** 每批最多渲染的导线数（obstacle-aware fast-orth 路由按 140 条切片可将单批长任务控制在 ~80 ms 内）。 */
+export const CHUNKED_RENDER_WIRES_PER_BATCH = 140
 
 export interface ChunkedRenderHandle {
   cancel: () => void

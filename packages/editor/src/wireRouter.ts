@@ -1,4 +1,6 @@
 import { routerRegistry as x6RouterRegistry } from '@antv/x6'
+import { getScopedFastOrthObstacleBoxes } from './fastOrthScope.js'
+export { withFastOrthObstacleScope } from './fastOrthScope.js'
 
 interface RouterRegistryLike {
   get: (name: string) => unknown
@@ -110,6 +112,71 @@ const DELTA_X = [1, -1, 0, 0]
 const DELTA_Y = [0, 0, 1, -1]
 const MAX_GRID_POINTS = 60000
 const MAX_EXPANSIONS = 30000
+// Reusable generation-stamped A* scratch buffers eliminate megabytes of
+// per-wire Float64Array / Int32Array allocations and fill() sweeps.
+const MAX_SCRATCH_STATES = MAX_GRID_POINTS * 5
+let scratchStamp = 1
+let scratchStateStamp = new Uint32Array(0)
+let scratchGScore = new Float64Array(0)
+let scratchParent = new Int32Array(0)
+let scratchClosed = new Uint32Array(0)
+
+function acquireAStarScratch(stateCount: number): {
+  stamp: number
+  stateStamp: Uint32Array
+  gScore: Float64Array
+  parent: Int32Array
+  closed: Uint32Array
+} {
+  if (stateCount > scratchStateStamp.length && stateCount <= MAX_SCRATCH_STATES) {
+    const capacity = Math.min(MAX_SCRATCH_STATES, Math.max(stateCount, 4096))
+    scratchStateStamp = new Uint32Array(capacity)
+    scratchGScore = new Float64Array(capacity)
+    scratchParent = new Int32Array(capacity)
+    scratchClosed = new Uint32Array(capacity)
+    scratchStamp = 1
+  }
+  if (stateCount > scratchStateStamp.length) {
+    return {
+      stamp: 1,
+      stateStamp: new Uint32Array(stateCount),
+      gScore: new Float64Array(stateCount),
+      parent: new Int32Array(stateCount),
+      closed: new Uint32Array(stateCount),
+    }
+  }
+  scratchStamp += 1
+  if (scratchStamp >= 0xffffffff) {
+    scratchStateStamp.fill(0)
+    scratchClosed.fill(0)
+    scratchStamp = 1
+  }
+  return {
+    stamp: scratchStamp,
+    stateStamp: scratchStateStamp,
+    gScore: scratchGScore,
+    parent: scratchParent,
+    closed: scratchClosed,
+  }
+}
+
+let scratchBlockedVerts = new Uint8Array(0)
+let scratchHBlocked = new Uint8Array(0)
+let scratchVBlocked = new Uint8Array(0)
+
+function acquireObstacleRaster(
+  gridSize: number,
+  hSize: number,
+  vSize: number,
+): { blockedVerts: Uint8Array; hBlocked: Uint8Array; vBlocked: Uint8Array } {
+  if (gridSize > scratchBlockedVerts.length) scratchBlockedVerts = new Uint8Array(gridSize)
+  if (hSize > scratchHBlocked.length) scratchHBlocked = new Uint8Array(hSize)
+  if (vSize > scratchVBlocked.length) scratchVBlocked = new Uint8Array(vSize)
+  scratchBlockedVerts.fill(0, 0, gridSize)
+  scratchHBlocked.fill(0, 0, hSize)
+  scratchVBlocked.fill(0, 0, vSize)
+  return { blockedVerts: scratchBlockedVerts, hBlocked: scratchHBlocked, vBlocked: scratchVBlocked }
+}
 // Bound preprocessing for pathological graphs. Explicit inputs retain their
 // original order, making truncation deterministic.
 const MAX_OCCUPIED_SEGMENTS = 4096
@@ -281,6 +348,17 @@ export function collectWireOccupiedSegments(
     }
   }
   return result
+}
+
+function upperBound(values: number[], target: number): number {
+  let low = 0
+  let high = values.length
+  while (low < high) {
+    const middle = (low + high) >> 1
+    if (values[middle] <= target) low = middle + 1
+    else high = middle
+  }
+  return low
 }
 
 function lowerBound(values: number[], target: number): number {
@@ -603,46 +681,50 @@ function routeOrthogonalSegment(
   const ny = ys.length
   if (nx < 2 || ny < 2 || nx * ny > maxGridPoints) return null
 
-  const blockedCache = new Int8Array(nx * ny)
-  const congestionCosts =
-    occupied.length > 0 ? buildCongestionCosts(xs, ys, occupied, congestionPenalty) : null
-  const isBlocked = (ix: number, iy: number): boolean => {
-    const key = iy * nx + ix
-    const cached = blockedCache[key]
-    if (cached !== 0) return cached === 2
-    const px = xs[ix]
-    const py = ys[iy]
-    let blocked = false
-    for (const box of obstacles) {
-      if (px > box.x1 && px < box.x2 && py > box.y1 && py < box.y2) {
-        blocked = true
-        break
-      }
-    }
-    blockedCache[key] = blocked ? 2 : 1
-    return blocked
+  const corridorObstacles: WireRouterObstacleBox[] = []
+  for (const box of obstacles) {
+    if (box.x2 < minX || box.x1 > maxX || box.y2 < minY || box.y1 > maxY) continue
+    corridorObstacles.push(box)
   }
 
-  const segmentBlocked = (ix1: number, iy1: number, ix2: number, iy2: number): boolean => {
-    const x1 = xs[ix1]
-    const y1 = ys[iy1]
-    const x2 = xs[ix2]
-    const y2 = ys[iy2]
-    if (sameCoordinate(x1, x2)) {
-      const lo = Math.min(y1, y2)
-      const hi = Math.max(y1, y2)
-      for (const box of obstacles) {
-        if (x1 > box.x1 && x1 < box.x2 && hi > box.y1 && lo < box.y2) return true
-      }
-    } else {
-      const lo = Math.min(x1, x2)
-      const hi = Math.max(x1, x2)
-      for (const box of obstacles) {
-        if (y1 > box.y1 && y1 < box.y2 && hi > box.x1 && lo < box.x2) return true
-      }
+  // Pre-rasterize obstacle boxes onto reusable grid buffers once so A*
+  // checks run in O(1) instead of scanning every obstacle per expansion.
+  const gridSize = nx * ny
+  const { blockedVerts, hBlocked, vBlocked } = acquireObstacleRaster(
+    gridSize,
+    (nx - 1) * ny,
+    nx * (ny - 1),
+  )
+  for (const box of corridorObstacles) {
+    const vxStart = upperBound(xs, box.x1)
+    const vxEnd = lowerBound(xs, box.x2)
+    const vyStart = upperBound(ys, box.y1)
+    const vyEnd = lowerBound(ys, box.y2)
+    for (let iy = vyStart; iy < vyEnd; iy += 1) {
+      const row = iy * nx
+      for (let ix = vxStart; ix < vxEnd; ix += 1) blockedVerts[row + ix] = 1
     }
-    return false
+    const hxStart = Math.max(0, vxStart - 1)
+    const hxEnd = Math.min(nx - 1, vxEnd)
+    for (let iy = vyStart; iy < vyEnd; iy += 1) {
+      const row = iy * (nx - 1)
+      for (let ix = hxStart; ix < hxEnd; ix += 1) hBlocked[row + ix] = 1
+    }
+    const hyStart = Math.max(0, vyStart - 1)
+    const hyEnd = Math.min(ny - 1, vyEnd)
+    for (let iy = hyStart; iy < hyEnd; iy += 1) {
+      const row = iy * nx
+      for (let ix = vxStart; ix < vxEnd; ix += 1) vBlocked[row + ix] = 1
+    }
   }
+
+  const congestionCosts =
+    occupied.length > 0 ? buildCongestionCosts(xs, ys, occupied, congestionPenalty) : null
+  const isBlocked = (ix: number, iy: number): boolean => blockedVerts[iy * nx + ix] === 1
+  const segmentBlocked = (ix1: number, iy1: number, ix2: number, iy2: number): boolean =>
+    ix1 === ix2
+      ? vBlocked[Math.min(iy1, iy2) * nx + ix1] === 1
+      : hBlocked[iy1 * (nx - 1) + Math.min(ix1, ix2)] === 1
 
   let start: GridPoint | null
   if (startDirection != null) {
@@ -667,16 +749,14 @@ function routeOrthogonalSegment(
   if (!goal) return null
 
   const stateCount = nx * ny * 5
-  const gScore = new Float64Array(stateCount)
-  gScore.fill(Infinity)
-  const parent = new Int32Array(stateCount)
-  parent.fill(-1)
-  const closed = new Uint8Array(stateCount)
+  const { stamp, stateStamp, gScore, parent, closed } = acquireAStarScratch(stateCount)
   const heap = new MinHeap()
   const heuristic = (ix: number, iy: number): number =>
     Math.abs(xs[ix] - xs[goal.ix]) + Math.abs(ys[iy] - ys[goal.iy])
   const startState = (start.iy * nx + start.ix) * 5 + (startDirection ?? NONE_DIRECTION)
+  stateStamp[startState] = stamp
   gScore[startState] = 0
+  parent[startState] = -1
   heap.push(heuristic(start.ix, start.iy), startState)
 
   const bendPenalty = step / 2
@@ -687,8 +767,8 @@ function routeOrthogonalSegment(
     const entry = heap.pop()
     if (!entry) break
     const state = entry.state
-    if (closed[state]) continue
-    closed[state] = 1
+    if (closed[state] === stamp) continue
+    closed[state] = stamp
     expansions += 1
     const pointIndex = Math.floor(state / 5)
     const direction = state - pointIndex * 5
@@ -698,7 +778,7 @@ function routeOrthogonalSegment(
       goalState = state
       break
     }
-    const g = gScore[state]
+    const g = stateStamp[state] === stamp ? gScore[state] : Infinity
     for (let d = 0; d < 4; d += 1) {
       if (direction !== NONE_DIRECTION && d === OPPOSITE_DIRECTION_INDEX[direction]) continue
       if (
@@ -725,7 +805,9 @@ function routeOrthogonalSegment(
       }
       const candidateG = g + distance + bend + congestion
       const nextState = (niy * nx + nix) * 5 + d
-      if (candidateG < gScore[nextState]) {
+      const prevG = stateStamp[nextState] === stamp ? gScore[nextState] : Infinity
+      if (candidateG < prevG) {
+        stateStamp[nextState] = stamp
         gScore[nextState] = candidateG
         parent[nextState] = state
         heap.push(candidateG + heuristic(nix, niy), nextState)
@@ -934,11 +1016,17 @@ export function routeFastOrthogonalWire(
   const target = edgeView?.targetAnchor
   if (!finitePoint(source) || !finitePoint(target)) return null
   const step = Math.min(128, Math.max(8, resolveStep(options)))
-  const obstacles = collectWireObstacleBoxes(edgeView, {
-    excludeNodes: resolveStringList(options.excludeNodes),
-    excludeShapes: resolveStringList(options.excludeShapes),
-    padding: resolvePadding(options) + PORT_ROUTING_CLEARANCE,
-  })
+  const obstacles =
+    getScopedFastOrthObstacleBoxes(edgeView.graph, {
+      excludeNodes: resolveStringList(options.excludeNodes),
+      excludeShapes: resolveStringList(options.excludeShapes),
+      padding: resolvePadding(options) + PORT_ROUTING_CLEARANCE,
+    }) ??
+    collectWireObstacleBoxes(edgeView, {
+      excludeNodes: resolveStringList(options.excludeNodes),
+      excludeShapes: resolveStringList(options.excludeShapes),
+      padding: resolvePadding(options) + PORT_ROUTING_CLEARANCE,
+    })
   const startDirection =
     resolveDirection(options.startDirections) ?? resolveDirection(options.sourceDirection)
   const endOutwardDirection =

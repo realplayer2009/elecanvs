@@ -1,4 +1,5 @@
 import type { Graph } from '@antv/x6'
+import { withFastOrthObstacleScope } from './fastOrthScope.js'
 
 /** The subset of X6's internal JobQueue that we drive directly. */
 export interface RenderJobQueue {
@@ -35,7 +36,9 @@ export function withDeferredRender<T>(graph: Graph, fn: () => T): T {
     return fn()
   } finally {
     options.async = previous
-    queue.flushJobsSync()
+    withFastOrthObstacleScope(graph, () => {
+      queue.flushJobsSync()
+    })
     queue.cancelScheduleJob?.()
   }
 }

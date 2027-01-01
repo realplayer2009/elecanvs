@@ -185,6 +185,7 @@ function EditorApp() {
     ((targetSheetId: string, opts?: { focusCellId?: string; status?: string }) => boolean) | null
   >(null)
   const isDraggingEdgeToolRef = useRef(false)
+  const lastToolEdgeIdRef = useRef<string | null>(null)
   const dirtyLabelEdgesRef = useRef<Set<string>>(new Set())
   const attachEdgeToolsRef = useRef<
     ((edge: ReturnType<Graph['getCellById']>, mode: 'hover' | 'selected') => void) | null
@@ -676,15 +677,18 @@ function EditorApp() {
   useEffect(() => {
     const graph = graphRef.current
     if (!graph) return
-    const attach = attachEdgeToolsRef.current
-    for (const edge of graph.getEdges()) {
-      if (edge.id === selectedId) {
-        edge.removeTools()
-        attach?.(edge, 'selected')
-      } else if (!isDraggingEdgeToolRef.current) {
-        edge.removeTools()
-      }
-    }
+    const prevId = lastToolEdgeIdRef.current
+    const prev =
+      prevId && prevId !== selectedId && !isDraggingEdgeToolRef.current
+        ? graph.getCellById(prevId)
+        : null
+    if (prev?.isEdge()) prev.removeTools()
+    const next = selectedId ? graph.getCellById(selectedId) : null
+    if (next?.isEdge()) {
+      next.removeTools()
+      attachEdgeToolsRef.current?.(next, 'selected')
+      lastToolEdgeIdRef.current = next.id
+    } else lastToolEdgeIdRef.current = null
   }, [sheetDoc, routeMode, selectedId])
 
   // Handle cross-sheet navigation focus and viewport fitting when active sheet changes

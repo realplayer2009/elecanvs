@@ -4,6 +4,7 @@ import { captureNodeBBoxes, refreshEdgesAfterNodeMove } from './wireRedraw.js'
 import { withDeferredRender } from './deferredRender.js'
 import { updateEdgeLabelsInPlace } from './edgeLabelUpdate.js'
 import type { GraphCellJson } from './graphCellDiff.js'
+import { withFastOrthObstacleScope } from './fastOrthScope.js'
 
 export interface GraphCellUpdatePlan {
   changedCells: GraphCellJson[]
@@ -292,6 +293,8 @@ export function applyGraphCellUpdatePlan(
       if (sourceMoved) edgeView?.updateTerminalProperties?.('source')
       if (targetMoved) edgeView?.updateTerminalProperties?.('target')
     }
-    refreshEdgesAfterNodeMove(graph, movedExistingNodeIds, previousNodeBBoxes)
+    withFastOrthObstacleScope(graph, () => {
+      refreshEdgesAfterNodeMove(graph, movedExistingNodeIds, previousNodeBBoxes)
+    })
   }
 }
