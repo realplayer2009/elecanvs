@@ -84,6 +84,22 @@ export function getPortLabelShifts(
     })
   }
 
+  // Bottom labels are the usual collision hotspot (CH5/GP21 … CH8/GP24 on a
+  // controller). Axis spreading alone only centres the overflow; keep the port
+  // anchors fixed and alternate crowded labels into one outward second row.
+  const bottomLayouts = layouts
+    .filter((layout) => layout.side === 'bottom')
+    .sort((a, b) => a.x + (shifts.get(a.id)?.x ?? 0) - (b.x + (shifts.get(b.id)?.x ?? 0)))
+  const bottomRequiredWidth = bottomLayouts.reduce((sum, layout) => sum + layout.labelWidth + 2, 0)
+  const bottomHasCollision = bottomLayouts.length > 1 && bottomRequiredWidth > device.width
+  bottomLayouts.forEach((layout, index) => {
+    const current = shifts.get(layout.id) ?? { x: 0, y: 0 }
+    shifts.set(layout.id, {
+      ...current,
+      y: bottomHasCollision && index % 2 === 1 ? layout.labelHeight + 4 : 0,
+    })
+  })
+
   const horizontalLayouts = layouts.filter(
     (layout) => layout.side === 'top' || layout.side === 'bottom',
   )
@@ -99,9 +115,7 @@ export function getPortLabelShifts(
         ? -PORT_LABEL_GAP + 4 - layout.labelWidth / 2
         : device.width + PORT_LABEL_GAP - 4 + layout.labelWidth / 2
     const centerY = horizontal
-      ? layout.side === 'top'
-        ? -PORT_LABEL_GAP
-        : device.height + PORT_LABEL_GAP
+      ? (layout.side === 'top' ? -PORT_LABEL_GAP : device.height + PORT_LABEL_GAP) + shift.y
       : layout.y + shift.y
     return {
       x: centerX - layout.labelWidth / 2,

@@ -347,6 +347,26 @@ export interface DocumentMetadata {
   wireSpacing?: number
   /** Default rendered wire stroke width in px; when absent legacy signal-type widths apply. */
   wireStrokeWidth?: number
+  /** Optional ELK automatic-layout preferences persisted with the drawing. */
+  elkLayout?: DocumentElkLayoutSettings
+}
+
+/** User-selectable ELK layout preferences. Values are validated by the IR schema. */
+export interface DocumentElkLayoutSettings {
+  preset?: 'balanced' | 'compact' | 'clear' | 'power-vertical' | 'custom'
+  direction?: 'auto' | 'horizontal' | 'vertical'
+  nodeSpacing?: number
+  layerSpacing?: number
+  edgeNodeSpacing?: number
+  edgeEdgeSpacing?: number
+  aspectRatio?: number
+  thoroughness?: number
+  /** Number of search/refinement rounds, 1–3. */
+  searchPasses?: number
+  /** Try multiple ELK option combinations and keep the best scored result. */
+  autoPick?: boolean
+  /** Run track assignment after ELK finishes. */
+  tidyWires?: boolean
 }
 
 export type SheetPaperSize = 'A4' | 'A3' | 'A2' | 'A1' | 'A0'

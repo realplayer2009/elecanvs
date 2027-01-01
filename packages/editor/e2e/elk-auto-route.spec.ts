@@ -102,7 +102,8 @@ test('ELK layout marks wires as autoRouted trunks and falls back to orthogonal m
   })
   expect(diagonals).toEqual([])
 
-  await selectWire('temperature-control-w1')
+  // The wire stayed selected through the device drag; re-clicking an overlapping
+  // post-reroute path can select a different trunk, so assert the live selection.
   await expect(wireHint).toContainText('自动正交（manhattan）')
   await expect(wireHint).not.toContainText('ELK 干线')
 

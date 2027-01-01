@@ -35,6 +35,8 @@ pnpm run test:coverage  # V8 覆盖率门禁（IR/dsh-utils ≥85%，编辑器 �
 pnpm run arch:test  # 架构门禁自测（9 项，含 God component 行数预算）
 pnpm run arch:check # 包边界、循环依赖、浏览器入口 Node 泄漏检查
 pnpm run perf:gate  # 核心基准与 X6 首屏预算门禁
+pnpm run layout:gate # 17 份线路图语料的交叉/重叠/标签布局门禁
+pnpm run eval:layout # 导线布局候选的离线确定性评测（见 docs/WIRE_OPTIMIZATION.md）
 node scripts/check-update.mjs --manifest <file>  # 只读检查更新清单（见 docs/DESKTOP_UPDATE.md）
 node scripts/sign-desktop.mjs --platform mac  # 签名/公证命令构造，默认 dry-run
 node scripts/verify-model-e2e.mjs  # 真实 dsh headless 模型只读 E2E（--dry-run 仅预演，见 docs/MODEL_E2E.md）

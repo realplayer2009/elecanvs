@@ -244,6 +244,40 @@ test.describe('elecanvs editor E2E', () => {
       'ELK automatic orthogonal layout complete',
       { timeout: 15000 },
     )
+
+    // Track assignment is a separate, undoable wire-only cleanup pass.
+    await page.getByRole('button', { name: 'More actions', exact: true }).click()
+    const tidyWires = page.getByTestId('topbar-tidy-wires')
+    await expect(tidyWires).toBeEnabled()
+    await tidyWires.click()
+    await expect(page.locator('.statusbar')).toContainText(
+      /Tidied \d+ wire segments|No overlapping wire segments/,
+      { timeout: 15000 },
+    )
+
+    // Layout preferences persist before the guarded re-layout starts.
+    await page.getByRole('button', { name: 'More actions', exact: true }).click()
+    await page.getByTestId('topbar-layout-settings').click()
+    const layoutSettings = page.getByRole('dialog', { name: 'ELK layout settings' })
+    await expect(layoutSettings).toBeVisible()
+    await layoutSettings.locator('input[name="elk-layout-preset"][value="clear"]').check()
+    await expect(layoutSettings.getByTestId('layout-settings-preset')).toContainText('Clear')
+    await layoutSettings.getByRole('button', { name: 'Apply and re-layout' }).click()
+    await expect(layoutSettings).toBeHidden()
+    await expect(page.locator('.statusbar')).toContainText(
+      /Tidied \d+ wire segments|No overlapping wire segments|ELK automatic orthogonal layout complete/,
+      { timeout: 25000 },
+    )
+    await page.getByRole('button', { name: 'More actions', exact: true }).click()
+    await expect(page.getByTestId('topbar-layout')).toBeEnabled()
+    await page.getByTestId('topbar-layout-settings').click()
+    await expect(
+      page
+        .getByRole('dialog', { name: 'ELK layout settings' })
+        .locator('input[name="elk-layout-preset"][value="clear"]'),
+    ).toBeChecked()
+    await expect(page.locator('#elk-layout-node-spacing')).toHaveValue('96')
+    await page.getByRole('button', { name: 'Cancel', exact: true }).click()
   })
 
   test('terminal strip config blocks shrinking to 1 and expands to 5x(2in2out) X10+2 (20 ports)', async ({

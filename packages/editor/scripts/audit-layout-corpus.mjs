@@ -10,6 +10,7 @@ import { writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { chromium } from '@playwright/test'
+import { calculateLayoutMetrics } from './layout-corpus-metrics.mjs'
 
 const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url))
 const ROOT_DIR = path.resolve(SCRIPT_DIR, '..', '..', '..')
@@ -127,6 +128,11 @@ async function auditOne(browser, baseUrl, file, options) {
       .waitFor({ timeout: options.timeoutMs })
     await page.waitForTimeout(700)
 
+    // Inject the same pure scorer used by the offline evaluator. The function
+    // is self-contained, so no module imports are needed inside the page.
+    await page.addScriptTag({
+      content: `globalThis.calculateLayoutMetrics = ${calculateLayoutMetrics.toString()}`,
+    })
     const metrics = await page.evaluate(
       ({ deviceIds: ids, wireIds: wids, deviceDims: dims, wireEnds: ends, wireNets: nets }) => {
         const nodes = []
@@ -156,18 +162,8 @@ async function auditOne(browser, baseUrl, file, options) {
               y: pt.x * ctm.b + pt.y * ctm.d + ctm.f,
             })
           }
-          edges.push({ id, pts })
+          edges.push({ id, pts, endpoints: ends[id] ?? [] })
         }
-        const boxOverlap = (a, b) =>
-          a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y
-        let overlaps = 0
-        for (let i = 0; i < nodes.length; i += 1)
-          for (let j = i + 1; j < nodes.length; j += 1)
-            if (boxOverlap(nodes[i], nodes[j])) overlaps += 1
-
-        // Device tag/name labels and group labels are separate X6 nodes
-        // (…__label_tag / …__label_name / …__label). Measure them in the same
-        // screen space as the device boxes and wire samples.
         const labels = []
         for (const el of document.querySelectorAll('.canvas-host .x6-node')) {
           const cellId = el.getAttribute('data-cell-id') ?? ''
@@ -180,126 +176,7 @@ async function auditOne(browser, baseUrl, file, options) {
           const p1 = new DOMPoint(bbox.x + bbox.width, bbox.y + bbox.height).matrixTransform(ctm)
           labels.push({ id: cellId, x: p0.x, y: p0.y, w: p1.x - p0.x, h: p1.y - p0.y })
         }
-        let labelOverlaps = 0
-        for (let i = 0; i < labels.length; i += 1)
-          for (let j = i + 1; j < labels.length; j += 1)
-            if (boxOverlap(labels[i], labels[j])) labelOverlaps += 1
-
-        const inside = (pt, n) =>
-          pt.x > n.x + 3 && pt.x < n.x + n.w - 3 && pt.y > n.y + 3 && pt.y < n.y + n.h - 3
-        const hitsByEdge = {}
-        const endpointHitsByEdge = {}
-        let hits = 0
-        let endpointHits = 0
-        for (const e of edges) {
-          const endpoints = ends[e.id] ?? []
-          for (const n of nodes) {
-            let count = 0
-            for (const pt of e.pts) if (inside(pt, n)) count += 1
-            if (count === 0) continue
-            if (endpoints.includes(n.id)) {
-              endpointHits += count
-              endpointHitsByEdge[e.id] = endpointHitsByEdge[e.id] ?? {}
-              endpointHitsByEdge[e.id][n.id] = count
-            } else {
-              hits += count
-              hitsByEdge[e.id] = hitsByEdge[e.id] ?? {}
-              hitsByEdge[e.id][n.id] = count
-            }
-          }
-        }
-
-        const labelHitsByEdge = {}
-        let labelHits = 0
-        for (const e of edges) {
-          for (const l of labels) {
-            let count = 0
-            for (const pt of e.pts) if (inside(pt, l)) count += 1
-            if (count === 0) continue
-            labelHits += count
-            labelHitsByEdge[e.id] = labelHitsByEdge[e.id] ?? {}
-            labelHitsByEdge[e.id][l.id] = count
-          }
-        }
-
-        const cross = (a, b, c, d) => {
-          const den = (a.x - b.x) * (c.y - d.y) - (a.y - b.y) * (c.x - d.x)
-          if (Math.abs(den) < 1e-9) return null
-          const t = ((a.x - c.x) * (c.y - d.y) - (a.y - c.y) * (c.x - d.x)) / den
-          const u = -((a.x - b.x) * (a.y - c.y) - (a.y - b.y) * (a.x - c.x)) / den
-          if (t <= 0.001 || t >= 0.999 || u <= 0.001 || u >= 0.999) return null
-          return { x: a.x + t * (b.x - a.x), y: a.y + t * (b.y - a.y) }
-        }
-        // 同网导线共线并行时，3px 采样点相位不同会让两条折线在同一段路径上反复「相交」。
-        // 交点附近（±5 个采样点 ≈ ±15px）若两条导线始终贴在一起（最近距离 < 2.5px 的采样点 ≥ 7 个），
-        // 记为重叠而非交叉。
-        const coTravel = (a, p, b, q) => {
-          let close = 0
-          for (let off = -5; off <= 5; off += 1) {
-            const pa = a[p + off]
-            if (!pa) continue
-            let best = Infinity
-            for (let k = -6; k <= 6; k += 1) {
-              const pb = b[q + k]
-              if (!pb) continue
-              const d = Math.hypot(pa.x - pb.x, pa.y - pb.y)
-              if (d < best) best = d
-            }
-            if (best < 2.5) close += 1
-          }
-          return close >= 7
-        }
-        let crossings = 0
-        let overlapCrossings = 0
-        const visualPoints = new Set()
-        for (let i = 0; i < edges.length; i += 1) {
-          for (let j = i + 1; j < edges.length; j += 1) {
-            const seen = new Set()
-            const a = edges[i].pts
-            const b = edges[j].pts
-            const sameNet = Boolean(nets[edges[i].id] && nets[edges[i].id] === nets[edges[j].id])
-            for (let p = 0; p < a.length - 1; p += 1) {
-              for (let q = 0; q < b.length - 1; q += 1) {
-                const pt = cross(a[p], a[p + 1], b[q], b[q + 1])
-                if (!pt) continue
-                const key = `${Math.round(pt.x / 4)}:${Math.round(pt.y / 4)}`
-                if (seen.has(key)) continue
-                seen.add(key)
-                crossings += 1
-                const isOverlap = coTravel(a, p, b, q)
-                if (isOverlap) overlapCrossings += 1
-                else if (!sameNet) {
-                  visualPoints.add(`${Math.round(pt.x / 6)}:${Math.round(pt.y / 6)}`)
-                }
-              }
-            }
-          }
-        }
-        const visualCrossings = visualPoints.size
-
-        const minX = Math.min(...nodes.map((n) => n.x))
-        const minY = Math.min(...nodes.map((n) => n.y))
-        const maxX = Math.max(...nodes.map((n) => n.x + n.w))
-        const maxY = Math.max(...nodes.map((n) => n.y + n.h))
-        const area = nodes.reduce((sum, n) => sum + n.w * n.h, 0)
-        const compactness = (area / ((maxX - minX) * (maxY - minY))) * 100
-        return {
-          overlaps,
-          hits,
-          endpointHits,
-          labelHits,
-          labelOverlaps,
-          labelCount: labels.length,
-          crossings,
-          overlapCrossings,
-          visualCrossings,
-          spanX: Math.round(maxX - minX),
-          spanY: Math.round(maxY - minY),
-          compactness: Math.round(compactness * 10) / 10,
-          hitsByEdge,
-          endpointHitsByEdge,
-          labelHitsByEdge,
-        }
+        return globalThis.calculateLayoutMetrics({ nodes, edges, labels, nets })
       },
       { deviceIds, wireIds, deviceDims, wireEnds, wireNets },
     )

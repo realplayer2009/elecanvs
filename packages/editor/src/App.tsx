@@ -65,7 +65,6 @@ import {
   syncComboGeometry,
 } from './deviceCombo.js'
 import type { ComboGroup } from './deviceCombo.js'
-import { runElkAutoLayout } from './elkLayout.js'
 import { runPendingLabelAvoid } from './pendingLabelAvoid.js'
 import { afterNextPaint } from './idleSchedule.js'
 import {
@@ -73,7 +72,6 @@ import {
   shouldChunkDocumentRender,
   type ChunkedRenderHandle,
 } from './chunkedRender.js'
-import { captureLayoutToken, isLayoutTokenCurrent, runGuardedLayout } from './layoutGuard.js'
 import { reconcileEditorTransientUiState } from './editorStateReconcile.js'
 import { applyEditorDocumentCommand } from './editorCommands.js'
 import type { EditorDocumentCommand } from './editorCommands.js'
@@ -110,6 +108,8 @@ import {
 import type { WireSettingsPatch } from './wireStyle.js'
 import { Inspector } from './components/Inspector.js'
 import { useElecanvsGraph } from './hooks/useElecanvsGraph.js'
+import { useWireTidy } from './hooks/useWireTidy.js'
+import { useElkLayout } from './hooks/useElkLayout.js'
 import { createNudgeCoalescer } from './nudgeCoalescer.js'
 import { useDocumentDerivedState } from './hooks/useDocumentDerivedState.js'
 import { useCanvasNavigation } from './hooks/useCanvasNavigation.js'
@@ -124,6 +124,7 @@ import { I18nProvider, localize, useI18n } from './i18n.js'
 import type { AlignMode } from './canvasOps.js'
 import { CanvasToolbar } from './components/CanvasToolbar.js'
 import { ShortcutsDialog } from './components/ShortcutsDialog.js'
+import { LayoutSettingsDialog } from './components/LayoutSettingsDialog.js'
 import { CommandPalette, type CommandPaletteItem } from './components/CommandPalette.js'
 import { useTheme } from './theme.js'
 import { sameStringList, useEditorWorkspaceStore } from './editorStore.js'
@@ -216,9 +217,7 @@ function EditorApp() {
   const [showGrid, setShowGrid] = useState(true)
   const [zoomScale, setZoomScale] = useState(1)
   const [shortcutsOpen, setShortcutsOpen] = useState(false)
-  const [layoutBusy, setLayoutBusy] = useState(false)
   const [canvasRefreshToken, setCanvasRefreshToken] = useState(0)
-  const layoutBusyRef = useRef(false)
   // Set right before an ELK layout is committed; the next document sync then
   // nudges device labels off the freshly routed wires.
   const pendingLabelAvoidRef = useRef(false)
@@ -399,6 +398,26 @@ function EditorApp() {
     },
     [blockPreviewMutation, commitDocument],
   )
+
+  const {
+    layoutBusy,
+    layoutBusyRef,
+    setLayoutBusy,
+    settingsOpen: elkLayoutSettingsOpen,
+    setSettingsOpen: setElkLayoutSettingsOpen,
+    handleAutoLayout,
+    handleOpenLayoutSettings,
+    handleApplyLayoutSettings,
+  } = useElkLayout({
+    baseDocRef,
+    previewDocRef,
+    activeSheetIdRef,
+    documentEpochRef,
+    pendingLabelAvoidRef,
+    commitDoc,
+    requestFitView,
+    setStatusMsg,
+  })
 
   const commitCommand = useCallback(
     (command: EditorDocumentCommand, recordHistory = true) =>
@@ -1285,57 +1304,18 @@ function EditorApp() {
     redoRef.current = handleRedo
   })
 
-  const handleAutoLayout = async () => {
-    if (layoutBusyRef.current) return
-    if (previewDocRef.current) {
-      setStatusMsg(localize('请先应用或取消 AI 补丁预览，再执行自动布局。'))
-      return
-    }
-    layoutBusyRef.current = true
-    setLayoutBusy(true)
-    const sourceDoc = baseDocRef.current
-    const sourcePreview = previewDocRef.current
-    const sourceSheetId = activeSheetIdRef.current
-    const sourceEpoch = documentEpochRef.current
-    try {
-      setStatusMsg(localize('正在使用 ELK (elkjs) 计算正交布局...'))
-      const token = captureLayoutToken({
-        baseDoc: sourceDoc,
-        previewDoc: sourcePreview,
-        activeSheetId: sourceSheetId,
-        epoch: sourceEpoch,
-      })
-      await runGuardedLayout({
-        token,
-        isCurrent: (candidate) =>
-          isLayoutTokenCurrent(candidate, {
-            baseDoc: baseDocRef.current,
-            previewDoc: previewDocRef.current,
-            activeSheetId: activeSheetIdRef.current,
-            epoch: documentEpochRef.current,
-          }),
-        layout: runElkAutoLayout,
-        apply: (laidOut) => {
-          pendingLabelAvoidRef.current = true
-          commitDoc(laidOut)
-          requestFitView(50)
-          setStatusMsg(localize('ELK 自动正交布局完成。'))
-        },
-        onStale: () => {
-          setStatusMsg(localize('文档已变化，已丢弃过期的自动布局结果。'))
-        },
-      })
-    } catch (error) {
-      setStatusMsg(
-        localize('ELK 自动布局失败：{msg}', {
-          msg: error instanceof Error ? error.message : String(error),
-        }),
-      )
-    } finally {
-      layoutBusyRef.current = false
-      setLayoutBusy(false)
-    }
-  }
+  const handleTidyWires = useWireTidy({
+    graphRef,
+    baseDocRef,
+    previewDocRef,
+    activeSheetIdRef,
+    documentEpochRef,
+    layoutBusyRef,
+    pendingLabelAvoidRef,
+    setLayoutBusy,
+    setStatusMsg,
+    commitDoc,
+  })
 
   const handleExportSvg = async () => {
     const graph = graphRef.current
@@ -1590,6 +1570,14 @@ function EditorApp() {
       onSelect: () => graphRef.current?.zoomToFit({ padding: 48, maxScale: 1 }),
     },
     {
+      id: 'auto-layout',
+      label: t('topbar.layoutTitle'),
+      group: 'view',
+      keywords: '布局 layout elk 正交 orthogonal',
+      icon: <LayoutGrid size={15} aria-hidden="true" />,
+      onSelect: () => void handleAutoLayout(),
+    },
+    {
       id: 'toggle-grid',
       label: t('topbar.gridTitle'),
       shortcut: 'G',
@@ -1762,7 +1750,9 @@ function EditorApp() {
         onUndo={handleUndo}
         onRedo={handleRedo}
         onAddText={handleAddText}
-        onLayout={handleAutoLayout}
+        onOpenLayoutSettings={handleOpenLayoutSettings}
+        onLayout={() => void handleAutoLayout()}
+        onTidyWires={handleTidyWires}
         layoutBusy={layoutBusy}
         onNewCanvas={() => setTemplatesOpen(true)}
         onOpenTemplates={() => setTemplatesOpen(true)}
@@ -2245,6 +2235,13 @@ function EditorApp() {
         onStatusMsg={setStatusMsg}
       />
       <ShortcutsDialog open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
+      <LayoutSettingsDialog
+        open={elkLayoutSettingsOpen}
+        value={doc.metadata.elkLayout}
+        busy={layoutBusy}
+        onClose={() => setElkLayoutSettingsOpen(false)}
+        onApply={handleApplyLayoutSettings}
+      />
       {templatesOpen && (
         <NewCanvasDialog
           defaultSheetId={getDefaultSheetId(effectiveDoc)}
@@ -2317,7 +2314,6 @@ function EditorApp() {
     </div>
   )
 }
-
 export default function App() {
   return (
     <I18nProvider>

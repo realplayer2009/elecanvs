@@ -86,7 +86,25 @@ function validateDocumentMetadata(metadata: unknown): {
     wireSpacing: { min: 4, max: 48 },
     wireStrokeWidth: { min: 0.5, max: 12 },
   }
-  const allowedKeys = new Set<string>([...METADATA_STRING_KEYS, ...Object.keys(NUMBER_KEYS)])
+  const ELK_LAYOUT_NUMBER_KEYS: Record<string, { min: number; max: number }> = {
+    nodeSpacing: { min: 24, max: 160 },
+    layerSpacing: { min: 40, max: 240 },
+    edgeNodeSpacing: { min: 16, max: 160 },
+    edgeEdgeSpacing: { min: 8, max: 128 },
+    aspectRatio: { min: 0.4, max: 4 },
+    thoroughness: { min: 1, max: 50 },
+    searchPasses: { min: 1, max: 3 },
+  }
+  const ELK_LAYOUT_ENUM_KEYS: Record<string, readonly string[]> = {
+    preset: ['balanced', 'compact', 'clear', 'power-vertical', 'custom'],
+    direction: ['auto', 'horizontal', 'vertical'],
+  }
+  const ELK_LAYOUT_BOOLEAN_KEYS = ['autoPick', 'tidyWires'] as const
+  const allowedKeys = new Set<string>([
+    ...METADATA_STRING_KEYS,
+    ...Object.keys(NUMBER_KEYS),
+    'elkLayout',
+  ])
   for (const [key, value] of Object.entries(metadata)) {
     if (!allowedKeys.has(key)) {
       return { path: `changes.metadata.${key}`, message: `不支持的 metadata 字段 (${key})` }
@@ -103,6 +121,47 @@ function validateDocumentMetadata(metadata: unknown): {
         return {
           path: `changes.metadata.${key}`,
           message: `${key} 必须是 ${numeric.min}–${numeric.max} 的有限数字`,
+        }
+      }
+    } else if (key === 'elkLayout' && value !== undefined) {
+      if (!isRecord(value)) {
+        return { path: 'changes.metadata.elkLayout', message: 'elkLayout 必须是对象' }
+      }
+      const elkAllowedKeys = new Set<string>([
+        ...Object.keys(ELK_LAYOUT_NUMBER_KEYS),
+        ...Object.keys(ELK_LAYOUT_ENUM_KEYS),
+        ...ELK_LAYOUT_BOOLEAN_KEYS,
+      ])
+      for (const [elkKey, elkValue] of Object.entries(value)) {
+        const path = `changes.metadata.elkLayout.${elkKey}`
+        if (!elkAllowedKeys.has(elkKey)) {
+          return { path, message: `不支持的 elkLayout 字段 (${elkKey})` }
+        }
+        if (elkValue === undefined) continue
+        const numeric = ELK_LAYOUT_NUMBER_KEYS[elkKey]
+        if (numeric) {
+          if (
+            typeof elkValue !== 'number' ||
+            !Number.isFinite(elkValue) ||
+            elkValue < numeric.min ||
+            elkValue > numeric.max
+          ) {
+            return {
+              path,
+              message: `${elkKey} 必须是 ${numeric.min}–${numeric.max} 的有限数字`,
+            }
+          }
+          continue
+        }
+        const enumValues = ELK_LAYOUT_ENUM_KEYS[elkKey]
+        if (enumValues) {
+          if (typeof elkValue !== 'string' || !enumValues.includes(elkValue)) {
+            return { path, message: `${elkKey} 必须是 ${enumValues.join(' / ')}` }
+          }
+          continue
+        }
+        if (typeof elkValue !== 'boolean') {
+          return { path, message: `${elkKey} 必须是布尔值` }
         }
       }
     } else if (value !== undefined && typeof value !== 'string') {

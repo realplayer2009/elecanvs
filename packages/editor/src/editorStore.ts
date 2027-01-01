@@ -71,7 +71,7 @@ export function editorDocumentReducer(
         future: action.recordHistory ? [] : state.future,
         previewDoc: null,
         previewDiff: null,
-        hasUserEdited: action.recordHistory ? true : state.hasUserEdited,
+        hasUserEdited: true,
       }
     }
     case 'replace':

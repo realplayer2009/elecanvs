@@ -1,6 +1,27 @@
 # Session Handoff — elecanvs
 
-> 转移时间：2026-12-23 · 最近更新：2026-12-31（v1.4.2 补丁发布：旧构建标签页提示、SVG→PDF 透明度/光晕/基线修复、旋转 SVG 图像提升）
+> 转移时间：2026-12-23 · 最近更新：2027-01-01（ELK 布局设置、多轮搜索与位置固定）
+
+## 2027-01-01：ELK 布局设置、多轮搜索与位置固定（未发版）
+
+- **用户目标**：为 ELK 自动布局提供可调参数，让日常布图更稳定；支持多轮尝试、重新优化与位置锁定。
+- **设置合同**：`DocumentElkLayoutSettings` 持久化到 `metadata.elkLayout`，包含 4 个预设（balanced / compact / clear / power-vertical）、方向、节点/层/边节点/边边间距、aspectRatio、thoroughness、searchPasses（1–3）、autoPick、tidyWires；IR schema 与离线 CLI 共用同一套范围校验。
+- **多轮搜索**：首轮固定 3 组策略，`searchPasses` 后续仅在未达硬上限时围绕当前最优做局部 spacing / aspect 细化，最多 18 次；autoPick 关闭时只执行当前设置对应的单组配置，便于精确复现。评分同时考虑 visualCrossings、overlapCrossings、crossings、labelHits、manhattanFinalFallbacks 与紧凑度。
+- **位置固定**：顶栏新增图钉按钮；固定设备不进入 ELK，固定块按连通分量作为刚性整体，与自由分量一起避让；同网固定块合并包围盒，全固定时跳过 ELK。固定状态写 `Device.meta.layoutPinned`，支持持久化、撤销与属性面板切换。
+- **整理导线**：`clear` 在 ELK 写 IR 后、提交历史前执行纯 TS `tidyLaidOutDocument`；「更多 → 整理导线」仍可按画布实际路径单独执行，避免与 ELK 路由重复计费。
+- **设置 UI**：顶栏「更多 → 布局设置」打开受控弹层，预设卡 + 高级数值；取消不提交，应用先保存设置再异步重布局，布局失败/过期不丢设置。中英文完整。
+- **回归修复**：设置重布局必须复用刚提交的文档对象，不能再次 `withElkLayoutSettings()` 创建新对象，否则 identity-based layout token 立即判定过期；全量并行 E2E 已验证。
+- **验证**：全量单测 1717/1717、Playwright E2E 163/163；build / typecheck / arch / format / docs / release / perf / layout:gate 通过，lint 0 error / 2 既有 warning。未提交、未发版。
+
+## 2026-12-31：导线布局优化三路线（未发版）
+
+- **用户目标**：修复 RP2350 样例中器件穿体、底边端口标签重叠，并落地「调整布局参数 / 通道分轨 / 离线评分调参」三条路线。
+- **路线 1**：离线新增 `edgeEdge` 与 `overlapWeight` 显式候选，当前稳定最优为 `elk-24`；在线 ELK 候选随后由 2027-01-01 的多轮搜索扩展为固定首轮 + 局部细化。
+- **路线 2**：新增纯 TS `assignWireTracks()` 与 `tidyWireDocument()`，按画布实际路径聚类同向线段、分离异网共线重叠、设备矩形 keep-out；顶栏「更多 → 整理导线」接入 `useWireTidy`，支持撤销、异步布局守卫与忙碌状态。
+- **路线 3**：新增 `scripts/eval-layout-candidates.mjs`、`scripts/layout-corpus-metrics.mjs` 及测试；17 份语料 × 13 固定候选，JSON/Markdown 可复现，评分器与 `layout:gate` 共用。根命令 `pnpm run eval:layout`。
+- **障碍与标签修复**：旧 `routeMode: "orth"` 与 `forceOrth` 不再走忽略障碍的内置 orth，统一接入障碍感知 Manhattan；A* 新增拥塞成本与网格预算，`fast-orth` 用直线/L/Z/有限 detour/有界 A*，失败返回 null 而非穿体回退。底边端口标签总宽超出器件时交替第二行，端口锚点不动。
+- **验证**：build / typecheck / arch / format / docs / release / perf / layout:gate 通过；全量单测 1626/1626、脚本测试 16/16、Playwright E2E 164/164。真实 RP2350 源文件 U1 穿体 0/46，CH5–CH8 标签重叠 0；离线 221 个候选最优 `cross=29 / overlap=0 / visual=17`。
+- **注意**：当前离线 track 在语料上 `moved/separated=0`，属于可用的确定性整理入口，不代表所有图都能分离重叠；DOM 语料基线与离线坐标空间不同，不能直接相减。未提交、未发版。
 
 ## v1.4.2 补丁发布（2026-12-31）
 

@@ -660,9 +660,206 @@ describe('wireToX6Edge', () => {
     expect(both.targetMarker).not.toBeNull()
   })
 
-  it('uses orth routing for legacy er mode and manual routes', () => {
+  it('keeps RP2350 body obstacles for legacy orth wires from the CSSD project', () => {
+    // Exact U1 geometry/ports and all 46 wire endpoints from
+    // CSSD RP2350 控制系统接线图（v2.2）. Keep this fixture local so the
+    // regression does not depend on a user's Obsidian vault being present.
+    const u1: Device = {
+      id: 'u1',
+      tag: 'U1',
+      symbolId: 'rp2350_board',
+      name: 'RP2350-ETH-8DI-8RO 主控板',
+      category: '机器人控制与驱动',
+      x: 580,
+      y: 160,
+      width: 440,
+      height: 700,
+      ports: [
+        { id: 'P24', label: '+24V', side: 'left', offset: 0.1, electricalType: 'power_pos' },
+        { id: 'GND', label: '0V', side: 'left', offset: 0.157142857, electricalType: 'power_neg' },
+        {
+          id: 'DI1',
+          label: 'DI1 / GP9',
+          side: 'left',
+          offset: 0.271428571,
+          electricalType: 'signal_io',
+        },
+        {
+          id: 'DI2',
+          label: 'DI2 / GP10',
+          side: 'left',
+          offset: 0.342857143,
+          electricalType: 'signal_io',
+        },
+        {
+          id: 'DI3',
+          label: 'DI3 / GP11',
+          side: 'left',
+          offset: 0.414285714,
+          electricalType: 'signal_io',
+        },
+        {
+          id: 'DI4',
+          label: 'DI4 / GP12',
+          side: 'left',
+          offset: 0.485714286,
+          electricalType: 'signal_io',
+        },
+        {
+          id: 'DI5',
+          label: 'DI5 / GP13',
+          side: 'left',
+          offset: 0.557142857,
+          electricalType: 'signal_io',
+        },
+        {
+          id: 'DI6',
+          label: 'DI6 / GP14',
+          side: 'left',
+          offset: 0.628571429,
+          electricalType: 'signal_io',
+        },
+        { id: 'DI7', label: 'DI7 / GP15', side: 'left', offset: 0.7, electricalType: 'signal_io' },
+        {
+          id: 'DI8',
+          label: 'DI8 / GP16',
+          side: 'left',
+          offset: 0.771428571,
+          electricalType: 'signal_io',
+        },
+        { id: 'RS_A', label: 'A+', side: 'right', offset: 0.257142857, electricalType: 'rs485' },
+        { id: 'RS_B', label: 'B-', side: 'right', offset: 0.314285714, electricalType: 'rs485' },
+        { id: 'RS_PE', label: 'PE', side: 'right', offset: 0.371428571, electricalType: 'ground' },
+        {
+          id: 'UART_TX',
+          label: 'TX / GP4',
+          side: 'right',
+          offset: 0.485714286,
+          electricalType: 'signal_io',
+        },
+        {
+          id: 'UART_RX',
+          label: 'RX / GP5',
+          side: 'right',
+          offset: 0.542857143,
+          electricalType: 'signal_io',
+        },
+        { id: 'ETH', label: 'ETH', side: 'right', offset: 0.628571429, electricalType: 'generic' },
+        {
+          id: 'BZ',
+          label: 'BZ / GP3',
+          side: 'right',
+          offset: 0.685714286,
+          electricalType: 'signal_io',
+        },
+        {
+          id: 'CH5',
+          label: 'CH5 / GP21',
+          side: 'bottom',
+          offset: 0.227272727,
+          electricalType: 'signal_io',
+        },
+        {
+          id: 'CH6',
+          label: 'CH6 / GP22',
+          side: 'bottom',
+          offset: 0.431818182,
+          electricalType: 'signal_io',
+        },
+        {
+          id: 'CH7',
+          label: 'CH7 / GP23',
+          side: 'bottom',
+          offset: 0.636363636,
+          electricalType: 'signal_io',
+        },
+        {
+          id: 'CH8',
+          label: 'CH8 / GP24',
+          side: 'bottom',
+          offset: 0.840909091,
+          electricalType: 'signal_io',
+        },
+      ],
+    }
+    const endpoints = [
+      ['w_ps_p24', 'ps1', 'V+', 'u1', 'P24'],
+      ['w_ps_gnd', 'ps1', 'V-', 'u1', 'GND'],
+      ['w_s1_p24', 'ps1', 'V+', 's1', 'P24'],
+      ['w_s1_gnd', 'ps1', 'V-', 's1', 'GND'],
+      ['w_s1_out', 's1', 'OUT', 'u1', 'DI1'],
+      ['w_s2_p24', 'ps1', 'V+', 's2', 'P24'],
+      ['w_s2_gnd', 'ps1', 'V-', 's2', 'GND'],
+      ['w_s2_out', 's2', 'OUT', 'u1', 'DI2'],
+      ['w_s3_p24', 'ps1', 'V+', 's3', 'P24'],
+      ['w_s3_gnd', 'ps1', 'V-', 's3', 'GND'],
+      ['w_s3_out', 's3', 'OUT', 'u1', 'DI3'],
+      ['w_sb4_di', 'u1', 'DI4', 'sb4', '1'],
+      ['w_sb4_gnd', 'sb4', '2', 'u1', 'GND'],
+      ['w_sb5_di', 'u1', 'DI5', 'sb5', '1'],
+      ['w_sb5_gnd', 'sb5', '2', 'u1', 'GND'],
+      ['w_sb6_di', 'u1', 'DI6', 'sb6', '1'],
+      ['w_sb6_gnd', 'sb6', '2', 'u1', 'GND'],
+      ['w_sb7_di', 'u1', 'DI7', 'sb7', '1'],
+      ['w_sb7_gnd', 'sb7', '2', 'u1', 'GND'],
+      ['w_fd1_a', 'u1', 'RS_A', 'fd1', 'A'],
+      ['w_fd1_b', 'u1', 'RS_B', 'fd1', 'B'],
+      ['w_fd1_pe', 'u1', 'RS_PE', 'fd1', 'PE'],
+      ['w_ismk1_a', 'u1', 'RS_A', 'ismk1', 'A'],
+      ['w_ismk1_b', 'u1', 'RS_B', 'ismk1', 'B'],
+      ['w_ismk1_pe', 'u1', 'RS_PE', 'ismk1', 'PE'],
+      ['w_r1_a', 'fd1', 'A', 'r1', '1'],
+      ['w_r1_b', 'fd1', 'B', 'r1', '2'],
+      ['w_eth', 'u1', 'ETH', 'eth1', 'RJ45'],
+      ['w_bz', 'u1', 'BZ', 'ha1', '1'],
+      ['w_bz_gnd', 'ha1', '2', 'u1', 'GND'],
+      ['w_ch5_k5', 'u1', 'CH5', 'k5', 'A1'],
+      ['w_k5_a2', 'k5', 'A2', 'u1', 'GND'],
+      ['w_ch6_k6', 'u1', 'CH6', 'k6', 'A1'],
+      ['w_k6_a2', 'k6', 'A2', 'u1', 'GND'],
+      ['w_ch7_k7', 'u1', 'CH7', 'k7', 'A1'],
+      ['w_k7_a2', 'k7', 'A2', 'u1', 'GND'],
+      ['w_ch8_k8', 'u1', 'CH8', 'k8', 'A1'],
+      ['w_k8_a2', 'k8', 'A2', 'u1', 'GND'],
+      ['w_k5_com', 'u1', 'P24', 'k5', '11'],
+      ['w_k6_com', 'u1', 'P24', 'k6', '11'],
+      ['w_k7_com', 'u1', 'GND', 'k7', '11'],
+      ['w_k8_com', 'u1', 'GND', 'k8', '11'],
+      ['w_k5_motor', 'k5', '14', 'm1', 'M+'],
+      ['w_k6_motor', 'k6', '14', 'm1', 'M-'],
+      ['w_k7_motor', 'k7', '14', 'm1', 'M-'],
+      ['w_k8_motor', 'k8', '14', 'm1', 'M+'],
+    ] as const
+    const doc = makeDoc({
+      devices: [u1],
+      wires: endpoints.map(([id, sourceDeviceId, sourcePortId, targetDeviceId, targetPortId]) =>
+        simpleWire({
+          id,
+          source: { deviceId: sourceDeviceId, portId: sourcePortId },
+          target: { deviceId: targetDeviceId, portId: targetPortId },
+          routeMode: 'orth',
+        }),
+      ),
+    })
+    expect(doc.wires).toHaveLength(46)
+    const excludeNodes = getManhattanExcludeNodes(doc)
+    // X6 treats every node outside excludeNodes as an obstacle: U1's body must
+    // remain in the graph, while only its visual labels are excluded.
+    expect(excludeNodes).not.toContain('u1')
+    expect(excludeNodes).toEqual(expect.arrayContaining(['u1__label_name', 'u1__label_tag']))
+
+    for (const wire of doc.wires) {
+      const edge = json(wireToX6Edge(wire, { excludeNodes }))
+      expect(edge.router).toMatchObject({ name: 'manhattan' })
+      expect(json(json(edge.router).args).excludeNodes).toEqual(excludeNodes)
+    }
+  })
+
+  it('uses obstacle-aware routing for legacy er mode and keeps manual orth semantics', () => {
     const legacy = json(wireToX6Edge(simpleWire({ routeMode: 'er' })))
-    expect(legacy.router).toMatchObject({ name: 'orth' })
+    expect(legacy.router).toMatchObject({ name: 'manhattan' })
+    const legacyOrth = json(wireToX6Edge(simpleWire({ routeMode: 'orth' })))
+    expect(legacyOrth.router).toMatchObject({ name: 'manhattan' })
 
     const manual = json(
       wireToX6Edge(
@@ -716,12 +913,11 @@ describe('wireToX6Edge', () => {
     ])
   })
 
-  it('uses orth without excludeNodes when forceOrth is requested', () => {
+  it('uses elecanvs-fast-orth with excludeNodes when forceOrth is requested', () => {
     const edge = json(wireToX6Edge(simpleWire(), { excludeNodes: ['lock:d1'], forceOrth: true }))
     const router = json(edge.router)
-    expect(router.name).toBe('orth')
-    expect(router.args).toEqual({ padding: 2 })
-    expect(json(router.args)).not.toHaveProperty('excludeNodes')
+    expect(router.name).toBe('elecanvs-fast-orth')
+    expect(router.args).toEqual({ padding: 2, step: 16, excludeNodes: ['lock:d1'] })
     expect(edge.connector).toMatchObject({ name: 'jumpover' })
   })
 
@@ -735,7 +931,7 @@ describe('wireToX6Edge', () => {
       startDirections: ['left'],
       endDirections: ['right'],
     })
-    // without direction hints (or under forceOrth) the router keeps X6 defaults
+    // without direction hints the manhattan router keeps X6 defaults
     expect(json(json(json(wireToX6Edge(simpleWire())).router).args)).not.toHaveProperty(
       'startDirections',
     )
@@ -751,7 +947,7 @@ describe('wireToX6Edge', () => {
           ).router,
         ).args,
       ),
-    ).not.toHaveProperty('startDirections')
+    ).toMatchObject({ startDirections: ['left'], endDirections: ['right'] })
   })
 
   it('maps port sides to world-space outward directions under device rotation', () => {
@@ -770,8 +966,7 @@ describe('wireToX6Edge', () => {
   it('uses the normal connector when simpleConnector is requested', () => {
     const edge = json(wireToX6Edge(simpleWire(), { forceOrth: true, simpleConnector: true }))
     expect(edge.connector).toEqual({ name: 'normal' })
-    expect(edge.router).toMatchObject({ name: 'orth' })
-    expect(json(json(edge.router).args)).not.toHaveProperty('excludeNodes')
+    expect(edge.router).toMatchObject({ name: 'elecanvs-fast-orth' })
   })
 
   it('omits the label pill refWidth/refHeight in overview LOD', () => {
@@ -1355,6 +1550,10 @@ describe('renderDocumentToGraph large diagram LOD', () => {
     expect(fake.log.startBatch).toBe(1)
     expect(fake.log.stopBatch).toBe(1)
     expect(fake.log.addCells).toBe(1)
+    const largeWire = fake.cells.get('sw0')!
+    const largeRouter = json(largeWire.props.router)
+    expect(largeRouter.name).toBe('elecanvs-fast-orth')
+    expect(json(largeRouter.args).excludeNodes).toContain(getDeviceLabelId('sd0', 'tag'))
 
     fake.resetLog()
     const secondStart = performance.now()

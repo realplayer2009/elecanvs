@@ -66,7 +66,11 @@ import {
   buildDevicePortItems,
   getPortLabelBgAttrs,
 } from './portLabelLayout.js'
-import { ensureElecanvsManhattanRouter } from './wireRouter.js'
+import {
+  ELECANVS_FAST_ORTH_ROUTER,
+  ensureElecanvsFastOrthRouter,
+  ensureElecanvsManhattanRouter,
+} from './wireRouter.js'
 import { buildVerticalBusbarSvgDataUrl, isRailBusbarDevice } from './railBusbar.js'
 import { getTextAnnotationLayout } from './textAnnotation.js'
 
@@ -74,6 +78,7 @@ import { getTextAnnotationLayout } from './textAnnotation.js'
 // `orth` router) when two ports are nearly aligned. Route those rare edges
 // with the obstacle-aware orthogonal fallback instead.
 ensureElecanvsManhattanRouter()
+ensureElecanvsFastOrthRouter()
 
 // The overview LOD hides port labels but still needs magnetable ports. X6's
 // stock label layouts deep-merge option objects for every port on every layout
@@ -721,48 +726,62 @@ export function wireToX6Edge(
   const useAutoElkRoute = Boolean(wire.autoRouted && hasManualVertices && !wire.manualRoute)
   const useManualOrth = Boolean(wire.manualRoute && hasManualVertices)
   // X6's ER router routes between bounding-box centers instead of port anchors,
-  // which can create diagonal first/last segments. Keep legacy `er` documents
-  // and the compatibility option on a strictly orthogonal router.
-  // ELK-generated `autoRouted` paths already match exact port coordinates and
-  // are drawn verbatim with `normal` so `orth` never injects detours on short stubs.
-  const routerName = wire.routeMode === 'er' ? 'orth' : (wire.routeMode ?? 'manhattan')
+  // and built-in `orth` ignores obstacles (the CSSD RP2350 project's legacy
+  // wires consequently crossed U1's body). Legacy `er`/`orth` therefore use
+  // manhattan, which is orthogonal and respects excludeNodes.
+  // Fast orth sees device obstacles; ELK paths already match port coordinates.
+  const routerName =
+    wire.routeMode === 'er' || wire.routeMode === 'orth'
+      ? 'manhattan'
+      : (wire.routeMode ?? 'manhattan')
   const router = useAutoElkRoute
     ? { name: 'normal' }
-    : useManualOrth || options?.forceOrth
+    : options?.forceOrth
       ? {
-          name: 'orth',
+          name: ELECANVS_FAST_ORTH_ROUTER,
           args: {
             padding,
+            step,
+            ...(options?.excludeNodes?.length ? { excludeNodes: options.excludeNodes } : {}),
+            ...(options?.sourceDirection && options?.targetDirection
+              ? {
+                  startDirections: [options.sourceDirection],
+                  endDirections: [options.targetDirection],
+                }
+              : {}),
           },
         }
-      : routerName === 'manhattan'
+      : useManualOrth
         ? {
-            name: 'manhattan',
-            args: {
-              padding,
-              step,
-              maxDirectionChange: 90,
-              maxLoopCount: 4000,
-              ...(options?.excludeNodes?.length ? { excludeNodes: options.excludeNodes } : {}),
-              // X6's manhattan router allows all four start/end directions by
-              // default, so a wire can slide sideways along a device edge (or
-              // even leave through the body) when that happens to be shorter.
-              // Restrict each stub to the port's actual outward normal so wires
-              // always depart/arrive perpendicular to the side they attach to.
-              ...(options?.sourceDirection && options?.targetDirection
-                ? {
-                    startDirections: [options.sourceDirection],
-                    endDirections: [options.targetDirection],
-                  }
-                : {}),
-            },
+            // Manual routes keep their historical orth behaviour. Their saved
+            // vertices are passed through as mandatory routing waypoints.
+            name: 'orth',
+            args: { padding },
           }
-        : {
-            name: routerName,
-            args: {
-              padding: 16,
-            },
-          }
+        : routerName === 'manhattan'
+          ? {
+              name: 'manhattan',
+              args: {
+                padding,
+                step,
+                maxDirectionChange: 90,
+                maxLoopCount: 4000,
+                ...(options?.excludeNodes?.length ? { excludeNodes: options.excludeNodes } : {}),
+                // Restrict stubs to the port's outward normal.
+                ...(options?.sourceDirection && options?.targetDirection
+                  ? {
+                      startDirections: [options.sourceDirection],
+                      endDirections: [options.targetDirection],
+                    }
+                  : {}),
+              },
+            }
+          : {
+              name: routerName,
+              args: {
+                padding: 16,
+              },
+            }
   const labelPosition = wire.labelPosition ? structuredClone(wire.labelPosition) : 0.5
   return {
     id: wire.id,
@@ -887,9 +906,8 @@ export function renderDocumentToGraph(
   }))
   const labels = sliceDevices.flatMap(getDeviceLabelNodes)
   const edgeOptions = getLargeDiagramEdgeOptions(doc.wires.length)
-  // Large diagrams switch to the `orth` router, which ignores `excludeNodes`;
-  // skip building the per-device exclude list entirely there.
-  const excludeNodes = edgeOptions.forceOrth ? [] : getManhattanExcludeNodes(doc)
+  // Fast orth still needs excludeNodes so labels/annotations stay non-obstacles.
+  const excludeNodes = getManhattanExcludeNodes(doc)
   const excludeNodesHash = hashStringList(excludeNodes)
   const padding = getWireClearance(doc.metadata)
   const step = getWireSpacing(doc.metadata)

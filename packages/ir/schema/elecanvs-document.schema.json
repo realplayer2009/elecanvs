@@ -204,6 +204,9 @@
           "minimum": 0.5,
           "maximum": 12
         },
+        "elkLayout": {
+          "$ref": "#/$defs/documentElkLayoutSettings"
+        },
         "changeSummary": {
           "type": "string"
         },
@@ -215,6 +218,61 @@
         },
         "description": {
           "type": "string"
+        }
+      }
+    },
+    "documentElkLayoutSettings": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "preset": {
+          "type": "string",
+          "enum": ["balanced", "compact", "clear", "power-vertical", "custom"]
+        },
+        "direction": {
+          "type": "string",
+          "enum": ["auto", "horizontal", "vertical"]
+        },
+        "nodeSpacing": {
+          "type": "number",
+          "minimum": 24,
+          "maximum": 160
+        },
+        "layerSpacing": {
+          "type": "number",
+          "minimum": 40,
+          "maximum": 240
+        },
+        "edgeNodeSpacing": {
+          "type": "number",
+          "minimum": 16,
+          "maximum": 160
+        },
+        "edgeEdgeSpacing": {
+          "type": "number",
+          "minimum": 8,
+          "maximum": 128
+        },
+        "aspectRatio": {
+          "type": "number",
+          "minimum": 0.4,
+          "maximum": 4
+        },
+        "thoroughness": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 50
+        },
+        "searchPasses": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 3
+        },
+        "autoPick": {
+          "type": "boolean"
+        },
+        "tidyWires": {
+          "type": "boolean"
         }
       }
     },

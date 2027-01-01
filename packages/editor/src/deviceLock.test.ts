@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import type { Device } from '@elecanvs/ir'
-import { isDeviceLocked, restoreLockedDevicePosition } from './deviceLock'
+import {
+  isDeviceLayoutPinned,
+  isDeviceLocked,
+  isDevicePositionPinned,
+  restoreLockedDevicePosition,
+} from './deviceLock'
 
 function device(overrides: Partial<Device> = {}): Device {
   return {
@@ -28,6 +33,22 @@ describe('device lock', () => {
     expect(isDeviceLocked(device({ meta: { locked: false } }))).toBe(false)
     expect(isDeviceLocked(device({ meta: { locked: 'true' } }))).toBe(false)
     expect(isDeviceLocked(device({ meta: { locked: true } }))).toBe(true)
+  })
+
+  it('treats layout pinning as opt-in and full locking as an implicit position pin', () => {
+    expect(isDeviceLayoutPinned()).toBe(false)
+    expect(isDeviceLayoutPinned(device())).toBe(false)
+    expect(isDeviceLayoutPinned(device({ meta: { layoutPinned: false } }))).toBe(false)
+    expect(isDeviceLayoutPinned(device({ meta: { layoutPinned: 'true' } }))).toBe(false)
+    expect(isDeviceLayoutPinned(device({ meta: { layoutPinned: true } }))).toBe(true)
+
+    expect(isDevicePositionPinned()).toBe(false)
+    expect(isDevicePositionPinned(device())).toBe(false)
+    expect(isDevicePositionPinned(device({ meta: { layoutPinned: true } }))).toBe(true)
+    expect(isDevicePositionPinned(device({ meta: { locked: true } }))).toBe(true)
+    expect(isDevicePositionPinned(device({ meta: { locked: true, layoutPinned: true } }))).toBe(
+      true,
+    )
   })
 
   it('restores a locked device to its persisted canvas position', () => {

@@ -1,8 +1,9 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { ElecanvsDocument } from '@elecanvs/ir'
 import { getSymbol } from '@elecanvs/symbols'
 import { CANVAS_SNAP_GRID_SIZE } from './grid.js'
 import { runElkAutoLayout } from './elkLayout'
+import { DEFAULT_ELK_LAYOUT_SETTINGS, ELK_LAYOUT_PRESETS } from './elkLayoutSettings'
 
 function symbolDevice(id: string, symbolId: string, overrides: Record<string, unknown> = {}) {
   const symbol = getSymbol(symbolId)
@@ -72,6 +73,19 @@ function layoutDoc(lockedDevice = false): ElecanvsDocument {
   }
 }
 
+function expectDeviceClearance(
+  a: { x: number; y: number; width: number; height: number },
+  b: { x: number; y: number; width: number; height: number },
+  gap: number,
+) {
+  expect(
+    a.x + a.width + gap <= b.x ||
+      b.x + b.width + gap <= a.x ||
+      a.y + a.height + gap <= b.y ||
+      b.y + b.height + gap <= a.y,
+  ).toBe(true)
+}
+
 describe('runElkAutoLayout', () => {
   it('lays out a multi-device document through the lazy Node fallback', async () => {
     // Node has no Worker, so runElkAutoLayout dynamically imports the main-thread
@@ -124,5 +138,247 @@ describe('runElkAutoLayout', () => {
     expect(first.devices.map((device) => [device.id, device.x, device.y])).toEqual(
       second.devices.map((device) => [device.id, device.x, device.y]),
     )
+  })
+
+  it('maps every preset setting to ELK and runs one strict candidate when autoPick is false', async () => {
+    const settings = {
+      ...ELK_LAYOUT_PRESETS.clear,
+      direction: 'vertical' as const,
+      autoPick: false,
+      searchPasses: 3 as const,
+    }
+    const onCandidate = vi.fn()
+    const result = await runElkAutoLayout(layoutDoc(), { settings, onCandidate })
+
+    expect(onCandidate).toHaveBeenCalledTimes(1)
+    const info = onCandidate.mock.calls[0][0]
+    expect(info.id).toBe('base')
+    expect(info.options).toMatchObject({
+      'elk.direction': 'DOWN',
+      'elk.spacing.nodeNode': String(settings.nodeSpacing),
+      'elk.layered.spacing.nodeNodeBetweenLayers': String(settings.layerSpacing),
+      'elk.layered.spacing.edgeNodeBetweenLayers': String(settings.edgeNodeSpacing),
+      'elk.layered.spacing.edgeEdgeBetweenLayers': String(settings.edgeEdgeSpacing),
+      'elk.aspectRatio': String(settings.aspectRatio),
+      'elk.layered.thoroughness': String(settings.thoroughness),
+    })
+    expect(result.metadata.elkLayout).toEqual(settings)
+  })
+
+  it('runs exactly one candidate for explicit layoutOptions even when autoPick searches', async () => {
+    const onCandidate = vi.fn()
+    await runElkAutoLayout(layoutDoc(), {
+      settings: { ...DEFAULT_ELK_LAYOUT_SETTINGS, direction: 'vertical', searchPasses: 3 },
+      layoutOptions: { 'elk.direction': 'RIGHT', 'elk.spacing.nodeNode': '88' },
+      onCandidate,
+    })
+
+    expect(onCandidate).toHaveBeenCalledTimes(1)
+    expect(onCandidate.mock.calls[0][0]).toMatchObject({
+      id: 'base',
+      pass: 1,
+      options: { 'elk.direction': 'RIGHT', 'elk.spacing.nodeNode': '88' },
+    })
+
+    const emptyOptions = vi.fn()
+    await runElkAutoLayout(layoutDoc(), {
+      settings: { ...DEFAULT_ELK_LAYOUT_SETTINGS, searchPasses: 3 },
+      layoutOptions: {},
+      onCandidate: emptyOptions,
+    })
+    expect(emptyOptions).toHaveBeenCalledTimes(1)
+  })
+
+  it('preserves legacy balanced defaults and power-secondary automatic direction', async () => {
+    const onCandidate = vi.fn()
+    await runElkAutoLayout(layoutDoc(), { onCandidate })
+
+    expect(onCandidate).toHaveBeenCalledTimes(7) // auto direction + two rounds of refinements
+    expect(onCandidate.mock.calls[0][0].options).toMatchObject({
+      'elk.direction': 'DOWN',
+      'elk.spacing.nodeNode': '76',
+      'elk.layered.spacing.nodeNodeBetweenLayers': '100',
+      'elk.layered.spacing.edgeNodeBetweenLayers': '60',
+      'elk.layered.spacing.edgeEdgeBetweenLayers': '44',
+    })
+  })
+
+  it('normalizes document settings and preserves tidyWires intent on the returned document', async () => {
+    const doc = layoutDoc()
+    doc.metadata.elkLayout = { ...ELK_LAYOUT_PRESETS.compact, autoPick: false, tidyWires: true }
+    const result = await runElkAutoLayout(doc)
+
+    expect(result.metadata.elkLayout).toMatchObject({
+      preset: 'compact',
+      nodeSpacing: ELK_LAYOUT_PRESETS.compact.nodeSpacing,
+      tidyWires: true,
+      autoPick: false,
+    })
+  })
+
+  it('adds local spacing/aspect refinements as searchPasses increases', async () => {
+    const onePass = vi.fn()
+    const threePasses = vi.fn()
+    const settings = {
+      ...DEFAULT_ELK_LAYOUT_SETTINGS,
+      direction: 'horizontal' as const,
+      searchPasses: 1 as const,
+    }
+    await runElkAutoLayout(layoutDoc(), { settings, onCandidate: onePass })
+    await runElkAutoLayout(layoutDoc(), {
+      settings: { ...settings, searchPasses: 3 },
+      onCandidate: threePasses,
+    })
+
+    const firstInfos = onePass.mock.calls.map(([info]) => info)
+    const thirdInfos = threePasses.mock.calls.map(([info]) => info)
+    expect(firstInfos).toHaveLength(3) // base + 2 strategies, no refinement in pass 1
+    expect(thirdInfos).toHaveLength(9) // first-round sweep + two local rounds
+    expect(firstInfos.filter((info) => info.kind === 'refinement')).toHaveLength(0)
+    expect(thirdInfos.filter((info) => info.kind === 'refinement')).toHaveLength(6)
+    const firstRefinement = thirdInfos.find((info) => info.kind === 'refinement')
+    expect(firstRefinement.options['elk.spacing.nodeNode']).not.toBe(
+      thirdInfos[0].options['elk.spacing.nodeNode'],
+    )
+    expect(
+      thirdInfos.some(
+        (info) => info.options['elk.aspectRatio'] !== thirdInfos[0].options['elk.aspectRatio'],
+      ),
+    ).toBe(true)
+    expect(thirdInfos.every((info) => Number.isFinite(info.score))).toBe(true)
+    expect(thirdInfos.every((info) => info.targetAspectRatio === settings.aspectRatio)).toBe(true)
+    expect(
+      thirdInfos.some((info) => info.options['elk.aspectRatio'] !== String(info.targetAspectRatio)),
+    ).toBe(true)
+    expect(thirdInfos.at(-1)?.pass).toBe(3)
+  })
+
+  it('tries the opposite direction only when direction is auto', async () => {
+    const onCandidate = vi.fn()
+    await runElkAutoLayout(layoutDoc(), {
+      settings: { ...DEFAULT_ELK_LAYOUT_SETTINGS, direction: 'auto', searchPasses: 1 },
+      onCandidate,
+    })
+    const infos = onCandidate.mock.calls.map(([info]) => info)
+
+    expect(infos[0].options['elk.direction']).toBe('DOWN')
+    expect(infos.find((info) => info.kind === 'direction')?.options['elk.direction']).toBe('RIGHT')
+  })
+
+  it('keeps both locked and layoutPinned coordinates unchanged', async () => {
+    const doc = layoutDoc(true)
+    doc.devices[1] = { ...doc.devices[1], x: 345, y: 678, meta: { layoutPinned: true } }
+    const result = await runElkAutoLayout(doc, {
+      settings: { ...DEFAULT_ELK_LAYOUT_SETTINGS, autoPick: false },
+    })
+
+    expect(result.devices.find((device) => device.id === 'd1')).toMatchObject({ x: 111, y: 222 })
+    expect(result.devices.find((device) => device.id === 'd2')).toMatchObject({ x: 345, y: 678 })
+    expect(result.devices.find((device) => device.id === 'd3')).not.toMatchObject({ x: 0, y: 0 })
+  })
+
+  it('moves a connected free device clear of a pinned device at the same position', async () => {
+    const doc = layoutDoc(true)
+    for (const device of doc.devices) {
+      device.x = 111
+      device.y = 222
+    }
+    const result = await runElkAutoLayout(doc, {
+      settings: { ...DEFAULT_ELK_LAYOUT_SETTINGS, autoPick: false },
+    })
+    const pinned = result.devices.find((device) => device.id === 'd1')!
+
+    expect(pinned).toMatchObject({ x: 111, y: 222 })
+    for (const free of result.devices.filter((device) => device.id !== 'd1')) {
+      expectDeviceClearance(pinned, free, DEFAULT_ELK_LAYOUT_SETTINGS.nodeSpacing)
+    }
+  })
+
+  it('anchors pinned devices on one electrical net while moving their free neighbour clear', async () => {
+    const doc = layoutDoc(true)
+    doc.devices[2] = {
+      ...doc.devices[2],
+      x: 400,
+      y: 222,
+      meta: { layoutPinned: true },
+    }
+    doc.devices[1].x = 111
+    doc.devices[1].y = 222
+    const result = await runElkAutoLayout(doc, {
+      settings: { ...DEFAULT_ELK_LAYOUT_SETTINGS, autoPick: false },
+    })
+    const first = result.devices.find((device) => device.id === 'd1')!
+    const second = result.devices.find((device) => device.id === 'd3')!
+    const free = result.devices.find((device) => device.id === 'd2')!
+
+    expect(first).toMatchObject({ x: 111, y: 222 })
+    expect(second).toMatchObject({ x: 400, y: 222 })
+    expectDeviceClearance(first, free, DEFAULT_ELK_LAYOUT_SETTINGS.nodeSpacing)
+    expectDeviceClearance(second, free, DEFAULT_ELK_LAYOUT_SETTINGS.nodeSpacing)
+  })
+
+  it('treats an isolated pinned device as an obstacle for disconnected free components', async () => {
+    const doc = layoutDoc(true)
+    doc.wires = []
+    for (const device of doc.devices) {
+      device.x = 111
+      device.y = 222
+    }
+    const result = await runElkAutoLayout(doc, {
+      settings: { ...DEFAULT_ELK_LAYOUT_SETTINGS, autoPick: false },
+    })
+    const pinned = result.devices.find((device) => device.id === 'd1')!
+
+    expect(pinned).toMatchObject({ x: 111, y: 222 })
+    for (const free of result.devices.filter((device) => device.id !== 'd1')) {
+      expectDeviceClearance(pinned, free, DEFAULT_ELK_LAYOUT_SETTINGS.nodeSpacing)
+    }
+    expectDeviceClearance(
+      result.devices[1],
+      result.devices[2],
+      DEFAULT_ELK_LAYOUT_SETTINGS.nodeSpacing,
+    )
+  })
+
+  it('returns an all-pinned document unchanged without asking ELK to move it', async () => {
+    const doc = layoutDoc(true)
+    doc.devices = doc.devices.map((device, index) => ({
+      ...device,
+      x: 111 + index * 200,
+      y: 222,
+      meta: { layoutPinned: true },
+    }))
+    const onCandidate = vi.fn()
+    const result = await runElkAutoLayout(doc, {
+      settings: { ...DEFAULT_ELK_LAYOUT_SETTINGS, autoPick: false },
+      onCandidate,
+    })
+
+    expect(onCandidate).not.toHaveBeenCalled()
+    expect(result.devices.map((device) => [device.id, device.x, device.y])).toEqual(
+      doc.devices.map((device) => [device.id, device.x, device.y]),
+    )
+  })
+
+  it('degrades large graphs to one candidate without ignoring user direction or spacing', async () => {
+    const doc = layoutDoc()
+    doc.devices = Array.from({ length: 61 }, (_, index) =>
+      symbolDevice(`large-${index}`, 'terminal_block', { x: index * 10, y: 0 }),
+    )
+    doc.wires = []
+    const onCandidate = vi.fn()
+    const settings = {
+      ...DEFAULT_ELK_LAYOUT_SETTINGS,
+      direction: 'vertical' as const,
+      nodeSpacing: 123,
+      searchPasses: 3 as const,
+    }
+    await runElkAutoLayout(doc, { settings, onCandidate })
+
+    expect(onCandidate).toHaveBeenCalledTimes(1)
+    expect(onCandidate.mock.calls[0][0].options).toMatchObject({
+      'elk.direction': 'DOWN',
+      'elk.spacing.nodeNode': '123',
+    })
   })
 })

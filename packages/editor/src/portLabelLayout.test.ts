@@ -53,6 +53,23 @@ describe('portLabelLayout', () => {
     expect(62 + s2.x - (58 + s1.x)).toBeGreaterThanOrEqual(27.9)
   })
 
+  it('moves crowded bottom labels to a second row without moving their anchors', () => {
+    const shifts = getPortLabelShifts(
+      [
+        { id: 'ch5', side: 'bottom', x: 20, y: 80, labelWidth: 64, labelHeight: 16 },
+        { id: 'ch6', side: 'bottom', x: 32, y: 80, labelWidth: 64, labelHeight: 16 },
+        { id: 'ch7', side: 'bottom', x: 44, y: 80, labelWidth: 64, labelHeight: 16 },
+        { id: 'ch8', side: 'bottom', x: 56, y: 80, labelWidth: 64, labelHeight: 16 },
+      ],
+      { width: 120, height: 80 },
+    )
+    const ys = ['ch5', 'ch6', 'ch7', 'ch8'].map((id) => shifts.get(id)?.y ?? 0)
+    expect(new Set(ys).size).toBe(2)
+    expect(ys.filter((y) => y === 0)).toHaveLength(2)
+    expect(ys.filter((y) => y > 0)).toHaveLength(2)
+    expect(Math.max(...ys)).toBeGreaterThanOrEqual(20)
+  })
+
   it('places port labels outside the symbol on all four sides', () => {
     const dev = sampleDevice([
       { id: 'L', label: 'IN', side: 'left', offset: 0.5, electricalType: 'generic' },

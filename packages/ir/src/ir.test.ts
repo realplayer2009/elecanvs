@@ -879,4 +879,41 @@ describe('@elecanvs/ir', () => {
     expect(atomicOk.document.sheets?.some((s) => s.id === 'S4')).toBe(true)
     expect(atomicOk.document.metadata.revisionNumber).toBe(3)
   })
+
+  it('patches ELK layout metadata through the document boundary', () => {
+    const patched = applyPatch(SAMPLE_CABINET_WIRING, [
+      {
+        op: 'update_document',
+        changes: {
+          metadata: {
+            elkLayout: {
+              preset: 'clear',
+              direction: 'horizontal',
+              nodeSpacing: 96,
+              layerSpacing: 128,
+              edgeNodeSpacing: 72,
+              edgeEdgeSpacing: 32,
+              aspectRatio: 1.8,
+              thoroughness: 28,
+              searchPasses: 3,
+              autoPick: true,
+              tidyWires: true,
+            },
+          },
+        },
+      },
+    ])
+    expect(patched.errors).toEqual([])
+    expect(patched.document.metadata.elkLayout?.preset).toBe('clear')
+    expect(validateDocument(patched.document).valid).toBe(true)
+
+    const invalid = applyPatch(SAMPLE_CABINET_WIRING, [
+      {
+        op: 'update_document',
+        changes: { metadata: { elkLayout: { searchPasses: 4 } } },
+      },
+    ])
+    expect(invalid.applied).toBe(0)
+    expect(invalid.issues[0]?.path).toBe('changes.metadata.elkLayout.searchPasses')
+  })
 })

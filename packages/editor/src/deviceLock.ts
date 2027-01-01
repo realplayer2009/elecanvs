@@ -10,6 +10,19 @@ export function isDeviceLocked(device?: Device): boolean {
   return device?.meta?.locked === true
 }
 
+/**
+ * Position-only pin used by automatic layout. Unlike `locked`, this does not
+ * prevent moving, resizing or editing the device manually.
+ */
+export function isDeviceLayoutPinned(device?: Device): boolean {
+  return device?.meta?.layoutPinned === true
+}
+
+/** Locked devices are always fixed during automatic layout as well. */
+export function isDevicePositionPinned(device?: Device): boolean {
+  return isDeviceLocked(device) || isDeviceLayoutPinned(device)
+}
+
 export function restoreLockedDevicePosition(
   node: { position: (x: number, y: number, options?: { silent?: boolean }) => unknown },
   device: Pick<Device, 'x' | 'y'>,

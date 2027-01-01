@@ -116,6 +116,31 @@ describe('JSON Schema (v0.1.0)', () => {
     expect(res.issues.some((i) => i.path.includes('revisionNumber'))).toBe(true)
   })
 
+  it('accepts persisted ELK layout settings and rejects invalid ranges', () => {
+    const doc = clone(SAMPLE_CABINET_WIRING)
+    doc.metadata.elkLayout = {
+      preset: 'custom',
+      direction: 'auto',
+      nodeSpacing: 72,
+      layerSpacing: 100,
+      edgeNodeSpacing: 56,
+      edgeEdgeSpacing: 24,
+      aspectRatio: 1.6,
+      thoroughness: 20,
+      searchPasses: 3,
+      autoPick: true,
+      tidyWires: false,
+    }
+    expect(validateDocumentSchema(doc).valid).toBe(true)
+    expect(validateDocument(doc).valid).toBe(true)
+
+    const bad = clone(doc)
+    bad.metadata.elkLayout!.nodeSpacing = 16
+    const schemaRes = validateDocumentSchema(bad)
+    expect(schemaRes.valid).toBe(false)
+    expect(schemaRes.issues.some((i) => i.path.includes('elkLayout.nodeSpacing'))).toBe(true)
+  })
+
   it('accepts per-end wire arrowhead flags and rejects non-boolean values', () => {
     const doc = clone(SAMPLE_CABINET_WIRING)
     doc.wires[0] = { ...doc.wires[0], arrowStart: true, arrowEnd: true, color: '#2563eb' }

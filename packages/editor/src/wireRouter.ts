@@ -46,8 +46,40 @@ export interface WireRouterObstacleNodeLike {
   getBBox: () => { x: number; y: number; width: number; height: number }
 }
 
+/**
+ * A horizontal or vertical wire interval in document coordinates.
+ *
+ * Occupancy is a soft A* cost only: intervals never block devices or ports.
+ * Diagonal/zero-length intervals are ignored. `occupancy` defaults to 1 and
+ * supports fractional values; invalid/negative values also default to 1.
+ */
+export interface WireRouterOccupiedSegment {
+  x1: number
+  y1: number
+  x2: number
+  y2: number
+  occupancy?: number
+}
+
+interface WireRouterRoutedEdgeLike {
+  id: string
+}
+
 export interface WireRouterEdgeViewLike {
-  graph?: { getNodes?: () => WireRouterObstacleNodeLike[] }
+  cell?: { id?: string }
+  graph?: {
+    getNodes?: () => WireRouterObstacleNodeLike[]
+    getEdges?: () => WireRouterRoutedEdgeLike[]
+    findViewByCell?: (edge: WireRouterRoutedEdgeLike) => WireRouterRoutedViewLike | null
+  }
+  sourceAnchor?: WireRouterPoint
+  targetAnchor?: WireRouterPoint
+}
+
+export interface WireRouterRoutedViewLike {
+  routePoints?: WireRouterPoint[]
+  sourcePoint?: WireRouterPoint
+  targetPoint?: WireRouterPoint
   sourceAnchor?: WireRouterPoint
   targetAnchor?: WireRouterPoint
 }
@@ -78,10 +110,18 @@ const DELTA_X = [1, -1, 0, 0]
 const DELTA_Y = [0, 0, 1, -1]
 const MAX_GRID_POINTS = 60000
 const MAX_EXPANSIONS = 30000
+// Bound preprocessing for pathological graphs. Explicit inputs retain their
+// original order, making truncation deterministic.
+const MAX_OCCUPIED_SEGMENTS = 4096
 
 interface GridPoint {
   ix: number
   iy: number
+}
+
+interface RouteSearchLimits {
+  maxGridPoints?: number
+  maxExpansions?: number
 }
 
 interface HeapEntry {
@@ -168,6 +208,181 @@ function resolveStringList(value: unknown): string[] {
   return value.filter((entry): entry is string => typeof entry === 'string')
 }
 
+function resolveCongestionPenalty(options: Record<string, unknown>, step: number): number {
+  const penalty = options.congestionPenalty
+  // Four grid steps make a one-lane detour (distance + two bends) cheaper
+  // than sharing the whole lane, while congestion remains a soft cost.
+  return typeof penalty === 'number' && Number.isFinite(penalty) && penalty >= 0
+    ? penalty
+    : step * 4
+}
+
+function sanitizeOccupiedSegments(value: unknown): WireRouterOccupiedSegment[] {
+  if (!Array.isArray(value)) return []
+  const result: WireRouterOccupiedSegment[] = []
+  for (const entry of value) {
+    if (!entry || typeof entry !== 'object') continue
+    const segment = entry as Partial<WireRouterOccupiedSegment>
+    const coordinates = [segment.x1, segment.y1, segment.x2, segment.y2]
+    if (
+      !coordinates.every(
+        (coordinate) => typeof coordinate === 'number' && Number.isFinite(coordinate),
+      )
+    ) {
+      continue
+    }
+    const horizontal =
+      sameCoordinate(segment.y1!, segment.y2!) && !sameCoordinate(segment.x1!, segment.x2!)
+    const vertical =
+      sameCoordinate(segment.x1!, segment.x2!) && !sameCoordinate(segment.y1!, segment.y2!)
+    if (!horizontal && !vertical) continue
+    const occupancy = segment.occupancy
+    result.push({
+      x1: Math.min(segment.x1!, segment.x2!),
+      y1: Math.min(segment.y1!, segment.y2!),
+      x2: Math.max(segment.x1!, segment.x2!),
+      y2: Math.max(segment.y1!, segment.y2!),
+      occupancy:
+        typeof occupancy === 'number' && Number.isFinite(occupancy) && occupancy >= 0
+          ? Math.min(occupancy, 1e6)
+          : 1,
+    })
+    if (result.length === MAX_OCCUPIED_SEGMENTS) break
+  }
+  return result
+}
+
+/**
+ * Read existing rendered wires without invoking any router or mutating cells.
+ * X6 v3 stores interior bends in EdgeView.routePoints; sourcePoint/targetPoint
+ * (with anchors as fallback) supply the endpoints. Explicit occupiedSegments
+ * takes precedence in routeOrthogonalWire, so callers can opt out with [].
+ */
+export function collectWireOccupiedSegments(
+  edgeView: WireRouterEdgeViewLike,
+): WireRouterOccupiedSegment[] {
+  const graph = edgeView.graph
+  if (!graph?.getEdges || !graph.findViewByCell) return []
+  const result: WireRouterOccupiedSegment[] = []
+  const currentEdgeId = edgeView.cell?.id
+  for (const edge of graph.getEdges()) {
+    if (currentEdgeId != null && edge.id === currentEdgeId) continue
+    const view = graph.findViewByCell(edge)
+    if (!view?.routePoints) continue
+    const start = view.sourcePoint ?? view.sourceAnchor
+    const end = view.targetPoint ?? view.targetAnchor
+    const points = start ? [start, ...view.routePoints, ...(end ? [end] : [])] : view.routePoints
+    for (let i = 0; i < points.length - 1; i += 1) {
+      const a = points[i]
+      const b = points[i + 1]
+      if (!sameCoordinate(a.x, b.x) && !sameCoordinate(a.y, b.y)) continue
+      result.push({ x1: a.x, y1: a.y, x2: b.x, y2: b.y })
+      if (result.length === MAX_OCCUPIED_SEGMENTS) return result
+    }
+  }
+  return result
+}
+
+function lowerBound(values: number[], target: number): number {
+  let low = 0
+  let high = values.length
+  while (low < high) {
+    const middle = (low + high) >> 1
+    if (values[middle] < target) low = middle + 1
+    else high = middle
+  }
+  return low
+}
+
+/**
+ * Precompute soft costs for every oriented grid edge in O(n log n + segments),
+ * where n is the number of axis lines. This avoids scanning all wires at every
+ * A* expansion and keeps MAX_EXPANSIONS effective on large drawings.
+ */
+function buildCongestionCosts(
+  xs: number[],
+  ys: number[],
+  occupied: WireRouterOccupiedSegment[],
+  penalty: number,
+): Float64Array {
+  const nx = xs.length
+  const ny = ys.length
+  const horizontalCosts = new Float64Array((nx - 1) * ny)
+  const verticalCosts = new Float64Array(nx * (ny - 1))
+  const horizontal = new Map<number, WireRouterOccupiedSegment[]>()
+  const vertical = new Map<number, WireRouterOccupiedSegment[]>()
+  for (const segment of occupied) {
+    const horizontalLane = sameCoordinate(segment.y1, segment.y2)
+    const lane = roundCoordinate(horizontalLane ? segment.y1 : segment.x1)
+    const groups = horizontalLane ? horizontal : vertical
+    const group = groups.get(lane)
+    if (group) group.push(segment)
+    else groups.set(lane, [segment])
+  }
+
+  const fillAxis = (
+    crossLines: number[],
+    groups: Map<number, WireRouterOccupiedSegment[]>,
+    costs: Float64Array,
+    acrossCount: number,
+    horizontalAxis: boolean,
+  ): void => {
+    const edgeCount = crossLines.length - 1
+    for (const [lane, segments] of groups) {
+      const laneIndex = lowerBound(crossLines, lane)
+      const crossIndex =
+        laneIndex < crossLines.length && sameCoordinate(crossLines[laneIndex], lane)
+          ? laneIndex
+          : laneIndex > 0 && sameCoordinate(crossLines[laneIndex - 1], lane)
+            ? laneIndex - 1
+            : -1
+      if (crossIndex < 0) continue
+      const differences = new Float64Array(edgeCount + 1)
+      const partialCosts = new Float64Array(edgeCount)
+      for (const segment of segments) {
+        const lo = Math.max(crossLines[0], horizontalAxis ? segment.x1 : segment.y1)
+        const hi = Math.min(
+          crossLines[crossLines.length - 1],
+          horizontalAxis ? segment.x2 : segment.y2,
+        )
+        if (hi <= lo) continue
+        const left = lowerBound(crossLines, lo) - 1
+        const right = lowerBound(crossLines, hi) - 1
+        if (left >= edgeCount || right < 0) continue
+        const weight = segment.occupancy ?? 1
+        if (left === right) {
+          partialCosts[left] +=
+            weight *
+            Math.max(0, Math.min(crossLines[left + 1], hi) - Math.max(crossLines[left], lo))
+          continue
+        }
+        partialCosts[left] += weight * (crossLines[left + 1] - lo)
+        partialCosts[right] += weight * (hi - crossLines[right])
+        if (right > left + 1) {
+          differences[left + 1] += weight
+          differences[right] -= weight
+        }
+      }
+      let count = 0
+      for (let edge = 0; edge < edgeCount; edge += 1) {
+        count += differences[edge]
+        const index = horizontalAxis
+          ? crossIndex * edgeCount + edge
+          : edge * acrossCount + crossIndex
+        costs[index] =
+          penalty * (partialCosts[edge] + count * (crossLines[edge + 1] - crossLines[edge]))
+      }
+    }
+  }
+
+  fillAxis(xs, horizontal, horizontalCosts, ny, true)
+  fillAxis(ys, vertical, verticalCosts, nx, false)
+  const costs = new Float64Array(horizontalCosts.length + verticalCosts.length)
+  costs.set(horizontalCosts)
+  costs.set(verticalCosts, horizontalCosts.length)
+  return costs
+}
+
 function resolveDirection(value: unknown): number | null {
   const candidate = Array.isArray(value) ? value[0] : value
   if (typeof candidate !== 'string') return null
@@ -190,6 +405,13 @@ export function collectWireObstacleBoxes(
     if (typeof node.isVisible === 'function' && !node.isVisible()) continue
     const bbox = node.getBBox()
     if (!bbox || bbox.width <= 0 || bbox.height <= 0) continue
+    if (
+      ![bbox.x, bbox.y, bbox.width, bbox.height].every(
+        (coordinate) => typeof coordinate === 'number' && Number.isFinite(coordinate),
+      )
+    ) {
+      continue
+    }
     boxes.push({
       x1: bbox.x - padding,
       y1: bbox.y - padding,
@@ -316,11 +538,23 @@ function routeOrthogonalSegment(
   startDirection: number | null,
   endOutwardDirection: number | null,
   forbidFirstDirection: number | null,
+  occupied: WireRouterOccupiedSegment[],
+  congestionPenalty: number,
+  limits: RouteSearchLimits = {},
 ): WireRouterPoint[] | null {
   const fx = roundCoordinate(from.x)
   const fy = roundCoordinate(from.y)
   const tx = roundCoordinate(to.x)
   const ty = roundCoordinate(to.y)
+  if (
+    ![fx, fy, tx, ty].every((coordinate) => Number.isFinite(coordinate)) ||
+    Math.abs(fx) > 1e7 ||
+    Math.abs(fy) > 1e7 ||
+    Math.abs(tx) > 1e7 ||
+    Math.abs(ty) > 1e7
+  ) {
+    return null
+  }
   if (sameCoordinate(fx, tx) && sameCoordinate(fy, ty)) {
     return [
       { x: fx, y: fy },
@@ -360,13 +594,18 @@ function routeOrthogonalSegment(
     if (!changed) break
   }
 
+  const maxGridPoints = limits.maxGridPoints ?? MAX_GRID_POINTS
+  // Avoid allocating enormous axis arrays before the grid-size check below.
+  if ((maxX - minX) / step + (maxY - minY) / step > maxGridPoints * 4) return null
   const xs = buildAxisLines(fx, tx, minX, maxX, step)
   const ys = buildAxisLines(fy, ty, minY, maxY, step)
   const nx = xs.length
   const ny = ys.length
-  if (nx < 2 || ny < 2 || nx * ny > MAX_GRID_POINTS) return null
+  if (nx < 2 || ny < 2 || nx * ny > maxGridPoints) return null
 
   const blockedCache = new Int8Array(nx * ny)
+  const congestionCosts =
+    occupied.length > 0 ? buildCongestionCosts(xs, ys, occupied, congestionPenalty) : null
   const isBlocked = (ix: number, iy: number): boolean => {
     const key = iy * nx + ix
     const cached = blockedCache[key]
@@ -443,7 +682,8 @@ function routeOrthogonalSegment(
   const bendPenalty = step / 2
   let expansions = 0
   let goalState = -1
-  while (heap.size > 0 && expansions < MAX_EXPANSIONS) {
+  const maxExpansions = limits.maxExpansions ?? MAX_EXPANSIONS
+  while (heap.size > 0 && expansions < maxExpansions) {
     const entry = heap.pop()
     if (!entry) break
     const state = entry.state
@@ -475,7 +715,15 @@ function routeOrthogonalSegment(
       if (segmentBlocked(ix, iy, nix, niy)) continue
       const distance = Math.abs(xs[nix] - xs[ix]) + Math.abs(ys[niy] - ys[iy])
       const bend = direction === NONE_DIRECTION || direction === d ? 0 : bendPenalty
-      const candidateG = g + distance + bend
+      let congestion = 0
+      if (congestionCosts) {
+        const horizontalEdge = d === DIRECTION_INDEX.right || d === DIRECTION_INDEX.left
+        const index = horizontalEdge
+          ? iy * (nx - 1) + Math.min(ix, nix)
+          : nx * ny + Math.min(iy, niy) * nx + ix
+        congestion = congestionCosts[index]
+      }
+      const candidateG = g + distance + bend + congestion
       const nextState = (niy * nx + nix) * 5 + d
       if (candidateG < gScore[nextState]) {
         gScore[nextState] = candidateG
@@ -509,6 +757,13 @@ function routeOrthogonalSegment(
  * Route an orthogonal wire from `edgeView.sourceAnchor` through the optional
  * user waypoints to `edgeView.targetAnchor`. Returns the intermediate bend
  * points (X6 router contract: anchors excluded), or null when no route exists.
+ *
+ * Options: `step` (grid pitch, default 16), `padding`, `excludeNodes`,
+ * `excludeShapes`, `startDirections`/`endDirections`, `occupiedSegments`
+ * (horizontal/vertical {x1,y1,x2,y2,occupancy?} intervals) and
+ * `congestionPenalty` (cost per occupied grid unit, default step * 4).
+ * Occupancy is soft; device obstacles remain hard. When occupiedSegments is
+ * omitted, existing rendered graph edges are read as a best-effort fallback.
  */
 export function routeOrthogonalWire(
   edgeView: WireRouterEdgeViewLike,
@@ -534,6 +789,10 @@ export function routeOrthogonalWire(
     resolveDirection(options.startDirections) ?? resolveDirection(options.sourceDirection)
   const endOutwardDirection =
     resolveDirection(options.endDirections) ?? resolveDirection(options.targetDirection)
+  const occupied = Array.isArray(options.occupiedSegments)
+    ? sanitizeOccupiedSegments(options.occupiedSegments)
+    : collectWireOccupiedSegments(edgeView)
+  const congestionPenalty = resolveCongestionPenalty(options, step)
   const points: WireRouterPoint[] = [
     { x: source.x, y: source.y },
     ...vertices.map((vertex) => ({ x: vertex.x, y: vertex.y })),
@@ -554,6 +813,10 @@ export function routeOrthogonalWire(
       isFirst ? startDirection : null,
       isLast ? endOutwardDirection : null,
       isFirst || previousDirection == null ? null : OPPOSITE_DIRECTION_INDEX[previousDirection],
+      // Preserve the original search and output byte-for-byte on the no-data
+      // path, including baseline test expectations and fallback performance.
+      occupied,
+      congestionPenalty,
     )
     if (!segment) return null
     for (let k = 1; k < segment.length; k += 1) route.push(segment[k])
@@ -561,6 +824,268 @@ export function routeOrthogonalWire(
   }
   const simplified = simplifyOrthogonal(route)
   return simplified.slice(1, -1)
+}
+
+export const ELECANVS_FAST_ORTH_ROUTER = 'elecanvs-fast-orth'
+const FAST_MAX_WAYPOINTS = 64
+const FAST_MAX_EXPANSIONS = 256
+const FAST_MAX_GRID_POINTS = 16384
+const FAST_MAX_DETOUR_LANES = 24
+
+function finitePoint(point: WireRouterPoint | undefined | null): point is WireRouterPoint {
+  return Boolean(
+    point &&
+    typeof point.x === 'number' &&
+    Number.isFinite(point.x) &&
+    typeof point.y === 'number' &&
+    Number.isFinite(point.y) &&
+    Math.abs(point.x) <= 1e7 &&
+    Math.abs(point.y) <= 1e7,
+  )
+}
+
+function pointInsideBox(point: WireRouterPoint, box: WireRouterObstacleBox): boolean {
+  return point.x >= box.x1 && point.x <= box.x2 && point.y >= box.y1 && point.y <= box.y2
+}
+
+/** Strict interior intersection: touching a clearance boundary is allowed. */
+function fastSegmentClear(
+  from: WireRouterPoint,
+  to: WireRouterPoint,
+  obstacles: WireRouterObstacleBox[],
+  endpointBoxes: ReadonlySet<WireRouterObstacleBox>,
+): boolean {
+  const horizontal = sameCoordinate(from.y, to.y)
+  const vertical = sameCoordinate(from.x, to.x)
+  if (!horizontal && !vertical) return false
+  for (const box of obstacles) {
+    // Exemption belongs to the real anchors, never an intermediate candidate
+    // bend that happens to land inside an unrelated device.
+    if (endpointBoxes.has(box)) continue
+    if (horizontal) {
+      if (
+        from.y > box.y1 &&
+        from.y < box.y2 &&
+        Math.max(from.x, to.x) > box.x1 &&
+        Math.min(from.x, to.x) < box.x2
+      ) {
+        return false
+      }
+    } else if (
+      from.x > box.x1 &&
+      from.x < box.x2 &&
+      Math.max(from.y, to.y) > box.y1 &&
+      Math.min(from.y, to.y) < box.y2
+    ) {
+      return false
+    }
+  }
+  return true
+}
+
+function fastCandidateClear(
+  points: WireRouterPoint[],
+  obstacles: WireRouterObstacleBox[],
+  startDirection: number | null,
+  endOutwardDirection: number | null,
+  endpointBoxes: ReadonlySet<WireRouterObstacleBox>,
+): boolean {
+  if (points.length < 2) return false
+  const firstDirection = lastDirectionIndex(points.slice(0, 2))
+  const lastDirection = lastDirectionIndex(points.slice(-2))
+  if (startDirection != null && firstDirection !== startDirection) return false
+  if (
+    endOutwardDirection != null &&
+    (lastDirection == null || lastDirection !== OPPOSITE_DIRECTION_INDEX[endOutwardDirection])
+  ) {
+    return false
+  }
+  for (let i = 0; i < points.length - 1; i += 1) {
+    if (
+      sameCoordinate(points[i].x, points[i + 1].x) &&
+      sameCoordinate(points[i].y, points[i + 1].y)
+    ) {
+      return false
+    }
+    if (!fastSegmentClear(points[i], points[i + 1], obstacles, endpointBoxes)) return false
+  }
+  return true
+}
+
+function fastCandidateScore(points: WireRouterPoint[]): number {
+  let length = 0
+  for (let i = 0; i < points.length - 1; i += 1) {
+    length += Math.abs(points[i + 1].x - points[i].x) + Math.abs(points[i + 1].y - points[i].y)
+  }
+  return length + (points.length - 2) * 1024
+}
+
+/**
+ * Large-diagram router: straight/L/Z candidates first, then a tightly bounded
+ * orthogonal A*. It never performs the full manhattan search and deliberately
+ * ignores wire congestion: obstacle safety is hard, congestion is optional.
+ */
+export function routeFastOrthogonalWire(
+  edgeView: WireRouterEdgeViewLike,
+  vertices: WireRouterPoint[],
+  options: Record<string, unknown> = {},
+): WireRouterPoint[] | null {
+  const source = edgeView?.sourceAnchor
+  const target = edgeView?.targetAnchor
+  if (!finitePoint(source) || !finitePoint(target)) return null
+  const step = Math.min(128, Math.max(8, resolveStep(options)))
+  const obstacles = collectWireObstacleBoxes(edgeView, {
+    excludeNodes: resolveStringList(options.excludeNodes),
+    excludeShapes: resolveStringList(options.excludeShapes),
+    padding: resolvePadding(options) + PORT_ROUTING_CLEARANCE,
+  })
+  const startDirection =
+    resolveDirection(options.startDirections) ?? resolveDirection(options.sourceDirection)
+  const endOutwardDirection =
+    resolveDirection(options.endDirections) ?? resolveDirection(options.targetDirection)
+  const waypoints = (Array.isArray(vertices) ? vertices : [])
+    .filter(finitePoint)
+    .slice(0, FAST_MAX_WAYPOINTS)
+    .map((point) => ({ x: point.x, y: point.y }))
+  const anchors: WireRouterPoint[] = [
+    { x: source.x, y: source.y },
+    ...waypoints,
+    { x: target.x, y: target.y },
+  ]
+  const route: WireRouterPoint[] = [anchors[0]]
+
+  const routeSegment = (
+    from: WireRouterPoint,
+    to: WireRouterPoint,
+    first: boolean,
+    last: boolean,
+  ): boolean => {
+    if (sameCoordinate(from.x, to.x) && sameCoordinate(from.y, to.y)) return true
+    const endpointBoxes = new Set(
+      obstacles.filter((box) => pointInsideBox(from, box) || pointInsideBox(to, box)),
+    )
+    const segmentStart = first ? startDirection : null
+    const segmentEnd = last ? endOutwardDirection : null
+    const candidates: WireRouterPoint[][] = [
+      [from, to],
+      [from, { x: to.x, y: from.y }, to],
+      [from, { x: from.x, y: to.y }, to],
+    ]
+    let best: WireRouterPoint[] | null = null
+    let bestScore = Infinity
+    for (const candidate of candidates) {
+      if (fastCandidateClear(candidate, obstacles, segmentStart, segmentEnd, endpointBoxes)) {
+        const score = fastCandidateScore(candidate)
+        if (score < bestScore) {
+          best = candidate
+          bestScore = score
+        }
+      }
+    }
+    if (!best) {
+      // Deterministic Z-shaped lanes around the obstacles blocking the simple
+      // candidates. This resolves most same-axis blocked wires without A*.
+      const blocking = obstacles.filter(
+        (box) =>
+          pointInsideBox(from, box) ||
+          pointInsideBox(to, box) ||
+          !fastSegmentClear(from, to, [box], endpointBoxes),
+      )
+      const distanceToBox = (box: WireRouterObstacleBox): number =>
+        Math.max(box.x1 - to.x, 0, from.x - box.x2) + Math.max(box.y1 - to.y, 0, from.y - box.y2)
+      blocking.sort((a, b) => distanceToBox(a) - distanceToBox(b))
+      for (const box of blocking.slice(0, FAST_MAX_DETOUR_LANES)) {
+        for (const lane of [box.x1, box.x2]) {
+          const candidate = [from, { x: lane, y: from.y }, { x: lane, y: to.y }, to]
+          if (fastCandidateClear(candidate, obstacles, segmentStart, segmentEnd, endpointBoxes)) {
+            const score = fastCandidateScore(candidate)
+            if (score < bestScore) {
+              best = candidate
+              bestScore = score
+            }
+          }
+        }
+        for (const lane of [box.y1, box.y2]) {
+          const candidate = [from, { x: from.x, y: lane }, { x: to.x, y: lane }, to]
+          if (fastCandidateClear(candidate, obstacles, segmentStart, segmentEnd, endpointBoxes)) {
+            const score = fastCandidateScore(candidate)
+            if (score < bestScore) {
+              best = candidate
+              bestScore = score
+            }
+          }
+        }
+      }
+      // Two-bend Z lanes cannot cross two device rows. Add a small set of
+      // three-bend (HVHV/VHVH) lanes around the nearest blockers before A*.
+      for (const box of blocking.slice(0, 8)) {
+        for (const laneX of [box.x1, box.x2]) {
+          for (const laneY of [box.y1, box.y2]) {
+            const candidatesX = [
+              [from, { x: laneX, y: from.y }, { x: laneX, y: laneY }, { x: to.x, y: laneY }, to],
+              [from, { x: from.x, y: laneY }, { x: laneX, y: laneY }, { x: laneX, y: to.y }, to],
+            ]
+            for (const candidate of candidatesX) {
+              if (
+                fastCandidateClear(candidate, obstacles, segmentStart, segmentEnd, endpointBoxes)
+              ) {
+                const score = fastCandidateScore(candidate)
+                if (score < bestScore) {
+                  best = candidate
+                  bestScore = score
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+    if (!best) {
+      // Last resort is still bounded: no full-graph per-edge A* and no
+      // obstacle-blind orth fallback. Null lets X6 report an unroutable edge.
+      best = routeOrthogonalSegment(
+        from,
+        to,
+        step,
+        obstacles,
+        segmentStart,
+        segmentEnd,
+        null,
+        [],
+        0,
+        { maxGridPoints: FAST_MAX_GRID_POINTS, maxExpansions: FAST_MAX_EXPANSIONS },
+      )
+    }
+    if (!best) return false
+    for (let i = 1; i < best.length; i += 1) route.push(best[i])
+    return true
+  }
+
+  for (let i = 0; i < anchors.length - 1; i += 1) {
+    if (!routeSegment(anchors[i], anchors[i + 1], i === 0, i === anchors.length - 2)) return null
+  }
+  return simplifyOrthogonal(route).slice(1, -1)
+}
+
+/** Registered X6 router used by forceOrth; idempotent under HMR/tests. */
+export function ensureElecanvsFastOrthRouter(): void {
+  const registry = routerRegistry
+  if (!registry || typeof registry.get !== 'function' || typeof registry.register !== 'function') {
+    return
+  }
+  if (registry.get(ELECANVS_FAST_ORTH_ROUTER)) return
+  registry.register(
+    ELECANVS_FAST_ORTH_ROUTER,
+    function (
+      this: unknown,
+      vertices: WireRouterPoint[],
+      options: Record<string, unknown>,
+      edgeView: unknown,
+    ) {
+      return routeFastOrthogonalWire(edgeView as WireRouterEdgeViewLike, vertices, options ?? {})
+    },
+    true,
+  )
 }
 
 /**

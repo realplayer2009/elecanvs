@@ -1,13 +1,21 @@
 import {
   listDiagramEntities,
   type DevicePort,
+  type DocumentElkLayoutSettings,
   type ElecanvsDocument,
   type PowerBus,
 } from '@elecanvs/ir'
-import { isDeviceLocked } from './deviceLock.js'
+import { isDevicePositionPinned } from './deviceLock.js'
 import { CANVAS_SNAP_GRID_SIZE } from './grid.js'
 import { stripAutoLabelOffsets } from './labelAvoidance.js'
-import { scoreRoutes } from './elkRouteScore.js'
+import { normalizeElkLayoutSettings, type ElkLayoutSettings } from './elkLayoutSettings.js'
+import {
+  buildElkLayoutCandidatePlan,
+  refineElkLayoutCandidatePlan,
+  type ElkLayoutCandidate,
+} from './elkLayoutSearch.js'
+import { scoreRouteLayout, type LayoutRouteScore } from './elkRouteScore.js'
+import { planElkPositionPins, resolveElkPositionPinPositions } from './elkPositionPin.js'
 
 type ElkModule = typeof import('elkjs/lib/elk.bundled.js')
 type ElkInstance = InstanceType<ElkModule['default']>
@@ -31,6 +39,8 @@ function getFallbackElk(): Promise<ElkInstance> {
 
 interface ElkChild {
   id: string
+  width?: number
+  height?: number
   x?: number
   y?: number
 }
@@ -54,6 +64,30 @@ interface ElkEdge {
 interface ElkLayoutResult {
   children: ElkChild[]
   edges: ElkEdge[]
+}
+
+function layoutGeometry(result: ElkLayoutResult) {
+  let minX = Infinity
+  let minY = Infinity
+  let maxX = -Infinity
+  let maxY = -Infinity
+  let nodeArea = 0
+  let nodeCount = 0
+  for (const child of result.children) {
+    const width = Number(child.width ?? 0)
+    const height = Number(child.height ?? 0)
+    const x = Number(child.x ?? 0)
+    const y = Number(child.y ?? 0)
+    if (![width, height, x, y].every(Number.isFinite)) continue
+    minX = Math.min(minX, x)
+    minY = Math.min(minY, y)
+    maxX = Math.max(maxX, x + width)
+    maxY = Math.max(maxY, y + height)
+    nodeArea += Math.max(0, width) * Math.max(0, height)
+    nodeCount += 1
+  }
+  if (nodeCount === 0) return undefined
+  return { width: maxX - minX, height: maxY - minY, nodeArea, nodeCount }
 }
 
 interface ElkWorkerResponse {
@@ -128,10 +162,6 @@ async function layoutGraph(graph: Record<string, unknown>): Promise<ElkLayoutRes
 const LAYOUT_OFFSET_X = 60
 const LAYOUT_OFFSET_Y = 40
 
-function snapCoord(value: number, offset: number): number {
-  return Math.round((value + offset) / CANVAS_SNAP_GRID_SIZE) * CANVAS_SNAP_GRID_SIZE
-}
-
 /** Preserve 0.1px alignment with fractional port offsets (e.g. 160 * 0.14 = 22.4). */
 function roundRouteCoord(value: number, offset: number): number {
   return Math.round((value + offset) * 10) / 10
@@ -196,61 +226,98 @@ function simplifyOrthVertices(
   return keep
 }
 
-/**
- * Candidate layered-layout option sets tried for small/medium documents.
- * The first entry is the default; the rest are single-purpose variations that
- * measured well across the 17-document corpus (2026-12-29): horizontal reading
- * direction, INTERACTIVE node placement, COFFMAN_GRAHAM layering and
- * STRETCH_WIDTH layering (2026-12-29 second sweep: visualCrossings 42 → 40,
- * crossings 149 → 143, overlapCrossings 96 → 94). SIMPLE placement, DOWN
- * direction, LONGEST_PATH/NETWORK_SIMPLEX layering, TWO_SIDED greedy switch,
- * thoroughness 40, NODES_AND_EDGES model order, BRANDES_KOEPF placement and
- * the edge-spacing candidates were dropped — they reduced the raw ELK crossing
- * count but made the rendered audit worse (stacked parallel wires inflate
- * `overlapCrossings`). Each candidate is scored on ELK's own edge sections
- * and the best one wins.
- */
-const ELK_LAYOUT_CANDIDATES: readonly Record<string, string>[] = [
-  {},
-  { 'elk.direction': 'RIGHT' },
-  { 'elk.layered.nodePlacement.strategy': 'INTERACTIVE' },
-  { 'elk.layered.layering.strategy': 'COFFMAN_GRAHAM' },
-  { 'elk.layered.layering.strategy': 'STRETCH_WIDTH' },
-]
-
 /** Above this device count only the default options run (ELK time grows fast). */
 export const ELK_AUTO_PICK_MAX_DEVICES = 60
+
+export interface ElkCandidateInfo {
+  id: string
+  pass: number
+  kind: ElkLayoutCandidate['kind']
+  /** Effective ELK root options, including mapped user settings. */
+  options: Record<string, string>
+  /** Document-scoring target, fixed across candidates even when their ELK aspect changes. */
+  targetAspectRatio: number
+  score?: number
+  scoreParts?: LayoutRouteScore
+  bestScore?: number
+  error?: string
+}
 
 async function layoutBest(
   graph: Record<string, unknown>,
   deviceCount: number,
-  overrides?: Record<string, string>,
+  settings: ElkLayoutSettings,
+  onCandidate?: (info: ElkCandidateInfo) => void,
+  forceSingleCandidate = false,
 ): Promise<ElkLayoutResult> {
   const baseOptions = graph.layoutOptions as Record<string, string>
-  if (overrides) {
-    return layoutGraph({ ...graph, layoutOptions: { ...baseOptions, ...overrides } })
-  }
-  const candidates = deviceCount <= ELK_AUTO_PICK_MAX_DEVICES ? ELK_LAYOUT_CANDIDATES : [{}]
-  let best: (ElkLayoutResult & { score: number }) | null = null
-  for (const extra of candidates) {
-    // ELK mutates the graph it is given (node positions), and the main-thread
-    // fallback would otherwise feed one candidate's result into the next.
-    const candidateGraph = structuredClone(
-      Object.keys(extra).length === 0
-        ? graph
-        : { ...graph, layoutOptions: { ...baseOptions, ...extra } },
-    )
-    try {
-      const result = await layoutGraph(candidateGraph)
-      const { crossings, overlap } = scoreRoutes(result.edges)
-      // Crossing points dominate; shared/parallel wire length is a tie-breaker
-      // so candidates that stack many wires side by side do not win on a
-      // technicality (they read worse and inflate the sampled crossing count).
-      const score = crossings + overlap / 1000
-      if (!best || score < best.score) best = { ...result, score }
-      if (score === 0) break
-    } catch {
-      // A candidate that makes ELK throw must not break the whole layout.
+  const automaticDirection = baseOptions['elk.direction'] === 'DOWN' ? 'DOWN' : 'RIGHT'
+  const initial = buildElkLayoutCandidatePlan(baseOptions, settings, automaticDirection)
+  let best: (ElkLayoutResult & { score: number; options: Record<string, string> }) | null = null
+  const singleCandidate =
+    forceSingleCandidate || deviceCount > ELK_AUTO_PICK_MAX_DEVICES || !settings.autoPick
+  // One pass is the quick first-round sweep; additional passes keep refining
+  // the current winner. Large graphs and autoPick=false stay single-candidate.
+  const maxPasses = singleCandidate ? 1 : Math.max(1, settings.searchPasses)
+
+  for (let pass = 1; pass <= maxPasses; pass += 1) {
+    const candidates: ElkLayoutCandidate[] =
+      pass === 1
+        ? singleCandidate
+          ? initial.slice(0, 1)
+          : initial
+        : best
+          ? refineElkLayoutCandidatePlan(best.options, pass as 2 | 3)
+          : []
+    for (const candidate of candidates) {
+      // ELK mutates its input graph; every attempt must start from the same
+      // snapshot so one failed or successful candidate cannot affect another.
+      const candidateGraph = structuredClone({
+        ...graph,
+        layoutOptions: { ...candidate.options },
+      })
+      try {
+        const result = await layoutGraph(candidateGraph)
+        const scoreParts = scoreRouteLayout(
+          result.edges,
+          layoutGeometry(result),
+          settings.aspectRatio,
+        )
+        // Crossings dominate. Overlap length, paper shape and excessive span
+        // are bounded tie-breakers, so readable layouts do not regress into
+        // cramped diagrams just to remove one crossing.
+        if (!best || scoreParts.total < best.score) {
+          best = { ...result, score: scoreParts.total, options: { ...candidate.options } }
+        }
+        try {
+          onCandidate?.({
+            id: candidate.id,
+            pass: candidate.pass,
+            kind: candidate.kind,
+            options: { ...candidate.options },
+            targetAspectRatio: settings.aspectRatio,
+            score: scoreParts.total,
+            scoreParts,
+            bestScore: best.score,
+          })
+        } catch {
+          // Progress reporting is observational and must never fail layout.
+        }
+      } catch (error) {
+        try {
+          onCandidate?.({
+            id: candidate.id,
+            pass: candidate.pass,
+            kind: candidate.kind,
+            options: { ...candidate.options },
+            targetAspectRatio: settings.aspectRatio,
+            bestScore: best?.score,
+            error: error instanceof Error ? error.message : String(error),
+          })
+        } catch {
+          // See above.
+        }
+      }
     }
   }
   if (!best) throw new Error('ELK auto layout failed for every candidate option set')
@@ -258,16 +325,27 @@ async function layoutBest(
 }
 
 export interface ElkAutoLayoutOptions {
-  /** Extra root layout options merged over the defaults (candidate sweeps, tests). */
+  /** Explicit root options: run exactly one candidate, merged over mapped settings. */
   layoutOptions?: Record<string, string>
+  /** Persisted document settings or an in-memory editor settings object. */
+  settings?: ElkLayoutSettings | DocumentElkLayoutSettings
+  /** Called after each attempted candidate for progress and diagnostics. */
+  onCandidate?: (info: ElkCandidateInfo) => void
 }
 
 export async function runElkAutoLayout(
   doc: ElecanvsDocument,
   options?: ElkAutoLayoutOptions,
 ): Promise<ElecanvsDocument> {
+  const settings = normalizeElkLayoutSettings(options?.settings ?? doc.metadata.elkLayout)
   const isVertical = doc.domain === 'power-secondary'
-  const direction = isVertical ? 'DOWN' : 'RIGHT'
+  const automaticDirection = isVertical ? 'DOWN' : 'RIGHT'
+  const direction =
+    settings.direction === 'auto'
+      ? automaticDirection
+      : settings.direction === 'vertical'
+        ? 'DOWN'
+        : 'RIGHT'
   const powerBusPorts = new Map<string, DevicePort[]>(
     (doc.powerBuses ?? []).map((bus) => [bus.id, powerBusLayoutPorts(bus)]),
   )
@@ -289,11 +367,19 @@ export async function runElkAutoLayout(
 
   const entities = listDiagramEntities(doc)
   const fixedEndpointSkipIds = new Set<string>()
+  const positionPinnedIds = new Set<string>()
   for (const device of doc.devices) {
     const rotated = Boolean(device.rotation && ((device.rotation % 360) + 360) % 360 !== 0)
-    if (isDeviceLocked(device) || rotated) fixedEndpointSkipIds.add(device.id)
+    if (isDevicePositionPinned(device)) {
+      positionPinnedIds.add(device.id)
+      fixedEndpointSkipIds.add(device.id)
+    }
+    if (rotated) fixedEndpointSkipIds.add(device.id)
   }
+  const positionPinPlan = planElkPositionPins(doc, positionPinnedIds)
 
+  // Pinned entities are deliberately absent from the ELK graph: layered does
+  // not guarantee child x/y. Their frozen bounds are applied after free layout.
   // Child-level FIXED_POS keeps ELK's port coordinates aligned with our exact
   // device port offsets so orthogonal edge sections attach with zero skew.
   // Omit MULTI_EDGE wrapping here because elkjs@0.12.2 crashes (`reading 'Qg'`)
@@ -304,74 +390,102 @@ export async function runElkAutoLayout(
       'elk.algorithm': 'layered',
       'elk.direction': direction,
       'elk.edgeRouting': 'ORTHOGONAL',
-      'elk.spacing.nodeNode': '76',
-      'elk.layered.spacing.nodeNodeBetweenLayers': '100',
-      'elk.layered.spacing.edgeNodeBetweenLayers': '60',
-      'elk.layered.spacing.edgeEdgeBetweenLayers': '44',
-      'elk.aspectRatio': '1.6',
+      'elk.spacing.nodeNode': String(settings.nodeSpacing),
+      'elk.layered.spacing.nodeNodeBetweenLayers': String(settings.layerSpacing),
+      'elk.layered.spacing.edgeNodeBetweenLayers': String(settings.edgeNodeSpacing),
+      'elk.layered.spacing.edgeEdgeBetweenLayers': String(settings.edgeEdgeSpacing),
+      'elk.aspectRatio': String(settings.aspectRatio),
       // Crossing reduction (2026-12-28 sweep over all 17 corpus circuits):
       // NETWORK_SIMPLEX node placement + 20 thoroughness rounds + ONE_SIDED
       // greedy switch cuts visualCrossings 70 -> 56, crossings 573 -> 209 and
       // overlapCrossings 402 -> 120 with no hits/labelHits/manhattan regressions.
       'elk.layered.nodePlacement.strategy': 'NETWORK_SIMPLEX',
-      'elk.layered.thoroughness': '20',
+      'elk.layered.thoroughness': String(settings.thoroughness),
       'elk.layered.crossingMinimization.greedySwitch.type': 'ONE_SIDED',
       ...options?.layoutOptions,
     },
-    children: entities.map((entity) => {
-      const entityPorts =
-        entity.kind === 'powerBus' ? (powerBusPorts.get(entity.id) ?? []) : entity.ports
-      const useFixedPos = !fixedEndpointSkipIds.has(entity.id)
-      return {
-        id: entity.id,
-        width: entity.source.width,
-        height: entity.source.height,
-        layoutOptions: {
-          'elk.portConstraints': useFixedPos ? 'FIXED_POS' : 'FIXED_SIDE',
-        },
-        ports: entityPorts.map((p) => {
-          const pt = getPortLocalPosition(p, entity.source.width, entity.source.height)
-          return {
-            id: `${entity.id}::${p.id}`,
-            width: 0,
-            height: 0,
-            ...(useFixedPos ? { x: pt.x, y: pt.y } : {}),
-            layoutOptions: {
-              'elk.port.side': sideToElk(p.side),
-            },
-          }
-        }),
-      }
-    }),
-    edges: doc.wires.map((w) => ({
-      id: w.id,
-      sources: [`${w.source.deviceId}::${w.source.portId}`],
-      targets: [`${w.target.deviceId}::${w.target.portId}`],
-    })),
+    children: entities
+      .filter((entity) => positionPinPlan.layoutEntityIds.has(entity.id))
+      .map((entity) => {
+        const entityPorts =
+          entity.kind === 'powerBus' ? (powerBusPorts.get(entity.id) ?? []) : entity.ports
+        const useFixedPos = !fixedEndpointSkipIds.has(entity.id)
+        return {
+          id: entity.id,
+          width: entity.source.width,
+          height: entity.source.height,
+          layoutOptions: {
+            'elk.portConstraints': useFixedPos ? 'FIXED_POS' : 'FIXED_SIDE',
+          },
+          ports: entityPorts.map((p) => {
+            const pt = getPortLocalPosition(p, entity.source.width, entity.source.height)
+            return {
+              id: `${entity.id}::${p.id}`,
+              width: 0,
+              height: 0,
+              ...(useFixedPos ? { x: pt.x, y: pt.y } : {}),
+              layoutOptions: {
+                'elk.port.side': sideToElk(p.side),
+              },
+            }
+          }),
+        }
+      }),
+    edges: doc.wires
+      .filter(
+        (w) =>
+          positionPinPlan.layoutEntityIds.has(w.source.deviceId) &&
+          positionPinPlan.layoutEntityIds.has(w.target.deviceId),
+      )
+      .map((w) => ({
+        id: w.id,
+        sources: [`${w.source.deviceId}::${w.source.portId}`],
+        targets: [`${w.target.deviceId}::${w.target.portId}`],
+      })),
   }
 
-  const { children, edges } = await layoutBest(graph, doc.devices.length, options?.layoutOptions)
-  const posMap = new Map<string, { x: number; y: number }>()
-  for (const child of children) {
-    posMap.set(child.id, {
-      x: snapCoord(child.x ?? 0, LAYOUT_OFFSET_X),
-      y: snapCoord(child.y ?? 0, LAYOUT_OFFSET_Y),
-    })
-  }
+  const hasLayoutEntities = entities.some((entity) =>
+    positionPinPlan.layoutEntityIds.has(entity.id),
+  )
+  const { children, edges } = hasLayoutEntities
+    ? await layoutBest(
+        graph,
+        entities.filter((entity) => positionPinPlan.layoutEntityIds.has(entity.id)).length,
+        settings,
+        options?.onCandidate,
+        options?.layoutOptions !== undefined,
+      )
+    : { children: [], edges: [] }
+  const deviceRotationById = new Map(doc.devices.map((device) => [device.id, device.rotation ?? 0]))
+  const { positions: posMap, translations } = resolveElkPositionPinPositions(
+    children.map((child) => ({ ...child, rotation: deviceRotationById.get(child.id) })),
+    positionPinPlan,
+    {
+      nodeSpacing: settings.nodeSpacing,
+      offsetX: LAYOUT_OFFSET_X,
+      offsetY: LAYOUT_OFFSET_Y,
+      gridSize: CANVAS_SNAP_GRID_SIZE,
+    },
+  )
+  const wireById = new Map(doc.wires.map((wire) => [wire.id, wire]))
   const edgeVerticesMap = new Map<string, ElkPoint[]>()
   for (const edge of edges) {
     const section = edge.sections?.[0]
     if (!section?.bendPoints || section.bendPoints.length === 0) continue
+    const sourceId = wireById.get(edge.id)?.source.deviceId
+    const translation = sourceId ? translations.get(sourceId) : undefined
+    const shift = (point: ElkPoint | undefined): ElkPoint | undefined =>
+      point && translation ? { x: point.x + translation.x, y: point.y + translation.y } : point
     const simplified = simplifyOrthVertices(
-      section.startPoint,
-      section.bendPoints,
-      section.endPoint,
+      shift(section.startPoint),
+      section.bendPoints.map((point) => shift(point)!),
+      shift(section.endPoint),
     )
     if (simplified.length > 0) edgeVerticesMap.set(edge.id, simplified)
   }
 
   const nextDevices = doc.devices.map((d) => {
-    if (isDeviceLocked(d)) return d
+    if (isDevicePositionPinned(d)) return d
     const pos = posMap.get(d.id)
     return pos ? { ...d, x: pos.x, y: pos.y } : d
   })
@@ -405,6 +519,7 @@ export async function runElkAutoLayout(
 
   return {
     ...doc,
+    metadata: { ...doc.metadata, elkLayout: { ...settings } },
     // Wire routes are recomputed from scratch, so drop label offsets produced
     // by the previous post-route avoidance pass; App re-runs it after layout.
     devices: nextDevices.map(stripAutoLabelOffsets),

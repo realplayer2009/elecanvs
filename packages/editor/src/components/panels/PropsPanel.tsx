@@ -56,7 +56,7 @@ import {
   ZoomOut,
 } from 'lucide-react'
 import type { RouteMode } from '../../constants.js'
-import { isDeviceLocked } from '../../deviceLock.js'
+import { isDeviceLayoutPinned, isDeviceLocked } from '../../deviceLock.js'
 import { normalizeDeviceLabelText } from '../../deviceLabelGeometry.js'
 import {
   DEVICE_LABEL_HIDDEN_META_KEYS,
@@ -461,6 +461,7 @@ export function PropsPanel({
   }
 
   const deviceLocked = isDeviceLocked(selectedDevice)
+  const deviceLayoutPinned = isDeviceLayoutPinned(selectedDevice)
   const deviceTagLocked = isDeviceTagLocked(selectedDevice)
   const isPowerSupply = selectedDevice?.symbolId === 'power_supply'
   if (selectedDevice && isSubsheetViewDevice(selectedDevice)) {
@@ -512,6 +513,20 @@ export function PropsPanel({
       locked
         ? localize('{tag} 已锁定，位置与尺寸保持不变', { tag: selectedDevice.tag })
         : localize('{tag} 已解锁，可以重新调整', { tag: selectedDevice.tag }),
+    )
+  }
+  const toggleDeviceLayoutPosition = () => {
+    if (!selectedDevice || deviceLocked) return
+    const layoutPinned = !deviceLayoutPinned
+    updateSelectedDeviceMeta({ layoutPinned })
+    onStatusMsg(
+      layoutPinned
+        ? lang === 'en'
+          ? `${selectedDevice.tag} position pinned for automatic layout; manual editing remains available`
+          : localize('{tag} 已固定布局位置，仍可手动编辑', { tag: selectedDevice.tag })
+        : lang === 'en'
+          ? `${selectedDevice.tag} position unpinned for automatic layout`
+          : localize('{tag} 已取消固定布局位置', { tag: selectedDevice.tag }),
     )
   }
   const toggleDeviceTagLock = () => {
@@ -751,12 +766,40 @@ export function PropsPanel({
             <button
               type="button"
               className="btn secondary"
+              data-testid="device-lock-toggle"
               aria-pressed={deviceLocked}
               onClick={toggleDeviceLock}
             >
               {deviceLocked ? <Lock size={14} /> : <LockOpen size={14} />}
               {deviceLocked ? lt('已锁定 · 点击解锁') : lt('未锁定 · 点击锁定')}
             </button>
+          </div>
+          <div className="field">
+            <label>
+              <input
+                type="checkbox"
+                className="checkbox-input"
+                data-testid="device-layout-position-pin"
+                checked={deviceLayoutPinned}
+                disabled={deviceLocked}
+                aria-describedby="device-layout-position-hint"
+                onChange={toggleDeviceLayoutPosition}
+              />
+              {lang === 'en' ? 'Pin layout position' : lt('锁定布局位置')}
+            </label>
+            <div
+              className="hint-box hint-spaced"
+              id="device-layout-position-hint"
+              data-testid="device-layout-position-hint"
+            >
+              {deviceLocked
+                ? lang === 'en'
+                  ? 'The device is fully locked, so automatic layout always keeps its current position.'
+                  : lt('元件已锁定，自动布局始终固定当前位置；此处开关不可用。')
+                : lang === 'en'
+                  ? 'Pin only the automatic layout position. Moving, resizing, editing, port editing and deletion remain available.'
+                  : lt('仅固定自动布局位置，仍可手动移动、缩放、编辑、修改端口和删除。')}
+            </div>
           </div>
           <div className="field">
             <label>{lt('元件坐标')}</label>

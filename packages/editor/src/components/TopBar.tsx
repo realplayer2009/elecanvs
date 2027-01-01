@@ -24,6 +24,7 @@ import {
   Sun,
   Type,
   Undo2,
+  Waypoints,
   Zap,
 } from 'lucide-react'
 import packageJson from '../../package.json'
@@ -52,7 +53,9 @@ interface TopBarProps {
   onUndo: () => void
   onRedo: () => void
   onAddText: () => void
+  onOpenLayoutSettings: () => void
   onLayout: () => void
+  onTidyWires: () => void
   layoutBusy: boolean
   onExportSvg: () => void
   onExportPng: () => void
@@ -76,6 +79,58 @@ interface TopBarProps {
   onToggleTheme: () => void
 }
 
+interface TopBarLayoutActionsProps {
+  onOpenLayoutSettings: () => void
+  onLayout: () => void
+  onTidyWires: () => void
+  layoutBusy: boolean
+  runMenuAction: (action: () => void) => void
+}
+
+/** Layout entries shared by the More menu and its interaction tests. */
+export function TopBarLayoutActions({
+  onOpenLayoutSettings,
+  onLayout,
+  onTidyWires,
+  layoutBusy,
+  runMenuAction,
+}: TopBarLayoutActionsProps) {
+  const { t } = useI18n()
+  return (
+    <>
+      <button
+        type="button"
+        role="menuitem"
+        data-testid="topbar-layout-settings"
+        onClick={() => runMenuAction(onOpenLayoutSettings)}
+      >
+        <SlidersHorizontal size={15} aria-hidden="true" />
+        <span>{t('topbar.layoutSettings')}</span>
+      </button>
+      <button
+        type="button"
+        role="menuitem"
+        data-testid="topbar-layout"
+        disabled={layoutBusy}
+        onClick={() => runMenuAction(onLayout)}
+      >
+        <LayoutGrid size={15} aria-hidden="true" />
+        <span>{layoutBusy ? t('topbar.layoutBusy') : t('topbar.layoutTitle')}</span>
+      </button>
+      <button
+        type="button"
+        role="menuitem"
+        data-testid="topbar-tidy-wires"
+        disabled={layoutBusy}
+        onClick={() => runMenuAction(onTidyWires)}
+      >
+        <Waypoints size={15} aria-hidden="true" />
+        <span>{layoutBusy ? t('topbar.tidyWiresBusy') : t('topbar.tidyWiresTitle')}</span>
+      </button>
+    </>
+  )
+}
+
 export function TopBar({
   title,
   onTitleChange,
@@ -92,7 +147,9 @@ export function TopBar({
   onUndo,
   onRedo,
   onAddText,
+  onOpenLayoutSettings,
   onLayout,
+  onTidyWires,
   layoutBusy,
   onExportSvg,
   onExportPng,
@@ -580,15 +637,13 @@ export function TopBar({
                 <FolderOpen size={15} aria-hidden="true" />
                 <span>{t('topbar.importExport')}</span>
               </button>
-              <button
-                type="button"
-                role="menuitem"
-                disabled={layoutBusy}
-                onClick={() => runMenuAction(onLayout)}
-              >
-                <LayoutGrid size={15} aria-hidden="true" />
-                <span>{layoutBusy ? t('topbar.layoutBusy') : t('topbar.layoutTitle')}</span>
-              </button>
+              <TopBarLayoutActions
+                onOpenLayoutSettings={onOpenLayoutSettings}
+                onLayout={onLayout}
+                onTidyWires={onTidyWires}
+                layoutBusy={layoutBusy}
+                runMenuAction={runMenuAction}
+              />
               <div className="topbar-menu-separator" role="separator" />
               <button type="button" role="menuitem" onClick={() => runMenuAction(onOpenShortcuts)}>
                 <Keyboard size={15} aria-hidden="true" />

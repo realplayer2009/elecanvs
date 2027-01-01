@@ -146,6 +146,18 @@ describe('editor document store', () => {
     expect(state.hasUserEdited).toBe(true)
   })
 
+  it('marks an initially unedited document as edited after a non-recording commit', () => {
+    const initial = createEditorDocumentState(documentWithId('v0'))
+    expect(initial.hasUserEdited).toBe(false)
+
+    const state = committed(initial, 'layout-settings', false)
+
+    expect(state.doc.id).toBe('layout-settings')
+    expect(state.past).toEqual([])
+    expect(state.future).toEqual([])
+    expect(state.hasUserEdited).toBe(true)
+  })
+
   it('caps the undo stack and drops the oldest snapshot', () => {
     let state = createEditorDocumentState(documentWithId('v0'))
     for (let index = 1; index <= EDITOR_HISTORY_LIMIT + 5; index += 1) {

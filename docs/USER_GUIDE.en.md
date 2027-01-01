@@ -124,7 +124,7 @@ pnpm dsh --profile web --patch /path/to/elecanvs/cordis.patch.generated.yml
 
 | Region            | What it does                                                                                                                                               |
 | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Top toolbar       | New drawing, sample selector, undo/redo, layout, command palette, focus mode, zoom, grid, language switch, save, refresh drawing, SVG/PNG/PDF export (plus **Export page PDF**) |
+| Top toolbar       | New drawing, sample selector, undo/redo, layout and layout settings, command palette, focus mode, zoom, grid, language switch, save, refresh drawing, SVG/PNG/PDF export (plus **Export page PDF**) |
 | Left sidebar      | Symbol library (search, grouped categories, advanced standard/domain filters, favourites, recents, custom JSON import)                                     |
 | Center canvas     | Draw, select, move, rotate, wire; multi-sheet tabs on top                                                                                                  |
 | Right inspector   | Seven tabs: **Properties**, **Trace**, **ERC**, **Terminal strip**, **Relay banks**, **AI patch**, **Import/Export** (counts show as a small corner badge) |
@@ -255,6 +255,8 @@ Locking protects a device from accidental movement after layout. No lock icon is
 
 - Select the device and click **未锁定 · 点击锁定** in the **Component lock** area of Properties; the button becomes **已锁定 · 点击解锁**. Click again to unlock;
 - A locked device cannot be dragged, nudged with arrow keys, moved by align/distribute, rotated or scaled. ELK auto-layout also preserves its position;
+- **Pin layout position** is a lighter alternative in the same Properties area: it keeps the device at its current coordinates during ELK auto-layout but still allows manual movement, resizing, port editing and deletion. The flag is stored in `Device.meta.layoutPinned` and supports undo / redo;
+- Use **More → ELK Layout** to re-run automatic layout at any time. **More → Layout settings** offers balanced, compact, clear and power-vertical presets plus direction, spacing, aspect ratio, search rounds and automatic candidate selection; the settings persist in `metadata.elkLayout`. **More → Tidy wires** separates overlapping routes without moving devices, preserves port anchors and manual bends, reports remaining overlaps, and is undoable;
 - Canvas drag events immediately restore a locked device to its saved coordinates, preventing visible drift or snap-back;
 - Rotation and scaling controls in Properties are disabled while the device is locked;
 - The state is stored in `Device.meta.locked` in the IR, so it survives save/import and supports undo / redo;
