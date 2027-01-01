@@ -1,15 +1,9 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import type { KeyboardEvent } from 'react'
 import {
-  DEVICE_FONT_SIZE_MAX,
-  DEVICE_FONT_SIZE_META_KEYS,
-  DEVICE_FONT_SIZE_MIN,
   explainDevice,
-  getDeviceFontSize,
   isDeviceTagLocked,
-  getDocumentSheets,
   mergeDevicePortMetadata,
-  normalizeDeviceFontSize,
   parseDevicePortDefinitions,
   serializeDevicePortDefinitions,
 } from '@elecanvs/ir'
@@ -32,15 +26,12 @@ import {
   type SymbolDefinition,
 } from '@elecanvs/symbols'
 import {
-  ArrowRight,
   Lock,
   LockOpen,
   Maximize2,
-  PanelsTopLeft,
   RotateCcw,
   RotateCw,
   Route,
-  Settings2,
   Trash2,
   ZoomIn,
   ZoomOut,
@@ -51,10 +42,6 @@ import { normalizeDeviceLabelText } from '../../deviceLabelGeometry.js'
 import {
   DEVICE_LABEL_HIDDEN_META_KEYS,
   PORT_LABELS_HIDDEN_META_KEY,
-  deviceSupportsLabelVisibility,
-  deviceSupportsPortLabelVisibility,
-  isDeviceLabelHidden,
-  isDevicePortLabelsHidden,
   type DeviceLabelKind,
 } from '../../deviceLabelVisibility.js'
 import {
@@ -65,15 +52,9 @@ import {
   scaleDevice,
   setDeviceScale,
 } from '../../deviceScale.js'
-import { DEVICE_PARAM_FIELDS } from '../../deviceParams.js'
 import { isGenericComponent } from '../../genericComponent.js'
-import {
-  POWER_SUPPLY_OUTPUT_VOLTAGE_OPTIONS,
-  getPowerSupplyOutputVoltage,
-  setPowerSupplyOutputVoltage,
-} from '../../powerSupplyVoltage.js'
+import { setPowerSupplyOutputVoltage } from '../../powerSupplyVoltage.js'
 import { isSubsheetViewDevice } from '../../subsheetView.js'
-import { isRelayStripDevice } from '../../relayStrip.js'
 import { localize, useI18n } from '../../i18n.js'
 import {
   NOTE_POINT_FONT_SIZE_PRESETS,
@@ -99,59 +80,8 @@ import {
   WirePropsSection,
 } from './EntityPropsSections.js'
 import { DeviceConnectionsSection } from './DeviceConnectionsSection.js'
-
-/** Quick-pick font sizes offered for text annotations (px). */
-/** Quick-pick sizes offered for per-device text overrides (px). */
-const DEVICE_FONT_SIZE_PRESETS = [10, 12, 14, 18, 24] as const
-
-interface DeviceFontSizeRowProps {
-  label: string
-  testId: string
-  value: number | undefined
-  placeholder: string
-  onChange: (value: number | undefined) => void
-}
-
-/** One editable text layer of a device: numeric input plus quick-pick buttons. */
-function DeviceFontSizeRow({
-  label,
-  testId,
-  value,
-  placeholder,
-  onChange,
-}: DeviceFontSizeRowProps) {
-  return (
-    <div className="field">
-      <label>{label}</label>
-      <NumberField
-        data-testid={testId}
-        aria-label={label}
-        min={DEVICE_FONT_SIZE_MIN}
-        max={DEVICE_FONT_SIZE_MAX}
-        step={0.5}
-        live
-        allowEmpty
-        value={value ?? null}
-        placeholder={placeholder}
-        onCommit={(next) => onChange(normalizeDeviceFontSize(next))}
-      />
-      <div className="btn-row text-annotation-presets">
-        {DEVICE_FONT_SIZE_PRESETS.map((size) => (
-          <button
-            key={size}
-            type="button"
-            className={`btn ${value === size ? 'primary' : 'ghost'}`}
-            data-testid={`${testId}-preset-${size}`}
-            aria-pressed={value === size}
-            onClick={() => onChange(size)}
-          >
-            {size}
-          </button>
-        ))}
-      </div>
-    </div>
-  )
-}
+import { DeviceFontSizeSection, DeviceLabelVisibilityControls } from './DeviceTypographySection.js'
+import { DeviceParamsSection, DeviceSubdiagramSection } from './DeviceParamsSection.js'
 
 interface PropsPanelProps {
   doc: ElecanvsDocument
@@ -510,28 +440,6 @@ export function PropsPanel({
     )
   }
 
-  // Text layers that carry an editable font size for the selected device.
-  const deviceShowsLabelFonts = selectedDevice
-    ? deviceSupportsLabelVisibility(selectedDevice)
-    : false
-  const deviceShowsPortFont =
-    selectedDevice !== undefined &&
-    deviceSupportsPortLabelVisibility(selectedDevice) &&
-    !isGenericComponent(selectedDevice)
-  const deviceShowsSymbolFont =
-    selectedDevice !== undefined &&
-    (isGenericComponent(selectedDevice) ||
-      isPowerFlagSymbolId(selectedDevice.symbolId) ||
-      isRelayStripDevice(selectedDevice) ||
-      Boolean(resolveSymbol?.(selectedDevice.symbolId)?.svgBody.includes('font-size')))
-  const deviceSymbolFontPlaceholder = selectedDevice
-    ? isGenericComponent(selectedDevice) || isPowerFlagSymbolId(selectedDevice.symbolId)
-      ? lt('自动适配')
-      : isRelayStripDevice(selectedDevice)
-        ? lt('默认 10.5')
-        : lt('默认')
-    : ''
-
   return (
     <div>
       {selectedDevice ? (
@@ -576,50 +484,11 @@ export function PropsPanel({
             />
             <div className="hint-box hint-spaced">{lt('Ctrl+Enter 换行')}</div>
           </div>
-          {deviceSupportsLabelVisibility(selectedDevice) && (
-            <div className="field">
-              <label>{lt('位号 / 名称标签')}</label>
-              <div className="device-label-toggles" data-testid="device-label-toggles">
-                <label>
-                  <input
-                    type="checkbox"
-                    className="checkbox-input"
-                    data-testid="device-tag-label-visible"
-                    checked={!isDeviceLabelHidden(selectedDevice, 'tag')}
-                    onChange={(e) => toggleDeviceLabelVisibility('tag', e.target.checked)}
-                  />
-                  {lt('显示位号')}
-                </label>
-                <label>
-                  <input
-                    type="checkbox"
-                    className="checkbox-input"
-                    data-testid="device-name-label-visible"
-                    checked={!isDeviceLabelHidden(selectedDevice, 'name')}
-                    onChange={(e) => toggleDeviceLabelVisibility('name', e.target.checked)}
-                  />
-                  {lt('显示名称')}
-                </label>
-              </div>
-            </div>
-          )}
-          {deviceSupportsPortLabelVisibility(selectedDevice) && (
-            <div className="field">
-              <label>{lt('引脚名称')}</label>
-              <div className="device-label-toggles" data-testid="device-port-label-toggles">
-                <label>
-                  <input
-                    type="checkbox"
-                    className="checkbox-input"
-                    data-testid="device-port-labels-visible"
-                    checked={!isDevicePortLabelsHidden(selectedDevice)}
-                    onChange={(e) => toggleDevicePortLabelsVisibility(e.target.checked)}
-                  />
-                  {lt('显示引脚名称')}
-                </label>
-              </div>
-            </div>
-          )}
+          <DeviceLabelVisibilityControls
+            device={selectedDevice}
+            onToggleLabelVisibility={toggleDeviceLabelVisibility}
+            onTogglePortLabelsVisibility={toggleDevicePortLabelsVisibility}
+          />
           {isPowerFlagSymbolId(selectedDevice.symbolId) && (
             <div className="field">
               <label>{lt('电源文字')}</label>
@@ -645,55 +514,11 @@ export function PropsPanel({
               </div>
             </div>
           )}
-          {(deviceShowsLabelFonts || deviceShowsPortFont || deviceShowsSymbolFont) && (
-            <div className="field" data-testid="device-font-size-section">
-              <label>{lt('文字大小')}</label>
-              {deviceShowsLabelFonts && (
-                <>
-                  <DeviceFontSizeRow
-                    label={lt('位号字号')}
-                    testId="device-tag-font-size"
-                    value={getDeviceFontSize(selectedDevice, 'tag')}
-                    placeholder={lt('默认 11.5')}
-                    onChange={(value) =>
-                      updateSelectedDeviceMeta({ [DEVICE_FONT_SIZE_META_KEYS.tag]: value })
-                    }
-                  />
-                  <DeviceFontSizeRow
-                    label={lt('名称字号')}
-                    testId="device-name-font-size"
-                    value={getDeviceFontSize(selectedDevice, 'name')}
-                    placeholder={lt('默认 10.5')}
-                    onChange={(value) =>
-                      updateSelectedDeviceMeta({ [DEVICE_FONT_SIZE_META_KEYS.name]: value })
-                    }
-                  />
-                </>
-              )}
-              {deviceShowsPortFont && (
-                <DeviceFontSizeRow
-                  label={lt('引脚字号')}
-                  testId="device-port-font-size"
-                  value={getDeviceFontSize(selectedDevice, 'port')}
-                  placeholder={lt('默认 8.5')}
-                  onChange={(value) =>
-                    updateSelectedDeviceMeta({ [DEVICE_FONT_SIZE_META_KEYS.port]: value })
-                  }
-                />
-              )}
-              {deviceShowsSymbolFont && (
-                <DeviceFontSizeRow
-                  label={lt('符号内文字字号')}
-                  testId="device-symbol-font-size"
-                  value={getDeviceFontSize(selectedDevice, 'symbol')}
-                  placeholder={deviceSymbolFontPlaceholder}
-                  onChange={(value) =>
-                    updateSelectedDeviceMeta({ [DEVICE_FONT_SIZE_META_KEYS.symbol]: value })
-                  }
-                />
-              )}
-            </div>
-          )}
+          <DeviceFontSizeSection
+            device={selectedDevice}
+            resolveSymbol={resolveSymbol}
+            onUpdateMeta={updateSelectedDeviceMeta}
+          />
           <div className="field">
             <label>{lt('元件锁定')}</label>
             <button
@@ -1025,166 +850,23 @@ export function PropsPanel({
                   }
                 />
               </div>
-              <details className="field device-params-box" open>
-                <summary className="panel-section-summary">{lt('元件参数（选型 / BOM）')}</summary>
-                <div className="device-params-grid">
-                  <div className="field">
-                    <label>{lt('制造商')}</label>
-                    <input
-                      data-testid="device-manufacturer"
-                      value={selectedDevice.manufacturer ?? ''}
-                      placeholder={lt('如 正泰 / 施耐德 / 西门子')}
-                      onChange={(e) =>
-                        onCommand({
-                          type: 'patch-device',
-                          id: selectedDevice.id,
-                          patch: { manufacturer: e.target.value },
-                        })
-                      }
-                    />
-                  </div>
-                  <div className="field">
-                    <label>{lt('关联位号组')}</label>
-                    <input
-                      data-testid="device-cross-ref"
-                      value={selectedDevice.crossRefGroup ?? ''}
-                      placeholder={lt('如 KM1 / KA2')}
-                      onChange={(e) =>
-                        onCommand({
-                          type: 'patch-device',
-                          id: selectedDevice.id,
-                          patch: { crossRefGroup: e.target.value },
-                        })
-                      }
-                    />
-                  </div>
-                  {DEVICE_PARAM_FIELDS.map((field) => {
-                    const outputVoltage = isPowerSupply && field.key === 'ratedVoltage'
-                    const label = outputVoltage ? lt('输出电压') : lt(field.label)
-                    return (
-                      <div key={field.key} className={`field ${field.wide ? 'is-wide' : ''}`}>
-                        <label>{label}</label>
-                        <input
-                          data-testid={`device-param-${field.key}`}
-                          aria-label={label}
-                          value={
-                            outputVoltage
-                              ? getPowerSupplyOutputVoltage(selectedDevice)
-                              : String(selectedDevice.meta?.[field.key] ?? '')
-                          }
-                          placeholder={lt(outputVoltage ? '如 DC 24V' : field.placeholder)}
-                          list={outputVoltage ? 'power-supply-output-voltage-options' : undefined}
-                          onChange={(e) =>
-                            outputVoltage
-                              ? updatePowerSupplyOutputVoltage(e.target.value)
-                              : updateSelectedDeviceMeta({ [field.key]: e.target.value })
-                          }
-                        />
-                      </div>
-                    )
-                  })}
-                </div>
-                {isPowerSupply && (
-                  <datalist id="power-supply-output-voltage-options">
-                    {POWER_SUPPLY_OUTPUT_VOLTAGE_OPTIONS.map((voltage) => (
-                      <option key={voltage} value={voltage} />
-                    ))}
-                  </datalist>
-                )}
-              </details>
-              {(() => {
-                const currentSheetId = selectedDevice.sheetId ?? activeSheetId
-                const candidateSheets = getDocumentSheets(doc).filter(
-                  (s) => s.id !== currentSheetId,
-                )
-                const linkedId = selectedDevice.childSheetId ?? ''
-                const linkedSheet = linkedId
-                  ? candidateSheets.find((s) => s.id === linkedId)
-                  : undefined
-                return (
-                  <details
-                    className={`field subdiagram-field ${linkedId ? 'is-linked' : ''}`}
-                    open={Boolean(linkedId)}
-                  >
-                    <summary className="subdiagram-summary">
-                      <span>{lang === 'en' ? 'Nested subdiagram' : '嵌套子图'}</span>
-                      {linkedId && <span className="subdiagram-chip">{linkedId}</span>}
-                    </summary>
-                    <div className="subdiagram-content">
-                      <select
-                        aria-label={lang === 'en' ? 'Nested subdiagram' : '嵌套子图'}
-                        value={linkedId}
-                        onChange={(e) => setDeviceChildSheetId(e.target.value)}
-                      >
-                        <option value="">{lang === 'en' ? '— Unlinked —' : '— 未关联 —'}</option>
-                        {linkedId && !linkedSheet && (
-                          <option value={linkedId}>
-                            {linkedId}
-                            {lang === 'en' ? ' (missing)' : '（不存在）'}
-                          </option>
-                        )}
-                        {candidateSheets.map((sheet) => (
-                          <option key={sheet.id} value={sheet.id}>
-                            {sheet.id} · {sheet.name}
-                          </option>
-                        ))}
-                      </select>
-                      {linkedId ? (
-                        <>
-                          <button
-                            type="button"
-                            className="btn secondary full-width"
-                            disabled={!linkedSheet || !onEnterSubdiagram}
-                            onClick={() => onEnterSubdiagram?.(linkedId)}
-                          >
-                            <ArrowRight size={13} />{' '}
-                            {lang === 'en' ? 'Open subdiagram' : '进入子图'}
-                          </button>
-                          {onCreateSubsheetView && (
-                            <button
-                              type="button"
-                              className="btn secondary full-width"
-                              data-testid="create-subsheet-view-btn"
-                              onClick={() => onCreateSubsheetView(selectedDevice.id)}
-                            >
-                              <PanelsTopLeft size={13} />{' '}
-                              {lang === 'en' ? 'Embed internal diagram' : '内嵌内部图'}
-                            </button>
-                          )}
-                          {onEnsureSubsheetInterfaces && (
-                            <button
-                              type="button"
-                              className="btn secondary full-width"
-                              data-testid="ensure-subsheet-interfaces-btn"
-                              onClick={() => onEnsureSubsheetInterfaces(selectedDevice.id)}
-                            >
-                              <Settings2 size={13} />{' '}
-                              {lang === 'en' ? 'Ensure interface nodes' : '补齐接口节点'}
-                            </button>
-                          )}
-                          {!linkedSheet && (
-                            <div className="subdiagram-warning">
-                              {lt('目标子图「{id}」不存在，请重新选择或解除关联。', {
-                                id: linkedId,
-                              })}
-                            </div>
-                          )}
-                        </>
-                      ) : (
-                        onWrapAsSubdiagram && (
-                          <button
-                            type="button"
-                            className="btn secondary full-width"
-                            onClick={() => onWrapAsSubdiagram(selectedDevice.id)}
-                          >
-                            {lang === 'en' ? 'Wrap as subdiagram' : '生成内部子图'}
-                          </button>
-                        )
-                      )}
-                    </div>
-                  </details>
-                )
-              })()}
+              <DeviceParamsSection
+                device={selectedDevice}
+                isPowerSupply={isPowerSupply}
+                onCommand={onCommand}
+                onUpdateMeta={updateSelectedDeviceMeta}
+                onUpdatePowerSupplyVoltage={updatePowerSupplyOutputVoltage}
+              />
+              <DeviceSubdiagramSection
+                doc={doc}
+                device={selectedDevice}
+                activeSheetId={activeSheetId}
+                onChangeChildSheetId={setDeviceChildSheetId}
+                onEnterSubdiagram={onEnterSubdiagram}
+                onWrapAsSubdiagram={onWrapAsSubdiagram}
+                onCreateSubsheetView={onCreateSubsheetView}
+                onEnsureSubsheetInterfaces={onEnsureSubsheetInterfaces}
+              />
               {isGenericComponent(selectedDevice) ? (
                 <GenericComponentPanel
                   device={selectedDevice}
