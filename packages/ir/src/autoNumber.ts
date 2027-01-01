@@ -14,6 +14,10 @@ export interface WireAutoNumberOptions {
   sheetId?: string
   /** Optional starting index for sequence counters (default: 1). */
   startIndex?: number
+  /** Zero-padding width for sequence numbers (1–6; default: 2, or 3 for potential). */
+  digits?: number
+  /** Custom prefixes overriding defaults when `scheme === 'signal-prefix'`. */
+  prefixOverrides?: Partial<Record<SignalType, string>>
 }
 
 export interface WireRenumberChange {
@@ -31,7 +35,7 @@ export interface WireAutoNumberResult {
   netCount: number
 }
 
-const SIGNAL_PREFIXES: Record<SignalType, string> = {
+export const DEFAULT_SIGNAL_PREFIXES: Readonly<Record<SignalType, string>> = {
   power_24v: 'P24',
   power_gnd: 'GND',
   dc_control: 'DC',
@@ -70,6 +74,11 @@ export function planWireAutoNumbering(
   const scheme: WireNumberScheme = options.scheme ?? 'signal-prefix'
   const preserveExisting = options.preserveExisting ?? true
   const startIndex = Math.max(1, Math.floor(options.startIndex ?? 1))
+  const requestedDigits =
+    typeof options.digits === 'number' && Number.isFinite(options.digits)
+      ? Math.min(6, Math.max(1, Math.floor(options.digits)))
+      : undefined
+  const prefixOverrides = options.prefixOverrides ?? {}
   const defaultSheetId = getDefaultSheetId(doc)
   const targetSheetId = options.sheetId?.trim() || undefined
 
@@ -98,17 +107,18 @@ export function planWireAutoNumbering(
     const existing = netToLabel.get(key)
     if (existing) return existing
     let prefix: string
-    let pad = 2
+    let pad = requestedDigits ?? 2
     if (scheme === 'potential') {
       prefix = 'N'
-      pad = 3
+      pad = requestedDigits ?? 3
     } else if (scheme === 'sheet-seq') {
       prefix =
         deviceSheetById.get(wire.source.deviceId) ??
         deviceSheetById.get(wire.target.deviceId) ??
         defaultSheetId
     } else {
-      prefix = SIGNAL_PREFIXES[wire.signalType] ?? 'W'
+      const override = prefixOverrides[wire.signalType]?.trim()
+      prefix = override || DEFAULT_SIGNAL_PREFIXES[wire.signalType] || 'W'
     }
     let counter = counters.get(prefix) ?? startIndex
     let candidate =

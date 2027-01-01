@@ -227,7 +227,7 @@ export function buildCommandPaletteItems(
     },
     {
       id: 'auto-number-wires',
-      label: lang === 'zh' ? '自动编线号（保留已有）' : 'Auto-number wires (keep existing)',
+      label: lang === 'zh' ? '自动编线号规则…' : 'Auto-number wires…',
       group: 'view',
       keywords: '自动 编号 线号 电位 auto number wire label sop',
       icon: <GitCompareArrows size={15} aria-hidden="true" />,

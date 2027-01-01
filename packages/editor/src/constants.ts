@@ -15,7 +15,16 @@ export type SampleKey = '10kv' | 'cabinet' | 'robotics' | 'ld-b10-field' | 'nest
 export type DocumentSourceKey = SampleKey | 'custom'
 export type RouteMode = 'manhattan' | 'orth' | 'er'
 export type IoFormat =
-  'json' | 'wirelist' | 'bom' | 'terminal' | 'wireviz' | 'dxf' | 'kicad-net' | 'sop-md' | 'sop-csv'
+  | 'json'
+  | 'wirelist'
+  | 'bom'
+  | 'terminal'
+  | 'wireviz'
+  | 'dxf'
+  | 'kicad-net'
+  | 'sop-md'
+  | 'sop-csv'
+  | 'terminal-card-html'
 
 export interface HighlightedTerminalUnit {
   stripDeviceId: string

@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **线号自动编号规则配置与预览弹窗（`WireNumberDialog`）**: `@elecanvs/ir` 的 `autoNumber.ts` 导出 `DEFAULT_SIGNAL_PREFIXES`，`planWireAutoNumbering()` 新增 `digits`（1–6 位补零）与 `prefixOverrides`（自定义信号前缀）；编辑器命令面板「自动编线号规则…」打开受控弹窗，支持切换方案（信号前缀 / 图纸顺序 / 电位号）、作用范围（全部 / 当前图纸）、保留已有非占位线号、起始序号、补零位数、自定义信号前缀与前 40 条实时变更预览，确认后单次提交支持撤销。
+- **现场 A4 可打印端子接线卡与 SOP 附录（`terminalCardTemplate.ts` / `sopExport.ts`）**: `terminalCardRows()` 新增柜内/柜外双侧线号与去向（含 `/S1.B4` 分区坐标，`FIELD_TERMINAL_CARD_COLUMNS`），旧版 9 列 CSV 与 5 列 Markdown 默认保持兼容；新增 `renderTerminalCardPrintHtml(doc, { date, template, stripDeviceId })` 生成带复选框、分排分页与签收栏的 A4 横向打印 HTML；`deliveryPackage.ts` 含端子排时自动打包 `sop/terminal-cards.html`；`sopExport.ts` 在包含端子排时追加「附录：端子排接线核对表」；编辑器「导入导出」面板新增 `端子卡 HTML`（`.terminal-cards.html`），端子排面板新增「接线卡（含去向）」按钮。
+
 ## [1.6.0] - 2027-01-01
 
 ### Added

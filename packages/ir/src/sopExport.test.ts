@@ -13,6 +13,8 @@ describe('sopExport', () => {
     expect(md).toContain('| [ ] |')
     expect(md).toMatch(/\/S\d+\.[A-F][1-8]/)
     expect(md).toContain('## 4. 签收确认')
+    expect(md).toContain('## 附录：端子排接线核对表')
+    expect(md).toContain('| 核对 | 位置 | 柜内线号 | 柜内去向 | 柜外线号 | 柜外去向 | 桥接组 |')
   })
 
   it('exports field wiring SOP CSV with sheet and zone columns for both endpoints', () => {

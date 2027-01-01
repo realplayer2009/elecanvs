@@ -1,4 +1,8 @@
+import { buildConnectivityGraph } from './connectivity.js'
 import { buildNetlist } from './netlist.js'
+import { getEntityPortConnections } from './query.js'
+import { getSheetContentBounds, resolveSheetZone } from './sheetFrame.js'
+import { getDefaultSheetId, resolveItemSheetId } from './sheets.js'
 import type { DevicePort, ElecanvsDocument } from './types.js'
 
 export interface TerminalCardRow {
@@ -9,6 +13,10 @@ export interface TerminalCardRow {
   position: string
   internalPorts: string
   externalPorts: string
+  internalWires: string
+  externalWires: string
+  internalTargets: string
+  externalTargets: string
   nets: string
   bridgeGroups: string
 }
@@ -44,6 +52,16 @@ export const DEFAULT_TERMINAL_CARD_COLUMNS: TerminalCardColumn[] = [
   { key: 'bridgeGroups', label: '桥接组' },
 ]
 
+/** Field-ready wiring card preset showing wire labels and landing targets on both sides. */
+export const FIELD_TERMINAL_CARD_COLUMNS: TerminalCardColumn[] = [
+  { key: 'position', label: '位置' },
+  { key: 'internalWires', label: '柜内线号' },
+  { key: 'internalTargets', label: '柜内去向' },
+  { key: 'externalWires', label: '柜外线号' },
+  { key: 'externalTargets', label: '柜外去向' },
+  { key: 'bridgeGroups', label: '桥接组' },
+]
+
 const CSV_COLUMNS: TerminalCardColumnKey[] = [
   'deviceId',
   'stripId',
@@ -56,16 +74,75 @@ const CSV_COLUMNS: TerminalCardColumnKey[] = [
   'bridgeGroups',
 ]
 
+const ALLOWED_COLUMNS: TerminalCardColumnKey[] = [
+  ...CSV_COLUMNS,
+  'internalWires',
+  'externalWires',
+  'internalTargets',
+  'externalTargets',
+]
+
 export function isTerminalCardDevice(device: ElecanvsDocument['devices'][number]): boolean {
   return device.symbolId === 'terminal_block' || device.symbolId === 'terminal_strip'
 }
 
 export function terminalCardRows(doc: ElecanvsDocument): TerminalCardRow[] {
-  const netlist = buildNetlist(doc)
+  const graph = buildConnectivityGraph(doc)
+  const netlist = buildNetlist(doc, graph)
   const netNames = new Map(netlist.nets.map((net) => [net.id, net.name]))
+  const defaultSheetId = getDefaultSheetId(doc)
+  const boundsBySheet = new Map<string, ReturnType<typeof getSheetContentBounds>>()
+  const deviceById = new Map(doc.devices.map((d) => [d.id, d]))
+  const zoneRefOf = (entityId: string | undefined): string => {
+    if (!entityId) return ''
+    const dev = deviceById.get(entityId)
+    if (!dev) return ''
+    const sheetId = resolveItemSheetId(dev.sheetId, defaultSheetId)
+    let bounds = boundsBySheet.get(sheetId)
+    if (!bounds) {
+      bounds = getSheetContentBounds(doc, sheetId)
+      boundsBySheet.set(sheetId, bounds)
+    }
+    const zone = resolveSheetZone(dev, bounds).code
+    return `/${sheetId}.${zone}`
+  }
   const rows: TerminalCardRow[] = []
   for (const device of doc.devices) {
     if (!isTerminalCardDevice(device)) continue
+    const connModel = getEntityPortConnections(doc, device.id, graph)
+    const connsByPort = new Map(
+      (connModel?.ports ?? []).map((p) => [
+        p.portId,
+        p.connections.filter((c) => c.kind === 'wire'),
+      ]),
+    )
+    const sideOfPort = (port: DevicePort): 'internal' | 'external' =>
+      port.terminalSide === 'internal' ||
+      (!port.terminalSide &&
+        port.side !== 'right' &&
+        port.side !== 'bottom' &&
+        !/[R]\d*$/i.test(port.id))
+        ? 'internal'
+        : 'external'
+    const formatSideWires = (ports: DevicePort[]): string =>
+      [
+        ...new Set(
+          ports.flatMap((p) =>
+            (connsByPort.get(p.id) ?? []).map((c) => c.wireLabel || c.wireId || '').filter(Boolean),
+          ),
+        ),
+      ].join(';')
+    const formatSideTargets = (ports: DevicePort[]): string =>
+      [
+        ...new Set(
+          ports.flatMap((p) =>
+            (connsByPort.get(p.id) ?? []).map((c) => {
+              const ref = zoneRefOf(c.targetEntityId)
+              return `${c.targetTag}.${c.targetPortId}${ref ? ` (${ref})` : ''}`
+            }),
+          ),
+        ),
+      ].join(';')
     const positionGroups = new Map<string, DevicePort[]>()
     for (const port of device.ports) {
       const match = port.id.match(/^(.+?)[LR]\d*$/i)
@@ -76,6 +153,8 @@ export function terminalCardRows(doc: ElecanvsDocument): TerminalCardRow[] {
     }
     for (const [position, group] of positionGroups) {
       const portIds = new Set(group.map((port) => port.id))
+      const internalList = group.filter((port) => sideOfPort(port) === 'internal')
+      const externalList = group.filter((port) => sideOfPort(port) === 'external')
       const nets = group
         .map((port) => netNames.get(netlist.portToNetId[`${device.id}:${port.id}`]) ?? '')
         .filter(Boolean)
@@ -93,26 +172,12 @@ export function terminalCardRows(doc: ElecanvsDocument): TerminalCardRow[] {
         tag: device.tag,
         name: device.name,
         position,
-        internalPorts: group
-          .filter(
-            (port) =>
-              port.terminalSide === 'internal' ||
-              (!port.terminalSide &&
-                port.side !== 'right' &&
-                port.side !== 'bottom' &&
-                !/[R]\d*$/i.test(port.id)),
-          )
-          .map((port) => port.id)
-          .join(';'),
-        externalPorts: group
-          .filter(
-            (port) =>
-              port.terminalSide === 'external' ||
-              (!port.terminalSide &&
-                (port.side === 'right' || port.side === 'bottom' || /[R]\d*$/i.test(port.id))),
-          )
-          .map((port) => port.id)
-          .join(';'),
+        internalPorts: internalList.map((port) => port.id).join(';'),
+        externalPorts: externalList.map((port) => port.id).join(';'),
+        internalWires: formatSideWires(internalList),
+        externalWires: formatSideWires(externalList),
+        internalTargets: formatSideTargets(internalList),
+        externalTargets: formatSideTargets(externalList),
         nets,
         bridgeGroups: bridges,
       })
@@ -142,7 +207,7 @@ function validatedColumns(template?: TerminalCardTemplate): TerminalCardColumn[]
     throw new TypeError('Terminal card template columns must not be empty')
   const seen = new Set<string>()
   return template.columns.map((column) => {
-    if (!CSV_COLUMNS.includes(column.key))
+    if (!ALLOWED_COLUMNS.includes(column.key))
       throw new TypeError(`Unknown terminal card column: ${String(column.key)}`)
     if (!column.label.trim())
       throw new TypeError(`Terminal card column ${column.key} requires a label`)
@@ -284,5 +349,109 @@ export function renderTerminalCardSvg(
     `<text x="20" y="34" font-size="20" font-weight="700" fill="#0f172a">${svgEscape(title)}</text>`,
     ...sections,
     '</svg>',
+  ].join('\n')
+}
+
+function htmlEscape(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+}
+
+/**
+ * Render a self-contained A4 printable HTML terminal wiring card booklet for
+ * field assembly and commissioning. Each terminal strip starts on its own page
+ * with checkboxes, wire labels, landing targets + zone coordinates, and a
+ * technician sign-off line.
+ */
+export function renderTerminalCardPrintHtml(
+  doc: ElecanvsDocument,
+  options: { date?: string; template?: TerminalCardTemplate; stripDeviceId?: string } = {},
+): string {
+  const date = options.date ?? '1970-01-01'
+  const template = options.template
+  const columns = validatedColumns(template) ?? FIELD_TERMINAL_CARD_COLUMNS
+  const allStrips = doc.devices.filter(isTerminalCardDevice)
+  const strips = options.stripDeviceId
+    ? allStrips.filter((d) => d.id === options.stripDeviceId)
+    : allStrips
+  const rows = terminalCardRows(doc)
+  const title = expand(template?.title ?? `${doc.title} — 现场端子接线卡`, doc, date)
+
+  const sections: string[] = []
+  if (strips.length === 0) {
+    sections.push(
+      `<section class="card"><h1>${htmlEscape(title)}</h1><p class="empty">${htmlEscape(
+        expand(template?.emptyMessage ?? '本文档不含端子排。', doc, date),
+      )}</p></section>`,
+    )
+  } else {
+    for (const device of strips) {
+      const stripRows = rows.filter((row) => row.deviceId === device.id)
+      const stripHeading = expand(template?.stripTitle ?? '{tag} · {name}', doc, date, device)
+      const thead = `<tr><th class="col-pos-check">核对</th>${columns
+        .map((c) => `<th>${htmlEscape(c.label)}</th>`)
+        .join('')}</tr>`
+      const tbody = stripRows
+        .map(
+          (row) =>
+            `<tr><td class="col-pos-check"><span class="box" aria-hidden="true"></span></td>${columns
+              .map((c) => `<td class="cell-${c.key}">${htmlEscape(row[c.key] || '-')}</td>`)
+              .join('')}</tr>`,
+        )
+        .join('\n')
+      sections.push(
+        `<section class="card">`,
+        `<header class="card-head">`,
+        `<div><h1>${htmlEscape(stripHeading)}</h1><div class="sub">${htmlEscape(title)}</div></div>`,
+        `<div class="meta"><div>位置：${htmlEscape(device.location ?? '-')}</div><div>端子数：${stripRows.length} · 日期：${htmlEscape(date)}</div></div>`,
+        `</header>`,
+        template?.header
+          ? `<p class="note">${htmlEscape(expand(template.header, doc, date, device))}</p>`
+          : '',
+        `<table><thead>${thead}</thead><tbody>${tbody}</tbody></table>`,
+        template?.footer
+          ? `<p class="note">${htmlEscape(expand(template.footer, doc, date, device))}</p>`
+          : '',
+        `<footer class="signoff">接线人：______________ &nbsp;&nbsp; 复核人：______________ &nbsp;&nbsp; 日期：______________</footer>`,
+        `</section>`,
+      )
+    }
+  }
+
+  return [
+    '<!doctype html>',
+    '<html lang="zh-CN">',
+    '<head>',
+    '<meta charset="utf-8">',
+    `<title>${htmlEscape(title)}</title>`,
+    '<style>',
+    '@page{size:A4 landscape;margin:10mm}',
+    '*{box-sizing:border-box}',
+    'body{margin:0;padding:12px;font-family:-apple-system,"PingFang SC","Microsoft YaHei",Arial,sans-serif;color:#0f172a;background:#f8fafc}',
+    '.card{background:#fff;border:1px solid #cbd5e1;border-radius:6px;padding:14px 16px;margin:0 auto 14px;max-width:1120px;break-after:page;page-break-after:always}',
+    '.card:last-child{break-after:auto;page-break-after:auto;margin-bottom:0}',
+    '.card-head{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;padding-bottom:8px;border-bottom:2px solid #0f172a;margin-bottom:10px}',
+    'h1{margin:0;font-size:18px;line-height:1.2}',
+    '.sub,.meta,.note,.signoff,.empty{font-size:11px;color:#475569}',
+    '.meta{text-align:right;white-space:nowrap;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}',
+    'table{width:100%;border-collapse:collapse;font-size:11px}',
+    'th,td{border:1px solid #94a3b8;padding:5px 7px;text-align:left;vertical-align:middle}',
+    'th{background:#e2e8f0;font-weight:700;color:#0f172a;white-space:nowrap}',
+    'tbody tr:nth-child(even){background:#f8fafc}',
+    '.col-pos-check{width:42px;text-align:center}',
+    '.box{display:inline-block;width:12px;height:12px;border:1.4px solid #334155;border-radius:2px}',
+    '.cell-position,.cell-internalWires,.cell-externalWires,.cell-bridgeGroups{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;white-space:nowrap}',
+    '.signoff{margin-top:12px;padding-top:8px;border-top:1px dashed #cbd5e1;text-align:right}',
+    '@media print{body{padding:0;background:#fff}.card{border:0;border-radius:0;padding:0;max-width:none;margin:0}}',
+    '</style>',
+    '</head>',
+    '<body>',
+    ...sections.filter(Boolean),
+    '</body>',
+    '</html>',
+    '',
   ].join('\n')
 }

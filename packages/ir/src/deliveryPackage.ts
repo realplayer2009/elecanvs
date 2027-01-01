@@ -10,6 +10,7 @@ import { getDocumentSheets } from './sheets.js'
 import { sha256Hex } from './sha256.js'
 import {
   isTerminalCardDevice,
+  renderTerminalCardPrintHtml,
   renderTerminalCardSvg,
   renderTerminalCardsCsv,
   renderTerminalCardsMarkdown,
@@ -278,6 +279,12 @@ export function buildDeliveryPackage(
   add('wirelist.csv', exportWireListCsv(doc))
   add('sop/wiring-sop.csv', exportWiringSopCsv(doc))
   add('sop/wiring-sop.md', exportWiringSopMarkdown(doc, { date }))
+  if (terminalDevices.length > 0) {
+    add(
+      'sop/terminal-cards.html',
+      renderTerminalCardPrintHtml(doc, { date, template: options.terminalCardTemplate }),
+    )
+  }
   add('terminal-cards.csv', renderTerminalCardsCsv(doc, options.terminalCardTemplate))
   add('terminal-cards.md', renderTerminalCardsMarkdown(doc, options.terminalCardTemplate, date))
   add('netlist.net', exportKicadNetlist(doc, { date }))

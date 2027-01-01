@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Device, ElecanvsDocument } from '@elecanvs/ir'
+import { renderTerminalCardPrintHtml } from '@elecanvs/ir'
 import {
   configureTerminalStrip,
   createTerminalStrip,
@@ -872,6 +873,19 @@ export function TerminalPanel({
                   }
                 >
                   <Download size={12} /> {lt('打印卡 HTML')}
+                </button>
+                <button
+                  className="btn ghost"
+                  data-testid="terminal-field-card-html-btn"
+                  onClick={() => {
+                    downloadText(
+                      `${doc.id}-${activeStripView.tag}-wiring-card.html`,
+                      renderTerminalCardPrintHtml(doc, { stripDeviceId: activeStripView.deviceId }),
+                      'text/html;charset=utf-8',
+                    )
+                  }}
+                >
+                  <Download size={12} /> {lt('接线卡（含去向）')}
                 </button>
                 <button
                   className="btn ghost"

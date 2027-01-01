@@ -1,6 +1,12 @@
 # Session Handoff — elecanvs
 
-> 转移时间：2026-12-23 · 最近更新：2027-01-01（v1.6.0 发布：图框分区 / 自动编线号 / 跨页互引 / 现场 SOP 清单导出）
+> 转移时间：2026-12-23 · 最近更新：2027-01-01（v1.6.0 发布；`main` 追加线号规则弹窗与 A4 现场端子接线卡）
+
+## 2027-01-01：v1.6.x 后续 SOP 增强（未发版）
+
+- **线号规则配置与预览**：`autoNumber.ts` 新增 `DEFAULT_SIGNAL_PREFIXES`、`digits` 与 `prefixOverrides`；编辑器新增 `WireNumberDialog.tsx`（方案/范围/起始号/位数/保留已有/自定义前缀/实时预览表格，确认后走 `commitDoc` 支持 Undo）；命令面板入口改为「自动编线号规则…」。
+- **A4 现场端子接线卡与 SOP 附录**：`terminalCardTemplate.ts` 补充 `internalWires` / `externalWires` / `internalTargets` / `externalTargets`（含 `/S1.B4` 分区）、`FIELD_TERMINAL_CARD_COLUMNS` 与 `renderTerminalCardPrintHtml()`（`stripDeviceId` 保留全图目标解析）；`deliveryPackage.ts` 自动打包 `sop/terminal-cards.html`；`sopExport.ts` 追加「附录：端子排接线核对表」；`IoPanel.tsx` 新增 `端子卡 HTML`，`TerminalPanel.tsx` 新增「接线卡（含去向）」。
+- **验证**：`build` / `typecheck` / `arch:check` / `arch:test` (9/9) / `lint` (0 error / 0 warning) / `format:check` / `docs:verify` / 全仓单测 **1742/1742**（171 vitest 文件 1737 + `create-elecanvs` 5）；E2E `device-connections.spec.ts` + `editor.spec.ts` **16/16**（23.1s）；`App.tsx` 1970/2000 行。
 
 ## 2027-01-01：v1.6.0 发布（机器人/电场与现场 SOP 工作流）
 

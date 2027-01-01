@@ -4,11 +4,11 @@ import {
   SAMPLE_CABINET_WIRING,
   applyPatchAtomic,
   getDefaultSheetId,
-  planWireAutoNumbering,
   summarizeDocument,
   traceConnectedComponent,
   tracePath,
 } from '@elecanvs/ir'
+import type { WireAutoNumberResult } from '@elecanvs/ir'
 import type {
   CrossSheetReference,
   Device,
@@ -110,6 +110,7 @@ import type { AlignMode } from './canvasOps.js'
 import { CanvasToolbar } from './components/CanvasToolbar.js'
 import { ShortcutsDialog } from './components/ShortcutsDialog.js'
 import { LayoutSettingsDialog } from './components/LayoutSettingsDialog.js'
+import { WireNumberDialog } from './components/WireNumberDialog.js'
 import { formatCanvasJumpItems } from './canvasSearch.js'
 import { useTheme } from './theme.js'
 import { syncSelectedEdgeTools } from './selectedEdgeTools.js'
@@ -204,6 +205,7 @@ function EditorApp() {
   const [showGrid, setShowGrid] = useState(true)
   const [zoomScale, setZoomScale] = useState(1)
   const [shortcutsOpen, setShortcutsOpen] = useState(false)
+  const [wireNumberOpen, setWireNumberOpen] = useState(false)
   const [canvasRefreshToken, setCanvasRefreshToken] = useState(0)
   // Set right before an ELK layout is committed; the next document sync then
   // nudges device labels off the freshly routed wires.
@@ -1169,15 +1171,9 @@ function EditorApp() {
     commitDoc,
   })
 
-  const handleAutoNumberWires = () => {
-    const result = planWireAutoNumbering(baseDocRef.current, {
-      scheme: 'signal-prefix',
-      preserveExisting: true,
-    })
-    if (result.changes.length === 0) {
-      setStatusMsg(localize('全部导线已有正式线号，无需更新。'))
-      return
-    }
+  const handleApplyWireNumbering = (result: WireAutoNumberResult) => {
+    setWireNumberOpen(false)
+    if (result.changes.length === 0) return
     if (!commitDoc(result.document)) return
     setStatusMsg(
       localize('已自动编线号：{changed} 条更新，{kept} 条保留（共 {nets} 个电位）。', {
@@ -1846,6 +1842,13 @@ function EditorApp() {
         onClose={() => setElkLayoutSettingsOpen(false)}
         onApply={handleApplyLayoutSettings}
       />
+      <WireNumberDialog
+        open={wireNumberOpen}
+        doc={doc}
+        activeSheetId={activeSheetId}
+        onClose={() => setWireNumberOpen(false)}
+        onApply={handleApplyWireNumbering}
+      />
       {templatesOpen && (
         <NewCanvasDialog
           defaultSheetId={getDefaultSheetId(effectiveDoc)}
@@ -1889,7 +1892,7 @@ function EditorApp() {
           onAutoLayout={() => void handleAutoLayout()}
           onOpenLayoutSettings={handleOpenLayoutSettings}
           onTidyWires={() => void handleTidyWires()}
-          onAutoNumberWires={handleAutoNumberWires}
+          onAutoNumberWires={() => setWireNumberOpen(true)}
           onToggleGrid={handleToggleGrid}
           onToggleMinimap={() => setMinimapOpen((open) => !open)}
           onShowLeftSidebar={showLeftSidebar}

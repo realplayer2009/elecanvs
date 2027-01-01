@@ -110,6 +110,21 @@ describe('planWireAutoNumbering', () => {
     const sheetSeq = planWireAutoNumbering(doc, { scheme: 'sheet-seq', preserveExisting: false })
     expect(sheetSeq.document.wires[0].label).toMatch(/^S[12]-\d{2}$/)
   })
+
+  it('supports custom signal prefix overrides, startIndex, and digit width', () => {
+    const doc = makeDoc()
+    const result = planWireAutoNumbering(doc, {
+      scheme: 'signal-prefix',
+      preserveExisting: false,
+      startIndex: 10,
+      digits: 3,
+      prefixOverrides: { power_24v: '24V', ground: 'GND' },
+    })
+    const byId = new Map(result.document.wires.map((w) => [w.id, w.label]))
+    expect(byId.get('w1')).toBe('24V-010')
+    expect(byId.get('w2')).toBe('24V-010')
+    expect(byId.get('w4')).toBe('GND-010')
+  })
 })
 
 describe('buildCrossReferenceIndex', () => {

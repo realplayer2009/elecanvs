@@ -1,6 +1,7 @@
 import { buildCrossReferenceIndex } from './autoNumber.js'
 import { findDiagramEntity, resolveWireEndpoint } from './entities.js'
 import { getDefaultSheetId, getDocumentSheets, resolveItemSheetId } from './sheets.js'
+import { isTerminalCardDevice, terminalCardRows } from './terminalCardTemplate.js'
 import type { ElecanvsDocument } from './types.js'
 
 export interface SopExportOptions {
@@ -165,6 +166,26 @@ export function exportWiringSopMarkdown(
     '- 接线人：____________  核对人：____________  日期：____________',
     '',
   )
+
+  const strips = doc.devices.filter(isTerminalCardDevice)
+  if (strips.length > 0) {
+    const rows = terminalCardRows(doc)
+    lines.push('## 附录：端子排接线核对表', '')
+    for (const strip of strips) {
+      lines.push(
+        `### ${mdCell(strip.tag)} · ${mdCell(strip.name)}`,
+        '',
+        '| 核对 | 位置 | 柜内线号 | 柜内去向 | 柜外线号 | 柜外去向 | 桥接组 |',
+        '| --- | --- | --- | --- | --- | --- | --- |',
+      )
+      for (const row of rows.filter((r) => r.deviceId === strip.id)) {
+        lines.push(
+          `| [ ] | ${mdCell(row.position)} | ${mdCell(row.internalWires || '-')} | ${mdCell(row.internalTargets || '-')} | ${mdCell(row.externalWires || '-')} | ${mdCell(row.externalTargets || '-')} | ${mdCell(row.bridgeGroups || '-')} |`,
+        )
+      }
+      lines.push('')
+    }
+  }
 
   return lines.join('\n')
 }

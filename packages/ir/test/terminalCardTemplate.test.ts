@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { SAMPLE_CABINET_WIRING } from '../src/cabinetSample.js'
 import {
   DEFAULT_TERMINAL_CARD_COLUMNS,
+  FIELD_TERMINAL_CARD_COLUMNS,
+  renderTerminalCardPrintHtml,
   renderTerminalCardSvg,
   renderTerminalCardsCsv,
   renderTerminalCardsMarkdown,
@@ -110,6 +112,24 @@ describe('configurable terminal card templates', () => {
     expect(renderTerminalCardsCsv(doc)).toBe(
       '\uFEFFdeviceId,stripId,tag,name,position,internalPorts,externalPorts,nets,bridgeGroups\n',
     )
+  })
+
+  it('populates wire/target landing metadata and renders printable A4 HTML cards', () => {
+    const rows = terminalCardRows(sample())
+    expect(rows.some((row) => row.internalWires !== '' || row.externalWires !== '')).toBe(true)
+    expect(
+      rows.some((row) => /\/S\d+\.[A-F][1-8]/.test(row.internalTargets + row.externalTargets)),
+    ).toBe(true)
+    const html = renderTerminalCardPrintHtml(sample(), {
+      date: '2027-01-01',
+      template: { columns: FIELD_TERMINAL_CARD_COLUMNS },
+    })
+    expect(html).toContain('<!doctype html>')
+    expect(html).toContain('@page{size:A4 landscape')
+    expect(html).toContain('柜内线号')
+    expect(html).toContain('柜外去向')
+    expect(html).toContain('X1 · 柜内接线端子排')
+    expect(html).toContain('2027-01-01')
   })
 
   it('rejects unknown, duplicate or label-less custom columns', () => {

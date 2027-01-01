@@ -15,6 +15,7 @@ import {
   filterDocumentBySheet,
   getDocumentSheets,
   parseProjectPackage,
+  renderTerminalCardPrintHtml,
   validateDocument,
 } from '@elecanvs/ir'
 import type { ElecanvsDocument, ElecanvsProjectPackage } from '@elecanvs/ir'
@@ -55,6 +56,7 @@ const FORMAT_LABELS: Array<{ key: IoFormat; label: string }> = [
   { key: 'wirelist', label: '接线表 CSV' },
   { key: 'sop-md', label: 'SOP 清单 MD' },
   { key: 'sop-csv', label: 'SOP 接线表 CSV' },
+  { key: 'terminal-card-html', label: '端子卡 HTML' },
   { key: 'terminal', label: '端子排 CSV' },
   { key: 'dxf', label: 'DXF R12' },
   { key: 'kicad-net', label: 'KiCad 网表 (.net)' },
@@ -105,6 +107,9 @@ export function IoPanel({
     if (ioFormat === 'wirelist') return exportWireListCsv(exportDoc)
     if (ioFormat === 'sop-md') return exportWiringSopMarkdown(exportDoc)
     if (ioFormat === 'sop-csv') return exportWiringSopCsv(exportDoc)
+    if (ioFormat === 'terminal-card-html') {
+      return renderTerminalCardPrintHtml(exportDoc)
+    }
     if (ioFormat === 'bom') return exportBomCsv(exportDoc)
     if (ioFormat === 'terminal') {
       return buildTerminalScheduleCsv(exportDoc, lang)
@@ -316,8 +321,14 @@ export function IoPanel({
                         ? 'sop.md'
                         : ioFormat === 'sop-csv'
                           ? 'sop.csv'
-                          : 'csv'
-            downloadText(`${doc.id}${fileSuffix}.${ext}`, exportContent)
+                          : ioFormat === 'terminal-card-html'
+                            ? 'terminal-cards.html'
+                            : 'csv'
+            downloadText(
+              `${doc.id}${fileSuffix}.${ext}`,
+              exportContent,
+              ioFormat === 'terminal-card-html' ? 'text/html;charset=utf-8' : undefined,
+            )
           }}
         >
           <Download size={13} /> {lt('下载当前文件')}
