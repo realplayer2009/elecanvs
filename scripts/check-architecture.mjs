@@ -29,6 +29,8 @@ const FILE_LINE_BUDGETS = new Map([
   // 2026-12-28: chunked first render slices (DocumentRenderSlice) in renderDocumentToGraph; reviewed.
   // 2027-01-01: annotation/group/reference/powerBus builders moved to x6AnnotationNodes.ts; budget lowered.
   ['packages/editor/src/x6Adapter.ts', 1050],
+  // 2027-01-01: entity sections split into EntityPropsSections.tsx; budget added.
+  ['packages/editor/src/components/panels/PropsPanel.tsx', 1350],
   // 2026-12-29: V14-6 — shorting text parser moved to shortingText.ts; budget lowered.
   ['packages/terminal-plugin/src/engine.ts', 1540],
   // 2026-12-29: V14-6 — budget lowered after review.
