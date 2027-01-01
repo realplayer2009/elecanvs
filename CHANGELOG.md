@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.5.0] - 2027-01-01
+
 ### Added
 
 - **命令面板跨页检索与布局指令**: `CommandPalette` 新增 `jump` 分组与 `searchItems`，支持跨图纸搜索器件、导线、图纸并直接跳转聚焦（`canvasSearch.ts`），同时挂载「布局设置」「整理导线」命令入口。

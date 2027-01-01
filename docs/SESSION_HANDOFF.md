@@ -1,8 +1,8 @@
 # Session Handoff — elecanvs
 
-> 转移时间：2026-12-23 · 最近更新：2027-01-01（v1.5 Phase 1–3 收口：模块拆分 / 瘦身 / 命令搜索 / 独立服务健康检查 / fast-orth 性能修复）
+> 转移时间：2026-12-23 · 最近更新：2027-01-01（v1.5.0 发布：布局参数 / 连接去向 / 性能收口 / 6 大模块瘦身）
 
-## 2027-01-01：v1.5 Phase 1–3 收口（未发版，本地 `main` 领先 `origin/main`）
+## v1.5.0 发布（2027-01-01）
 
 - **Phase 1（基线与结构/体积）**：
   - `c44bfa2`：提交 ELK 布局设置、多轮搜索、位置固定、拥塞感知路由与整理导线基线。
@@ -17,7 +17,7 @@
   - 实测（本机同条件对比）：X6 500/1000/2000 首屏 **478.5/927.6/1997.4 → 456.5/778.6/1348.4 ms**，最长长任务 **151/201/399 → 68/73/74 ms**（全达标 ≤80/80/100 ms）；2000 档 move 191.9→140.9、edit 296.5→240.1、undo 241.7→185.5、redo 228.8→180.8、preview 286.2→196.4、cancel 273.5→160.8、切回 1213.3→901 ms。
   - 实验 `useDeferredValue` 延后 ERC 导致属性编辑/undo 变慢，已回退；障碍安全路由下 V14-2 ≤600 ms 与 V14-5 ≤100 ms 均如实记录为未达成。
 - **验证**：`build` / `typecheck` / `arch:check` / `arch:test` (9/9) / `standalone-server.test.mjs` (12/12) / `desktop:test` (12/12) / `lint` (0/0) / `format:check` / `docs:verify` / `perf:gate` (PASS) / `layout:gate` (PASS, `visualCrossings=38`) / 全仓单测 **1725/1725** / 全量 Playwright E2E **163/163**。
-- **发布状态**：未打 tag、未 push，待用户确认是否发 `v1.5.0`。
+- **发布状态**：12 个 manifest 已升 **1.5.0**，CHANGELOG `[1.5.0] - 2027-01-01`，tag `v1.5.0` 已推送并触发 Release。
 
 - **后续追加（属性面板连接去向 + 第二轮模块瘦身，本地 `main` 已提交）**：
   - `b2e919d` + `728c17e`：`@elecanvs/ir` 新增 `getEntityPortConnections()` 与 `tracePortNextHops()`（`explainDevice()` 复用前者）；编辑器新增 `DeviceConnectionsSection`（器件与母线通用，可点导线/同页目标/跨页跳图/2 跳直通链预览）及 `e2e/device-connections.spec.ts`。
