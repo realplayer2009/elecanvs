@@ -21,34 +21,17 @@ import type {
 import {
   ChevronLeft,
   ChevronRight,
-  Download,
-  FileCode2,
-  FilePlus2,
-  FileText,
-  Focus,
-  FolderOpen,
   FolderTree,
   GitCompareArrows,
   Grid3X3,
-  History,
-  Image as ImageIcon,
-  Keyboard,
-  Languages,
-  LayoutGrid,
-  LayoutTemplate,
   Map as MapIcon,
   Maximize2,
   Minus,
-  Moon,
-  Package,
   PanelLeftOpen,
   PanelRightOpen,
   Plus,
-  Redo2,
   Route,
   Shapes,
-  Sun,
-  Undo2,
 } from 'lucide-react'
 import { inspectTerminalStrip } from '@elecanvs/terminal-plugin'
 import {
@@ -76,7 +59,7 @@ import { reconcileEditorTransientUiState } from './editorStateReconcile.js'
 import { applyEditorDocumentCommand } from './editorCommands.js'
 import type { EditorDocumentCommand } from './editorCommands.js'
 import type { TemplateKey } from './templates.js'
-import { DEFAULT_PATCH_PRESETS, SAMPLE_DOCS, downloadText } from './constants.js'
+import { DEFAULT_PATCH_PRESETS, SAMPLE_DOCS } from './constants.js'
 import type {
   DocumentSourceKey,
   HighlightedTerminalUnit,
@@ -108,9 +91,10 @@ import {
 import type { WireSettingsPatch } from './wireStyle.js'
 import { Inspector } from './components/Inspector.js'
 import { useElecanvsGraph } from './hooks/useElecanvsGraph.js'
+import { useEditorShortcuts } from './hooks/useEditorShortcuts.js'
 import { useWireTidy } from './hooks/useWireTidy.js'
 import { useElkLayout } from './hooks/useElkLayout.js'
-import { createNudgeCoalescer } from './nudgeCoalescer.js'
+import { EditorCommandPalette } from './commandItems.js'
 import { useDocumentDerivedState } from './hooks/useDocumentDerivedState.js'
 import { useCanvasNavigation } from './hooks/useCanvasNavigation.js'
 import { useFitViewRequest } from './hooks/useFitViewRequest.js'
@@ -125,7 +109,6 @@ import type { AlignMode } from './canvasOps.js'
 import { CanvasToolbar } from './components/CanvasToolbar.js'
 import { ShortcutsDialog } from './components/ShortcutsDialog.js'
 import { LayoutSettingsDialog } from './components/LayoutSettingsDialog.js'
-import { CommandPalette, type CommandPaletteItem } from './components/CommandPalette.js'
 import { formatCanvasJumpItems } from './canvasSearch.js'
 import { useTheme } from './theme.js'
 import { syncSelectedEdgeTools } from './selectedEdgeTools.js'
@@ -783,165 +766,34 @@ function EditorApp() {
     }
   }, [clearFitPending])
 
-  // Keyboard shortcuts: undo/redo, zoom, nudge, align, grid, help
-  useEffect(() => {
-    const nudgeCoalescer = createNudgeCoalescer((dx, dy) => nudgeSelectedRef.current?.(dx, dy))
-    const onKeyDown = (e: KeyboardEvent) => {
-      const mod = e.metaKey || e.ctrlKey
-      const key = e.key.toLowerCase()
-      // Save / find work even while typing inside an input.
-      if (mod && e.shiftKey && key === 's') {
-        e.preventDefault()
-        saveProjectRef.current?.()
-        return
-      }
-      if (mod && key === 's') {
-        e.preventDefault()
-        const current = baseDocRef.current
-        const safeTitle = (current.title || current.id || 'elecanvs').replace(/[\\/:*?"<>|]+/g, '_')
-        const filename = `${safeTitle}.elecanvs.json`
-        downloadText(filename, JSON.stringify(current, null, 2), 'application/json')
-        setStatusMsg(localize('已保存当前图纸：{file}', { file: filename }))
-        return
-      }
-      if (mod && key === 'f') {
-        e.preventDefault()
-        const input = document.querySelector<HTMLInputElement>('.sidebar-search')
-        input?.focus()
-        input?.select()
-        return
-      }
-      if (mod && key === 'k') {
-        const openModal = document.querySelector('[aria-modal="true"]')
-        if (openModal && !openModal.classList.contains('command-palette')) return
-        e.preventDefault()
-        setCommandPaletteOpen((open) => !open)
-        return
-      }
-      if (mod && e.key === '\\') {
-        e.preventDefault()
-        toggleFocusMode()
-        return
-      }
-      const target = e.target as HTMLElement | null
-      if (
-        target &&
-        (['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName) || target.isContentEditable)
-      )
-        return
-      if (!mod && !e.altKey && (e.key === 'Delete' || e.key === 'Backspace')) {
-        // X6's keyboard plugin only fires when the graph container is focused.
-        // After clicking toolbar / inspector buttons focus stays on the button,
-        // so route Delete/Backspace to the same handler from the window instead.
-        if (document.querySelector('[aria-modal="true"]')) return
-        if (document.activeElement === graphRef.current?.container) return
-        e.preventDefault()
-        deleteSelectionRef.current?.()
-        return
-      }
-      if (mod && key === 'z' && !e.shiftKey) {
-        e.preventDefault()
-        undoRef.current?.()
-      } else if (mod && ((key === 'z' && e.shiftKey) || key === 'y')) {
-        e.preventDefault()
-        redoRef.current?.()
-      } else if (mod && key === 'c') {
-        if (
-          selectedNodeIdsRef.current.length === 0 &&
-          selectedCellIdsRef.current.length === 0 &&
-          !selectedIdRef.current
-        )
-          return
-        e.preventDefault()
-        copySelectionRef.current?.()
-      } else if (mod && key === 'v') {
-        if (!clipboardRef.current) return
-        e.preventDefault()
-        pasteSelectionRef.current?.()
-      } else if (mod && key === 'd') {
-        if (
-          selectedNodeIdsRef.current.length === 0 &&
-          selectedCellIdsRef.current.length === 0 &&
-          !selectedIdRef.current
-        )
-          return
-        e.preventDefault()
-        duplicateSelectionRef.current?.()
-      } else if (mod && e.key === '0') {
-        e.preventDefault()
-        graphRef.current?.zoomToFit({ padding: 48, maxScale: 1 })
-      } else if (mod && (e.key === '=' || e.key === '+')) {
-        e.preventDefault()
-        graphRef.current?.zoom(0.15)
-      } else if (mod && e.key === '-') {
-        e.preventDefault()
-        graphRef.current?.zoom(-0.15)
-      } else if (mod && key === 'a') {
-        e.preventDefault()
-        const graph = graphRef.current
-        if (graph) {
-          graph.select(
-            graph
-              .getNodes()
-              .filter(
-                (node) =>
-                  !['device_label', 'group_label'].includes(
-                    (node.getData() as { kind?: string } | undefined)?.kind ?? '',
-                  ),
-              ),
-          )
-        }
-      } else if (e.altKey && key === 'a') {
-        e.preventDefault()
-        handleAlignRef.current?.('left')
-      } else if (
-        !mod &&
-        !e.altKey &&
-        ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)
-      ) {
-        if (selectedNodeIdsRef.current.length === 0) return
-        e.preventDefault()
-        const dx = e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0
-        const dy = e.key === 'ArrowUp' ? -1 : e.key === 'ArrowDown' ? 1 : 0
-        nudgeCoalescer.enqueue(dx, dy)
-      } else if (!mod && !e.altKey && e.key === '?') {
-        e.preventDefault()
-        setShortcutsOpen((v) => !v)
-      } else if (!mod && !e.altKey && key === 'g') {
-        e.preventDefault()
-        const next = !showGridRef.current
-        showGridRef.current = next
-        setShowGrid(next)
-        setStatusMsg(next ? t('statusbar.gridOn') : t('statusbar.gridOff'))
-      } else if (e.key === 'Escape') {
-        if (commandPaletteOpen) {
-          setCommandPaletteOpen(false)
-          return
-        }
-        if (shortcutsOpen) {
-          setShortcutsOpen(false)
-          return
-        }
-        graphRef.current?.cleanSelection()
-        setSelectedId(null)
-      }
-    }
-    window.addEventListener('keydown', onKeyDown)
-    return () => {
-      window.removeEventListener('keydown', onKeyDown)
-      nudgeCoalescer.cancel()
-    }
-  }, [
+  useEditorShortcuts({
+    graphRef,
     baseDocRef,
     saveProjectRef,
+    deleteSelectionRef,
+    undoRef,
+    redoRef,
+    copySelectionRef,
+    pasteSelectionRef,
+    duplicateSelectionRef,
+    handleAlignRef,
+    nudgeSelectedRef,
+    selectedNodeIdsRef,
+    selectedCellIdsRef,
+    selectedIdRef,
+    clipboardRef,
+    showGridRef,
     t,
     lang,
     shortcutsOpen,
     commandPaletteOpen,
-    toggleFocusMode,
+    setCommandPaletteOpen,
+    setShortcutsOpen,
+    setShowGrid,
     setSelectedId,
-    deleteSelectionRef,
-  ])
+    setStatusMsg,
+    toggleFocusMode,
+  })
 
   // Validate highlighted terminal unit when doc or active strip changes
   useEffect(() => {
@@ -1445,291 +1297,6 @@ function EditorApp() {
 
   const searchCanvasPaletteItems = (query: string) =>
     formatCanvasJumpItems(effectiveDoc, query, { jumpToSheet, focusEntity: focusIssue })
-  const commandItems: CommandPaletteItem[] = [
-    {
-      id: 'new-drawing',
-      label: t('topbar.newCanvas'),
-      description: t('topbar.newCanvasTitle'),
-      group: 'file',
-      keywords: '新建 图纸 create new drawing blank',
-      icon: <FilePlus2 size={15} aria-hidden="true" />,
-      onSelect: () => setTemplatesOpen(true),
-    },
-    {
-      id: 'templates',
-      label: t('topbar.templates'),
-      description: t('topbar.templatesTitle'),
-      group: 'file',
-      keywords: '模板 示例 template gallery',
-      icon: <LayoutTemplate size={15} aria-hidden="true" />,
-      onSelect: () => setTemplatesOpen(true),
-    },
-    {
-      id: 'open-project',
-      label: lang === 'zh' ? '打开项目包' : 'Open project package',
-      description: lang === 'zh' ? '导入 .elecanvs 项目文件' : 'Import an .elecanvs project file',
-      group: 'file',
-      keywords: '导入 打开 项目 import open project elecanvs',
-      icon: <FolderOpen size={15} aria-hidden="true" />,
-      onSelect: () => projectFileInputRef.current?.click(),
-    },
-    {
-      id: 'save-project',
-      label: t('topbar.saveProject'),
-      description: t('topbar.saveProjectTitle'),
-      group: 'file',
-      shortcut: '⇧⌘S',
-      keywords: '保存 项目 包 save project package',
-      icon: <Package size={15} aria-hidden="true" />,
-      onSelect: handleSaveProject,
-    },
-    {
-      id: 'export-svg',
-      label: t('topbar.exportSvg'),
-      group: 'file',
-      keywords: '导出 svg export vector',
-      icon: <FileCode2 size={15} aria-hidden="true" />,
-      onSelect: handleExportSvg,
-    },
-    {
-      id: 'export-page-pdf',
-      label: t('topbar.exportPagePdf'),
-      group: 'file',
-      keywords: '导出 当页 当前图纸 pdf export page pdf',
-      icon: <FileText size={15} aria-hidden="true" />,
-      onSelect: handleExportPagePdf,
-    },
-    {
-      id: 'export-png',
-      label: t('topbar.exportPng'),
-      group: 'file',
-      keywords: '导出 png export image',
-      icon: <ImageIcon size={15} aria-hidden="true" />,
-      onSelect: handleExportPng,
-    },
-    {
-      id: 'export-pdf',
-      label: t('topbar.exportPdf'),
-      group: 'file',
-      keywords: '导出 pdf export document',
-      icon: <FileText size={15} aria-hidden="true" />,
-      onSelect: handleExportPdf,
-    },
-    {
-      id: 'sample-10kv',
-      label: t('topbar.sample10kv'),
-      group: 'examples',
-      keywords: '10kv 示例 example 高压',
-      onSelect: () => switchSample('10kv'),
-    },
-    {
-      id: 'sample-cabinet',
-      label: t('topbar.sampleCabinet'),
-      group: 'examples',
-      keywords: 'cabinet 示例 example 柜内',
-      onSelect: () => switchSample('cabinet'),
-    },
-    {
-      id: 'sample-robotics',
-      label: t('topbar.sampleRobotics'),
-      group: 'examples',
-      keywords: 'robot robotics 机器人 示例 example',
-      onSelect: () => switchSample('robotics'),
-    },
-    {
-      id: 'sample-nested',
-      label: lang === 'zh' ? '示例：层级柜内端子接线图' : 'Sample: nested cabinet terminal wiring',
-      group: 'examples',
-      keywords: 'nested 层级 子图 示例 example',
-      onSelect: () => switchSample('nested-cabinet'),
-    },
-    {
-      id: 'zoom-in',
-      label: t('topbar.zoomIn'),
-      shortcut: '⌘+',
-      group: 'view',
-      keywords: '放大 视图 zoom in',
-      icon: <Plus size={15} aria-hidden="true" />,
-      onSelect: () => graphRef.current?.zoom(0.15),
-    },
-    {
-      id: 'zoom-out',
-      label: t('topbar.zoomOut'),
-      shortcut: '⌘-',
-      group: 'view',
-      keywords: '缩小 视图 zoom out',
-      icon: <Minus size={15} aria-hidden="true" />,
-      onSelect: () => graphRef.current?.zoom(-0.15),
-    },
-    {
-      id: 'zoom-fit',
-      label: t('topbar.zoomFit'),
-      shortcut: '⌘0',
-      group: 'view',
-      keywords: '适应 画布 视图 fit view',
-      icon: <Maximize2 size={15} aria-hidden="true" />,
-      onSelect: () => graphRef.current?.zoomToFit({ padding: 48, maxScale: 1 }),
-    },
-    {
-      id: 'auto-layout',
-      label: t('topbar.layoutTitle'),
-      group: 'view',
-      keywords: '布局 layout elk 正交 orthogonal',
-      icon: <LayoutGrid size={15} aria-hidden="true" />,
-      onSelect: () => void handleAutoLayout(),
-    },
-    {
-      id: 'layout-settings',
-      label: t('topbar.layoutSettings'),
-      group: 'view',
-      keywords: '布局 设置 预设 layout settings preset elk',
-      icon: <LayoutGrid size={15} aria-hidden="true" />,
-      onSelect: handleOpenLayoutSettings,
-    },
-    {
-      id: 'tidy-wires',
-      label: t('topbar.tidyWiresTitle'),
-      group: 'view',
-      keywords: '整理 导线 分轨 重叠 tidy wires track',
-      icon: <GitCompareArrows size={15} aria-hidden="true" />,
-      onSelect: () => void handleTidyWires(),
-    },
-    {
-      id: 'toggle-grid',
-      label: t('topbar.gridTitle'),
-      shortcut: 'G',
-      group: 'view',
-      keywords: '网格 吸附 grid snap',
-      icon: <Grid3X3 size={15} aria-hidden="true" />,
-      active: showGrid,
-      onSelect: handleToggleGrid,
-    },
-    {
-      id: 'toggle-minimap',
-      label: minimapOpen ? t('canvas.minimapHide') : t('canvas.minimapShow'),
-      group: 'view',
-      keywords: '小地图 minimap map',
-      icon: <MapIcon size={15} aria-hidden="true" />,
-      active: minimapOpen,
-      onSelect: () => setMinimapOpen((open) => !open),
-    },
-    {
-      id: 'show-symbols',
-      label: t('shell.symbols'),
-      group: 'panels',
-      keywords: '符号 元件 库 symbols palette library',
-      icon: <Shapes size={15} aria-hidden="true" />,
-      active: !leftCollapsed && leftTab === 'symbols',
-      onSelect: () => showLeftSidebar('symbols'),
-    },
-    {
-      id: 'show-sheets',
-      label: t('shell.sheets'),
-      group: 'panels',
-      keywords: '目录 图纸 树 sheets tree',
-      icon: <FolderTree size={15} aria-hidden="true" />,
-      active: sheetTreeOpen,
-      onSelect: () => showLeftSidebar('sheets'),
-    },
-    {
-      id: 'toggle-left',
-      label: t('shell.toggleLeft'),
-      group: 'panels',
-      keywords: '折叠 左侧栏 left sidebar collapse',
-      icon: <PanelLeftOpen size={15} aria-hidden="true" />,
-      onSelect: toggleLeftSidebar,
-    },
-    {
-      id: 'toggle-right',
-      label: t('shell.toggleRight'),
-      group: 'panels',
-      keywords: '折叠 右侧栏 属性 inspector right sidebar collapse',
-      icon: <PanelRightOpen size={15} aria-hidden="true" />,
-      onSelect: toggleRightSidebar,
-    },
-    {
-      id: 'inspector',
-      label: t('shell.inspector'),
-      group: 'panels',
-      keywords: '属性 追踪 erc 端子排 inspector',
-      icon: <LayoutGrid size={15} aria-hidden="true" />,
-      onSelect: () => openRightSidebar(),
-    },
-    {
-      id: 'import-export',
-      label: t('topbar.importExport'),
-      group: 'panels',
-      keywords: '导入 导出 import export io',
-      icon: <Download size={15} aria-hidden="true" />,
-      onSelect: () => openRightSidebar('io'),
-    },
-    {
-      id: 'history',
-      label: t('topbar.history'),
-      group: 'history',
-      keywords: '历史 版本 快照 history versions',
-      icon: <History size={15} aria-hidden="true" />,
-      onSelect: () => setHistoryOpen(true),
-    },
-    {
-      id: 'undo',
-      label: t('topbar.undo'),
-      shortcut: '⌘Z',
-      group: 'history',
-      keywords: '撤销 undo',
-      icon: <Undo2 size={15} aria-hidden="true" />,
-      onSelect: handleUndo,
-    },
-    {
-      id: 'redo',
-      label: t('topbar.redo'),
-      shortcut: '⇧⌘Z',
-      group: 'history',
-      keywords: '重做 redo',
-      icon: <Redo2 size={15} aria-hidden="true" />,
-      onSelect: handleRedo,
-    },
-    {
-      id: 'language',
-      label: lang === 'zh' ? 'Switch to English' : '切换到中文',
-      group: 'settings',
-      keywords: '语言 中文 英文 language english chinese',
-      icon: <Languages size={15} aria-hidden="true" />,
-      onSelect: toggleLang,
-    },
-    {
-      id: 'theme',
-      label: theme === 'light' ? t('topbar.themeToDark') : t('topbar.themeToLight'),
-      group: 'settings',
-      keywords: '主题 深色 浅色 theme dark light',
-      icon:
-        theme === 'light' ? (
-          <Moon size={15} aria-hidden="true" />
-        ) : (
-          <Sun size={15} aria-hidden="true" />
-        ),
-      onSelect: toggleTheme,
-    },
-    {
-      id: 'focus-mode',
-      label: t('topbar.focusMode'),
-      shortcut: '⌘\\',
-      group: 'settings',
-      keywords: '专注 模式 focus mode',
-      icon: <Focus size={15} aria-hidden="true" />,
-      active: focusMode,
-      onSelect: toggleFocusMode,
-    },
-    {
-      id: 'shortcuts',
-      label: t('topbar.shortcuts'),
-      shortcut: '?',
-      group: 'settings',
-      keywords: '快捷键 帮助 keyboard shortcuts help',
-      icon: <Keyboard size={15} aria-hidden="true" />,
-      onSelect: () => setShortcutsOpen(true),
-    },
-  ]
 
   return (
     <div
@@ -2278,8 +1845,43 @@ function EditorApp() {
         />
       )}
       {commandPaletteOpen && (
-        <CommandPalette
-          items={commandItems}
+        <EditorCommandPalette
+          t={t}
+          lang={lang}
+          theme={theme}
+          showGrid={showGrid}
+          minimapOpen={minimapOpen}
+          leftCollapsed={leftCollapsed}
+          leftTab={leftTab}
+          sheetTreeOpen={sheetTreeOpen}
+          focusMode={focusMode}
+          onOpenTemplates={() => setTemplatesOpen(true)}
+          onOpenProjectFile={() => projectFileInputRef.current?.click()}
+          onSaveProject={handleSaveProject}
+          onExportSvg={handleExportSvg}
+          onExportPagePdf={handleExportPagePdf}
+          onExportPng={handleExportPng}
+          onExportPdf={handleExportPdf}
+          onSwitchSample={switchSample}
+          onZoomIn={() => graphRef.current?.zoom(0.15)}
+          onZoomOut={() => graphRef.current?.zoom(-0.15)}
+          onZoomFit={() => graphRef.current?.zoomToFit({ padding: 48, maxScale: 1 })}
+          onAutoLayout={() => void handleAutoLayout()}
+          onOpenLayoutSettings={handleOpenLayoutSettings}
+          onTidyWires={() => void handleTidyWires()}
+          onToggleGrid={handleToggleGrid}
+          onToggleMinimap={() => setMinimapOpen((open) => !open)}
+          onShowLeftSidebar={showLeftSidebar}
+          onToggleLeftSidebar={toggleLeftSidebar}
+          onToggleRightSidebar={toggleRightSidebar}
+          onOpenRightSidebar={openRightSidebar}
+          onOpenHistory={() => setHistoryOpen(true)}
+          onUndo={handleUndo}
+          onRedo={handleRedo}
+          onToggleLang={toggleLang}
+          onToggleTheme={toggleTheme}
+          onToggleFocusMode={toggleFocusMode}
+          onOpenShortcuts={() => setShortcutsOpen(true)}
           searchItems={searchCanvasPaletteItems}
           onClose={() => setCommandPaletteOpen(false)}
         />

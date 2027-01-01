@@ -22,8 +22,8 @@ const IMPORT_SPECIFIER = /(?:from\s*|import\s*\(\s*)['"]([^'"]+)['"]/g
 // Hard line budgets (complexity proxy) for the known God components and
 // domain engines. Raising a budget must be an explicit review decision.
 const FILE_LINE_BUDGETS = new Map([
-  // 2026-12-29: V14-6 — shell layout helpers moved to shellLayout.tsx; budget lowered.
-  ['packages/editor/src/App.tsx', 2350],
+  // 2027-01-01: shortcuts moved to useEditorShortcuts.ts and palette items to commandItems.tsx; budget lowered.
+  ['packages/editor/src/App.tsx', 2000],
   ['packages/editor/src/i18n.tsx', 900],
   // 2026-12-28: hidden wire-label gating in wireToX6Edge; reviewed.
   // 2026-12-28: chunked first render slices (DocumentRenderSlice) in renderDocumentToGraph; reviewed.
