@@ -27,6 +27,7 @@ import type { EditorDocumentCommand } from '../../editorCommands.js'
 import { localize, useI18n } from '../../i18n.js'
 import { WIRE_COLOR_PRESETS, isWireColorActive, swatchForeground } from '../../wireStyle.js'
 import { NumberField } from '../NumberField.js'
+import { DeviceConnectionsSection } from './DeviceConnectionsSection.js'
 import { SheetPropsCard } from './SheetPropsCard.js'
 
 export function GroupPropsSection({
@@ -259,15 +260,28 @@ export function ReferencePropsSection({
 }
 
 export function PowerBusPropsSection({
+  doc,
+  sheets,
+  activeSheetId,
   bus,
   onCommand,
   onStatusMsg,
   onDeleteSelected,
+  onSelectNode,
+  onJumpToSheet,
 }: {
+  doc?: ElecanvsDocument
+  sheets?: Sheet[]
+  activeSheetId?: string
   bus: PowerBus
   onCommand: (command: EditorDocumentCommand) => boolean | void
   onStatusMsg: (msg: string) => void
   onDeleteSelected: () => void
+  onSelectNode?: (nodeId: string) => void
+  onJumpToSheet?: (
+    targetSheetId: string,
+    opts?: { focusCellId?: string; status?: string },
+  ) => boolean
 }) {
   const { lt } = useI18n()
   const [busConductorsDraft, setBusConductorsDraft] = useState(bus.conductors.join(', '))
@@ -407,6 +421,16 @@ export function PowerBusPropsSection({
           </div>
         )}
       </details>
+      {doc && sheets && activeSheetId && (
+        <DeviceConnectionsSection
+          doc={doc}
+          entityId={bus.id}
+          sheets={sheets}
+          activeSheetId={activeSheetId}
+          onSelectNode={onSelectNode}
+          onJumpToSheet={onJumpToSheet}
+        />
+      )}
       <button className="btn danger" onClick={onDeleteSelected}>
         <Trash2 size={13} /> {lt('删除母线')}
       </button>

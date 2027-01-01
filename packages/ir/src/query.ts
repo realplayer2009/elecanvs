@@ -147,6 +147,82 @@ export function getEntityPortConnections(
   }
 }
 
+/**
+ * Follow unambiguous pass-through hops beyond a direct connection target
+ * (for example a 2-port breaker/contact or a single terminal unit pair).
+ * Stops on cycles, missing entities, multi-branch hubs, or `maxHops`.
+ */
+export function tracePortNextHops(
+  doc: ElecanvsDocument,
+  startEntityId: string,
+  startPortId: string,
+  incomingEdgeId?: string,
+  options: {
+    maxHops?: number
+    graph?: ConnectivityGraph
+    excludeEntityIds?: readonly string[]
+  } = {},
+): PortConnectionTarget[] {
+  const maxHops = Math.max(0, options.maxHops ?? 2)
+  if (maxHops === 0) return []
+  const graph = options.graph ?? buildConnectivityGraph(doc)
+  const visited = new Set<string>(options.excludeEntityIds ?? [])
+  const hops: PortConnectionTarget[] = []
+  let currentEntityId = startEntityId
+  let currentPortId = startPortId
+  let currentIncomingEdgeId = incomingEdgeId
+
+  while (hops.length < maxHops) {
+    if (visited.has(currentEntityId)) break
+    const entity = findDiagramEntity(doc, currentEntityId)
+    if (!entity) break
+    visited.add(currentEntityId)
+
+    // Candidate internal exit:
+    // 1) A single non-wire internal link (terminal_unit / bridge) on the entry port, or
+    // 2) The opposite port of a classic 2-port pass-through component.
+    const entryKey = `${entity.id}:${currentPortId}`
+    const internalEdges = (graph.edgesByPort.get(entryKey) ?? []).filter(
+      (edge) =>
+        edge.id !== currentIncomingEdgeId &&
+        (edge.kind === 'terminal_unit' || edge.kind === 'bridge'),
+    )
+    let exitPortId: string | undefined
+    let exitSkipEdgeId: string | undefined
+    if (internalEdges.length === 1) {
+      const otherKey = otherPortOfEdge(internalEdges[0], entryKey)
+      const otherPort = otherKey ? graph.ports[otherKey] : undefined
+      if (otherPort && otherPort.entityId === entity.id) {
+        exitPortId = otherPort.portId
+        exitSkipEdgeId = internalEdges[0].id
+      }
+    } else if (entity.ports.length === 2) {
+      exitPortId = entity.ports.find((p) => p.id !== currentPortId)?.id
+    }
+    if (!exitPortId) break
+
+    const exitConns = getEntityPortConnections(doc, entity.id, graph)?.ports.find(
+      (p) => p.portId === exitPortId,
+    )?.connections
+    const outgoing = (exitConns ?? []).filter(
+      (conn) =>
+        conn.edgeId !== exitSkipEdgeId &&
+        conn.edgeId !== currentIncomingEdgeId &&
+        conn.targetEntityId !== undefined &&
+        !visited.has(conn.targetEntityId),
+    )
+    if (outgoing.length !== 1) break
+    const next = outgoing[0]
+    hops.push(next)
+    if (!next.targetEntityId) break
+    currentEntityId = next.targetEntityId
+    currentPortId = next.targetPortId
+    currentIncomingEdgeId = next.edgeId
+  }
+
+  return hops
+}
+
 export function buildPortConnectionMap(
   doc: ElecanvsDocument,
   graph: ConnectivityGraph = buildConnectivityGraph(doc),

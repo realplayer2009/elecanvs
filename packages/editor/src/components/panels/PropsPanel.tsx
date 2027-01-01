@@ -1268,10 +1268,15 @@ export function PropsPanel({
         />
       ) : selectedPowerBus ? (
         <PowerBusPropsSection
+          doc={effectiveDoc}
+          sheets={sheets}
+          activeSheetId={activeSheetId}
           bus={selectedPowerBus}
           onCommand={onCommand}
           onStatusMsg={onStatusMsg}
           onDeleteSelected={onDeleteSelected}
+          onSelectNode={onSelectNode}
+          onJumpToSheet={onJumpToSheet}
         />
       ) : selectedWire ? (
         <WirePropsSection

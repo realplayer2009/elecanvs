@@ -7,6 +7,7 @@ import {
   explainDevice,
   getEntityPortConnections,
   traceConnectedComponent,
+  tracePortNextHops,
 } from './query.js'
 import { runErc } from './erc.js'
 
@@ -307,5 +308,53 @@ describe('ERC and trace consume the canonical connectivity', () => {
         targetPortId: '1R',
       }),
     )
+  })
+
+  it('follows unambiguous pass-through next hops and stops on branches or cycles', () => {
+    const chainDoc = makeDoc(
+      [
+        device('a', [port('1'), port('2')]),
+        device('b', [port('1'), port('2')]),
+        device('c', [port('1'), port('2')]),
+        device('d', [port('1')]),
+      ],
+      [
+        wire('w1', ['a', '2'], ['b', '1']),
+        wire('w2', ['b', '2'], ['c', '1']),
+        wire('w3', ['c', '2'], ['d', '1']),
+      ],
+    )
+    const hops = tracePortNextHops(chainDoc, 'b', '1', 'wire:w1', {
+      maxHops: 2,
+      excludeEntityIds: ['a'],
+    })
+    expect(hops.map((h) => `${h.targetTag}.${h.targetPortId}`)).toEqual(['C.1', 'D.1'])
+
+    // Stop cleanly when the next pass-through port branches to two targets.
+    const branchDoc = makeDoc(
+      [
+        device('a', [port('1')]),
+        device('b', [port('1'), port('2')]),
+        device('c', [port('1')]),
+        device('d', [port('1')]),
+      ],
+      [
+        wire('w1', ['a', '1'], ['b', '1']),
+        wire('w2', ['b', '2'], ['c', '1']),
+        wire('w3', ['b', '2'], ['d', '1']),
+      ],
+    )
+    expect(tracePortNextHops(branchDoc, 'b', '1', 'wire:w1', { excludeEntityIds: ['a'] })).toEqual(
+      [],
+    )
+
+    // Do not loop when a 2-port chain wraps back to the origin.
+    const cycleDoc = makeDoc(
+      [device('a', [port('1'), port('2')]), device('b', [port('1'), port('2')])],
+      [wire('w1', ['a', '2'], ['b', '1']), wire('w2', ['b', '2'], ['a', '1'])],
+    )
+    expect(
+      tracePortNextHops(cycleDoc, 'b', '1', 'wire:w1', { maxHops: 3, excludeEntityIds: ['a'] }),
+    ).toEqual([])
   })
 })

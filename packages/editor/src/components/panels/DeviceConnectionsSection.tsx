@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { getEntityPortConnections } from '@elecanvs/ir'
+import { buildConnectivityGraph, getEntityPortConnections, tracePortNextHops } from '@elecanvs/ir'
 import type { ElecanvsDocument, PortConnectionTarget, Sheet } from '@elecanvs/ir'
 import { ArrowRight, ExternalLink } from 'lucide-react'
 import { useI18n } from '../../i18n.js'
@@ -30,7 +30,11 @@ export function DeviceConnectionsSection({
   onJumpToSheet,
 }: DeviceConnectionsSectionProps) {
   const { lang } = useI18n()
-  const model = useMemo(() => getEntityPortConnections(doc, entityId), [doc, entityId])
+  const graph = useMemo(() => buildConnectivityGraph(doc), [doc])
+  const model = useMemo(
+    () => getEntityPortConnections(doc, entityId, graph),
+    [doc, entityId, graph],
+  )
   const sheetNameById = useMemo(
     () => new Map(sheets.map((sheet) => [sheet.id, sheet.name || sheet.id])),
     [sheets],
@@ -87,6 +91,13 @@ export function DeviceConnectionsSection({
               const canSelectTarget = Boolean(
                 conn.targetEntityId && (isCrossSheet ? onJumpToSheet : onSelectNode),
               )
+              const nextHops = conn.targetEntityId
+                ? tracePortNextHops(doc, conn.targetEntityId, conn.targetPortId, conn.edgeId, {
+                    maxHops: 2,
+                    graph,
+                    excludeEntityIds: [entityId],
+                  })
+                : []
               const viaText = formatVia(conn)
               return (
                 <li
@@ -152,6 +163,49 @@ export function DeviceConnectionsSection({
                         <span className="device-connection-target-name">{conn.targetName}</span>
                       )}
                     </span>
+                  )}
+                  {nextHops.length > 0 && (
+                    <div
+                      className="device-connection-chain"
+                      data-testid={`connection-chain-${port.portId}`}
+                    >
+                      {nextHops.map((hop) => {
+                        const hopCrossSheet = Boolean(
+                          hop.targetSheetId && hop.targetSheetId !== activeSheetId,
+                        )
+                        const hopClickable = Boolean(
+                          hop.targetEntityId && (hopCrossSheet ? onJumpToSheet : onSelectNode),
+                        )
+                        return (
+                          <span
+                            key={`${hop.edgeId}:${hop.targetPortId}`}
+                            className="device-connection-hop"
+                          >
+                            <ArrowRight
+                              size={10}
+                              className="device-connection-arrow"
+                              aria-hidden="true"
+                            />
+                            {hopClickable ? (
+                              <button
+                                type="button"
+                                className="device-connection-link"
+                                data-testid={`connection-hop-${hop.targetEntityId}`}
+                                onClick={() => handleSelectTarget(hop)}
+                              >
+                                {hop.targetTag}.{hop.targetPortId}
+                                {hopCrossSheet ? ` (${hop.targetSheetId})` : ''}
+                              </button>
+                            ) : (
+                              <span>
+                                {hop.targetTag}.{hop.targetPortId}
+                                {hopCrossSheet ? ` (${hop.targetSheetId})` : ''}
+                              </span>
+                            )}
+                          </span>
+                        )
+                      })}
+                    </div>
                   )}
                 </li>
               )

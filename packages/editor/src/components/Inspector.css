@@ -700,6 +700,25 @@
   font-size: 10px;
 }
 
+.inspector .device-connection-chain {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  padding-top: 3px;
+  border-top: 1px dashed var(--border-subtle, #e2e8f0);
+  color: var(--text-secondary, #64748b);
+  font-size: 10.5px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.inspector .device-connection-hop {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
 .inspector .io-code-preview {
   margin-bottom: 10px;
   tab-size: 2;

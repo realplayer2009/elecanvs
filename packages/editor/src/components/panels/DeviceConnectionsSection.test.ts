@@ -155,6 +155,49 @@ describe('DeviceConnectionsSection', () => {
     expect(JSON.stringify(unconnected?.props.children)).toContain('3(AUX)')
   })
 
+  it('renders clickable multi-hop continuation for pass-through components', () => {
+    const doc = makeDoc()
+    doc.devices[1].ports.push({
+      id: 'T1',
+      label: 'T1',
+      side: 'bottom',
+      offset: 0.5,
+      electricalType: 'ac_phase',
+    })
+    doc.devices.push({
+      id: 'd4',
+      tag: 'FR1',
+      name: 'Thermal Relay',
+      symbolId: 'thermal_relay',
+      category: 'protection',
+      sheetId: 'S1',
+      x: 320,
+      y: 0,
+      width: 60,
+      height: 60,
+      ports: [{ id: '1', label: '1', side: 'top', offset: 0.5, electricalType: 'ac_phase' }],
+    })
+    doc.wires.push({
+      id: 'w3',
+      label: 'L201',
+      signalType: 'ac_power',
+      source: { deviceId: 'd2', portId: 'T1' },
+      target: { deviceId: 'd4', portId: '1' },
+    })
+    const onSelectNode = vi.fn()
+    const tree = renderSection({
+      doc,
+      entityId: 'd1',
+      sheets: doc.sheets ?? [],
+      activeSheetId: 'S1',
+      onSelectNode,
+    })
+    const hopBtn = collectElements(tree, (p) => p['data-testid'] === 'connection-hop-d4')[0]
+    expect(hopBtn).toBeDefined()
+    ;(hopBtn?.props.onClick as () => void)()
+    expect(onSelectNode).toHaveBeenCalledWith('d4')
+  })
+
   it('returns null for unknown entity', () => {
     const doc = makeDoc()
     const tree = renderSection({
