@@ -128,6 +128,7 @@ import { LayoutSettingsDialog } from './components/LayoutSettingsDialog.js'
 import { CommandPalette, type CommandPaletteItem } from './components/CommandPalette.js'
 import { formatCanvasJumpItems } from './canvasSearch.js'
 import { useTheme } from './theme.js'
+import { syncSelectedEdgeTools } from './selectedEdgeTools.js'
 import { sameStringList, useEditorWorkspaceStore } from './editorStore.js'
 import './Shell.css'
 
@@ -673,22 +674,14 @@ function EditorApp() {
     return () => cancelAnimationFrame(frame)
   }, [canvasRefreshToken, requestFitView])
 
-  // Keep segments + vertices tools attached to the currently selected wire (including after re-sync).
   useEffect(() => {
-    const graph = graphRef.current
-    if (!graph) return
-    const prevId = lastToolEdgeIdRef.current
-    const prev =
-      prevId && prevId !== selectedId && !isDraggingEdgeToolRef.current
-        ? graph.getCellById(prevId)
-        : null
-    if (prev?.isEdge()) prev.removeTools()
-    const next = selectedId ? graph.getCellById(selectedId) : null
-    if (next?.isEdge()) {
-      next.removeTools()
-      attachEdgeToolsRef.current?.(next, 'selected')
-      lastToolEdgeIdRef.current = next.id
-    } else lastToolEdgeIdRef.current = null
+    lastToolEdgeIdRef.current = syncSelectedEdgeTools(
+      graphRef.current,
+      lastToolEdgeIdRef.current,
+      selectedId,
+      isDraggingEdgeToolRef.current,
+      attachEdgeToolsRef.current,
+    )
   }, [sheetDoc, routeMode, selectedId])
 
   // Handle cross-sheet navigation focus and viewport fitting when active sheet changes

@@ -9,6 +9,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **命令面板跨页检索与布局指令**: `CommandPalette` 新增 `jump` 分组与 `searchItems`，支持跨图纸搜索器件、导线、图纸并直接跳转聚焦（`canvasSearch.ts`），同时挂载「布局设置」「整理导线」命令入口。
+
+- **独立服务就绪探针与自动换端口**: `scripts/standalone-server.mjs` 新增 `GET /api/health` 健康检查端点与 `--auto-port` 参数（默认端口占用时最多自动递增尝试 20 个端口并回传实际 URL/端口），导出 `parseStandaloneArgs`、`createHealthPayload` 与 `handleHealthApi`（`standalone-server.test.mjs` 12/12）。
+
+### Changed
+
+- **模块拆分与包体积瘦身**:
+  - `x6Adapter.ts` 拆出 `x6AnnotationNodes.ts`（1209 → 1006 行，预算下调至 1050）；
+  - `PropsPanel.tsx` 拆出 `EntityPropsSections.tsx`（2004 → ~1285 行，新增 1350 行预算）；
+  - `App.tsx` 抽离 `selectedEdgeTools.ts`（选中导线工具同步 O(1) 化，保持 ≤ 2350 行预算）；
+  - 清空全部既有 ESLint warning（**0 error / 0 warning**）；
+  - PDF 字体加载增加模块级缓存（失败自动剔除以支持重试），`vite.config.ts` 用轻量 stub 替换未使用的 `html2canvas` / `dompurify` 依赖，减少约 1.9 MB `dist/assets/` 产物（含 sourcemap）。
+
+### Performance
+
+- **障碍感知大图路由与长任务治理（V14-2 / V14-5）**: 新增零依赖 `fastOrthScope.ts`（`withFastOrthObstacleScope`），在单次 X6 `flushJobsSync()` 与移动重刷期间仅扫描一次节点 bbox，将 `elecanvs-fast-orth` 从 O(edges × nodes) 降为 O(nodes + edges)；`routeOrthogonalSegment` 预光栅化走廊障碍物并采用 generation-stamped 可复用 A* / 光栅缓冲区，消除每条导线 ~1 MB 类型化数组分配与 `fill()` 开销；`chunkedRender.ts` 导线批次从 400 下调至 140，将 500/1000/2000 档最长长任务压至 **68 / 73 / 74 ms**（全部满足 ≤ 80 / 80 / 100 ms 预算，较本轮修复前的 151 / 201 / 399 ms 下降 55%–81%）；2000 图元首屏渲染 **1997.4 → 1348.4 ms（-32%）**，切回页 **1213.3 → 901 ms（-26%）**，preview **286.2 → 196.4 ms（-31%）**，cancelPreview **273.5 → 160.8 ms（-41%）**，move **191.9 → 140.9 ms（-27%）**，`perf:gate` 全绿。注：`useDeferredValue` 延后 ERC 实测加重属性编辑/undo 第二帧重渲染开销，已回退。
+
 - **ELK 布局设置、多轮搜索与位置固定**: 顶栏新增「布局设置」，提供均衡 / 紧凑 / 清晰 / 电力纵向预设及方向、节点/层/边间距、目标长宽比、搜索轮数、自动择优和布局后整理导线；设置随 IR / 项目包 / 草稿持久化。自动布局支持 1–3 轮候选搜索，并按交叉、重叠、标签碰撞与几何惩罚择优；属性面板「锁定布局位置」固定设备不再被 ELK 覆盖，自由连通分量会避让固定区域，全固定图跳过 ELK。
 
 - **导线整理与离线布局调参**: 顶栏「更多 → 整理导线」按真实渲染路径识别异网共线重叠，保持端口锚点与手动折点，用确定性通道分轨生成可撤销的导线折点；状态栏报告移动段数、已消除重叠与剩余重叠。新增 `eval:layout` 离线入口，可批量比较 ELK `edgeEdge`、通道间距与标签避让候选，并输出 JSON/Markdown 指标报告（`docs/WIRE_OPTIMIZATION.md`）。

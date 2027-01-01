@@ -5,13 +5,7 @@ import { useModalFocusTrap } from '../hooks/useModalFocusTrap.js'
 import './CommandPalette.css'
 
 export type CommandPaletteGroup =
-  | 'jump'
-  | 'file'
-  | 'examples'
-  | 'view'
-  | 'panels'
-  | 'history'
-  | 'settings'
+  'jump' | 'file' | 'examples' | 'view' | 'panels' | 'history' | 'settings'
 
 export interface CommandPaletteItem {
   id: string

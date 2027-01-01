@@ -1,6 +1,6 @@
 # elecanvs 持续工程路线图（Roadmap）
 
-> 当前基线：**v1.4.0**（2026-12-29） · 历史起点：v0.8.0（2026-12-26） · 本文回答：**除了「更快、更稳」的优化，elecanvs 接下来要持续做成什么？**
+> 当前基线：**v1.4.2**（2026-12-31）+ 未发版 Phase 1–3 优化（2027-01-01） · 历史起点：v0.8.0（2026-12-26） · 本文回答：**除了「更快、更稳」的优化，elecanvs 接下来要持续做成什么？**
 > 相关：[README](../README.md) · [MCP 指南](MCP.md) · [Skills 套件](../skills/README.md) · [DSH 集成](DSH_INTEGRATION.md) · [性能优化计划](OPTIMIZATION_PLAN.md) · [长期执行计划](LONG_TERM_PLAN.md)（任务拆解与顺序）
 
 ---

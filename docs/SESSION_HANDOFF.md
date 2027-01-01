@@ -1,6 +1,23 @@
 # Session Handoff — elecanvs
 
-> 转移时间：2026-12-23 · 最近更新：2027-01-01（ELK 布局设置、多轮搜索与位置固定）
+> 转移时间：2026-12-23 · 最近更新：2027-01-01（v1.5 Phase 1–3 收口：模块拆分 / 瘦身 / 命令搜索 / 独立服务健康检查 / fast-orth 性能修复）
+
+## 2027-01-01：v1.5 Phase 1–3 收口（未发版，本地 `main` 领先 `origin/main`）
+
+- **Phase 1（基线与结构/体积）**：
+  - `c44bfa2`：提交 ELK 布局设置、多轮搜索、位置固定、拥塞感知路由与整理导线基线。
+  - `7de9ba6`：拆出 `x6AnnotationNodes.ts`（`x6Adapter.ts` 1209 → 1006，预算下调至 1050），清零 ESLint warning（**0 error / 0 warning**）。
+  - `79c69f6`：PDF 字体加载缓存（失败自动剔除重试）+ `vite.config.ts` stub 未使用的 `html2canvas` / `dompurify`（`dist/assets/` 减少约 1.9 MB 含 sourcemap）。
+- **Phase 2（交互与运行体验）**：
+  - `db932c2`：命令面板新增 `jump` 跨页搜索（器件/导线/图纸直达）与「布局设置」「整理导线」命令。
+  - `b5226f5`：拆出 `EntityPropsSections.tsx`（`PropsPanel.tsx` 2004 → ~1285，新增 1350 行预算）。
+  - `156dc73`：`scripts/standalone-server.mjs` 新增 `GET /api/health` 与 `--auto-port`（占用自动递增最多 20 次），导出可测试 helper（12/12）。
+- **Phase 3（V14-2 / V14-5 性能定位与修复）**：
+  - `34cf7ae` + `selectedEdgeTools.ts`：定位 `c44bfa2` 引入的 `elecanvs-fast-orth` 在大图上逐边重复扫描 bbox 与每边分配 ~1 MB A* 数组；落地 `fastOrthScope.ts`（单次 `flushJobsSync` 复用 bbox 快照）、走廊障碍预光栅化 + generation-stamped 可复用缓冲区、导线切片 `400 → 140` 与选中导线工具 O(1) 同步。
+  - 实测（本机同条件对比）：X6 500/1000/2000 首屏 **478.5/927.6/1997.4 → 456.5/778.6/1348.4 ms**，最长长任务 **151/201/399 → 68/73/74 ms**（全达标 ≤80/80/100 ms）；2000 档 move 191.9→140.9、edit 296.5→240.1、undo 241.7→185.5、redo 228.8→180.8、preview 286.2→196.4、cancel 273.5→160.8、切回 1213.3→901 ms。
+  - 实验 `useDeferredValue` 延后 ERC 导致属性编辑/undo 变慢，已回退；障碍安全路由下 V14-2 ≤600 ms 与 V14-5 ≤100 ms 均如实记录为未达成。
+- **验证**：`build` / `typecheck` / `arch:check` / `arch:test` (9/9) / `standalone-server.test.mjs` (12/12) / `desktop:test` (12/12) / `lint` (0/0) / `format:check` / `docs:verify` / `perf:gate` (PASS) / `layout:gate` (PASS, `visualCrossings=38`) / 全仓单测 **1725/1725** / 全量 Playwright E2E **163/163**。
+- **发布状态**：未打 tag、未 push，待用户确认是否发 `v1.5.0`。
 
 ## 2027-01-01：ELK 布局设置、多轮搜索与位置固定（未发版）
 
