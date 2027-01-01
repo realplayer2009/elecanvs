@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest'
-import { normalizeSvgForPdf } from './exportImage.js'
+import { describe, expect, it, vi } from 'vitest'
+import { clearPdfFontCache, loadPdfFontBase64, normalizeSvgForPdf } from './exportImage.js'
 
 interface FakeElement {
   tagName: string
@@ -118,5 +118,39 @@ describe('normalizeSvgForPdf', () => {
     normalizeSvgForPdf(svg as unknown as SVGElement)
     expect(svg.getAttribute('fill')).toBe('#2563eb')
     expect(Number(svg.getAttribute('fill-opacity'))).toBeCloseTo(0x0d / 255, 3)
+  })
+})
+
+describe('loadPdfFontBase64', () => {
+  it('caches font fetches and evicts failed requests', async () => {
+    clearPdfFontCache()
+    const originalFetch = globalThis.fetch
+    const originalFileReader = globalThis.FileReader
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce({ ok: false })
+      .mockResolvedValue({ ok: true, blob: async () => new Blob(['abc']) })
+    class FakeFileReader {
+      result = 'data:font/ttf;base64,QUJD'
+      onload: (() => void) | null = null
+      onerror: (() => void) | null = null
+      readAsDataURL() {
+        this.onload?.()
+      }
+    }
+    globalThis.fetch = fetchMock as unknown as typeof fetch
+    globalThis.FileReader = FakeFileReader as unknown as typeof FileReader
+    try {
+      await expect(loadPdfFontBase64('/test-font.ttf')).rejects.toThrow()
+      const first = await loadPdfFontBase64('/test-font.ttf')
+      const second = await loadPdfFontBase64('/test-font.ttf')
+      expect(first).toBe('QUJD')
+      expect(second).toBe('QUJD')
+      expect(fetchMock).toHaveBeenCalledTimes(2)
+    } finally {
+      clearPdfFontCache()
+      globalThis.fetch = originalFetch
+      globalThis.FileReader = originalFileReader
+    }
   })
 })

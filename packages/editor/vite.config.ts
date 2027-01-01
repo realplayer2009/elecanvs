@@ -4,6 +4,12 @@ import react from '@vitejs/plugin-react'
 
 export default defineConfig({
   plugins: [react()],
+  resolve: {
+    alias: {
+      html2canvas: fileURLToPath(new URL('./src/stubs/jspdfOptional.ts', import.meta.url)),
+      dompurify: fileURLToPath(new URL('./src/stubs/jspdfOptional.ts', import.meta.url)),
+    },
+  },
   server: {
     port: 5178,
     host: '127.0.0.1',

@@ -279,19 +279,36 @@ export const PDF_FONT_URLS = {
   bold: boldFontUrl,
 } as const
 
-export async function loadPdfFontBase64(url: string): Promise<string> {
-  const response = await fetch(url)
-  if (!response.ok) {
-    throw new Error(localize('无法读取 PDF 中文字体'))
-  }
-  const blob = await response.blob()
-  const dataUrl = await new Promise<string>((resolve, reject) => {
-    const reader = new FileReader()
-    reader.onload = () => resolve(String(reader.result))
-    reader.onerror = () => reject(new Error(localize('无法读取 PDF 中文字体')))
-    reader.readAsDataURL(blob)
+const pdfFontCache = new Map<string, Promise<string>>()
+
+/** Reset the in-memory PDF font cache (used by tests). */
+export function clearPdfFontCache(): void {
+  pdfFontCache.clear()
+}
+
+export function loadPdfFontBase64(url: string): Promise<string> {
+  const cached = pdfFontCache.get(url)
+  if (cached) return cached
+  const pending = (async () => {
+    const response = await fetch(url)
+    if (!response.ok) {
+      throw new Error(localize('无法读取 PDF 中文字体'))
+    }
+    const blob = await response.blob()
+    const dataUrl = await new Promise<string>((resolve, reject) => {
+      const reader = new FileReader()
+      reader.onload = () => resolve(String(reader.result))
+      reader.onerror = () => reject(new Error(localize('无法读取 PDF 中文字体')))
+      reader.readAsDataURL(blob)
+    })
+    return dataUrl.slice(dataUrl.indexOf(',') + 1)
+  })().catch((error: unknown) => {
+    // Evict failed loads so a transient network glitch can be retried later.
+    pdfFontCache.delete(url)
+    throw error
   })
-  return dataUrl.slice(dataUrl.indexOf(',') + 1)
+  pdfFontCache.set(url, pending)
+  return pending
 }
 
 function parseHexWithAlpha(color: string): { hex: string; alpha: number } | null {
