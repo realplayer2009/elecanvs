@@ -11,15 +11,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **命令面板跨页检索与布局指令**: `CommandPalette` 新增 `jump` 分组与 `searchItems`，支持跨图纸搜索器件、导线、图纸并直接跳转聚焦（`canvasSearch.ts`），同时挂载「布局设置」「整理导线」命令入口。
 
+- **属性面板「连接去向」与多跳链路预览**: `@elecanvs/ir` 新增结构化 `getEntityPortConnections()` 与直通多跳 `tracePortNextHops()`（`explainDevice()` 复用前者）；属性面板新增 `DeviceConnectionsSection`（器件与母线通用），支持按引脚查看导线线号/线径与对端元件/引脚，点击直接选中导线、同页元件或跨页跳图聚焦，并在二端直通器件或端子同片/短接后预览最多 2 跳下游链路。
+
 - **独立服务就绪探针与自动换端口**: `scripts/standalone-server.mjs` 新增 `GET /api/health` 健康检查端点与 `--auto-port` 参数（默认端口占用时最多自动递增尝试 20 个端口并回传实际 URL/端口），导出 `parseStandaloneArgs`、`createHealthPayload` 与 `handleHealthApi`（`standalone-server.test.mjs` 12/12）。
 
 ### Changed
 
 - **模块拆分与包体积瘦身**:
+  - `App.tsx` 拆出 `useEditorShortcuts.ts` 与 `commandItems.tsx`（`EditorCommandPalette` 仅打开时构建命令列表，2344 → **1946 行**，预算下调 **2350 → 2000**）；
   - `x6Adapter.ts` 拆出 `x6AnnotationNodes.ts`（1209 → 1006 行，预算下调至 1050）；
-  - `PropsPanel.tsx` 拆出 `EntityPropsSections.tsx`（2004 → ~1285 行，新增 1350 行预算）；
-  - `App.tsx` 抽离 `selectedEdgeTools.ts`（选中导线工具同步 O(1) 化，保持 ≤ 2350 行预算）；
-  - 清空全部既有 ESLint warning（**0 error / 0 warning**）；
+  - `PropsPanel.tsx` 拆出 `EntityPropsSections.tsx`、`DeviceTypographySection.tsx`、`DeviceParamsSection.tsx`（2004 → **985 行**，预算下调至 **1020**）；
+  - `useElecanvsGraph.ts` 拆出 `edgeToolsBuilder.ts`（1851 → **1715 行**）；
+  - `wireRouter.ts` 拆出 `aStarScratch.ts`（1227 → **1096 行**）；
+  - `useProjectIO.ts` 拆出 `useCustomSymbols.ts`（986 → **891 行**）；
+  - 另拆出 `selectedEdgeTools.ts`、`fastOrthScope.ts`；清空全部既有 ESLint warning（**0 error / 0 warning**）；
   - PDF 字体加载增加模块级缓存（失败自动剔除以支持重试），`vite.config.ts` 用轻量 stub 替换未使用的 `html2canvas` / `dompurify` 依赖，减少约 1.9 MB `dist/assets/` 产物（含 sourcemap）。
 
 ### Performance

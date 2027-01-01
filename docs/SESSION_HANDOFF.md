@@ -19,6 +19,15 @@
 - **验证**：`build` / `typecheck` / `arch:check` / `arch:test` (9/9) / `standalone-server.test.mjs` (12/12) / `desktop:test` (12/12) / `lint` (0/0) / `format:check` / `docs:verify` / `perf:gate` (PASS) / `layout:gate` (PASS, `visualCrossings=38`) / 全仓单测 **1725/1725** / 全量 Playwright E2E **163/163**。
 - **发布状态**：未打 tag、未 push，待用户确认是否发 `v1.5.0`。
 
+- **后续追加（属性面板连接去向 + 第二轮模块瘦身，本地 `main` 已提交）**：
+  - `b2e919d` + `728c17e`：`@elecanvs/ir` 新增 `getEntityPortConnections()` 与 `tracePortNextHops()`（`explainDevice()` 复用前者）；编辑器新增 `DeviceConnectionsSection`（器件与母线通用，可点导线/同页目标/跨页跳图/2 跳直通链预览）及 `e2e/device-connections.spec.ts`。
+  - `bf4a825`：`PropsPanel.tsx` 1303 → **985 行**（拆出 `DeviceTypographySection` / `DeviceParamsSection`，预算 1350 → **1020**）。
+  - `1e3679a`：`wireRouter.ts` 1227 → **1096 行**（拆出 `aStarScratch.ts`）。
+  - `8b30106`：`useElecanvsGraph.ts` 1851 → **1715 行**（拆出 `edgeToolsBuilder.ts`）。
+  - `5382cbf`：`App.tsx` 2344 → **1946 行**（拆出 `useEditorShortcuts.ts` / `commandItems.tsx`，预算 2350 → **2000**）。
+  - `useProjectIO.ts` 986 → **891 行**（拆出 `useCustomSymbols.ts`）。
+  - 最新验证：`build` / `arch:check` / `arch:test` (9/9) / `lint` (0/0) / `format:check` / `docs:verify` / 全仓单测 **1730/1730** / `test:e2e:gate` **35/35** 通过。
+
 ## 2027-01-01：ELK 布局设置、多轮搜索与位置固定（未发版）
 
 - **用户目标**：为 ELK 自动布局提供可调参数，让日常布图更稳定；支持多轮尝试、重新优化与位置锁定。
