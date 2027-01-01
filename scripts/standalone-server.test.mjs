@@ -1,16 +1,20 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { spawn } from 'node:child_process'
 import { createServer } from 'node:http'
 import { mkdtemp, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 import {
+  createHealthPayload,
   getOpenCommand,
+  handleHealthApi,
   handleProjectsApi,
   injectDesktopMarker,
   isSafeProjectFolder,
   listLibraryProjects,
   openLibraryProject,
+  parseStandaloneArgs,
   resolveDistDir,
   resolveProjectsRoot,
   resolveRequestFile,
@@ -295,4 +299,103 @@ test('injectDesktopMarker flags the desktop index page exactly once', () => {
     injectDesktopMarker('<html><body>no head</body></html>'),
     '<html><body>no head</body></html>',
   )
+})
+
+test('parseStandaloneArgs reads flags, env defaults and --auto-port', () => {
+  assert.deepEqual(parseStandaloneArgs([], {}), {
+    help: false,
+    port: 5190,
+    host: '127.0.0.1',
+    distOverride: undefined,
+    projectsOverride: undefined,
+    shouldOpen: true,
+    autoPort: false,
+  })
+  assert.deepEqual(
+    parseStandaloneArgs(['--port', '6123', '--host', 'localhost', '--auto-port', '--no-open'], {
+      ELECANVS_PORT: '7000',
+    }),
+    {
+      help: false,
+      port: 6123,
+      host: 'localhost',
+      distOverride: undefined,
+      projectsOverride: undefined,
+      shouldOpen: false,
+      autoPort: true,
+    },
+  )
+  assert.equal(parseStandaloneArgs(['--help'], {}).help, true)
+})
+
+test('health API returns service readiness payload and rejects non-GET methods', async () => {
+  assert.deepEqual(createHealthPayload({ port: 5190, projectsRoot: '/tmp/lib' }), {
+    ok: true,
+    service: 'elecanvs-editor',
+    port: 5190,
+    projectsRoot: '/tmp/lib',
+  })
+
+  const server = createServer((request, response) => {
+    handleHealthApi(request, response, { port: 5190, projectsRoot: '/tmp/lib' })
+  })
+  try {
+    await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
+    const base = `http://127.0.0.1:${server.address().port}`
+    const okRes = await fetch(`${base}/api/health`)
+    assert.equal(okRes.status, 200)
+    assert.deepEqual(await okRes.json(), {
+      ok: true,
+      service: 'elecanvs-editor',
+      port: 5190,
+      projectsRoot: '/tmp/lib',
+    })
+    const postRes = await fetch(`${base}/api/health`, { method: 'POST' })
+    assert.equal(postRes.status, 405)
+  } finally {
+    await new Promise((resolve) => server.close(resolve))
+  }
+})
+
+test('--auto-port moves to the next free port when the requested port is busy', async () => {
+  const blocker = createServer((_request, response) => response.end('busy'))
+  let child
+  try {
+    await new Promise((resolve) => blocker.listen(0, '127.0.0.1', resolve))
+    const busyPort = blocker.address().port
+    child = spawn(
+      process.execPath,
+      ['scripts/standalone-server.mjs', '--port', String(busyPort), '--auto-port', '--no-open'],
+      { cwd: path.resolve(import.meta.dirname, '..'), stdio: ['ignore', 'pipe', 'pipe'] },
+    )
+    const stdout = await new Promise((resolve, reject) => {
+      let buffer = ''
+      const timer = setTimeout(
+        () => reject(new Error(`Timed out waiting for server: ${buffer}`)),
+        5000,
+      )
+      child.stdout.on('data', (chunk) => {
+        buffer += chunk.toString()
+        if (buffer.includes('Standalone editor:')) {
+          clearTimeout(timer)
+          resolve(buffer)
+        }
+      })
+      child.once('error', (error) => {
+        clearTimeout(timer)
+        reject(error)
+      })
+    })
+    const match = stdout.match(/http:\/\/127\.0\.0\.1:(\d+)/)
+    assert.ok(match, `expected URL in stdout: ${stdout}`)
+    const actualPort = Number(match[1])
+    assert.notEqual(actualPort, busyPort)
+    const health = await (await fetch(`http://127.0.0.1:${actualPort}/api/health`)).json()
+    assert.equal(health.ok, true)
+    assert.equal(health.service, 'elecanvs-editor')
+    assert.equal(health.port, actualPort)
+  } finally {
+    if (child && child.exitCode === null) child.kill('SIGTERM')
+    await new Promise((resolve) => blocker.close(resolve))
+  }
 })

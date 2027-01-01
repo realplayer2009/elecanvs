@@ -418,7 +418,11 @@ export async function handleProjectsApi(
   { root, host = '127.0.0.1', port = 5190 } = {},
 ) {
   if (!isSameMachineRequest(request, host, port)) {
-    sendJson(response, 403, { ok: false, error: 'FORBIDDEN', message: '仅允许本机编辑器访问图纸库' })
+    sendJson(response, 403, {
+      ok: false,
+      error: 'FORBIDDEN',
+      message: '仅允许本机编辑器访问图纸库',
+    })
     return
   }
   try {
@@ -456,52 +460,95 @@ export async function handleProjectsApi(
   }
 }
 
-function readOption(name, fallback) {
-  const index = process.argv.indexOf(name)
+export const MAX_AUTO_PORT_RETRIES = 20
+
+/** Build the JSON payload returned by `GET /api/health`. */
+export function createHealthPayload({ port, projectsRoot } = {}) {
+  return {
+    ok: true,
+    service: 'elecanvs-editor',
+    port,
+    projectsRoot,
+  }
+}
+
+/** Handle `GET /api/health` for launchers, readiness probes and desktop wrappers. */
+export function handleHealthApi(request, response, { port, projectsRoot } = {}) {
+  if (request.method !== 'GET' && request.method !== 'HEAD') {
+    response.writeHead(405, { Allow: 'GET, HEAD' })
+    response.end('Method not allowed')
+    return
+  }
+  const body = JSON.stringify(createHealthPayload({ port, projectsRoot }))
+  response.writeHead(200, {
+    'Content-Type': 'application/json; charset=utf-8',
+    'Cache-Control': 'no-store',
+    'X-Content-Type-Options': 'nosniff',
+  })
+  response.end(request.method === 'HEAD' ? undefined : body)
+}
+
+function readOption(argv, name, fallback) {
+  const index = argv.indexOf(name)
   if (index === -1) return fallback
-  const value = process.argv[index + 1]
+  const value = argv[index + 1]
   return value && !value.startsWith('--') ? value : fallback
 }
 
+/** Parse standalone server CLI flags and environment defaults. */
+export function parseStandaloneArgs(argv = process.argv.slice(2), env = process.env) {
+  const help = argv.includes('--help') || argv.includes('-h')
+  const port = Number(readOption(argv, '--port', env.ELECANVS_PORT ?? '5190'))
+  const host = readOption(argv, '--host', env.ELECANVS_HOST ?? '127.0.0.1')
+  const distOverride = readOption(argv, '--dist', undefined)
+  const projectsOverride = readOption(argv, '--projects-dir', undefined)
+  const shouldOpen = !argv.includes('--no-open')
+  const autoPort = argv.includes('--auto-port')
+  return { help, port, host, distOverride, projectsOverride, shouldOpen, autoPort }
+}
+
 function startCliServer() {
-  if (process.argv.includes('--help') || process.argv.includes('-h')) {
+  const args = parseStandaloneArgs(process.argv.slice(2), process.env)
+  if (args.help) {
     console.log(
-      `Usage: node scripts/standalone-server.mjs [--port 5190] [--host 127.0.0.1] [--dist DIR] [--projects-dir DIR] [--no-open]`,
+      `Usage: node scripts/standalone-server.mjs [--port 5190] [--host 127.0.0.1] [--dist DIR] [--projects-dir DIR] [--auto-port] [--no-open]`,
     )
     return
   }
 
-  const port = Number(readOption('--port', process.env.ELECANVS_PORT ?? '5190'))
-  const host = readOption('--host', process.env.ELECANVS_HOST ?? '127.0.0.1')
-  const distOverride = readOption('--dist', undefined)
+  const { host, distOverride, projectsOverride, shouldOpen, autoPort } = args
+  let activePort = args.port
   const serveDistDir = distOverride ? resolve(distOverride) : distDir
-  const projectsOverride = readOption('--projects-dir', undefined)
   const projectsRoot = projectsOverride ? resolve(projectsOverride) : resolveProjectsRoot()
-  const shouldOpen = !process.argv.includes('--no-open')
 
-  if (!Number.isInteger(port) || port < 1 || port > 65535) {
-    console.error(`[elecanvs] Invalid port: ${port}`)
+  if (!Number.isInteger(activePort) || activePort < 1 || activePort > 65535) {
+    console.error(`[elecanvs] Invalid port: ${activePort}`)
     process.exit(1)
   }
 
-  const url = `http://${host}:${port}`
+  const currentUrl = () => `http://${host}:${activePort}`
 
   function openBrowser() {
-    const { command, args } = getOpenCommand(url)
-    const child = spawn(command, args, { stdio: 'ignore', windowsHide: true })
+    const targetUrl = currentUrl()
+    const { command, args: openArgs } = getOpenCommand(targetUrl)
+    const child = spawn(command, openArgs, { stdio: 'ignore', windowsHide: true })
     child.on('error', (error) => {
       console.error(`[elecanvs] Could not open browser: ${error.message}`)
-      console.error(`[elecanvs] Open manually: ${url}`)
+      console.error(`[elecanvs] Open manually: ${targetUrl}`)
     })
   }
 
   const server = createServer(async (request, response) => {
-    const requestUrl = new URL(request.url ?? '/', url)
+    const requestUrl = new URL(request.url ?? '/', currentUrl())
+    if (requestUrl.pathname === '/api/health') {
+      handleHealthApi(request, response, { port: activePort, projectsRoot })
+      return
+    }
     if (
       requestUrl.pathname === '/api/projects' ||
       requestUrl.pathname.startsWith('/api/projects/')
     ) {
-      await handleProjectsApi(request, response, { root: projectsRoot, host, port })
+      await handleProjectsApi(request, response, { root: projectsRoot, host, port: activePort })
       return
     }
     if (request.method !== 'GET' && request.method !== 'HEAD') {
@@ -515,7 +562,11 @@ function startCliServer() {
     if (!resolved.file) {
       response.writeHead(resolved.status, { 'Content-Type': 'text/plain; charset=utf-8' })
       response.end(
-        resolved.status === 403 ? 'Forbidden' : resolved.status === 400 ? 'Bad request' : 'Not found',
+        resolved.status === 403
+          ? 'Forbidden'
+          : resolved.status === 400
+            ? 'Bad request'
+            : 'Not found',
       )
       return
     }
@@ -526,7 +577,8 @@ function startCliServer() {
         body = Buffer.from(injectDesktopMarker(body.toString('utf8')), 'utf8')
       }
       response.writeHead(200, {
-        'Content-Type': MIME_TYPES[extname(resolved.file).toLowerCase()] ?? 'application/octet-stream',
+        'Content-Type':
+          MIME_TYPES[extname(resolved.file).toLowerCase()] ?? 'application/octet-stream',
         'Cache-Control': 'no-cache',
         'X-Content-Type-Options': 'nosniff',
       })
@@ -538,9 +590,18 @@ function startCliServer() {
     }
   })
 
+  let retries = 0
   server.on('error', (error) => {
     if (error.code === 'EADDRINUSE') {
-      console.log(`[elecanvs] ${url} is already running; opening the existing editor.`)
+      if (autoPort && retries < MAX_AUTO_PORT_RETRIES && activePort < 65535) {
+        const busyPort = activePort
+        retries += 1
+        activePort += 1
+        console.log(`[elecanvs] Port ${busyPort} is in use; retrying on ${activePort}.`)
+        server.listen(activePort, host)
+        return
+      }
+      console.log(`[elecanvs] ${currentUrl()} is already running; opening the existing editor.`)
       if (shouldOpen) openBrowser()
       process.exit(0)
     }
@@ -548,8 +609,8 @@ function startCliServer() {
     process.exit(1)
   })
 
-  server.listen(port, host, () => {
-    console.log(`[elecanvs] Standalone editor: ${url}`)
+  server.listen(activePort, host, () => {
+    console.log(`[elecanvs] Standalone editor: ${currentUrl()}`)
     console.log(`[elecanvs] Drawing library: ${projectsRoot}`)
     console.log('[elecanvs] Press Ctrl+C or quit Elecanvs to stop.')
     if (shouldOpen) setTimeout(openBrowser, 350)
