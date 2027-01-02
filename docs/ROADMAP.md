@@ -1,6 +1,6 @@
 # elecanvs 持续工程路线图（Roadmap）
 
-> 当前基线：**v1.6.0**（2027-01-01） · 历史起点：v0.8.0（2026-12-26） · 本文回答：**除了「更快、更稳」的优化，elecanvs 接下来要持续做成什么？**
+> 当前基线：**v1.7.0**（2027-01-02） · 历史起点：v0.8.0（2026-12-26） · 本文回答：**除了「更快、更稳」的优化，elecanvs 接下来要持续做成什么？**
 > 相关：[README](../README.md) · [MCP 指南](MCP.md) · [Skills 套件](../skills/README.md) · [DSH 集成](DSH_INTEGRATION.md) · [性能优化计划](OPTIMIZATION_PLAN.md) · [长期执行计划](LONG_TERM_PLAN.md)（任务拆解与顺序）
 
 ---
@@ -32,8 +32,10 @@ v0.8.0 已经让「AI 调用电气工具」这件事成立，v0.9–v1.2.0 已�
 
 ---
 
-## 2. v1.6.0 基线
+## 2. v1.7.0 基线
 
+> v1.7.0（2027-01-02）增量：线号自动编号规则配置与实时预览弹窗（`WireNumberDialog`，支持方案切换 / 作用范围 / 补零位数 / 自定义信号前缀 / 保留已有）；现场 A4 可打印端子接线卡（`renderTerminalCardPrintHtml` 含双侧线号与去向、分区坐标、`sop/terminal-cards.html` 自动打包、SOP Markdown 附录，导入导出面板 `端子卡 HTML` 与端子排面板「接线卡（含去向）」）。
+>
 > v1.6.0（2027-01-01）增量：IEC 61082 / GB/T 6988 `A–F / 1–8` 分区网格图框（SVG & 多页 PDF 图册）；确定性线号自动编号（`planWireAutoNumbering`，命令面板 `auto-number-wires`）与 `/S1.B4` 跨页互引索引（`buildCrossReferenceIndex` + 属性面板角标与可点击互引芯片）；现场 SOP 接线与核对清单导出（`sopExport.ts`，`deliveryPackage` 内置 `sop/wiring-sop.md` / `.csv`，导入导出面板支持预览下载）。
 >
 > v1.5.0（2027-01-01）增量：ELK 布局设置 / 多轮搜索 / 位置固定 / 拥塞感知路由 / 整理导线；属性面板「连接去向」（可点导线 / 同页元件 / 跨页跳图 / 2 跳直通链预览，支持器件与母线）；命令面板跨页检索；独立服务 `/api/health` 与 `--auto-port`；`fast-orth` 障碍快照复用 + A* 光栅化（最长长任务 68/73/74 ms）；6 大核心模块拆分瘦身（`App.tsx` 1946、`PropsPanel.tsx` 985、`x6Adapter.ts` 1006、`useElecanvsGraph.ts` 1715、`wireRouter.ts` 1096、`useProjectIO.ts` 891），ESLint 0 error / 0 warning。
@@ -266,4 +268,4 @@ v1.2.0 之后的已知待补项（按外部依赖与工程价值排序）：
 3. PR 记得工具五件套：实现 + 测试 + 文档 + Skill 说明 + 错误码；
 4. 发布前跑：`pnpm run verify`、`pnpm run docs:verify`、`pnpm run release:check`（以及涉及编辑器时的 E2E）。
 
-> 这张路线图是活的。最后更新：2027-01-01（v1.6.0）。
+> 这张路线图是活的。最后更新：2027-01-02（v1.7.0）。

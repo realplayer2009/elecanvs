@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.7.0] - 2027-01-02
+
 ### Added
 
 - **线号自动编号规则配置与预览弹窗（`WireNumberDialog`）**: `@elecanvs/ir` 的 `autoNumber.ts` 导出 `DEFAULT_SIGNAL_PREFIXES`，`planWireAutoNumbering()` 新增 `digits`（1–6 位补零）与 `prefixOverrides`（自定义信号前缀）；编辑器命令面板「自动编线号规则…」打开受控弹窗，支持切换方案（信号前缀 / 图纸顺序 / 电位号）、作用范围（全部 / 当前图纸）、保留已有非占位线号、起始序号、补零位数、自定义信号前缀与前 40 条实时变更预览，确认后单次提交支持撤销。
